@@ -1,6 +1,8 @@
 import { useState, useCallback, useEffect } from "react";
-import { getCoins, setCoins, addCoins } from "@/data/kidsProfile";
+import { getCoins, setCoins, addCoins, getActiveId } from "@/data/kidsProfile";
 import { getSurahAyahCount } from "@/data/quranData";
+import { logActivity } from "@/data/activityLog";
+import { markAyahHeard } from "@/data/mastery";
 const SURAH_LISTEN_REWARD = 10; // 10 نجوم مرة واحدة باستماع سورة كاملة
 const rewardedSurahs = new Set<string>(); // لمنع المكافأة المرتين لنفس السورة
 
@@ -104,6 +106,19 @@ export function useProgress() {
   }, [data]);
 
   const recordAyah = useCallback((surahNumber: number, ayahNumber: number): { newPoints: boolean; newAyah: boolean } => {
+    // تسجيل آية جديدة في السجل اليومي المؤرّخ (يغذّي تقرير الوالدين الأسبوعي).
+    // يُقرأ من التخزين مباشرة حتى لا يتأثر بتأخير تحديث الحالة أو بإعادة تنفيذ StrictMode.
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const alreadyListened = raw
+        ? (JSON.parse(raw) as SerializedData).listenedAyahs?.[String(surahNumber)]?.includes(ayahNumber) === true
+        : false;
+      if (!alreadyListened) logActivity("ayahs", 1, getActiveId());
+    } catch { /* ignore */ }
+
+    // تغذية محرّك الإتقان: الآية صارت «مسموعة» ولها موعد مراجعة غداً.
+    markAyahHeard(surahNumber, ayahNumber);
+
     let newAyah = false;
     let newPoints = false;
     setData((prev) => {

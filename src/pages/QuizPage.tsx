@@ -34,6 +34,31 @@ import {
 } from "../utils/gameSfx";
 import { toast } from "../hooks/use-toast";
 
+const getTodayKey = () => new Date().toISOString().slice(0, 10);
+const QUIZ_DAILY_STORAGE_KEY = "mushaf:quiz_completed_dates:v1";
+
+const hasEarnedQuizGrandPrizeToday = (): boolean => {
+  try {
+    const raw = localStorage.getItem(QUIZ_DAILY_STORAGE_KEY);
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    return data[getTodayKey()] === true;
+  } catch {
+    return false;
+  }
+};
+
+const markQuizGrandPrizeEarnedToday = (): void => {
+  try {
+    const raw = localStorage.getItem(QUIZ_DAILY_STORAGE_KEY);
+    const data = raw ? JSON.parse(raw) : {};
+    data[getTodayKey()] = true;
+    localStorage.setItem(QUIZ_DAILY_STORAGE_KEY, JSON.stringify(data));
+  } catch {
+    /* ignore */
+  }
+};
+
 export default function QuizPage() {
   const navigate = useNavigate();
 
@@ -46,6 +71,7 @@ export default function QuizPage() {
   const [coins, setCoins] = useState(getCoins);
   const [loading, setLoading] = useState(true);
   const [quizFinished, setQuizFinished] = useState(false);
+  const [isRepeatAttempt, setIsRepeatAttempt] = useState(hasEarnedQuizGrandPrizeToday);
 
   // تحميل ومزامنة الأسئلة
   useEffect(() => {
@@ -81,8 +107,9 @@ export default function QuizPage() {
       const points = 10 + newStreak * 5;
       setScore(s => s + points);
 
-      // إضافة نجوم/عملات
-      addCoins(10);
+      // إضافة نجوم/عملات: مكافأة أولى كاملة ومكافأة مراجعة تشجيعية للإعادات
+      const coinBonus = isRepeatAttempt ? 1 : 5;
+      addCoins(coinBonus);
       setCoins(getCoins());
       markQuestionAsAnswered(currentQ.id);
     } else {
@@ -100,7 +127,21 @@ export default function QuizPage() {
     } else {
       setQuizFinished(true);
       playVictoryFanfareSfx();
-      addCoins(50);
+      if (!isRepeatAttempt) {
+        addCoins(50);
+        markQuizGrandPrizeEarnedToday();
+        setIsRepeatAttempt(true);
+        toast({
+          title: "🏆 الجائزة الكبرى اليومية (+50 نجمة)!",
+          description: "أحسنت يا بطل القرآن، لقد فزت بالجائزة الكبرى لهذا اليوم!",
+        });
+      } else {
+        addCoins(5);
+        toast({
+          title: "🌟 مكافأة مراجعة مباركة (+5 نجوم)",
+          description: "لقد نلت الجائزة الكبرى لهذا اليوم مسبقاً، ونلت الآن مكافأة المراجعة والتكرار!",
+        });
+      }
       setCoins(getCoins());
     }
   };
@@ -114,6 +155,7 @@ export default function QuizPage() {
     setSelectedOption(null);
     setIsAnswerChecked(false);
     setQuizFinished(false);
+    setIsRepeatAttempt(hasEarnedQuizGrandPrizeToday());
     setQuestions([...questions].sort(() => 0.5 - Math.random()));
   };
 
@@ -174,9 +216,17 @@ export default function QuizPage() {
               </div>
               <div className="text-center">
                 <span className="block text-[11px] text-stone-400 font-medium">النجوم المضافة</span>
-                <span className="text-lg font-black text-amber-400">+50 ⭐</span>
+                <span className="text-lg font-black text-amber-400">
+                  {hasEarnedQuizGrandPrizeToday() && isRepeatAttempt ? "+5 ⭐ (مراجعة)" : "+50 ⭐ (الجائزة الكبرى)"}
+                </span>
               </div>
             </div>
+
+            {hasEarnedQuizGrandPrizeToday() && isRepeatAttempt && (
+              <p className="text-[11px] text-amber-300/80 bg-amber-500/10 py-1.5 px-3 rounded-xl border border-amber-500/20">
+                تنويه تعليمي: الجائزة الكبرى (50 نجمة) تُمنح مرة واحدة يومياً، وجولات المراجعة تكافئك بـ 5 نجوم تشجيعية.
+              </p>
+            )}
 
             <div className="flex flex-col sm:flex-row gap-2 pt-2">
               <button

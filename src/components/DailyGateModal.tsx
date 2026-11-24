@@ -253,24 +253,21 @@ export default function DailyGateModal() {
     toast({ title: `🎁 +${amount} ⭐ نقاط مجانية` });
   };
 
-  const downloadCertificate = (level: number, name: string) => {
-    const title = titleForLevel(level, cfg);
-    const html = `<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>شهادة</title>
-<style>body{font-family:'Amiri',serif;background:#fdf6e3;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0}
-.c{border:10px double #b8860b;border-radius:24px;padding:60px 80px;text-align:center;background:#fff;box-shadow:0 0 60px rgba(184,134,11,.4)}
-h1{color:#8b6914;font-size:32px}h2{font-size:44px;color:#c0392b;margin:30px 0}p{font-size:22px;color:#444}
-.badge{font-size:26px;color:#fff;background:linear-gradient(90deg,#b8860b,#daa520);border-radius:50px;padding:10px 40px;display:inline-block;margin:20px 0}
-.num{font-size:20px;color:#666;margin-top:30px}</style></head><body>
-<div class="c"><h1>${cfg.certificateHeader}</h1><p>تشهد إدارة التطبيق أن الطفل</p><h2>${name || "الطفل المتميز"}</h2>
-<p>قد أتمّ بنجاح <b>${level * cfg.surahsPerLevel} سورة/جزءاً</b> ونال اللقب</p>
-<div class="badge">🏅 ${title}</div>
-<p class="num">رقم الشهادة: CERT-${String(level).padStart(3, "0")}-${new Date().getFullYear()} — التاريخ: ${new Date().toLocaleDateString("ar")}</p></div></body></html>`;
-    const blob = new Blob([html], { type: "text/html;charset=utf-8" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `شهادة-${name || "الطفل"}-${level}.html`;
-    a.click();
-    URL.revokeObjectURL(a.href);
+  const downloadCertificate = async (level: number, name: string) => {
+    try {
+      const title = titleForLevel(level, cfg);
+      const { downloadLevelCertificate } = await import("@/utils/certificateGenerator");
+      await downloadLevelCertificate({
+        studentName: name || profile.name || "بطل القرآن الكريم",
+        level,
+        title,
+        surahsCount: level * cfg.surahsPerLevel,
+        headerText: cfg.certificateHeader,
+      });
+      toast({ title: "🎉 تم حفظ الشهادة الفاخرة!", description: "تم حفظ صورة الشهادة بجودة عالية فائقة في جهازك" });
+    } catch {
+      toast({ title: "حدث خطأ أثناء تحميل الشهادة", variant: "destructive" });
+    }
   };
 
   // منع المستخدم المحظور من دخول منطقة الألعاب

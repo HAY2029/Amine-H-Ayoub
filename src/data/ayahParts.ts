@@ -1,4 +1,5 @@
 import type { AyahBox, AyahPart } from "./ayahCoordinates";
+import { splitSpanByQuiet } from "./audioSilence";
 
 /**
  * ayahParts.ts — دعم الآيات الطويلة المقسومة بين المعلم والطفل داخل الآية الواحدة.
@@ -166,4 +167,97 @@ export const appendBoxPart = (box: AyahBox, atTime: number): AyahPart[] => {
       label: undefined,
     },
   ];
+};
+
+/**
+ * تقسيم ذكي على الوقفات: كل حدّ بين جزأين يقع عند أخفض طاقة صوتية داخل
+ * مدى تلاوة المعلم (موضع وقف/نَفَس حقيقي)، ومدى الطفل يُقسَّم تناسبياً
+ * مع أطوال أجزاء المعلم كي يبقى التناوب معلّم←طفل متطابقاً.
+ * بدون منحنى طاقة (rms) يرجع إلى التقسيم المتساوي.
+ */
+export const splitBoxPartsSmart = (
+  box: AyahBox,
+  count = 2,
+  rms?: number[] | null,
+  frameSec = 0.02,
+): AyahPart[] => {
+  const current = boxParts(box);
+  if (current.length === 0 || count < 2) return current;
+
+  const teacherFrom = current[0].tStart;
+  const teacherTo = current[current.length - 1].tEnd;
+  const kidsFrom = current.find((p) => p.kStart !== undefined)?.kStart ?? box.kidsStart;
+  const kidsTo = [...current].reverse().find((p) => p.kEnd !== undefined)?.kEnd ?? box.kidsEnd;
+
+  const teacherOk = validRange(teacherFrom, teacherTo);
+  const kidsOk = validRange(kidsFrom, kidsTo);
+  if (!teacherOk && !kidsOk) return current;
+
+  // 1) حدود المعلم: أخفض طاقة داخل المدى إن توفر المنحنى، وإلا تقسيم متساوٍ
+  const teacherSpans = Array.from({ length: count }, (_, i) => {
+    const start = teacherOk ? teacherFrom! + ((teacherTo! - teacherFrom!) / count) * i : 0;
+    const end = teacherOk ? teacherFrom! + ((teacherTo! - teacherFrom!) / count) * (i + 1) : 0;
+    return { start: Number(start.toFixed(2)), end: Number(end.toFixed(2)) };
+  });
+  if (teacherOk && rms && rms.length > 0) {
+    // لا نقسّم على المنحنى إلا إذا وُجد تباين حقيقي (وقفة) داخل المدى،
+    // وإلا فالمنحنى الموحّد سيجعل الحدّ عند الهامش بدل المنتصف
+    const from = Math.max(0, Math.round(teacherFrom! / frameSec));
+    const to = Math.min(rms.length, Math.round(teacherTo! / frameSec));
+    let min = Number.POSITIVE_INFINITY;
+    let max = Number.NEGATIVE_INFINITY;
+    for (let f = from; f < to; f++) {
+      if (rms[f] < min) min = rms[f];
+      if (rms[f] > max) max = rms[f];
+    }
+    if (max - min > 1e-4) {
+      // أقل طول مقبول للجزء (20% من المدى وبحد أقصى ثانيتين)
+      // حتى لا يقع الحدّ على نَفَس قرب بداية الآية أو نهايتها
+      const minPartSec = Math.min(2, (teacherTo! - teacherFrom!) * 0.2);
+      const quiet = splitSpanByQuiet(rms, teacherFrom!, teacherTo!, count, frameSec, minPartSec);
+      quiet.forEach((s, i) => {
+        teacherSpans[i] = { start: Number(s.start.toFixed(2)), end: Number(s.end.toFixed(2)) };
+      });
+    }
+  }
+
+  // 2) مدى الطفل: تناسبي مع أطوال أجزاء المعلم (نفس نسب التقدم الزمني)
+  const teacherTotal = teacherOk ? teacherTo! - teacherFrom! : 0;
+  const kidsSpans = kidsOk && teacherTotal > 0
+    ? teacherSpans.map((s) => {
+        const ratio0 = (s.start - teacherFrom!) / teacherTotal;
+        const ratio1 = (s.end - teacherFrom!) / teacherTotal;
+        return {
+          start: Number((kidsFrom! + (kidsTo! - kidsFrom!) * ratio0).toFixed(2)),
+          end: Number((kidsFrom! + (kidsTo! - kidsFrom!) * ratio1).toFixed(2)),
+        };
+      })
+    : [];
+
+  return Array.from({ length: count }, (_, i) => {
+    const part: AyahPart = {
+      id: nextPartId(),
+      tStart: teacherSpans[i]?.start ?? 0,
+      tEnd: teacherSpans[i]?.end ?? 0,
+      label: undefined,
+    };
+    if (kidsSpans[i]) {
+      part.kStart = kidsSpans[i].start;
+      part.kEnd = kidsSpans[i].end;
+    }
+    return part;
+  });
+};
+
+/** عدد الأجزاء المقترح حسب طول تلاوة المعلم (الآيات القصيرة لا يُقترح تقسيمها) */
+export const suggestedPartCount = (box: AyahBox | null | undefined): number | null => {
+  const parts = boxParts(box);
+  if (parts.length === 0) return null;
+  const teacherFrom = parts[0].tStart;
+  const teacherTo = parts[parts.length - 1].tEnd;
+  if (!validRange(teacherFrom, teacherTo)) return null;
+  const span = teacherTo! - teacherFrom!;
+  if (span >= 15) return 3;
+  if (span >= 8) return 2;
+  return null;
 };

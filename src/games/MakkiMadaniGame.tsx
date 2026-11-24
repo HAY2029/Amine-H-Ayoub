@@ -3,6 +3,7 @@ import { Star, RefreshCw, Trophy, Sparkles, Building2, Landmark, CheckCircle2, A
 import { addCoins, formatCoins, getCoins } from "../data/kidsProfile";
 import { GameDef } from "../data/gameCatalog";
 import { playMatchSuccessSfx, playMismatchSfx, playVictoryFanfareSfx, playCardFlipSfx } from "../utils/gameSfx";
+import { playGameVoice } from "../utils/gameVoice";
 
 interface MakkiMadaniGameProps {
   def: GameDef;
@@ -66,6 +67,7 @@ export default function MakkiMadaniGame({ def }: MakkiMadaniGameProps) {
     if (isCorrect) {
       playMatchSuccessSfx();
       const newStreak = streak + 1;
+      playGameVoice(newStreak >= 4 ? "ما شاء الله تبارك الله!" : newStreak >= 2 ? "ممتاز جداً!" : "أحسنت يا بطل!");
       setStreak(newStreak);
       setScore((s) => s + 1);
       const bonus = newStreak >= 3 ? 3 : 2;
@@ -73,6 +75,7 @@ export default function MakkiMadaniGame({ def }: MakkiMadaniGameProps) {
       setCoins(getCoins());
     } else {
       playMismatchSfx();
+      playGameVoice("حاول ثانية يا بطل! 🌟");
       setStreak(0);
     }
 

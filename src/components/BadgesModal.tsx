@@ -15,9 +15,19 @@ import {
   CheckCircle2,
   Lock,
   Download,
+  CalendarCheck,
+  Library,
+  Share2,
 } from "lucide-react";
-import { getBadgesList, calculateStreak, checkAndUnlockBadges, Badge } from "@/data/kidsBadges";
-import { getProfile, getProgress, getCoins } from "@/data/kidsProfile";
+import {
+  getBadgesList,
+  calculateStreak,
+  checkAndUnlockBadges,
+  countCompleteSurahs,
+  Badge,
+} from "@/data/kidsBadges";
+import { getProfile, getProgress, getCoins, getActiveId } from "@/data/kidsProfile";
+import { summarizeWeek } from "@/data/activityLog";
 import { downloadStreakCertificate } from "@/utils/certificateGenerator";
 import { getAvatarSrc } from "@/components/Avatar";
 import { toast } from "@/hooks/use-toast";
@@ -39,6 +49,8 @@ const ICON_COMPONENTS: Record<string, React.ComponentType<{ className?: string }
   Star,
   Zap,
   Headphones,
+  CalendarCheck,
+  Library,
 };
 
 function formatDaysCount(count: number): string {
@@ -60,8 +72,72 @@ export default function BadgesModal({ onClose }: Props) {
     monthActiveCount: 0,
   });
   const [isDownloading, setIsDownloading] = useState(false);
+  const [isWeeklyBusy, setIsWeeklyBusy] = useState(false);
 
   const profile = getProfile();
+
+  // الأسبوع المثالي: ٧ أيام نشطة من أصل ٧
+  const weekActiveCount = streakInfo.thisWeekDays.filter(Boolean).length;
+  const isPerfectWeek = streakInfo.thisWeekDays.length === 7 && weekActiveCount === 7;
+
+  /** يجهّز بيانات بطاقة تهنئة الأسبوع من السجل الفعلي */
+  const buildWeeklyData = () => {
+    const week = summarizeWeek(new Date(), getActiveId() || "default");
+    return {
+      studentName: profile.name,
+      avatarName:
+        getAvatarSrc(profile.avatar || "img-boy-1")
+          .split("/")
+          .pop()
+          ?.replace(/\.jpg$/i, "") || "img-boy-1",
+      days: streakInfo.thisWeekDays.map((active, idx) => ({
+        label: streakInfo.dayNamesArr[idx] || "",
+        active,
+        minutes: week.days[idx]?.minutes || 0,
+      })),
+      activeDays: weekActiveCount,
+      minutes: week.totals.minutes,
+      ayahs: week.totals.ayahs,
+      coins: getCoins() || 0,
+      memorizedSurahs: countCompleteSurahs(),
+      frameName: profile.frame,
+    };
+  };
+
+  const handleDownloadWeeklyCard = async () => {
+    if (isWeeklyBusy || !isPerfectWeek) return;
+    setIsWeeklyBusy(true);
+    try {
+      const { downloadWeeklyCertificate } = await import("@/utils/certificateGenerator");
+      await downloadWeeklyCertificate(buildWeeklyData());
+      toast({
+        title: "تم تحميل بطاقة الأسبوع المثالي!",
+        description: "تجدها في مجلد التنزيلات بجهازك",
+      });
+    } catch {
+      toast({ title: "تعذر إنشاء البطاقة حالياً", variant: "destructive" });
+    } finally {
+      setIsWeeklyBusy(false);
+    }
+  };
+
+  const handleShareWeeklyCard = async () => {
+    if (isWeeklyBusy || !isPerfectWeek) return;
+    setIsWeeklyBusy(true);
+    try {
+      const { shareWeeklyCertificate } = await import("@/utils/certificateGenerator");
+      const result = await shareWeeklyCertificate(buildWeeklyData());
+      toast(
+        result === "shared"
+          ? { title: "تمت مشاركة بطاقة الأسبوع", description: "بارك الله في همته القرآنية" }
+          : { title: "تم حفظ البطاقة للمشاركة", description: "أرسلها لأهلك وأصدقائك من مجلد التنزيلات" },
+      );
+    } catch {
+      toast({ title: "تعذر مشاركة البطاقة حالياً", variant: "destructive" });
+    } finally {
+      setIsWeeklyBusy(false);
+    }
+  };
 
   const refresh = () => {
     checkAndUnlockBadges();
@@ -81,6 +157,7 @@ export default function BadgesModal({ onClose }: Props) {
         longestStreak: streakInfo.longestStreak,
         minutes: prog.minutes || 0,
         coins: c || 0,
+        frameName: profile.frame,
       });
       toast({
         title: "🎉 تم تحميل شهادة الإنجاز والحماس بنجاح!",
@@ -275,7 +352,8 @@ export default function BadgesModal({ onClose }: Props) {
                       totalAyahs: totalAyahs,
                       surahsCompleted: surahsCompleted,
                       coins: profile.coins || 0,
-                      streakDays: Math.max(streakInfo.currentStreak, 1)
+                      streakDays: Math.max(streakInfo.currentStreak, 1),
+                      frameName: profile.frame,
                     });
                     toast({
                       title: "🎉 تم تحميل الشهادة الأسطورية بنجاح!",
@@ -298,6 +376,64 @@ export default function BadgesModal({ onClose }: Props) {
                 <span>{isDownloading ? "جاري التجهيز..." : "تحميل الشهادة الأسطورية 👑"}</span>
               </button>
             </div>
+          </div>
+        </div>
+
+        {/* بطاقة تهنئة الأسبوع المثالي — تُحمَّل وتُشارك */}
+        <div className="shrink-0 rounded-2xl border border-amber-500/25 bg-gradient-to-l from-amber-500/10 via-card to-emerald-500/10 p-3.5 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center shadow-sm shrink-0">
+                <CalendarCheck className="w-5 h-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs font-extrabold text-foreground truncate">
+                  بطاقة تهنئة الأسبوع المثالي
+                </p>
+                <p className="text-[10px] text-muted-foreground font-medium">
+                  صورة أنيقة جاهزة للتحميل والمشاركة مع العائلة
+                </p>
+              </div>
+            </div>
+            <span
+              className={`text-[10px] font-black px-2.5 py-1 rounded-full shrink-0 border ${
+                isPerfectWeek
+                  ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
+                  : "bg-muted text-muted-foreground border-border"
+              }`}
+            >
+              {isPerfectWeek ? (
+                <span className="inline-flex items-center gap-1">
+                  <CheckCircle2 className="w-3 h-3" /> مكتمل
+                </span>
+              ) : (
+                `${weekActiveCount} / 7`
+              )}
+            </span>
+          </div>
+
+          {!isPerfectWeek && (
+            <p className="text-[10px] font-bold text-amber-700 dark:text-amber-300 text-center inline-flex items-center justify-center gap-1 w-full">
+              <Lock className="w-3 h-3 shrink-0" />
+              أكمل الاستماع في الأيام السبعة لفتح البطاقة ومشاركتها
+            </p>
+          )}
+
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              onClick={handleDownloadWeeklyCard}
+              disabled={!isPerfectWeek || isWeeklyBusy}
+              className="py-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-stone-950 font-black text-[11px] flex items-center justify-center gap-1.5 shadow-md active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <Download className="w-3.5 h-3.5" /> تحميل البطاقة
+            </button>
+            <button
+              onClick={handleShareWeeklyCard}
+              disabled={!isPerfectWeek || isWeeklyBusy}
+              className="py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-[11px] flex items-center justify-center gap-1.5 shadow-md active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <Share2 className="w-3.5 h-3.5" /> مشاركة
+            </button>
           </div>
         </div>
 

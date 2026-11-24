@@ -7,6 +7,7 @@
  */
 import { hasValidSupabaseKey } from "../lib/supabaseEnv";
 import { isMushafDevEnabled } from "../utils/tauriUtils";
+import { logActivity } from "./activityLog";
 
 /** وضع التطبيق: لوليّ الأمر فقط أو للأطفال فقط. */
 export type AppMode = "parent" | "kids";
@@ -15,8 +16,11 @@ export interface KidsProfile {
   id: string;
   name: string;
   age: number;
+  birthDate?: string;    // تاريخ الميلاد "YYYY-MM-DD" — إذا وُجد يُحسب العمر تلقائياً منه كل عام
   avatar: string;        // رمز تعبيري للوجه (من KID_AVATARS أو متجر المكافآت)
   color: string;         // تدرّج لون البطاقة (من KID_COLORS أو المتجر)
+  frame?: string;        // إطار الصورة الشخصية المرصع بالنجوم (من SHOP_FRAMES)
+  honoraryTitle?: string; // اللقب التشجيعي اليومي (من عجلة البركة أو الألعاب)
   goalMinutes: number;   // دقائق القراءة المطلوبة لفتح الألعاب
   playMinutes: number;   // دقائق اللعب المسموحة بعد الفتح (٠ = بلا حد)
   reward: string;        // نص المكافأة عند الإنجاز
@@ -26,6 +30,7 @@ export interface KidsProfile {
   currentSurah?: number; // السورة الحالية التي يحفظها الطفل (تُستخدم لتحديد نطاق الألعاب)
   gender?: "boy" | "girl"; // جنس الطفل (ولد أو بنت)
   characterId?: string;
+  autoOpenGames?: boolean; // فتح الألعاب تلقائياً بعد إتمام الورد (يمكن لولي الأمر إيقافه)
 
   verified?: boolean;   // توثيق المستخدم (يُدار من admin.html — مطلوب لاستبدال أكواد النقاط)
   blocked?: boolean;    // حظر المستخدم (يمنعه من منطقة الألعاب)
@@ -33,13 +38,14 @@ export interface KidsProfile {
 
 export interface ShopItem {
   id: string;
-  type: "avatar" | "color";
+  type: "avatar" | "color" | "frame";
   label: string;
   value: string;
   cost: number;
   badge?: string;
   description?: string;
   tier?: "starter" | "bronze" | "silver" | "gold" | "diamond" | "legendary";
+  starsCount?: number;
 }
 
 export interface DayLog { date: string; minutes: number; played: number; }
@@ -77,14 +83,35 @@ const LEGACY_HISTORY_KEY = "mushaf:kidsHistory:v1";
 const progKey = (id: string) => `${PROGRESS_BASE}:${id}`;
 const histKey = (id: string) => `${HISTORY_BASE}:${id}`;
 
-const DEFAULT_FIELDS = { goalMinutes: 5, playMinutes: 0, reward: "أحسنت، لقد فتحت الألعاب", lessonTime: "", coins: 0, inventory: [] as string[], currentSurah: 0, gender: "boy" as const };
+const DEFAULT_FIELDS = { 
+  goalMinutes: 5, 
+  playMinutes: 0, 
+  reward: "أحسنت، لقد فتحت الألعاب", 
+  lessonTime: "", 
+  coins: 0, 
+  inventory: [
+    "frm-starter-stars", "frame-starter-stars",
+    "frm-stars-bronze", "frame-stars-bronze",
+    "frm-stars-silver", "frame-stars-silver",
+    "av-img-boy-1", "img-boy-1",
+    "av-img-boy-2", "img-boy-2",
+    "av-img-boy-3", "img-boy-3",
+    "av-img-girl-1", "img-girl-1",
+    "av-img-girl-2", "img-girl-2",
+    "av-img-girl-3", "img-girl-3",
+  ] as string[], 
+  currentSurah: 0, 
+  gender: "boy" as const, 
+  autoOpenGames: true,
+  frame: "frame-starter-stars"
+};
 const DEFAULT_PROFILE: KidsProfile = { id: "default", name: "", age: 6, avatar: KID_AVATARS_BOY[0], color: KID_COLORS[0], ...DEFAULT_FIELDS };
 
 /** متجر المكافآت — شخصيات إسلامية فخمة ثلاثية الأبعاد تُفتح بالنجوم بأسعار عالية متدرجة */
 export const SHOP_AVATARS_BOY: ShopItem[] = [
-  { id: "av-img-boy-1", type: "avatar", label: "براعم الإيمان", value: "img-boy-1", cost: 15000, tier: "bronze" },
-  { id: "av-img-boy-2", type: "avatar", label: "طالب مبتدئ", value: "img-boy-2", cost: 25000, tier: "bronze" },
-  { id: "av-img-boy-3", type: "avatar", label: "طالب مجتهد", value: "img-boy-3", cost: 50000, tier: "silver" },
+  { id: "av-img-boy-1", type: "avatar", label: "براعم الإيمان", value: "img-boy-1", cost: 0, tier: "starter", badge: "مجاني", description: "شخصية مجانية متاحة لجميع أبطال القرآن الكريم." },
+  { id: "av-img-boy-2", type: "avatar", label: "طالب مبتدئ", value: "img-boy-2", cost: 0, tier: "starter", badge: "مجاني", description: "شخصية مجانية ترمز لبداية رحلة التلاوة والترتيل." },
+  { id: "av-img-boy-3", type: "avatar", label: "طالب مجتهد", value: "img-boy-3", cost: 0, tier: "starter", badge: "مجاني", description: "شخصية مجانية تكافئ اجتهاد وحرص الحافظ الصغير." },
   { id: "av-img-boy-4", type: "avatar", label: "قارئ ندي", value: "img-boy-4", cost: 75000, tier: "silver" },
   { id: "av-img-boy-5", type: "avatar", label: "حافظ الأجزاء", value: "img-boy-5", cost: 100000, tier: "gold" },
   { id: "av-img-boy-6", type: "avatar", label: "مرتّل متألق", value: "img-boy-6", cost: 150000, tier: "gold" },
@@ -100,9 +127,9 @@ export const SHOP_AVATARS_BOY: ShopItem[] = [
 ];
 
 export const SHOP_AVATARS_GIRL: ShopItem[] = [
-  { id: "av-img-girl-1", type: "avatar", label: "زهرة الإيمان", value: "img-girl-1", cost: 15000, tier: "bronze" },
-  { id: "av-img-girl-2", type: "avatar", label: "طالبة مبتدئة", value: "img-girl-2", cost: 25000, tier: "bronze" },
-  { id: "av-img-girl-3", type: "avatar", label: "طالبة مجتهدة", value: "img-girl-3", cost: 50000, tier: "silver" },
+  { id: "av-img-girl-1", type: "avatar", label: "زهرة الإيمان", value: "img-girl-1", cost: 0, tier: "starter", badge: "مجاني", description: "شخصية مجانية متاحة لجميع بطلات القرآن الكريم." },
+  { id: "av-img-girl-2", type: "avatar", label: "طالبة مبتدئة", value: "img-girl-2", cost: 0, tier: "starter", badge: "مجاني", description: "شخصية مجانية لبداية مسيرة الحفظ المباركة." },
+  { id: "av-img-girl-3", type: "avatar", label: "طالبة مجتهدة", value: "img-girl-3", cost: 0, tier: "starter", badge: "مجاني", description: "شخصية مجانية تكافئ إتقان واجتهاد الحافظة الصغيرة." },
   { id: "av-img-girl-4", type: "avatar", label: "قارئة ندية", value: "img-girl-4", cost: 75000, tier: "silver" },
   { id: "av-img-girl-5", type: "avatar", label: "حافظة الأجزاء", value: "img-girl-5", cost: 100000, tier: "gold" },
   { id: "av-img-girl-6", type: "avatar", label: "ربيع القلوب", value: "img-girl-6", cost: 150000, tier: "gold" },
@@ -129,13 +156,271 @@ export const SHOP_COLORS: ShopItem[] = [
   { id: "col-galaxy", type: "color", label: "مجرّة النجوم", value: "from-indigo-500 to-purple-700", cost: 1000 },
   { id: "col-emerald-gold", type: "color", label: "الزمرد المذهب", value: "from-emerald-500 via-teal-600 to-amber-500", cost: 1500 },
 ];
-export const SHOP_ITEMS: ShopItem[] = [...SHOP_AVATARS, ...SHOP_COLORS];
+
+/** متجر إطارات الملف الشخصي المرصعة بالنجوم — إطاراتي الفاخرة لتزيين صورة البطل */
+export const SHOP_FRAMES: ShopItem[] = [
+  {
+    id: "frm-starter-stars",
+    type: "frame",
+    label: "إطار براعم النجوم الأولى",
+    value: "frame-starter-stars",
+    cost: 0,
+    tier: "starter",
+    badge: "مجاني • 3 نجوم",
+    starsCount: 3,
+    description: "إطار مجاني وجميل مرصع بثلاث نجوم ذهبية لتتويج بداية مسيرة حفظ القرآن الكريم.",
+  },
+  {
+    id: "frm-stars-bronze",
+    type: "frame",
+    label: "إطار النجوم البرونزية اللامعة",
+    value: "frame-stars-bronze",
+    cost: 0,
+    tier: "starter",
+    badge: "مجاني • 4 نجوم",
+    starsCount: 4,
+    description: "أربع نجوم برونزية محيطية وهاجة مجانية تشع حماساً وإصراراً على المداومة.",
+  },
+  {
+    id: "frm-stars-silver",
+    type: "frame",
+    label: "إطار النجوم الفضية الوهاجة",
+    value: "frame-stars-silver",
+    cost: 0,
+    tier: "starter",
+    badge: "مجاني • 6 نجوم",
+    starsCount: 6,
+    description: "ست نجوم فضية ناصعة البريق مجانية تكافئ همة الطالب في التلاوة.",
+  },
+  {
+    id: "frm-stars-gold",
+    type: "frame",
+    label: "إطار النجوم الذهبية الملكية",
+    value: "frame-stars-gold",
+    cost: 1500,
+    tier: "gold",
+    badge: "8 نجوم ذهبية",
+    starsCount: 8,
+    description: "ثماني نجوم ذهبية عيار 24 مع إطار مزدوج يعكس فخر الحفظ والتلاوة.",
+  },
+  {
+    id: "frm-stars-emerald",
+    type: "frame",
+    label: "إطار كوكبة النجوم الزمردية",
+    value: "frame-stars-emerald",
+    cost: 3500,
+    tier: "gold",
+    badge: "8 نجوم زمردية",
+    starsCount: 8,
+    description: "ثماني نجوم زمردية براقة ترمز لرياض الجنان وتألق المرتل الصغير.",
+  },
+  {
+    id: "frm-stars-ruby",
+    type: "frame",
+    label: "إطار نجوم الياقوت القرمزي",
+    value: "frame-stars-ruby",
+    cost: 7500,
+    tier: "gold",
+    badge: "8 نجوم ياقوتية",
+    starsCount: 8,
+    description: "ثماني نجوم ياقوتية ملكية تشع بالنور والهيبة لأصحاب الهمة الرفيعة.",
+  },
+  {
+    id: "frm-stars-sapphire",
+    type: "frame",
+    label: "إطار النجوم اللازوردية البحرية",
+    value: "frame-stars-sapphire",
+    cost: 15000,
+    tier: "diamond",
+    badge: "10 نجوم لازوردية",
+    starsCount: 10,
+    description: "عشر نجوم لازوردية زرقاء كصفاء السماء وسعة المحيط لفرسان القرآن.",
+  },
+  {
+    id: "frm-stars-amethyst",
+    type: "frame",
+    label: "إطار شفق النجوم البنفسجي",
+    value: "frame-stars-amethyst",
+    cost: 25000,
+    tier: "diamond",
+    badge: "10 نجوم بنفسجية",
+    starsCount: 10,
+    description: "عشر نجوم بنفسجية ساحرة بألوان الشفق والجمشت النادر.",
+  },
+  {
+    id: "frm-stars-galaxy",
+    type: "frame",
+    label: "إطار مجرة النجوم الكونية",
+    value: "frame-stars-galaxy",
+    cost: 50000,
+    tier: "diamond",
+    badge: "12 نجمة كونية",
+    starsCount: 12,
+    description: "كوكبة مجرية ساحرة من 12 نجمة كونية متلألئة تدور في فلك التميز.",
+  },
+  {
+    id: "frm-stars-diamond",
+    type: "frame",
+    label: "إطار النجوم الماسية الملكية",
+    value: "frame-stars-diamond",
+    cost: 100000,
+    tier: "diamond",
+    badge: "12 نجمة ماسية",
+    starsCount: 12,
+    description: "12 نجمة ماسية مشعة فائقة النقاء تليق بحفظة كتاب الله الأبرار.",
+  },
+  {
+    id: "frm-stars-crescent",
+    type: "frame",
+    label: "إطار هلال النور ونجوم التهجد",
+    value: "frame-stars-crescent",
+    cost: 200000,
+    tier: "legendary",
+    badge: "هلال مع 10 نجوم",
+    starsCount: 10,
+    description: "هلال قرآني ذهبي شامخ في القمة تحفه 10 نجوم مضيئة كالدرر.",
+  },
+  {
+    id: "frm-stars-crown",
+    type: "frame",
+    label: "إطار تاج النجوم وحفظة القرآن",
+    value: "frame-stars-crown",
+    cost: 350000,
+    tier: "legendary",
+    badge: "تاج ملكي مع 12 نجمة",
+    starsCount: 12,
+    description: "تاج ملكي ذهبي مرصع بالجواهر يتوسطه 12 كوكباً من النجوم الساطعة.",
+  },
+  {
+    id: "frm-stars-andalus",
+    type: "frame",
+    label: "إطار النجوم الأندلسية الثمانية",
+    value: "frame-stars-andalus",
+    cost: 500000,
+    tier: "legendary",
+    badge: "16 نجمة أندلسية",
+    starsCount: 16,
+    description: "تحفة زخرفية أندلسية إسلامية مرصعة بـ 16 نجمة هندسية باهرة.",
+  },
+  {
+    id: "frm-stars-supernova",
+    type: "frame",
+    label: "إطار شمس النجوم المتوهجة",
+    value: "frame-stars-supernova",
+    cost: 750000,
+    tier: "legendary",
+    badge: "16 نجمة مشعة",
+    starsCount: 16,
+    description: "إشعاع شمسي ونجمي عارم يحمل 16 نجمة مشعة توهجاً ووقاراً.",
+  },
+  {
+    id: "frm-stars-sultan",
+    type: "frame",
+    label: "إطار سلطان النجوم والوقار الأعظم",
+    value: "frame-stars-sultan",
+    cost: 1000000,
+    tier: "legendary",
+    badge: "20 نجمة أسطورية",
+    starsCount: 20,
+    description: "الإطار الأسطوري الأرفع في ركن أبطال القرآن، 20 نجمة ملكية ثلاثية الأبعاد وتاج الوقار المهيب!",
+  },
+  {
+    id: "frm-stars-wings",
+    type: "frame",
+    label: "إطار أجنحة النور والوقار",
+    value: "frame-stars-wings",
+    cost: 850000,
+    tier: "legendary",
+    badge: "أجنحة النور مع 18 نجمة",
+    starsCount: 18,
+    description: "جناحان ذهبيان ملكيان ممتدان على الجانبين كأجنحة ملائكة الرحمة، مع 18 كوكباً وهاجاً.",
+  },
+  {
+    id: "frm-stars-mihrab",
+    type: "frame",
+    label: "إطار محراب القبة النبوية والمآذن",
+    value: "frame-stars-mihrab",
+    cost: 950000,
+    tier: "legendary",
+    badge: "محراب وقبة مع 16 نجمة",
+    starsCount: 16,
+    description: "قوس محراب إسلامي تعلوه قبة خضراء ومئذنتان مذهبتان على الجانبين مع 16 نجمة زمردية.",
+  },
+  {
+    id: "frm-stars-aurora",
+    type: "frame",
+    label: "إطار شفق الأورورا الكوني",
+    value: "frame-stars-aurora",
+    cost: 1200000,
+    tier: "legendary",
+    badge: "شفق كوني مع 20 نجمة",
+    starsCount: 20,
+    description: "أمواج الشفق القطبي الساحرة بين الزمرد والفيروز والأرجوان تحيط بوجه البطل مع 20 ماسة ساطعة.",
+  },
+  {
+    id: "frm-stars-mushaf",
+    type: "frame",
+    label: "إطار مصحف الفتح ونور الآيات",
+    value: "frame-stars-mushaf",
+    cost: 1500000,
+    tier: "legendary",
+    badge: "مصحف الفتح مع 24 نجمة",
+    starsCount: 24,
+    description: "مصحف مذهب مفتوح يستقر أسفل الإطار وتشع منه أنوار التلاوة محاطاً بـ 24 نجمة ملكية.",
+  },
+  {
+    id: "frm-stars-fajr",
+    type: "frame",
+    label: "إطار شمس الفرقان الأعظم",
+    value: "frame-stars-fajr",
+    cost: 2000000,
+    tier: "legendary",
+    badge: "شمس الفرقان مع 28 نجمة",
+    starsCount: 28,
+    description: "الإطار الأسطوري الأعلى في تاريخ التطبيق: 28 نجمة من الذهب والماس مع هالة إشعاع شمسية خيالية!",
+  },
+];
+
+export const SHOP_ITEMS: ShopItem[] = [...SHOP_AVATARS, ...SHOP_COLORS, ...SHOP_FRAMES];
 
 /** تنقية وتصحيح قيمة النقاط لضمان عدم تلفها أو تحولها لأرقام غير منتهية */
 export const sanitizeCoins = (val: unknown): number => {
   const n = typeof val === "number" ? val : Number(val);
   if (!Number.isFinite(n) || isNaN(n) || n < 0) return 0;
   return Math.min(100_000_000, Math.floor(n));
+};
+
+/** أصغر سنّ يُسمح فيه بدخول الألعاب — سبب عمري/تربوي. */
+export const MIN_GAMES_AGE = 5;
+
+/** يحسب العمر بالسنوات من تاريخ الميلاد (YYYY-MM-DD)، أو null إن كان التاريخ غير صالح. */
+export const ageFromBirthDate = (birthDate?: string): number | null => {
+  if (!birthDate) return null;
+  const d = new Date(birthDate);
+  if (Number.isNaN(d.getTime())) return null;
+  const now = new Date();
+  let age = now.getFullYear() - d.getFullYear();
+  const monthDiff = now.getMonth() - d.getMonth();
+  if (monthDiff < 0 || (monthDiff === 0 && now.getDate() < d.getDate())) age--;
+  return age >= 0 ? age : null;
+};
+
+/** عمر الملف الفعلي: يُحسب من تاريخ الميلاد إن وُجد، وإلّا العمر المخزَّن. */
+export const profileAge = (p?: KidsProfile | null): number => {
+  const target = p || getProfile();
+  return ageFromBirthDate(target.birthDate) ?? target.age;
+};
+
+/** هل بلغ الطفل سنّ فتح الألعاب؟ (٥ سنوات) */
+export const gamesAgeAllowed = (p?: KidsProfile | null): boolean => profileAge(p) >= MIN_GAMES_AGE;
+
+/** عدّ الأيام المتبقية حتى عيد الميلاد الخامس — لعرضها للطفل الصغير. */
+export const fifthBirthdayCountdown = (birthDate?: string): number | null => {
+  if (!birthDate) return null;
+  const d = new Date(birthDate);
+  if (Number.isNaN(d.getTime())) return null;
+  const fifth = new Date(d.getFullYear() + MIN_GAMES_AGE, d.getMonth(), d.getDate());
+  return Math.max(0, Math.ceil((fifth.getTime() - Date.now()) / 86_400_000));
 };
 
 /** تنسيق عدد النجوم بطريقة جمالية واضحة */
@@ -166,12 +451,16 @@ const normalize = (p: Partial<KidsProfile>, i = 0): KidsProfile => ({
   ...p,
   id: p.id || newId(),
   gender: p.gender || "boy",
+  frame: p.frame || "frame-starter-stars",
   // ترقية الوجوه القديمة إلى مفاتيح شخصيات صالحة
   avatar: (p.avatar && ALL_AVATAR_KEYS.includes(p.avatar)) ? p.avatar : (p.gender === 'girl' ? KID_AVATARS_GIRL[0] : KID_AVATARS_BOY[0]),
   color: p.color || KID_COLORS[i % KID_COLORS.length],
   coins: sanitizeCoins(p.coins),
   inventory: Array.isArray(p.inventory) ? p.inventory : [],
   currentSurah: typeof p.currentSurah === "number" ? p.currentSurah : 0,
+  // تاريخ الميلاد هو المصدر: العمر يُحدَّث تلقائياً كل عام في يوم الميلاد
+  birthDate: ageFromBirthDate(p.birthDate) !== null ? p.birthDate : undefined,
+  age: ageFromBirthDate(p.birthDate) ?? (typeof p.age === "number" ? p.age : DEFAULT_PROFILE.age),
 });
 
 /* ---------------- الترقية من النسخة القديمة (ملف واحد) ---------------- */
@@ -222,19 +511,32 @@ export const kidsHidden = (): boolean => {
 };
 export const setKidsHidden = (on: boolean) => {
   if (typeof window === "undefined") return;
+  if (!on && isPureModePermanent()) return; // قرار نهائي: لا إعادة لإظهار ركن الأطفال
   try { localStorage.setItem(HIDEKIDS_KEY, on ? "1" : "0"); } catch { /* ignore */ }
   window.dispatchEvent(new Event("mushaf:appmode"));   // يحدّث القارئ وصفحة السماع فوراً
 };
 
 /** علامة الوضع العادي الصارم - يمنع أي وصول للأطفال تماماً (حتى في وضع المطور) */
 const PURE_MODE_KEY = "mushaf:pureMode";
+/** قرار نهائي: بعد تأكيد «تلاوات فقط» في التهيئة الأولى لا يُسمح بالرجوع عنه أبداً. */
+const PURE_LOCK_KEY = "mushaf:pureModePermanent";
+export const isPureModePermanent = (): boolean => {
+  if (typeof window === "undefined") return false;
+  try { return localStorage.getItem(PURE_LOCK_KEY) === "1"; } catch { return false; }
+};
+export const lockPureModePermanently = (): void => {
+  if (typeof window === "undefined") return;
+  try { localStorage.setItem(PURE_LOCK_KEY, "1"); } catch { /* ignore */ }
+  window.dispatchEvent(new Event("mushaf:appmode"));
+};
 export const isPureMode = (): boolean => {
   if (typeof window === "undefined") return false;
-  try { return localStorage.getItem(PURE_MODE_KEY) === "1"; } catch { return false; }
+  try { return localStorage.getItem(PURE_MODE_KEY) === "1" || isPureModePermanent(); } catch { return isPureModePermanent(); }
 };
 export const setPureMode = (on: boolean) => {
   if (typeof window === "undefined") return;
   try {
+    if (!on && isPureModePermanent()) return; // قرار نهائي: لا رجوع عن وضع التلاوات فقط
     localStorage.setItem(PURE_MODE_KEY, on ? "1" : "0");
     // عند تفعيل الوضع العادي، نفعّل أيضاً إخفاء الأطفال
     if (on) setKidsHidden(true);
@@ -420,6 +722,8 @@ export const addReadingMinutes = (mins: number): { progress: KidsProgress; justU
   const justUnlocked = unlocked && !cur.unlocked;
   const progress: KidsProgress = { ...cur, minutes, unlocked };
   saveProgress(progress);
+  // ⚡ تغذية التقرير الأسبوعي: دقائق تلاوة مؤرّخة لملف الطفل النشِط
+  if (mins > 0) logActivity("minutes", mins, getActiveId());
   if (typeof window !== "undefined") {
     window.dispatchEvent(new CustomEvent("mushaf:reading_progress", { detail: progress }));
     if (justUnlocked) window.dispatchEvent(new Event("mushaf:games_unlocked"));
@@ -436,6 +740,8 @@ export const addPlayMinutes = (mins: number): { progress: KidsProgress; justExpi
   const justExpired = playExpired && !cur.playExpired;
   const progress: KidsProgress = { ...cur, played, playExpired };
   saveProgress(progress);
+  // ⚡ تغذية التقرير الأسبوعي: دقائق اللعب مؤرّخة لملف الطفل النشِط
+  if (mins > 0) logActivity("games", mins, getActiveId());
   if (justExpired && typeof window !== "undefined") window.dispatchEvent(new Event("mushaf:play_expired"));
   return { progress, justExpired };
 };
@@ -450,7 +756,46 @@ export const grantMorePlay = () => {
 export const unlockToday = () => {
   const cur = getProgress();
   saveProgress({ ...cur, unlocked: true, played: 0, playExpired: false });
-  if (typeof window !== "undefined") window.dispatchEvent(new Event("mushaf:games_unlocked"));
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("mushaf:games_unlocked"));
+    window.dispatchEvent(new Event("mushaf:reading_progress"));
+  }
+};
+
+/**
+ * هل الألعاب مقفلة أمام الطفل؟
+ * تُقفل إذا لم يكمل دقائق القراءة المقررة (الدرس/الورد اليومي) ولم يأذن ولي الأمر بفتحها،
+ * أو إذا انتهى وقت اللعب المسموح به لهذا اليوم.
+ */
+export const isGamesLocked = (): boolean => {
+  if (typeof window === "undefined") return false;
+  try {
+    const prof = getProfile();
+    const prog = getProgress();
+    const goal = typeof prof.goalMinutes === "number" && prof.goalMinutes > 0 ? prof.goalMinutes : 5;
+    const read = prog.minutes || 0;
+    // إذا انتهى وقت اللعب المسموح
+    if (prog.playExpired) return true;
+    // إذا فُتحت الألعاب بإذن مسبق اليوم أو باكتمال الهدف ولم ينتهِ الوقت
+    if (prog.unlocked) return false;
+    // القفل مفعل طالما أن دقائق القراءة أقل من الهدف المحدد
+    return read < goal;
+  } catch {
+    return false;
+  }
+};
+
+/** الدقائق المتبقية على فتح الألعاب */
+export const getRemainingStudyMinutes = (): number => {
+  try {
+    const prof = getProfile();
+    const prog = getProgress();
+    const goal = typeof prof.goalMinutes === "number" && prof.goalMinutes > 0 ? prof.goalMinutes : 5;
+    const read = prog.minutes || 0;
+    return Math.max(0, Math.round((goal - read) * 10) / 10);
+  } catch {
+    return 0;
+  }
 };
 
 /** يعيد ضبط تقدم اليوم للطفل المفعّل (يقرأ واللعب) — بالإضافة إلى مسح الساعة. */
@@ -471,6 +816,8 @@ export const addCoins = (n: number) => {
   const current = sanitizeCoins(getProfile().coins);
   const next = sanitizeCoins(current + n);
   updateProfile(id, { coins: next });
+  // ⚡ تغذية التقرير الأسبوعي: النجوم المكتسبة فقط (الإضافة الموجبة)
+  if (n > 0) logActivity("stars", n, id);
   if (typeof window !== "undefined") window.dispatchEvent(new Event("mushaf:coins"));
 };
 
@@ -491,12 +838,56 @@ export const spendCoins = (n: number): boolean => {
   return true;
 };
 
-export const getInventory = (): string[] => getProfile().inventory || [];
-export const ownItem = (itemId: string): boolean => getInventory().includes(itemId);
+export const FREE_STAR_FRAMES = [
+  "frm-starter-stars", "frame-starter-stars", "frame-none",
+  "frm-stars-bronze", "frame-stars-bronze",
+  "frm-stars-silver", "frame-stars-silver",
+];
 
-/** يتحقق إن كانت الشخصية الرمزية مملوكة للملف (مجانية أساسية، أو حالية، أو مشتراة في الحقيبة) */
+export const FREE_AVATAR_VALUES = [
+  "img-boy-scholar", "img-girl-scholar",
+  "img-boy-1", "img-boy-2", "img-boy-3",
+  "img-girl-1", "img-girl-2", "img-girl-3",
+];
+
+export const FREE_ITEM_IDS = [
+  ...FREE_STAR_FRAMES,
+  ...FREE_AVATAR_VALUES,
+  "free-boy-scholar", "free-girl-scholar",
+  "av-img-boy-1", "av-img-boy-2", "av-img-boy-3",
+  "av-img-girl-1", "av-img-girl-2", "av-img-girl-3",
+];
+
+export const getInventory = (): string[] => getProfile().inventory || [];
+export const ownItem = (itemId: string): boolean => {
+  if (FREE_ITEM_IDS.includes(itemId)) return true;
+  return getInventory().includes(itemId);
+};
+
+/** يتحقق إن كان إطار الصورة الشخصية مملوكاً للملف */
+export const isFrameOwnedByProfile = (frameVal: string, p?: KidsProfile | null): boolean => {
+  if (FREE_STAR_FRAMES.includes(frameVal) || FREE_STAR_FRAMES.includes("frm-" + frameVal)) return true;
+  const target = p || getProfile();
+  if (!target) return false;
+  if (target.frame === frameVal) return true;
+  const inv = target.inventory || [];
+  return inv.includes(frameVal) || inv.includes("frm-" + frameVal);
+};
+
+/** يتحقق إن كانت الشخصية الرمزية مملوكة للملف (مجانية أساسية، أو حالية، أو مشتراة في الحقيبة، أو صورة مرفوعة خاصة) */
 export const isAvatarOwnedByProfile = (avatarVal: string, p?: KidsProfile | null): boolean => {
-  if (KID_AVATARS.includes(avatarVal)) return true;
+  if (!avatarVal) return false;
+  // الصور المرفوعة الخاصة والصور المباشرة مملوكة دائماً لصاحبها
+  if (
+    avatarVal.startsWith("data:") ||
+    avatarVal.startsWith("blob:") ||
+    avatarVal.startsWith("http://") ||
+    avatarVal.startsWith("https://") ||
+    avatarVal.startsWith("/uploads/")
+  ) {
+    return true;
+  }
+  if (KID_AVATARS.includes(avatarVal) || FREE_AVATAR_VALUES.includes(avatarVal)) return true;
   const target = p || getProfile();
   if (!target) return false;
   if (target.avatar === avatarVal) return true;
@@ -519,6 +910,7 @@ export const buyItem = (item: ShopItem): boolean => unlockItem(item.id, item.cos
 
 export const equipAvatar = (avatar: string) => { const id = getActiveId(); if (id) { updateProfile(id, { avatar }); if (typeof window !== "undefined") window.dispatchEvent(new Event("mushaf:activeprofile")); } };
 export const equipColor = (color: string) => { const id = getActiveId(); if (id) { updateProfile(id, { color }); if (typeof window !== "undefined") window.dispatchEvent(new Event("mushaf:activeprofile")); } };
+export const equipFrame = (frame: string) => { const id = getActiveId(); if (id) { updateProfile(id, { frame }); if (typeof window !== "undefined") window.dispatchEvent(new Event("mushaf:activeprofile")); } };
 
 export const setCurrentSurah = (surahNumber: number) => {
   const id = getActiveId();

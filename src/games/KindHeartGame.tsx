@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Heart, RefreshCw, Star, Sparkles, CheckCircle2, Info, BookOpen, Volume2, Trophy } from "lucide-react";
+import { Heart, RefreshCw, Star, Sparkles, CheckCircle2, Info, BookOpen, Volume2, Trophy, Flame, Wallet, HeartHandshake, Bandage, Cookie, TriangleAlert, GraduationCap, Brush, Cat, MoonStar, Coins, Users, Utensils, VolumeX, Hourglass, Medal, type LucideIcon } from "lucide-react";
 import { addCoins, formatCoins, getCoins } from "../data/kidsProfile";
 import type { GameDef } from "../data/gameCatalog";
 import { playCardFlipSfx, playMatchSuccessSfx, playMismatchSfx, playVictoryFanfareSfx, playStarCollectSfx } from "../utils/gameSfx";
@@ -25,7 +25,7 @@ interface Choice {
 
 interface HeartScenario {
   id: string;
-  emoji: string;
+  icon: LucideIcon;
   situation: string;
   value: string;
   tip: string;
@@ -38,7 +38,7 @@ const SEEN_KEY = "mushaf:kindheart:seen:v1";
 
 const BANK: HeartScenario[] = [
   {
-    id: "wallet", emoji: "👛", value: "الأمانة",
+    id: "wallet", icon: Wallet, value: "الأمانة",
     situation: "وجدتَ محفظة فيها نقود في طريق المدرسة. ماذا تفعل؟",
     tip: "المحفظة ليست ملكك، وأمانةُ الطريق تُردّ لصاحبها ولو كانت صغيرة.",
     source: "﴿إِنَّ اللَّهَ يَأْمُرُكُمْ أَن تُؤَدُّوا الْأَمَانَاتِ إِلَىٰ أَهْلِهَا﴾",
@@ -49,7 +49,7 @@ const BANK: HeartScenario[] = [
     ],
   },
   {
-    id: "mother-call", emoji: "🤱", value: "برّ الوالدين",
+    id: "mother-call", icon: HeartHandshake, value: "برّ الوالدين",
     situation: "أنت تلعب، وأمك تناديك لتساعدها. ماذا تفعل؟",
     tip: "إجابة الأم ولو كانت في وقت اللعب تُدخل الفرح على قلبها وقلبك.",
     source: "﴿وَبِالْوَالِدَيْنِ إِحْسَانًا﴾",
@@ -60,7 +60,7 @@ const BANK: HeartScenario[] = [
     ],
   },
   {
-    id: "friend-fall", emoji: "🤕", value: "الرحمة",
+    id: "friend-fall", icon: Bandage, value: "الرحمة",
     situation: "سقط صديقك في الملعب وتألّم رُكبتُه. ماذا تفعل؟",
     tip: "الرحمة ليست كلامًا؛ يدٌ ترفع أخاك وتطمئنه هي الرحمة نفسها.",
     source: "«ارحموا من في الأرض يرحمكم من في السماء»",
@@ -71,7 +71,7 @@ const BANK: HeartScenario[] = [
     ],
   },
   {
-    id: "share-biscuit", emoji: "🍪", value: "الإيثار",
+    id: "share-biscuit", icon: Cookie, value: "الإيثار",
     situation: "بقي معك قطعة حلوى واحدة، وصديقك بجانبك يتمنّاها. ماذا تفعل؟",
     tip: "أن تعطي وأنت تحبّ ما تعطيه — هذا إيثار، وهو أحبّ الخير إلى القلوب.",
     source: "﴿وَيُؤْثِرُونَ عَلَىٰ أَنفُسِهِمْ﴾",
@@ -82,7 +82,7 @@ const BANK: HeartScenario[] = [
     ],
   },
   {
-    id: "broken-vase", emoji: "🏺", value: "الصدق",
+    id: "broken-vase", icon: TriangleAlert, value: "الصدق",
     situation: "لعبتم في البيت وانكسرت مزهرية، وأنت من كسرها. ماذا تقول؟",
     tip: "الصدق يخيف لثانية، لكنه يريح القلب ساعةً طويلة، ويُصلح ما كُسر.",
     source: "«إنَّ الصِّدْقَ يَهْدِي إِلَى الْبِرِّ»",
@@ -93,7 +93,7 @@ const BANK: HeartScenario[] = [
     ],
   },
   {
-    id: "new-student", emoji: "🧑‍🎓", value: "حسن الخلق",
+    id: "new-student", icon: GraduationCap, value: "حسن الخلق",
     situation: "طالب جديد في الصفّ يجلس وحده ولا يعرفه أحد. ماذا تفعل؟",
     tip: "كلمة ترحيب صغيرة تجعل طفلًا يشعر أنه بين أهله، لا غريبًا.",
     source: "﴿وَقُولُوا لِلنَّاسِ حُسْنًا﴾",
@@ -104,7 +104,7 @@ const BANK: HeartScenario[] = [
     ],
   },
   {
-    id: "paper-floor", emoji: "🧹", value: "إماطة الأذى",
+    id: "paper-floor", icon: Brush, value: "إماطة الأذى",
     situation: "رأيت ورقة وحجرًا صغيرًا في طريق المصلّين. ماذا تفعل؟",
     tip: "رفع الأذى عن طريق الناس صدقة، ولو كان شيئًا صغيرًا لا يراه غيرك.",
     source: "«وَتُمِيطُ الأَذَى عَنِ الطَّرِيقِ صَدَقَةٌ»",
@@ -115,7 +115,7 @@ const BANK: HeartScenario[] = [
     ],
   },
   {
-    id: "thirsty-cat", emoji: "🐈", value: "الرفق بالحيوان",
+    id: "thirsty-cat", icon: Cat, value: "الرفق بالحيوان",
     situation: "قطة صغيرة عطشى تقف قرب الباب. ماذا تفعل؟",
     tip: "الرحمة بالحيوان بابٌ عظيم للأجر، وقد غُفر لمن سقى كلبًا عطشًا.",
     source: "«في كلِّ كبدٍ رطبةٍ أجرٌ»",
@@ -126,7 +126,7 @@ const BANK: HeartScenario[] = [
     ],
   },
   {
-    id: "adhan", emoji: "🕌", value: "الصلاة",
+    id: "adhan", icon: MoonStar, value: "الصلاة",
     situation: "أذّن المؤذن وأنت في أحلى لحظة لعب. ماذا تفعل؟",
     tip: "الصلاة ليست انقطاعًا عن اللعب، بل موعد مع من يحبّك أكثر من كل أحد.",
     source: "﴿وَأَقِيمُوا الصَّلَاةَ﴾",
@@ -137,7 +137,7 @@ const BANK: HeartScenario[] = [
     ],
   },
   {
-    id: "gift-coins", emoji: "🪙", value: "الشكر",
+    id: "gift-coins", icon: Coins, value: "الشكر",
     situation: "أعطاك جدّك نقودًا قليلة، وصديقك أخذ أكثر. ماذا تقول؟",
     tip: "الشكر يفتح باب الزيادة؛ ومن رضي بما أعطاه الله عاش قلبه غنيًّا.",
     source: "﴿لَئِن شَكَرْتُمْ لَأَزِيدَنَّكُمْ﴾",
@@ -148,7 +148,7 @@ const BANK: HeartScenario[] = [
     ],
   },
   {
-    id: "wait-brother", emoji: "⏳", value: "الصبر",
+    id: "wait-brother", icon: Hourglass, value: "الصبر",
     situation: "أخوك تأخّر في الحمام وأنتما مستعجلان للخروج. ماذا تفعل؟",
     tip: "الصبر ليس انتظارًا صامتًا فقط، بل انتظارٌ معه رحمة وحُسن كلام.",
     source: "﴿وَاللَّهُ مَعَ الصَّابِرِينَ﴾",
@@ -159,7 +159,7 @@ const BANK: HeartScenario[] = [
     ],
   },
   {
-    id: "share-toy", emoji: "🧸", value: "المشاركة",
+    id: "share-toy", icon: Users, value: "المشاركة",
     situation: "أختك الصغيرة تبكي وتريد لعبتك المفضّلة. ماذا تفعل؟",
     tip: "أن تُشارك يعني أن تعطي شيئًا تحبّه، ومن شارك أحبّه الناس.",
     source: "«لا يؤمنُ أحدُكم حتى يحبَّ لأخيه ما يحبُّ لنفسه»",
@@ -170,7 +170,7 @@ const BANK: HeartScenario[] = [
     ],
   },
   {
-    id: "extra-food", emoji: "🍽️", value: "الاعتدال",
+    id: "extra-food", icon: Utensils, value: "الاعتدال",
     situation: "وُضع أمامك طعام كثير وتعلم أنك ستترك نصفه. ماذا تفعل؟",
     tip: "الاعتدال يحفظ النعمة، ويترك لمن يحتاج نصيبًا منها.",
     source: "﴿وَلَا تُسْرِفُوا﴾",
@@ -181,7 +181,7 @@ const BANK: HeartScenario[] = [
     ],
   },
   {
-    id: "gossip", emoji: "🤫", value: "حفظ اللسان",
+    id: "gossip", icon: VolumeX, value: "حفظ اللسان",
     situation: "بدأ أصحابك يذكرون عيوب زميل في غيابه. ماذا تفعل؟",
     tip: "أن تسكت عن عيب أخيك خير من أن تدافع عنه بعد أن يُجرح.",
     source: "﴿وَلَا يَغْتَب بَّعْضُكُم بَعْضًا﴾",
@@ -192,7 +192,7 @@ const BANK: HeartScenario[] = [
     ],
   },
   {
-    id: "teach-ayah", emoji: "📖", value: "تعليم الخير",
+    id: "teach-ayah", icon: BookOpen, value: "تعليم الخير",
     situation: "تعلّمت آية جديدة، وأخوك الأصغر لا يعرفها. ماذا تفعل؟",
     tip: "أن تُعلّم غيرك حرفًا خيرٌ من أن تحفظه وحدك؛ الخير يزداد حين يُقسم.",
     source: "«خيرُكم مَن تعلَّم القرآنَ وعلَّمه»",
@@ -203,7 +203,7 @@ const BANK: HeartScenario[] = [
     ],
   },
   {
-    id: "show-grade", emoji: "🏅", value: "التواضع",
+    id: "show-grade", icon: Medal, value: "التواضع",
     situation: "نجحت بدرجة عالية وأردت أن تُخبر الجميع بفخر. ماذا تفعل؟",
     tip: "النجاح نعمة تُشكَر لا تُتعالى بها، والقلب المتواضع يبقى محبوبًا.",
     source: "«ومَن تواضعَ لله رفعهُ الله»",
@@ -273,7 +273,7 @@ export default function KindHeartGame({ def }: { def?: GameDef }) {
   const [streak, setStreak] = useState(0);
   const [bestStreak, setBestStreak] = useState(0);
   const [coins, setCoins] = useState(getCoins);
-  const [notebook, setNotebook] = useState<{ value: string; emoji: string }[]>([]);
+  const [notebook, setNotebook] = useState<{ value: string; icon: LucideIcon }[]>([]);
   const [earned, setEarned] = useState(0);
   const [showNotebook, setShowNotebook] = useState(false);
   const audioDoneRef = useRef(false);
@@ -306,7 +306,7 @@ export default function KindHeartGame({ def }: { def?: GameDef }) {
       setScore((v) => v + 1);
       setStreak(nextStreak);
       setBestStreak((v) => Math.max(v, nextStreak));
-      setNotebook((list) => [...list, { value: current.value, emoji: current.emoji }]);
+      setNotebook((list) => [...list, { value: current.value, icon: current.icon }]);
       playMatchSuccessSfx();
       playStarCollectSfx();
     } else {
@@ -344,7 +344,7 @@ export default function KindHeartGame({ def }: { def?: GameDef }) {
           <Heart className="w-24 h-24 mx-auto text-rose-500 fill-rose-500/80 animate-pulse drop-shadow-xl" />
           <Sparkles className="absolute -top-1 -left-2 w-7 h-7 text-amber-400 animate-bounce" />
         </div>
-        <h3 className="text-2xl sm:text-3xl font-black text-foreground">قلبك صار أجمل يا بطل 🌟</h3>
+        <h3 className="text-2xl sm:text-3xl font-black text-foreground">قلبك صار أجمل يا بطل</h3>
         <p className="text-sm sm:text-base text-muted-foreground font-bold">
           عشت {score} قيمة من {round.length} — وربحت {earned} نجمة
         </p>
@@ -354,7 +354,7 @@ export default function KindHeartGame({ def }: { def?: GameDef }) {
             <CheckCircle2 className="w-4 h-4" /> {score} قرارًا طيّبًا
           </span>
           <span className="inline-flex items-center gap-1 bg-orange-500/15 text-orange-500 border border-orange-500/30 px-3 py-1.5 rounded-full">
-            🔥 أطول سلسلة: {bestStreak}
+            <Flame className="w-4 h-4" /> أطول سلسلة: {bestStreak}
           </span>
           <span className="inline-flex items-center gap-1 bg-amber-500/15 text-amber-500 border border-amber-500/30 px-3 py-1.5 rounded-full">
             <Star className="w-4 h-4 fill-current" /> {formatCoins(coins)}
@@ -378,7 +378,7 @@ export default function KindHeartGame({ def }: { def?: GameDef }) {
             )}
             {notebook.map((n, i) => (
               <div key={`${n.value}-${i}`} className="p-3 rounded-xl bg-secondary/60 border border-border text-xs font-black text-foreground flex items-center gap-2">
-                <span className="text-lg">{n.emoji}</span> {n.value}
+                <n.icon className="w-4 h-4 text-rose-500" /> {n.value}
               </div>
             ))}
           </div>
@@ -402,7 +402,7 @@ export default function KindHeartGame({ def }: { def?: GameDef }) {
           <span className="flex items-center gap-1.5 text-rose-500">
             <Heart className="w-4 h-4 fill-current" /> قلب الخير {heartFill}%
           </span>
-          <span className="text-orange-500">🔥 {streak}</span>
+          <span className="text-orange-500 inline-flex items-center gap-1"><Flame className="w-4 h-4" /> {streak}</span>
           <span className="flex items-center gap-1 text-amber-500">
             <Star className="w-4 h-4 fill-current" /> {formatCoins(coins)}
           </span>
@@ -428,14 +428,14 @@ export default function KindHeartGame({ def }: { def?: GameDef }) {
 
       {/* بطاقة الموقف */}
       <div className="p-6 rounded-3xl bg-gradient-to-br from-card via-card/95 to-rose-500/10 border-2 border-rose-500/25 shadow-xl space-y-3 text-center">
-        <div className="mx-auto w-16 h-16 rounded-2xl bg-rose-500/10 border border-rose-500/25 flex items-center justify-center text-4xl shadow-inner">
-          {current.emoji}
+        <div className="mx-auto w-16 h-16 rounded-2xl bg-rose-500/10 border border-rose-500/25 flex items-center justify-center shadow-inner">
+          <current.icon className="w-8 h-8 text-rose-500" />
         </div>
         <span className="inline-block text-[11px] font-black text-rose-500 bg-rose-500/10 border border-rose-500/20 px-3 py-1 rounded-full">
           موقف من حياتك اليومية
         </span>
         <h2 className="text-lg sm:text-xl font-black text-foreground leading-relaxed">{current.situation}</h2>
-        <p className="text-[11px] font-bold text-muted-foreground">اختر ما يرضي الله ويفرّح قلبك 💛</p>
+        <p className="text-[11px] font-bold text-muted-foreground">اختر ما يرضي الله ويفرّح قلبك</p>
       </div>
 
       {/* الاختيارات */}
@@ -479,7 +479,7 @@ export default function KindHeartGame({ def }: { def?: GameDef }) {
           <div className="flex items-center justify-center gap-2 font-black text-sm">
             {isCorrect ? (
               <span className="text-emerald-500 flex items-center gap-1.5">
-                <CheckCircle2 className="w-5 h-5" /> قرارٌ جميل! امتلأ قلبك قليلًا 💛
+                <CheckCircle2 className="w-5 h-5" /> قرارٌ جميل! امتلأ قلبك قليلًا
               </span>
             ) : (
               <span className="text-amber-500 flex items-center gap-1.5">

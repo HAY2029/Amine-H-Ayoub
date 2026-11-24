@@ -1,16 +1,14 @@
 import { useState, useRef, useMemo, useEffect, useCallback } from "react";
-import { Play, Pause, RotateCcw, Save, Check, Trash2, Wand2, Volume2, StopCircle, ArrowLeft, Link2, Mic, Loader2, Bot, Ruler } from "lucide-react";
+import { Play, Pause, RotateCcw, Save, Check, Trash2, Wand2, Volume2, StopCircle, ArrowLeft, Link2, Mic, Loader2, Bot, Ruler, Layers, Square } from "lucide-react";
 import { Link } from "react-router-dom";
-import { AYAH_COUNTS, getSavedTimings, saveSurahTimings, clearSavedSurahTimings, SurahTimings, AudioSegment } from "@/data/ayahTimings";
+import { getSavedTimings, saveSurahTimings, clearSavedSurahTimings, getSurahAyahTotal, SurahTimings, AudioSegment } from "@/data/ayahTimings";
 import { getAudioPath as audioPath } from "@/data/audioUrls";
 import { detectSpeechSegments, alignSegmentsToCount, scoreSegments } from "@/data/audioSilence";
+import { surahs } from "@/data/surahs";
 
-
-const SURAH_NAMES: Record<number, string> = {
-  1: "الفاتحة", 2: "الناس", 3: "الفلق", 4: "الإخلاص", 5: "المسد",
-  6: "النصر", 7: "الكافرون", 8: "الكوثر", 9: "الماعون", 10: "قريش",
-  11: "الفيل", 12: "الهمزة", 13: "العصر", 14: "التكاثر",
-};
+/** أسماء السور وعدد آياتها من المصدر القياسي (الفاتحة ثم يس → الناس) بدل قائمة محلية محدودة. */
+const SURAH_NAMES: Record<number, string> = Object.fromEntries(surahs.map((item) => [item.number, item.name]));
+const SURAH_NUMBERS: number[] = surahs.map((item) => item.number);
 
 /**
  * تقسيم ذكي مبني على وحدة كشف الصمت المركزية (audioSilence):
@@ -87,6 +85,14 @@ const TimingsRecorder = () => {
   const [silenceThreshold, setSilenceThreshold] = useState(0.012);
   const [minSilenceMs, setMinSilenceMs] = useState(250);
   const [confidence, setConfidence] = useState<number[]>([]);
+  // ── توليد توقيتات مجموعة سور بدفعة واحدة ──
+  const [batchFrom, setBatchFrom] = useState(78);
+  const [batchTo, setBatchTo] = useState(114);
+  const [skipExisting, setSkipExisting] = useState(true);
+  const [batch, setBatch] = useState({
+    running: false, total: 0, done: 0, failed: 0, skipped: 0, current: 0,
+  });
+  const batchCancelRef = useRef(false);
   const audioRef = useRef<HTMLAudioElement>(null);
   const stopAtRef = useRef<{ end: number; id: string } | null>(null);
   const isSeekingRef = useRef(false);
@@ -130,6 +136,63 @@ const TimingsRecorder = () => {
       setSegments(labeled);
       setConfidence(scores);
     } finally { setDetecting(false); }
+  };
+
+  /**
+   * أتمتة على مستوى الكتالوج: تولّد توقيتات الآيات لمدى سور متتالٍ في مرور واحد،
+   * وتحفظ كل سورة فور انتهائها (فلا يضيع العمل إن انقطع النت)،
+   * مع تخطّي ما له توقيتات محفوظة وإمكانية الإيقاف في أي لحظة.
+   */
+  const runBatch = async () => {
+    if (batch.running) return;
+    const from = Math.min(batchFrom, batchTo);
+    const to = Math.max(batchFrom, batchTo);
+    const targets = SURAH_NUMBERS.filter((n) => n >= from && n <= to);
+    if (targets.length === 0) return;
+
+    const a = audioRef.current;
+    if (a) { a.pause(); setPlayingSegId(null); stopAtRef.current = null; }
+
+    batchCancelRef.current = false;
+    let done = 0;
+    let failed = 0;
+    let skipped = 0;
+    setBatch({ running: true, total: targets.length, done, failed, skipped, current: targets[0] });
+
+    for (const num of targets) {
+      if (batchCancelRef.current) break;
+      setBatch((prev) => ({ ...prev, current: num }));
+
+      const existing = getSavedTimings()[num];
+      if (skipExisting && existing && Array.isArray(existing.teacher) && existing.teacher.length > 0) {
+        skipped += 1;
+        setBatch((prev) => ({ ...prev, skipped }));
+        continue;
+      }
+
+      try {
+        const name = SURAH_NAMES[num] || `سورة ${num}`;
+        const { segments: detected } = await detectViaSilenceModule(
+          audioPath(num),
+          getSurahAyahTotal(num),
+          minSilenceMs,
+          silenceThreshold,
+        );
+        const labeled = detected.map((seg, index) => ({ ...seg, label: `${name} - آية ${index + 1}` }));
+        const teacher = labeled.map((seg) => seg.start);
+        await saveSurahTimings(num, { teacher, segments: labeled });
+        done += 1;
+      } catch {
+        failed += 1;
+      }
+      setBatch((prev) => ({ ...prev, done, failed }));
+    }
+
+    setBatch((prev) => ({ ...prev, running: false }));
+    if (done > 0) {
+      setSavedFlash(true);
+      setTimeout(() => setSavedFlash(false), 1500);
+    }
   };
 
   const deleteSegment = useCallback((id: string) => {
@@ -248,7 +311,7 @@ const TimingsRecorder = () => {
           >
             {Object.entries(SURAH_NAMES).map(([n, name]) => (
               <option key={n} value={n}>
-                {n} — {name} ({AYAH_COUNTS[parseInt(n, 10)]} آيات)
+                {n} — {name} ({getSurahAyahTotal(parseInt(n, 10))} آيات)
               </option>
             ))}
           </select>
@@ -311,23 +374,105 @@ const TimingsRecorder = () => {
             <div className="grid grid-cols-2 gap-2">
               <button
                 onClick={() => autoDetectSegments(0)}
-                disabled={detecting || !duration}
+                disabled={detecting || !duration || batch.running}
                 className="p-3 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 text-white font-bold disabled:opacity-40 flex items-center justify-center gap-1 shadow-lg shadow-violet-500/20 active:scale-[0.98] transition-transform text-xs"
               >
                 {detecting ? <><Loader2 className="w-4 h-4 inline-block" /> تحليل...</> : <><Bot className="w-4 h-4 inline-block" /> كشف كل المقاطع</>}
               </button>
               <button
-                onClick={() => autoDetectSegments(AYAH_COUNTS[surahNum] || 0)}
-                disabled={detecting || !duration}
+                onClick={() => autoDetectSegments(getSurahAyahTotal(surahNum))}
+                disabled={detecting || !duration || batch.running}
                 className="p-3 rounded-xl bg-gradient-to-r from-amber-600 to-orange-600 text-white font-bold disabled:opacity-40 flex items-center justify-center gap-1 shadow-lg shadow-amber-500/20 active:scale-[0.98] transition-transform text-xs"
               >
-                {detecting ? <><Loader2 className="w-4 h-4 inline-block" /> تحليل...</> : <><Ruler className="w-4 h-4 inline-block" /> تقسيم {AYAH_COUNTS[surahNum]} آية</>}
+                {detecting ? <><Loader2 className="w-4 h-4 inline-block" /> تحليل...</> : <><Ruler className="w-4 h-4 inline-block" /> تقسيم {getSurahAyahTotal(surahNum)} آية</>}
               </button>
             </div>
             <p className="text-[10px] text-violet-400 text-center">
               "كشف كل المقاطع" يجد جميع الفواصل الطبيعية · "تقسيم" يُطابق عدد الآيات — العتبة تُحسب آلياً (Otsu) وتُرفع عند الحاجة
             </p>
           </div>
+        </div>
+
+        {/* Batch generation across surahs */}
+        <div className="card-nour backdrop-blur p-4 space-y-3">
+          <p className="text-sm font-bold flex items-center gap-2">
+            <Layers className="w-4 h-4" /> توليد توقيتات مجموعة سور
+          </p>
+          <p className="text-[11px] leading-relaxed text-muted-foreground">
+            يحلّل التلاوة آلياً ويكشف حدود الآيات بالصمت، ثم يحفظ كل سورة فوراً — بلا إدخال يدوي.
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="block text-xs">
+              <span className="text-muted-foreground">من سورة</span>
+              <input
+                type="number"
+                min={1}
+                max={114}
+                value={batchFrom}
+                onChange={(e) => setBatchFrom(parseInt(e.target.value, 10) || 1)}
+                disabled={batch.running}
+                className="mt-1 w-full rounded-lg border border-border bg-secondary px-2 py-2 text-center font-bold tabular-nums text-secondary-foreground"
+                dir="ltr"
+              />
+            </label>
+            <label className="block text-xs">
+              <span className="text-muted-foreground">إلى سورة</span>
+              <input
+                type="number"
+                min={1}
+                max={114}
+                value={batchTo}
+                onChange={(e) => setBatchTo(parseInt(e.target.value, 10) || 114)}
+                disabled={batch.running}
+                className="mt-1 w-full rounded-lg border border-border bg-secondary px-2 py-2 text-center font-bold tabular-nums text-secondary-foreground"
+                dir="ltr"
+              />
+            </label>
+          </div>
+          <label className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
+            <input
+              type="checkbox"
+              checked={skipExisting}
+              onChange={(e) => setSkipExisting(e.target.checked)}
+              disabled={batch.running}
+              className="accent-emerald-500"
+            />
+            تخطّي السور التي لها توقيتات محفوظة
+          </label>
+
+          <div className="flex gap-2">
+            <button
+              onClick={() => void runBatch()}
+              disabled={batch.running}
+              className="flex-1 p-3 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 text-white font-bold text-xs disabled:opacity-40 flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"
+            >
+              {batch.running
+                ? <><Loader2 className="w-4 h-4 inline-block" /> جارٍ التحليل… سورة {batch.current}</>
+                : <><Layers className="w-4 h-4 inline-block" /> ابدأ التوليد</>}
+            </button>
+            {batch.running && (
+              <button
+                onClick={() => { batchCancelRef.current = true; }}
+                className="px-4 rounded-xl bg-red-950/50 border border-red-500/30 text-red-400 font-bold text-xs flex items-center justify-center gap-1"
+              >
+                <Square className="w-4 h-4" /> إيقاف
+              </button>
+            )}
+          </div>
+
+          {batch.total > 0 && (
+            <div className="space-y-1.5">
+              <div className="h-2 w-full overflow-hidden rounded-full bg-secondary" dir="ltr">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-teal-500 to-emerald-500 transition-all"
+                  style={{ width: `${Math.round(((batch.done + batch.failed + batch.skipped) / batch.total) * 100)}%` }}
+                />
+              </div>
+              <p className="text-center text-[11px] font-bold text-muted-foreground tabular-nums">
+                تم {batch.done} · فشل {batch.failed} · تخطّي {batch.skipped} من {batch.total}
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Action buttons */}

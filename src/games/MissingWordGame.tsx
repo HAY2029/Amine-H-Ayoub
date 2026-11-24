@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowRight, Trophy, Sparkles, AlertCircle } from 'lucide-react';
 import { addCoins } from '../data/kidsProfile';
+import { recordAyahResult } from '../data/mastery';
 import { toast } from '../hooks/use-toast';
 import { ensureCorpus, SurahText, normalizeArabic } from '../data/quranText';
 import { GameDef } from '../data/gameCatalog';
@@ -182,6 +183,12 @@ export default function MissingWordGame({ def, minSurah, onBack }: MissingWordGa
     const currentQ = questions[currentIndex];
     const correct = option === currentQ.missingWord;
     setIsCorrect(correct);
+
+    // تغذية محرّك الإتقان: السؤال يقيس آية بعينها (المعرّف: سورة-آية-كلمة).
+    const ayahPart = Number(currentQ.id.split('-')[1]);
+    if (Number.isFinite(ayahPart) && ayahPart > 0) {
+      recordAyahResult(currentQ.surahNum, ayahPart, correct);
+    }
 
     // بعد الإجابة: حذف السؤال من الجهاز + استدعاء سؤال جديد بديل من السيرفر في الخلفية
     removeQuestion(currentQ.id);

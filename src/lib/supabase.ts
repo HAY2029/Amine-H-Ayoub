@@ -36,17 +36,34 @@ function isNewSupabaseApiKey(value: string): boolean {
   return value.startsWith('sb_publishable_') || value.startsWith('sb_secret_');
 }
 
+/**
+ * قاطع دائرة للسحابة: إن فشل الاتصال بـ Supabase (CORS أو انقطاع الخدمة أو مشروع معلّق)
+ * نتوقف عن إرسال الطلبات لخمس دقائق ونعمل محلياً، بدل تكرار أخطاء الشبكة في كل شاشة.
+ */
+let cloudDownUntil = 0;
+const CLOUD_COOLDOWN_MS = 5 * 60 * 1000;
+
+/** يستجيب كأن السيرفر ردّ بنجاح بلا بيانات — يحفظ عمل التطبيق محلياً بسلاسة */
+function mockSupabaseResponse(init?: RequestInit): Response {
+  const method = (init?.method || "GET").toUpperCase();
+  const mockBody = method === "GET" || method === "HEAD" ? "[]" : "{}";
+  return new Response(mockBody, {
+    status: 200,
+    statusText: "OK",
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
 function createSupabaseFetch(supabaseKey: string): typeof fetch {
   return async (input, init) => {
     // If device is offline, safely return empty response to prevent network failures
     if (typeof navigator !== "undefined" && !navigator.onLine) {
-      const method = (init?.method || "GET").toUpperCase();
-      const mockBody = method === "GET" ? "[]" : "{}";
-      return new Response(mockBody, {
-        status: 200,
-        statusText: "OK",
-        headers: { "Content-Type": "application/json" },
-      });
+      return mockSupabaseResponse(init);
+    }
+
+    // السحابة غير متاحة مؤقتاً (فشل سابق) → لا نكرر الطلبات الفاشلة
+    if (Date.now() < cloudDownUntil) {
+      return mockSupabaseResponse(init);
     }
 
     const urlStr = typeof input === "string" ? input : input instanceof URL ? input.toString() : input instanceof Request ? input.url : "";
@@ -72,7 +89,22 @@ function createSupabaseFetch(supabaseKey: string): typeof fetch {
     } catch {
       // ignore
     }
-    return fetch(input, { ...init, headers });
+
+    try {
+      const response = await fetch(input, { ...init, headers });
+      // عطل خادم/مشروع معلّق: نفعّل الهدنة كي لا تتكرر الطلبات الفاشلة
+      if (response.status >= 500) {
+        cloudDownUntil = Date.now() + CLOUD_COOLDOWN_MS;
+      }
+      return response;
+    } catch {
+      // فشل الشبكة أو حجب CORS: بيانات المستخدم تُحفظ محلياً، والتطبيق يكمل عمله
+      cloudDownUntil = Date.now() + CLOUD_COOLDOWN_MS;
+      console.info(
+        "[supabase] تعذّر الوصول إلى السحابة (شبكة/CORS) — يُعمل محلياً الآن، وستُعاد المحاولة تلقائياً بعد 5 دقائق.",
+      );
+      return mockSupabaseResponse(init);
+    }
   };
 }
 

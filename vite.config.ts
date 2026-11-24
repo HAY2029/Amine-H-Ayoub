@@ -384,7 +384,7 @@ export default defineConfig(({ mode }) => ({
       strategies: "injectManifest",
       injectManifest: {
         swSrc: path.resolve(__dirname, "src/service-worker.js"),
-        globPatterns: ["**/*.{js,css,html,ico,webmanifest}"],
+        globPatterns: ["**/*.{js,css,html,ico,webmanifest,woff2}"],
         maximumFileSizeToCacheInBytes: 5000000,
         injectionPoint: "self.__WB_MANIFEST",
       },

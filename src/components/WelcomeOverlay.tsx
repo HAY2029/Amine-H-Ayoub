@@ -23,7 +23,14 @@ import {
   Crown,
   Volume2,
   Lock,
-  Award
+  Award,
+  Clock,
+  Bell,
+  Timer,
+  Target,
+  CheckCircle2,
+  XCircle,
+  AlertTriangle
 } from "lucide-react";
 
 import {
@@ -34,12 +41,15 @@ import {
   setKidsHidden,
   setPureMode,
   isPureMode,
+  isPureModePermanent,
+  lockPureModePermanently,
   KID_AVATARS_BOY,
   KID_AVATARS_GIRL,
   KID_COLORS,
   type AppMode
 } from "../data/kidsProfile";
 import { setKidsPin, setKidsLocked } from "../data/kidsLock";
+import { saveReminderSettings, requestNotificationPermission } from "../utils/notifications";
 import { captureEvent } from "../utils/posthog";
 import Avatar from "./Avatar";
 import { openExternalUrl } from "../utils/tauriUtils";
@@ -62,6 +72,18 @@ export default function WelcomeOverlay({ onDone }: { onDone: () => void }) {
   ]);
   const [pin, setPin] = useState("");
   const [pin2, setPin2] = useState("");
+  // قرار «تلاوات فقط» نهائي: يُقفل بمجرّد التأكيد ولا يُفتح أبداً
+  const [pureConfirmOpen, setPureConfirmOpen] = useState(false);
+  const [pureLocked, setPureLocked] = useState(() => isPureModePermanent());
+
+  // خيارات تربية الطفل من أول دخول: تُطبَّق على الملف الجديد ويمكن لولي الأمر تغييرها لاحقاً
+  const [prefs, setPrefs] = useState({
+    autoOpenGames: true,
+    dailyGoal: 10,
+    playLimit: 30,
+    reminderEnabled: true,
+    reminderTime: "17:00",
+  });
 
   // بداية مسار التهيئة الأولى (أول فتح للتطبيق)
   useEffect(() => {
@@ -77,12 +99,14 @@ export default function WelcomeOverlay({ onDone }: { onDone: () => void }) {
     ? ["welcome"]
     : mode === "parent"
       ? ["welcome", "who", "parent_style"]
-      : ["welcome", "who", "kids", "pin"];
+      : ["welcome", "who", "kids", "prefs", "pin"];
 
   const cur = stepKeys[step] || stepKeys[0];
   const lastIdx = stepKeys.length - 1;
   const pinValid = /^\d{4}$/.test(pin) && pin === pin2;
-  const pinOk = (!pin && !pin2) || pinValid;
+  // الرمز إلزامي في مسار الأطفال: بدونه يرفض kidsLock تفعيل القفل،
+  // فلا يصح أن نُكمل التهيئة ونُسمّي الوضع «محمياً» بلا رمز.
+  const pinOk = pinValid;
 
   const finalize = () => {
     const finalMode = effMode;
@@ -92,11 +116,15 @@ export default function WelcomeOverlay({ onDone }: { onDone: () => void }) {
       setPureMode(parentStyle === "pure");
       setKidsHidden(parentStyle === "pure");
       setKidsLocked(false);
+      // تثبيت القرار النهائي: لا رجوع عن وضع «تلاوات فقط» بعد التهيئة
+      if (parentStyle === "pure") lockPureModePermanently();
     } else {
       setPureMode(false);
       setKidsHidden(false);
-      setKidsLocked(true);
+      // ترتيب مهم: يُحفظ الرمز أولاً ثم يُقفل الوضع،
+      // لأن setKidsLocked يرفض التفعيل إذا لم يكن هناك رمز معيَّن.
       if (pinValid) setKidsPin(pin);
+      setKidsLocked(true);
       const valid = kids.filter((k) => k.name.trim());
       const list = valid.length
         ? valid
@@ -108,11 +136,21 @@ export default function WelcomeOverlay({ onDone }: { onDone: () => void }) {
           age: k.age,
           gender: k.gender,
           avatar: k.avatar,
-          color: k.color || KID_COLORS[i % KID_COLORS.length]
+          color: k.color || KID_COLORS[i % KID_COLORS.length],
+          goalMinutes: prefs.dailyGoal,
+          playMinutes: prefs.playLimit,
+          autoOpenGames: prefs.autoOpenGames,
+          lessonTime: prefs.reminderEnabled ? prefs.reminderTime : "",
         });
         if (i === 0) firstId = p.id;
       });
       if (firstId) setActiveProfile(firstId);
+      // تذكير الورد اليومي: يُخزَّن في إعدادات الجهاز ويُطلب إذن الإشعارات في نفس التفاعل
+      saveReminderSettings({
+        dailyLessonEnabled: prefs.reminderEnabled,
+        dailyLessonTime: prefs.reminderTime,
+      });
+      if (prefs.reminderEnabled) void requestNotificationPermission();
     }
     markOnboarded();
 
@@ -131,11 +169,6 @@ export default function WelcomeOverlay({ onDone }: { onDone: () => void }) {
 
   const handlePickMode = (m: AppMode) => {
     setMode(m);
-  };
-
-  const handleModeContinue = (m: AppMode) => {
-    setMode(m);
-    setStep(2);
   };
 
   const addKid = () =>
@@ -162,6 +195,7 @@ export default function WelcomeOverlay({ onDone }: { onDone: () => void }) {
     who: { title: "اختيار المسار", subtitle: "تخصيص التجربة لأسرتك" },
     parent_style: { title: "نمط الواجهة", subtitle: "تخصيص مسار الاستماع" },
     kids: { title: "أبطال القرآن", subtitle: "إعداد ملفات الأطفال" },
+    prefs: { title: "خيارات التربية", subtitle: "الورد والألعاب والتذكير" },
     pin: { title: "حماية الوالدين", subtitle: "رمز قفل الأمان" }
   };
 
@@ -407,257 +441,169 @@ export default function WelcomeOverlay({ onDone }: { onDone: () => void }) {
                   لِمَن هذا التطبيق المبارك؟
                 </h2>
                 <p className="text-muted-foreground text-xs sm:text-sm leading-relaxed max-w-sm mx-auto">
-                  اختر المسار الأنسب لك لتجهيز التجربة فوراً، ويمكنك التبديل لاحقاً بكل سهولة.
+                  اختر المسار الأنسب لك لتجهيز التجربة فوراً، ثم أكّد نمط الواجهة في الخطوة التالية.
                 </p>
               </div>
 
-              {/* بطاقات الاختيار مع صورة الشيخ الحقيقية ومعلومات دقيقة */}
-              <div className="space-y-3.5 pt-1">
-                {/* 1. خيار: لي أنا (الكبار والتلاوات والتدبر بصوت الشيخ حاج أيوب أمين) */}
+              {/* بطاقات اختيار المسار — مضغوطة ومختلفة الشكل لتناسب الهاتف */}
+              <div className="space-y-3 pt-0.5">
+
+                {/* 1) لي أنا — بطاقة ذهبية رقيقة بصورة الشيخ */}
                 <div
                   onClick={() => handlePickMode("parent")}
-                  onDoubleClick={() => handleModeContinue("parent")}
-                  className={`group relative rounded-3xl border-2 transition-all duration-300 p-4 sm:p-5 text-right cursor-pointer select-none overflow-hidden ${
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      handlePickMode("parent");
+                    }
+                  }}
+                  aria-pressed={mode === "parent"}
+                  className={`group relative w-full cursor-pointer select-none overflow-hidden rounded-[26px] border-2 p-3.5 text-right transition-all duration-300 active:scale-[0.99] ${
                     mode === "parent"
-                      ? "border-amber-500 bg-gradient-to-b from-amber-500/20 via-card/95 to-card shadow-[0_14px_40px_rgba(217,119,6,0.3)] ring-2 ring-amber-400/40 scale-[1.01]"
-                      : "border-border/80 bg-card/85 hover:border-amber-500/50 hover:bg-card/95 hover:shadow-soft"
+                      ? "border-amber-500 bg-gradient-to-bl from-amber-500/25 via-card to-card shadow-[0_10px_28px_rgba(217,119,6,0.25)]"
+                      : "border-border/70 bg-card/85 hover:border-amber-500/50"
                   }`}
                 >
-                  {/* شريط الإشراق العلوي في حالة التحديد */}
-                  {mode === "parent" && (
-                    <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-amber-400 via-emerald-400 to-amber-500" />
-                  )}
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute -left-8 -top-10 h-24 w-24 rounded-full bg-amber-400/25 blur-2xl"
+                  />
 
-                  {/* شارة التميز أعلى البطاقة */}
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
-                      <BookOpen className="w-3 h-3 text-amber-500" />
-                      مسار التلاوة والتدبّر (للكبار)
-                    </span>
-
-                    {/* زر الاختيار الدائري المشع */}
-                    <div
-                      className={`w-6 h-6 rounded-full flex items-center justify-center transition-all duration-300 ${
-                        mode === "parent"
-                          ? "bg-gradient-to-tr from-amber-500 to-amber-400 text-stone-950 shadow-md shadow-amber-500/50 scale-110"
-                          : "border-2 border-border/80 group-hover:border-amber-500/60"
-                      }`}
-                    >
-                      {mode === "parent" && <Check className="w-3.5 h-3.5 stroke-[3]" />}
-                    </div>
-                  </div>
-
-                  {/* المحتوى الرئيسي للبطاقة مع صورة الشيخ حاج أيوب أمين المعتمدة */}
-                  <div className="flex items-start gap-3.5 mb-3.5">
-                    <div className="relative w-16 h-16 rounded-2xl p-0.5 bg-gradient-to-tr from-amber-400 via-amber-300 to-emerald-500 shadow-lg shadow-amber-500/30 group-hover:scale-105 transition-transform shrink-0">
-                      <div className="w-full h-full rounded-[14px] overflow-hidden bg-stone-900 flex items-center justify-center relative">
+                  <div className="relative flex items-center gap-3">
+                    <div className="relative shrink-0">
+                      <div
+                        className={`h-14 w-14 rounded-2xl p-[2px] ${
+                          mode === "parent"
+                            ? "bg-gradient-to-tr from-amber-400 via-amber-300 to-emerald-500"
+                            : "bg-border"
+                        }`}
+                      >
                         <img
                           src="/my-photo.png"
                           alt="القارئ الشيخ حاج أيوب أمين"
-                          className="w-full h-full object-cover"
+                          className="h-full w-full rounded-[14px] object-cover"
                           style={{ objectPosition: "center top" }}
                           onError={(e) => {
                             e.currentTarget.src = "/pwa-512x512.png";
                           }}
                         />
                       </div>
-                      <div
-                        className="absolute -bottom-1 -right-1 bg-emerald-600 text-white rounded-full p-1 shadow-sm ring-1 ring-white/50"
-                        title="القارئ المعتمد"
-                      >
-                        <Check className="w-3 h-3 stroke-[3]" />
-                      </div>
+                      <span className="absolute -bottom-1 -left-1 rounded-full bg-emerald-600 p-0.5 text-white ring-2 ring-card">
+                        <Check className="h-3 w-3 stroke-[3]" />
+                      </span>
                     </div>
 
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="font-black text-foreground text-lg sm:text-xl">
-                          لي أنا
-                        </h3>
-                        <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-md border border-amber-500/20">
-                          بصوت الشيخ: حاج أيوب أمين
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <h3 className="text-base font-black text-foreground">لي أنا</h3>
+                        <span className="rounded-md border border-amber-500/25 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                          للكبار
                         </span>
                       </div>
-                      <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed mt-1">
-                        تلاوة القرآن الكريم برواية ورش عن نافع، تكرار الآيات للتحفيظ، تفسير وعلامات مرجعية، خالية من الألعاب.
+                      <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-muted-foreground">
+                        تلاوات الشيخ حاج أيوب أمين برواية ورش، مع التحفيظ والتفسير — بلا ألعاب.
                       </p>
                     </div>
+
+                    <span
+                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-all ${
+                        mode === "parent"
+                          ? "bg-gradient-to-tr from-amber-500 to-amber-400 text-stone-950 shadow-sm"
+                          : "border-2 border-border/80"
+                      }`}
+                    >
+                      {mode === "parent" && <Check className="h-3.5 w-3.5 stroke-[3]" />}
+                    </span>
                   </div>
 
-                  {/* مشغل التلاوة المصغّر الحقيقي بصوت القارئ الشيخ حاج أيوب أمين */}
-                  <div className="w-full rounded-2xl bg-gradient-to-br from-stone-900/95 via-stone-950 to-stone-900 border border-amber-500/30 p-3.5 shadow-inner overflow-hidden text-stone-100">
-                    <div className="flex items-center justify-between mb-2 pb-1.5 border-b border-white/10 text-xs">
-                      <div className="flex items-center gap-2 font-bold text-amber-400 min-w-0">
-                        <div className="w-6 h-6 rounded-full overflow-hidden ring-1 ring-amber-400/50 shrink-0">
-                          <img
-                            src="/my-photo.png"
-                            alt="القارئ"
-                            className="w-full h-full object-cover"
-                            onError={(e) => {
-                              e.currentTarget.src = "/pwa-512x512.png";
-                            }}
-                          />
-                        </div>
-                        <span className="truncate">سورة الفاتحة • القارئ الشيخ حاج أيوب أمين</span>
-                      </div>
-                      <span className="text-[10px] bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full font-bold border border-emerald-500/30 shrink-0">
-                        ورش عن نافع
-                      </span>
-                    </div>
-
-                    {/* موجات صوتية حية ذهبية زمردية مع الآية الشريفة */}
-                    <div className="flex items-center justify-between gap-3 py-1.5 px-1">
-                      <div className="flex items-center gap-1 h-8">
-                        {[12, 24, 16, 28, 20, 14, 26, 18, 22, 12, 24, 16].map((h, idx) => (
-                          <span
-                            key={idx}
-                            className={`w-1 rounded-full transition-all ${
-                              mode === "parent"
-                                ? "bg-gradient-to-t from-amber-400 to-emerald-400 animate-wave"
-                                : "bg-amber-400/40"
-                            }`}
-                            style={{
-                              height: `${h}px`,
-                              animationDelay: `${idx * 0.08}s`
-                            }}
-                          />
-                        ))}
-                      </div>
-
-                      <div className="text-center font-quran text-amber-200 text-base sm:text-lg font-bold drop-shadow">
-                        ﴿ ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ ﴾
-                      </div>
-
-                      <div className="flex items-center gap-1.5 text-[11px] text-stone-300 bg-white/10 px-2.5 py-1 rounded-xl shrink-0">
-                        <Volume2 className="w-3.5 h-3.5 text-amber-400" />
-                        <span>تلاوة مرتلة</span>
-                      </div>
-                    </div>
-
-                    {/* شرائح المزايا بالأسفل */}
-                    <div className="flex items-center gap-1.5 pt-2 mt-1 border-t border-white/10 text-[10px] text-stone-300 flex-wrap">
-                      <span className="bg-white/10 px-2 py-0.5 rounded-md flex items-center gap-1 font-semibold">
-                        <Sparkles className="w-2.5 h-2.5 text-amber-400" /> تكرار الآيات والتحفيظ
-                      </span>
-                      <span className="bg-white/10 px-2 py-0.5 rounded-md flex items-center gap-1 font-semibold">
-                        <BookmarkCheck className="w-2.5 h-2.5 text-emerald-400" /> علامات مرجعية
-                      </span>
-                      <span className="bg-white/10 px-2 py-0.5 rounded-md flex items-center gap-1 font-semibold">
-                        <Settings className="w-2.5 h-2.5 text-sky-400" /> تظليل مع القراءة
-                      </span>
-                    </div>
+                  <div className="relative mt-2.5 flex flex-wrap items-center gap-1">
+                    <span className="inline-flex items-center gap-1 rounded-lg bg-secondary/80 px-2 py-0.5 text-[10px] font-bold text-secondary-foreground">
+                      <Headphones className="h-3 w-3 text-amber-500" /> تلاوة ورش
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded-lg bg-secondary/80 px-2 py-0.5 text-[10px] font-bold text-secondary-foreground">
+                      <BookmarkCheck className="h-3 w-3 text-emerald-500" /> تكرار وتحفيظ
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded-lg bg-secondary/80 px-2 py-0.5 text-[10px] font-bold text-secondary-foreground">
+                      <Volume2 className="h-3 w-3 text-sky-500" /> تظليل الآيات
+                    </span>
                   </div>
                 </div>
 
-                {/* 2. خيار: لأطفالي (ركن البراعم والألعاب) */}
+                {/* 2) لأطفالي — بطاقة برتقالية بشكل مختلف مع شريط إحصاءات */}
                 <div
                   onClick={() => handlePickMode("kids")}
-                  onDoubleClick={() => handleModeContinue("kids")}
-                  className={`group relative rounded-3xl border-2 transition-all duration-300 p-4 sm:p-5 text-right cursor-pointer select-none overflow-hidden ${
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      handlePickMode("kids");
+                    }
+                  }}
+                  aria-pressed={mode === "kids"}
+                  className={`group relative w-full cursor-pointer select-none overflow-hidden rounded-[26px] border-2 p-3.5 text-right transition-all duration-300 active:scale-[0.99] ${
                     mode === "kids"
-                      ? "border-orange-500 bg-gradient-to-b from-orange-500/20 via-card/95 to-card shadow-[0_14px_40px_rgba(249,115,22,0.3)] ring-2 ring-orange-400/40 scale-[1.01]"
-                      : "border-border/80 bg-card/85 hover:border-orange-500/50 hover:bg-card/95 hover:shadow-soft"
+                      ? "border-orange-500 bg-gradient-to-bl from-orange-500/20 via-amber-500/10 to-card shadow-[0_10px_28px_rgba(249,115,22,0.25)]"
+                      : "border-border/70 bg-card/85 hover:border-orange-500/50"
                   }`}
                 >
-                  {/* شريط الإشراق العلوي في حالة التحديد */}
-                  {mode === "kids" && (
-                    <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-orange-400 via-amber-400 to-rose-500" />
-                  )}
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute -right-8 -bottom-10 h-24 w-24 rounded-full bg-orange-400/25 blur-2xl"
+                  />
 
-                  {/* شارة التميز أعلى البطاقة */}
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-orange-500/15 text-orange-700 dark:text-orange-300 border border-orange-500/30">
-                      <Gamepad2 className="w-3 h-3 text-orange-500" />
-                      ركن البراعم وفرسان القرآن
-                    </span>
-
-                    {/* زر الاختيار الدائري المشع */}
+                  <div className="relative flex items-center gap-3">
                     <div
-                      className={`w-6 h-6 rounded-full flex items-center justify-center transition-all duration-300 ${
+                      className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-white shadow-md ${
                         mode === "kids"
-                          ? "bg-gradient-to-tr from-orange-500 to-amber-400 text-white shadow-md shadow-orange-500/50 scale-110"
-                          : "border-2 border-border/80 group-hover:border-orange-500/60"
+                          ? "bg-gradient-to-br from-orange-400 via-amber-500 to-rose-500"
+                          : "bg-gradient-to-br from-orange-300 to-amber-400"
                       }`}
                     >
-                      {mode === "kids" && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                      <Baby className="h-7 w-7 stroke-[2.5]" />
                     </div>
-                  </div>
 
-                  {/* المحتوى الرئيسي للبطاقة */}
-                  <div className="flex items-start gap-3.5 mb-3.5">
-                    <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-orange-400 via-amber-500 to-rose-500 text-white flex items-center justify-center shrink-0 shadow-lg shadow-orange-500/30 group-hover:scale-105 transition-transform">
-                      <Baby className="w-8 h-8 stroke-[2.5]" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <h3 className="font-black text-foreground text-lg sm:text-xl">
-                          لأطفالي
-                        </h3>
-                        <span className="text-[11px] font-bold text-orange-600 dark:text-orange-400 bg-orange-500/10 px-2 py-0.5 rounded-md">
-                          تعليم وتحفيز ومرح
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <h3 className="text-base font-black text-foreground">لأطفالي</h3>
+                        <span className="rounded-md border border-orange-500/25 bg-orange-500/15 px-1.5 py-0.5 text-[10px] font-bold text-orange-700 dark:text-orange-300">
+                          ألعاب ونجوم
                         </span>
                       </div>
-                      <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed mt-1">
-                        ألعاب قرآنية تثبت الحفظ بصوت الشيخ حاج أيوب أمين، نجوم ومكافآت، وملفات مستقلة مع رمز حماية.
+                      <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-muted-foreground">
+                        ألعاب قرآنية تثبّت الحفظ، نجوم ومكافآت، وملفات أطفال مقفلة برمز الوالدين.
                       </p>
                     </div>
+
+                    <span
+                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-all ${
+                        mode === "kids"
+                          ? "bg-gradient-to-tr from-orange-500 to-amber-400 text-white shadow-sm"
+                          : "border-2 border-border/80"
+                      }`}
+                    >
+                      {mode === "kids" && <Check className="h-3.5 w-3.5 stroke-[3]" />}
+                    </span>
                   </div>
 
-                  {/* استعراض ركن الأطفال المصغّر (Mini Kids Hub Preview) */}
-                  <div className="w-full rounded-2xl bg-gradient-to-br from-orange-950/90 via-stone-950 to-amber-950/90 border border-orange-500/30 p-3.5 shadow-inner overflow-hidden text-white">
-                    <div className="flex items-center justify-between mb-2 pb-1.5 border-b border-white/10 text-xs">
-                      <div className="flex items-center gap-2">
-                        <div className="w-6 h-6 rounded-full bg-gradient-to-tr from-amber-400 to-orange-500 flex items-center justify-center text-xs shadow-sm font-bold">
-                          🦁
-                        </div>
-                        <span className="font-black text-amber-300">عمر • بطل القرآن</span>
-                        <span className="text-[10px] bg-amber-400/20 text-amber-300 px-1.5 py-0.5 rounded-md font-bold">
-                          المستوى ٣
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-1 font-black text-amber-400 text-xs">
-                        <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                        <span>٤٥٠ نقطة</span>
-                      </div>
-                    </div>
-
-                    {/* بطاقة التحدي واللعبة */}
-                    <div className="flex items-center justify-between gap-3 py-1.5 px-1">
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center text-white shadow-md shrink-0">
-                          <Gamepad2 className="w-5 h-5" />
-                        </div>
-                        <div>
-                          <div className="text-xs font-bold text-stone-100">تحدّي ترتيب الآيات</div>
-                          <div className="w-32 bg-white/20 rounded-full h-2 mt-1 overflow-hidden">
-                            <div className="bg-gradient-to-r from-amber-400 to-emerald-400 h-full rounded-full w-4/5 animate-pulse" />
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 bg-amber-400/20 text-amber-300 px-2.5 py-1.5 rounded-xl border border-amber-400/30 shrink-0">
-                        <Trophy className="w-4 h-4 fill-amber-400 text-amber-400 animate-bounce" />
-                        <span className="text-[11px] font-bold">كنز اليوم</span>
-                      </div>
-                    </div>
-
-                    {/* شرائح المزايا بالأسفل */}
-                    <div className="flex items-center gap-1.5 pt-2 mt-1 border-t border-white/10 text-[10px] text-stone-300 flex-wrap">
-                      <span className="bg-white/10 px-2 py-0.5 rounded-md flex items-center gap-1 font-semibold">
-                        <Shield className="w-2.5 h-2.5 text-emerald-400" /> قفل الوالدين
-                      </span>
-                      <span className="bg-white/10 px-2 py-0.5 rounded-md flex items-center gap-1 font-semibold">
-                        <Sparkles className="w-2.5 h-2.5 text-amber-400" /> أصوات تشجيعية
-                      </span>
-                      <span className="bg-white/10 px-2 py-0.5 rounded-md flex items-center gap-1 font-semibold">
-                        <Baby className="w-2.5 h-2.5 text-pink-400" /> ملفات متعددة
-                      </span>
-                    </div>
+                  <div className="relative mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-orange-500/20 bg-orange-500/10 px-2.5 py-1.5">
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-orange-700 dark:text-orange-300">
+                      <Trophy className="h-3 w-3" /> مكافآت يومية
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-foreground/80">
+                      <Star className="h-3 w-3 fill-amber-400 text-amber-400" /> ٤٥٠ نقطة
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-foreground/80">
+                      <Shield className="h-3 w-3 text-emerald-500" /> قفل PIN
+                    </span>
                   </div>
                 </div>
               </div>
             </div>
           )}
+
 
           {/* ===================== الخطوة 2 (لو اختار الكبار): تخصيص الواجهة ===================== */}
           {cur === "parent_style" && (
@@ -671,15 +617,25 @@ export default function WelcomeOverlay({ onDone }: { onDone: () => void }) {
                   كيف تفضّل شكل الواجهة؟
                 </h2>
                 <p className="text-muted-foreground text-xs sm:text-sm leading-relaxed max-w-sm mx-auto">
-                  اختر النمط المريح لك، ويمكنك تغييره لاحقاً في أي لحظة من الإعدادات.
+                  اختر النمط المريح لك. وضع «التنقل المرن» قابل للتغيير لاحقاً، أمّا «تلاوات فقط» فقرار نهائي.
                 </p>
+              </div>
+
+              <div className="flex items-start gap-2 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-right text-[11px] font-bold leading-relaxed text-amber-800 dark:text-amber-300">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>
+                  تنبيه: اختيار «تلاوات فقط» يُغلق ركن الأطفال والألعاب نهائياً. بعد التأكيد لا يمكن الرجوع عنه أبداً — لا من الإعدادات ولا من أي شاشة.
+                </span>
               </div>
 
               <div className="space-y-3.5 pt-1">
                 {/* النمط الأول: وضع التلاوة الصافي الملكي */}
                 <button
                   type="button"
-                  onClick={() => setParentStyle("pure")}
+                  onClick={() => {
+                    if (pureLocked) { setParentStyle("pure"); return; }
+                    setPureConfirmOpen(true);
+                  }}
                   className={`w-full text-right p-4 sm:p-5 rounded-3xl border-2 transition-all active:scale-[0.99] flex flex-col gap-3 relative overflow-hidden ${
                     parentStyle === "pure"
                       ? "border-amber-500 bg-gradient-to-b from-amber-500/20 via-card/95 to-card shadow-[0_12px_35px_rgba(217,119,6,0.25)] ring-2 ring-amber-400/30"
@@ -695,6 +651,11 @@ export default function WelcomeOverlay({ onDone }: { onDone: () => void }) {
                         <span className="font-black text-foreground text-base sm:text-lg">
                           وضع عادي (تلاوات الشيخ حاج أيوب أمين فقط)
                         </span>
+                        {pureLocked && (
+                          <span className="mr-1 inline-flex items-center gap-1 rounded-md bg-destructive/15 px-1.5 py-0.5 text-[10px] font-black text-destructive">
+                            <Lock className="h-3 w-3" /> نهائي
+                          </span>
+                        )}
                         {parentStyle === "pure" && (
                           <span className="w-6 h-6 rounded-full bg-amber-500 text-stone-950 flex items-center justify-center shadow-sm">
                             <Check className="w-4 h-4 stroke-[3]" />
@@ -720,7 +681,8 @@ export default function WelcomeOverlay({ onDone }: { onDone: () => void }) {
                 {/* النمط الثاني: الوضع المرن الشامل */}
                 <button
                   type="button"
-                  onClick={() => setParentStyle("flexible")}
+                  onClick={() => { if (!pureLocked) setParentStyle("flexible"); }}
+                  disabled={pureLocked}
                   className={`w-full text-right p-4 sm:p-5 rounded-3xl border-2 transition-all active:scale-[0.99] flex flex-col gap-3 relative overflow-hidden ${
                     parentStyle === "flexible"
                       ? "border-sky-500 bg-gradient-to-b from-sky-500/20 via-card/95 to-card shadow-[0_12px_35px_rgba(14,165,233,0.25)] ring-2 ring-sky-400/30"
@@ -745,6 +707,11 @@ export default function WelcomeOverlay({ onDone }: { onDone: () => void }) {
                       <span className="block text-xs text-muted-foreground leading-relaxed mt-1">
                         تصفح التلاوات بحرية تامة مع إبقاء زر ركن الأطفال متاحاً للتبديل السريع عند الحاجة.
                       </span>
+                      {pureLocked && (
+                        <span className="mt-1.5 flex items-center gap-1 text-[10px] font-bold text-destructive">
+                          <Lock className="h-3 w-3" /> مقفل بعد تأكيد وضع «تلاوات فقط»
+                        </span>
+                      )}
                     </div>
                   </div>
 
@@ -925,6 +892,138 @@ export default function WelcomeOverlay({ onDone }: { onDone: () => void }) {
             </div>
           )}
 
+          {/* ===================== الخطوة 3 (لو اختار الأطفال): خيارات التربية ===================== */}
+          {cur === "prefs" && (
+            <div className="space-y-4 animate-fade-up">
+              <div className="text-center space-y-1.5">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-violet-500/15 border border-violet-500/30 text-violet-600 dark:text-violet-300 text-xs font-bold shadow-sm">
+                  <Settings className="w-3.5 h-3.5" />
+                  <span>تخصيص يناسب أسرتك</span>
+                </div>
+                <h2 className="text-2xl sm:text-3xl font-black text-gradient-gold font-quran">
+                  خيارات البطل الأولى
+                </h2>
+                <p className="text-muted-foreground text-xs sm:text-sm leading-relaxed max-w-sm mx-auto">
+                  اختر ما يناسب طفلك الآن — كل هذه الخيارات يمكن تغييرها لاحقاً من لوحة وليّ الأمر.
+                </p>
+              </div>
+
+              <div className="space-y-3 max-h-[52vh] overflow-y-auto px-1 pb-1">
+                {/* ١. فتح الألعاب تلقائياً */}
+                <button
+                  type="button"
+                  onClick={() => setPrefs((p) => ({ ...p, autoOpenGames: !p.autoOpenGames }))}
+                  className={`w-full text-right p-4 rounded-3xl border-2 transition-all active:scale-[0.99] flex items-center gap-3 ${
+                    prefs.autoOpenGames
+                      ? "border-emerald-500 bg-emerald-500/10 shadow-md"
+                      : "border-border/80 bg-card/80"
+                  }`}
+                >
+                  <span className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${prefs.autoOpenGames ? "bg-emerald-500 text-white" : "bg-secondary text-muted-foreground"}`}>
+                    <Gamepad2 className="w-5 h-5" />
+                  </span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block font-black text-sm text-foreground">فتح الألعاب تلقائياً</span>
+                    <span className="block text-[11px] text-muted-foreground font-semibold leading-relaxed">
+                      بعد إتمام الورد ينتقل الطفل للألعاب مباشرة
+                    </span>
+                  </span>
+                  {prefs.autoOpenGames ? <CheckCircle2 className="w-6 h-6 text-emerald-500 shrink-0" /> : <XCircle className="w-6 h-6 text-muted-foreground shrink-0" />}
+                </button>
+
+                {/* ٢. هدف الورد اليومي */}
+                <div className="p-4 rounded-3xl border-2 border-sky-500/40 bg-sky-500/5 space-y-2.5">
+                  <div className="flex items-center gap-2">
+                    <span className="w-9 h-9 rounded-xl bg-sky-500 text-white flex items-center justify-center shrink-0">
+                      <Target className="w-4 h-4" />
+                    </span>
+                    <div>
+                      <p className="font-black text-sm text-foreground">هدف الورد القرآني اليومي</p>
+                      <p className="text-[11px] text-muted-foreground font-semibold">دقائق الاستماع المطلوبة قبل فتح الألعاب</p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {[5, 10, 15, 20, 30].map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => setPrefs((p) => ({ ...p, dailyGoal: m }))}
+                        className={`px-3 py-1.5 rounded-full text-xs font-black border transition-all active:scale-95 ${
+                          prefs.dailyGoal === m
+                            ? "bg-sky-500 text-white border-sky-600 shadow-sm"
+                            : "bg-card text-muted-foreground border-border hover:border-sky-400"
+                        }`}
+                      >
+                        {m} دقيقة
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* ٣. سقف وقت اللعب */}
+                <div className="p-4 rounded-3xl border-2 border-amber-500/40 bg-amber-500/5 space-y-2.5">
+                  <div className="flex items-center gap-2">
+                    <span className="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0">
+                      <Clock className="w-4 h-4" />
+                    </span>
+                    <div>
+                      <p className="font-black text-sm text-foreground">سقف وقت اللعب اليومي</p>
+                      <p className="text-[11px] text-muted-foreground font-semibold">حدّ أقصى للعب بعد إتمام الورد</p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {[0, 15, 30, 45, 60].map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => setPrefs((p) => ({ ...p, playLimit: m }))}
+                        className={`px-3 py-1.5 rounded-full text-xs font-black border transition-all active:scale-95 ${
+                          prefs.playLimit === m
+                            ? "bg-amber-500 text-white border-amber-600 shadow-sm"
+                            : "bg-card text-muted-foreground border-border hover:border-amber-400"
+                        }`}
+                      >
+                        {m === 0 ? "بلا حد" : `${m} دقيقة`}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* ٤. التذكير اليومي بالورد */}
+                <div className={`p-4 rounded-3xl border-2 transition-all ${prefs.reminderEnabled ? "border-violet-500/45 bg-violet-500/5" : "border-border/80 bg-card/80"}`}>
+                  <div className="flex items-center gap-2">
+                    <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${prefs.reminderEnabled ? "bg-violet-500 text-white" : "bg-secondary text-muted-foreground"}`}>
+                      <Bell className="w-4 h-4" />
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-black text-sm text-foreground">تذكير يومي بالورد</p>
+                      <p className="text-[11px] text-muted-foreground font-semibold">إشعار لطيف في وقت تحدّده</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setPrefs((p) => ({ ...p, reminderEnabled: !p.reminderEnabled }))}
+                      className={`px-3 py-1.5 rounded-full text-xs font-black transition-all active:scale-95 ${prefs.reminderEnabled ? "bg-violet-500 text-white shadow-sm" : "bg-secondary text-muted-foreground"}`}
+                    >
+                      {prefs.reminderEnabled ? "مفعّل" : "معطّل"}
+                    </button>
+                  </div>
+                  {prefs.reminderEnabled && (
+                    <div className="mt-2.5 flex items-center gap-2">
+                      <Timer className="w-4 h-4 text-violet-500 shrink-0" />
+                      <input
+                        type="time"
+                        value={prefs.reminderTime}
+                        onChange={(e) => setPrefs((p) => ({ ...p, reminderTime: e.target.value }))}
+                        className="flex-1 rounded-xl bg-background border border-border px-3 py-1.5 text-xs font-bold text-foreground outline-none focus:border-violet-400"
+                        aria-label="وقت تذكير الورد"
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* ===================== الخطوة 3 (لو اختار الأطفال): رمز قفل الأمان ===================== */}
           {cur === "pin" && (
             <div className="space-y-4 text-center animate-fade-up">
@@ -940,7 +1039,7 @@ export default function WelcomeOverlay({ onDone }: { onDone: () => void }) {
                   رمز قفل وليّ الأمر
                 </h2>
                 <p className="text-muted-foreground text-xs leading-relaxed max-w-sm mx-auto">
-                  رمز من ٤ أرقام يحمي إعدادات الوالدين والخروج من ركن الأطفال.
+                  رمز من ٤ أرقام يحمي إعدادات الوالدين والخروج من ركن الأطفال — <b className="text-foreground">إلزامي</b> لأن وضع الأطفال يُقفل به.
                   <br />
                   <b className="text-foreground">اتركه فارغاً لتخطّيه الآن</b> — يمكنك تعيينه لاحقاً من الإعدادات.
                 </p>
@@ -1013,11 +1112,6 @@ export default function WelcomeOverlay({ onDone }: { onDone: () => void }) {
                   <span>المتابعة كـ "{mode === "parent" ? "لي أنا" : "لأطفالي"}"</span>
                   <ChevronLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
                 </>
-              ) : cur === "pin" && !pin && !pin2 ? (
-                <>
-                  <span>تخطّي الرمز والمتابعة</span>
-                  <ChevronLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-                </>
               ) : (
                 <>
                   <span>التالي</span>
@@ -1029,6 +1123,7 @@ export default function WelcomeOverlay({ onDone }: { onDone: () => void }) {
             <button
               type="button"
               onClick={finish}
+              disabled={cur === "pin" && !pinOk}
               className="welcome-start-button btn-gold relative overflow-hidden flex-1 px-5 py-3.5 rounded-2xl font-black text-sm sm:text-base flex items-center justify-center gap-2 shadow-[0_12px_40px_rgba(245,158,11,0.45)] disabled:opacity-40 transition-all active:scale-[0.98] group"
             >
               <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
@@ -1044,6 +1139,56 @@ export default function WelcomeOverlay({ onDone }: { onDone: () => void }) {
           )}
         </div>
       </div>
+
+      {/* ===================== تحذير القرار النهائي: وضع التلاوات فقط ===================== */}
+      {pureConfirmOpen && (
+        <div
+          className="fixed inset-0 z-[130] flex items-center justify-center bg-stone-950/70 backdrop-blur-sm px-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="pure-lock-title"
+        >
+          <div className="w-full max-w-sm rounded-3xl border-2 border-amber-500/40 bg-card p-5 text-right shadow-2xl animate-fade-up">
+            <div className="mb-3 flex items-center gap-2.5">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                <AlertTriangle className="h-6 w-6" />
+              </span>
+              <div className="min-w-0">
+                <h3 id="pure-lock-title" className="text-base font-black text-foreground">
+                  تحذير: قرار لا رجوع فيه
+                </h3>
+                <p className="text-[11px] font-bold text-muted-foreground">وضع «تلاوات فقط»</p>
+              </div>
+            </div>
+
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              باختيارك هذا الوضع يُخفى ركن الأطفال والألعاب من التطبيق بالكامل، ولن تتمكّن من الرجوع عنه
+              أبداً بعد التأكيد — لا من الإعدادات ولا من أي شاشة أخرى.
+            </p>
+
+            <div className="mt-4 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setParentStyle("pure");
+                  setPureLocked(true);
+                  setPureConfirmOpen(false);
+                }}
+                className="flex-1 rounded-2xl bg-destructive px-3 py-3 text-xs font-black text-destructive-foreground shadow-sm transition-all active:scale-[0.98]"
+              >
+                نعم، أؤكّد نهائياً
+              </button>
+              <button
+                type="button"
+                onClick={() => setPureConfirmOpen(false)}
+                className="flex-1 rounded-2xl border border-border bg-secondary px-3 py-3 text-xs font-black text-secondary-foreground transition-all active:scale-[0.98]"
+              >
+                تراجع
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

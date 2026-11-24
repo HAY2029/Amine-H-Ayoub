@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Headphones, BookOpen, Gamepad2, Settings, User, Lock, ShoppingBag, Sparkles, ChevronDown, ChevronUp } from "lucide-react";
 import { isKidsMode, setKidsLocked, hasKidsPin, unlockParentSession } from "../data/kidsLock";
-import { isPureMode, setPureMode, setKidsHidden, getAppMode, setAppMode, getCoins, getProfile, getProgress } from "../data/kidsProfile";
+import { isPureMode, isPureModePermanent, setPureMode, setKidsHidden, getAppMode, setAppMode, getCoins, getProfile, getProgress, isGamesLocked } from "../data/kidsProfile";
 import ParentalGateModal from "./ParentalGateModal";
 import QuranLockGateModal from "./QuranLockGateModal";
 import { toast } from "../hooks/use-toast";
@@ -134,6 +134,10 @@ export default function AppNav({
   const handleUnlockClick = () => { setLockGateTarget("الألعاب وركن الأطفال"); setShowLockGate(true); };
 
   const handleEnableKidsFromPure = () => {
+    if (isPureModePermanent()) {
+      toast({ title: "وضع التلاوات فقط مقفل نهائياً", description: "لا يمكن تفعيل ركن الأطفال بعد تأكيد هذا القرار.", variant: "destructive" });
+      return;
+    }
     setPureMode(false); setKidsHidden(false); setAppMode("parent"); refreshState();
     toast({ title: "🌟 تم تفعيل ركن الأطفال!", description: "تم الانتقال إلى وضع التنقل المرن" });
     safeNavigate("/games");
@@ -168,7 +172,7 @@ export default function AppNav({
     return [
       { path: "/audio", icon: Headphones, label: "التلاوات", onClick: () => safeNavigate("/audio") },
       { path: "/mushaf", icon: BookOpen, label: "المصحف", onClick: () => safeNavigate("/mushaf") },
-      { path: "/games", icon: Gamepad2, label: "الألعاب", onClick: () => safeNavigate("/games") },
+      { path: "/games", icon: Gamepad2, label: "الألعاب", onClick: () => handleGamesClick(), locked: isGamesLocked() },
       { path: "/settings", icon: Settings, label: "الإعدادات", onClick: handleSettingsClick },
     ];
   };
@@ -252,7 +256,9 @@ export default function AppNav({
       <div className="flex items-center justify-center gap-0.5 sm:gap-1 md:gap-1.5 flex-1 py-0.5 relative z-10 w-full">
         {renderNavTab("/audio", "التلاوات", Headphones, () => safeNavigate("/audio"))}
         {renderNavTab("/mushaf", "المصحف", BookOpen, () => safeNavigate("/mushaf"))}
-        {renderNavTab("/games", "الألعاب", Gamepad2, () => safeNavigate("/games"))}
+        {renderNavTab("/games", "الألعاب", Gamepad2, handleGamesClick, isGamesLocked() && (
+          <Lock className="w-3 h-3 text-amber-600 dark:text-amber-400 animate-pulse shrink-0" />
+        ))}
         {renderNavTab(
           "/parent",
           <>

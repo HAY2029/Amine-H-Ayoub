@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, Play, RefreshCw, BookOpen, Lock, Settings, Bell, Headphones, ListOrdered, LayoutGrid, Scale, Trophy, Gift, Star, Hash, Grid3x3, Flame, Sparkles, Gamepad2, Puzzle, X, Crown, Brain, Camera, Award, Download, Clock, Mic, Landmark, Trees, BookMarked, Sunrise, Droplets, MapPin, Heart, BadgeCheck, HandHeart, Moon, Flower2, Compass, CircleDollarSign, Rainbow, Lightbulb } from "lucide-react";
+import { ArrowRight, Play, RefreshCw, BookOpen, Lock, Settings, Bell, Headphones, ListOrdered, LayoutGrid, Scale, Trophy, Gift, Star, Hash, Grid3x3, Flame, Sparkles, Gamepad2, Puzzle, X, Crown, Brain, Camera, Award, Download, Clock, Mic, Landmark, Trees, BookMarked, Sunrise, Droplets, MapPin, Heart, BadgeCheck, HandHeart, Moon, Flower2, Compass, CircleDollarSign, Rainbow, Lightbulb, KeyRound, Feather } from "lucide-react";
 import { getAllSurahs } from "../data/quranData";
 import { getSurahAudioUrl, hasCloudAudio, getFallbackAudioUrl } from "../data/audioUrls";
-import { getProfile, getProgress, getProfiles, getCoins, addCoins, kidsRouteBlocked, setCurrentSurah, addPlayMinutes, setAppMode, ownItem, unlockItem, getActiveId, getAppMode, isPureMode, formatCoins } from "../data/kidsProfile";
+import { getProfile, getProgress, getProfiles, getCoins, addCoins, kidsRouteBlocked, setCurrentSurah, addPlayMinutes, setAppMode, ownItem, unlockItem, getActiveId, getAppMode, isPureMode, formatCoins, profileAge, gamesAgeAllowed, fifthBirthdayCountdown, MIN_GAMES_AGE, isGamesLocked, getRemainingStudyMinutes } from "../data/kidsProfile";
 import { getGameCatalog, type GameDef, type GameEngine } from "../data/gameCatalog";
 import { fetchRemoteGames, precacheRemoteGames } from "../data/remoteGames";
 
@@ -11,19 +11,27 @@ import { ensureCorpus, type SurahText } from "../data/quranText";
 import { syncQuestionsFromServer, getLocalQuizPool, markQuestionAsAnswered, type ServerQuestion } from "../services/quizServer";
 import { isKidsMode, setKidsLocked, hasKidsPin } from "../data/kidsLock";
 import { saveImageDataUrl, shouldHideMushaf } from "../utils/tauriUtils";
+import { drawAvatarWithStarFrame, loadCanvasImage } from "../utils/certificateGenerator";
+import DailyRewardWheelModal from "../components/DailyRewardWheelModal";
+import { hasSpunWheelToday, canSpinWheelNow } from "../data/dailyWheel";
 import ParentalGateModal from "../components/ParentalGateModal";
 import AdBanner from "../components/AdBanner";
-import MemoryGame from "../games/MemoryGame";
-import MissingWordGame from "../games/MissingWordGame";
-import AyahOrderGame from "../games/AyahOrderGame";
-import DetectiveGame from "../games/DetectiveGame";
-import WordBuilderGame from "../games/WordBuilderGame";
-import AyahMathGame from "../games/AyahMathGame";
-import ListenKidsGame from "../games/ListenKidsGame";
-import MakkiMadaniGame from "../games/MakkiMadaniGame";
-import OddQuranWordGame from "../games/OddQuranWordGame";
-import QuranOrchardGame from "../games/QuranOrchardGame";
-import QuranValuesGame from "../games/QuranValuesGame";
+// ⚡ الألعاب تُحمَّل عند فتحها فقط (كل لعبة في حزمة مستقلة):
+// فتح ركن الألعاب صار أسرع بكثير، ويبقى التحميل الأول للتطبيق خفيفاً.
+const MemoryGame = lazy(() => import("../games/MemoryGame"));
+const MissingWordGame = lazy(() => import("../games/MissingWordGame"));
+const AyahOrderGame = lazy(() => import("../games/AyahOrderGame"));
+const DetectiveGame = lazy(() => import("../games/DetectiveGame"));
+const WordBuilderGame = lazy(() => import("../games/WordBuilderGame"));
+const AyahMathGame = lazy(() => import("../games/AyahMathGame"));
+const ListenKidsGame = lazy(() => import("../games/ListenKidsGame"));
+const MakkiMadaniGame = lazy(() => import("../games/MakkiMadaniGame"));
+const OddQuranWordGame = lazy(() => import("../games/OddQuranWordGame"));
+const QuranOrchardGame = lazy(() => import("../games/QuranOrchardGame"));
+const QuranValuesGame = lazy(() => import("../games/QuranValuesGame"));
+const SurahOpeningGame = lazy(() => import("../games/SurahOpeningGame"));
+const AyahEndingGame = lazy(() => import("../games/AyahEndingGame"));
+const KindHeartGame = lazy(() => import("../games/KindHeartGame"));
 import RemoteGameFrame from "../components/RemoteGameFrame";
 import Avatar, { getAvatarSrc } from "../components/Avatar";
 import { drawQRCodeOnCanvas } from "../utils/qrCode";
@@ -48,7 +56,7 @@ async function exitKioskMode() {
 }
 
 const audioPath = (n: number) => (hasCloudAudio(n) ? getSurahAudioUrl(n) : getFallbackAudioUrl(n));
-const shuffle = <T,>(a: T[]): T[] => { const r = [...a]; for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };
+const shuffle = <T,>(a: T[]): T[] => { const r = [...a]; for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[r[i], r[j]] = [r[j], r[i]]; } return r; };
 const SURAHS = getAllSurahs();
 
 // === نظام "اللقب والانتقال التلقائي بعد 5 أحزاب" ===
@@ -59,18 +67,18 @@ const getNextMushafName = (index: number) => MUSHDAF_NAMES[index % MUSHDAF_NAMES
 const BADGE_COUNT = 5;
 
 const TOTAL_AYAHS: Record<number, number> = {
-  1:7, 2:286, 3:200, 4:176, 5:120, 6:165, 7:87, 8:75, 9:129, 10:109,
-  11:123, 12:111, 13:43, 14:52, 15:99, 16:128, 17:111, 18:110, 19:98, 20:135,
-  21:112, 22:78, 23:118, 24:64, 25:74, 26:227, 27:29, 28:88, 29:69, 30:60,
-  31:34, 32:29, 33:73, 34:54, 35:47, 36:82, 37:182, 38:88, 39:75, 40:85,
-  41:54, 42:53, 43:96, 44:76, 45:22, 46:54, 47:54, 48:105, 49:18, 50:79,
-  51:135, 52:91, 53:111, 54:81, 55:47, 56:130, 57:52, 58:93, 59:45, 60:8,
-  61:8, 62:11, 63:111, 64:110, 65:85, 66:365, 67:18, 68:12, 69:9, 70:11,
-  71:18, 72:14, 73:11, 74:19, 75:9, 76:22, 77:27, 78:50, 79:50, 80:4,
-  81:29, 82:9, 83:9, 84:6, 85:6, 86:4, 87:4, 88:5, 89:53, 90:18,
-  91:14, 92:9, 93:9, 94:9, 95:9, 96:7, 97:9, 98:10, 99:6, 100:5,
-  101:110, 102:44, 103:7, 104:7, 105:11, 106:12, 107:20, 108:14, 109:5, 110:4,
-  111:110, 112:44, 113:45, 114:73,
+  1: 7, 2: 286, 3: 200, 4: 176, 5: 120, 6: 165, 7: 87, 8: 75, 9: 129, 10: 109,
+  11: 123, 12: 111, 13: 43, 14: 52, 15: 99, 16: 128, 17: 111, 18: 110, 19: 98, 20: 135,
+  21: 112, 22: 78, 23: 118, 24: 64, 25: 74, 26: 227, 27: 29, 28: 88, 29: 69, 30: 60,
+  31: 34, 32: 29, 33: 73, 34: 54, 35: 47, 36: 82, 37: 182, 38: 88, 39: 75, 40: 85,
+  41: 54, 42: 53, 43: 96, 44: 76, 45: 22, 46: 54, 47: 54, 48: 105, 49: 18, 50: 79,
+  51: 135, 52: 91, 53: 111, 54: 81, 55: 47, 56: 130, 57: 52, 58: 93, 59: 45, 60: 8,
+  61: 8, 62: 11, 63: 111, 64: 110, 65: 85, 66: 365, 67: 18, 68: 12, 69: 9, 70: 11,
+  71: 18, 72: 14, 73: 11, 74: 19, 75: 9, 76: 22, 77: 27, 78: 50, 79: 50, 80: 4,
+  81: 29, 82: 9, 83: 9, 84: 6, 85: 6, 86: 4, 87: 4, 88: 5, 89: 53, 90: 18,
+  91: 14, 92: 9, 93: 9, 94: 9, 95: 9, 96: 7, 97: 9, 98: 10, 99: 6, 100: 5,
+  101: 110, 102: 44, 103: 7, 104: 7, 105: 11, 106: 12, 107: 20, 108: 14, 109: 5, 110: 4,
+  111: 110, 112: 44, 113: 45, 114: 73,
 };
 
 /**
@@ -81,7 +89,7 @@ function getSurahCompletionCount(): number {
     const raw = localStorage.getItem(STORAGE_KEY_PROGRESS);
     if (!raw) return 0;
     const parsed = JSON.parse(raw);
-    const dict : Record<string, number[]> = parsed.listenedAyahs || {};
+    const dict: Record<string, number[]> = parsed.listenedAyahs || {};
     return Object.keys(dict).filter((k) => {
       const total = TOTAL_AYAHS[parseInt(k)] || 0;
       return total > 0 && new Set(dict[k]).size >= total;
@@ -152,10 +160,53 @@ const neighborPool = (def: GameDef, minSurahOverride: number, n: number) => {
 };
 
 /* ───────────────── نواة الحماس ───────────────── */
-const PRAISE_NORMAL = ["أحسنت يا بطل!", "رائع!", "أنت ذكي!"];
-const PRAISE_GOOD = ["ممتاز جداً!", "أداء مذهل!", "عمل رائع!"];
-const PRAISE_SUPER = ["ما شاء الله!", "أنت عبقري!", "أسطورة!"];
-const ENCOURAGE_MISTAKE = ["حاول ثانية يا بطل! 🌟", "لا بأس، التكرار يعلّم!", "ركّز جيداً، أنت تستطيع! 💪", "قريب جداً! استمر! ✨"];
+const PRAISE_NORMAL = [
+  "أحسنت يا بطل! 🌟",
+  "رائع جداً! ✨",
+  "أنت ذكي ومميز! 💡",
+  "صحيح، إجابة موفقة! 🎯",
+  "عمل رائع ومتقن! 👏",
+  "بارك الله فيك! 🌸",
+  "إجابة دقيقة وصحيحة! ✅",
+  "واصل يا بطل القرآن! 🏆",
+];
+
+const PRAISE_GOOD = [
+  "ممتاز جداً! 🚀",
+  "أداء مذهل ومبهر! 🔥",
+  "ما شاء الله، إتقان رائع! 💎",
+  "أنت فنان في الحفظ! 🎨",
+  "خطوة رائعة نحو القمة! 🏔️",
+  "سرعة وتركيز خارق! ⚡",
+  "نور على نور، يا عبقري! 🌟",
+  "فوز مستحق وإتقان باهر! 🥇",
+];
+
+const PRAISE_SUPER = [
+  "ما شاء الله تبارك الله! 👑",
+  "أنت أسطورة القرآن! 🌟",
+  "عبقري لا يُهزم! ⚡",
+  "حفظ راسخ كالجبال! 🏔️",
+  "فرحت بك ملائكة الرحمن! 🕊️",
+  "تاج الوقار في انتظارك! 👑",
+  "إتقان من ذهب يا فخر والديك! 🏅",
+  "بطل حقيقي لا يتوقف! 🌠",
+];
+
+const ENCOURAGE_MISTAKE = [
+  "حاول ثانية يا بطل! 🌟",
+  "لا بأس، التكرار يعلّم الشطار! 🔁",
+  "ركّز جيداً، أنت تستطيع! 💪",
+  "قريب جداً! استمر! ✨",
+  "فكّر قليلاً ثم اختر! 🤔",
+  "استعن بالله وحاول مجدداً! 🤲",
+  "كل محاولة تقربك من الصواب! 🌱",
+  "أنت بطل، لا تستسلم أبداً! 🚀",
+  "خذ نفساً عميقاً وركّز من جديد! 🌬️",
+  "أنت ذكي، والخطوة التالية أسهل! 💡",
+  "تذكّر الآية جيداً وهيا ننطلق! 📖",
+  "محاولة شجاعة، المرة القادمة ستصيب! 🎯",
+];
 
 /** يختار عبارة التشجيع بحسب سلسلة الإجابات الصحيحة الحالية */
 const pickPraise = (streak: number, seed: number): string => {
@@ -281,10 +332,12 @@ function useRoundTimer(roundKey: unknown, seconds: number, onExpire: () => void,
     const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
     const start = now();
     const id = setInterval(() => {
+      // ⚡ توفير الموارد: لا تحديث للواجهة والنافذة مخفية (يُصحَّح تلقائياً عند العودة)
+      if (document.hidden) return;
       const rem = Math.max(0, seconds - (now() - start) / 1000);
       setLeft(rem);
       if (rem <= 0) { clearInterval(id); cb.current(); }
-    }, 100);
+    }, 500);
     return () => clearInterval(id);
   }, [roundKey, seconds, enabled]);
   return seconds <= 0 ? seconds : left;
@@ -492,11 +545,10 @@ function MemoryEngine({ def, minSurah }: { def: GameDef; minSurah: number }) {
             <button
               key={d.count}
               onClick={() => handleDifficulty(d.count)}
-              className={`px-2 py-1 rounded-lg transition-all text-[11px] ${
-                pairsCount === d.count
-                  ? "btn-gold font-black shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
+              className={`px-2 py-1 rounded-lg transition-all text-[11px] ${pairsCount === d.count
+                ? "btn-gold font-black shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
+                }`}
             >
               {d.label}
             </button>
@@ -510,13 +562,12 @@ function MemoryEngine({ def, minSurah }: { def: GameDef; minSurah: number }) {
 
       {/* شبكة البطاقات الفخمة */}
       <div
-        className={`grid gap-2 sm:gap-3 ${
-          pairsCount === 6
-            ? "grid-cols-3 sm:grid-cols-4"
-            : pairsCount === 8
+        className={`grid gap-2 sm:gap-3 ${pairsCount === 6
+          ? "grid-cols-3 sm:grid-cols-4"
+          : pairsCount === 8
             ? "grid-cols-4"
             : "grid-cols-4 sm:grid-cols-5"
-        }`}
+          }`}
       >
         {cards.map((c, i) => {
           const isFlipped = flipped.includes(i);
@@ -528,13 +579,12 @@ function MemoryEngine({ def, minSurah }: { def: GameDef; minSurah: number }) {
               key={c.id}
               onClick={() => flip(i)}
               disabled={isOpen}
-              className={`relative aspect-[3/4] sm:aspect-square rounded-2xl p-2 flex flex-col items-center justify-between border-2 transition-all duration-200 transform active:scale-95 select-none ${
-                isMatched
-                  ? "border-emerald-500 bg-emerald-500/15 ring-2 ring-emerald-400/40 shadow-md shadow-emerald-500/20 scale-[0.98]"
-                  : isOpen
+              className={`relative aspect-[3/4] sm:aspect-square rounded-2xl p-2 flex flex-col items-center justify-between border-2 transition-all duration-200 transform active:scale-95 select-none ${isMatched
+                ? "border-emerald-500 bg-emerald-500/15 ring-2 ring-emerald-400/40 shadow-md shadow-emerald-500/20 scale-[0.98]"
+                : isOpen
                   ? "border-accent bg-gradient-to-br from-card via-card to-accent/15 shadow-xl shadow-accent/20 scale-105"
                   : "border-amber-400/35 bg-gradient-to-br from-emerald-950 via-teal-950 to-slate-950 hover:border-amber-400/80 hover:shadow-lg hover:shadow-amber-500/15"
-              }`}
+                }`}
             >
               {isOpen ? (
                 <>
@@ -698,7 +748,7 @@ function QuizEngine({ def, minSurah }: { def: GameDef; minSurah: number }) {
         {q.opts.map((n, i) => {
           const cls = reveal && n === q.s.ayahCount ? "bg-emerald-500/20 border-emerald-500 text-emerald-500 shadow-emerald-500/20"
             : reveal && n === chosen ? "bg-rose-500/20 border-rose-500 text-rose-500"
-            : "bg-secondary/80 border-border hover:border-amber-400 hover:bg-secondary text-foreground shadow-sm";
+              : "bg-secondary/80 border-border hover:border-amber-400 hover:bg-secondary text-foreground shadow-sm";
           return <button key={i} onClick={() => answer(n)} className={`p-4 sm:p-5 rounded-2xl border-2 font-black text-xl sm:text-2xl active:scale-95 transition-all ${cls}`}>{n}</button>;
         })}
       </div>
@@ -710,7 +760,7 @@ function QuizEngine({ def, minSurah }: { def: GameDef; minSurah: number }) {
 function ServerQuizEngine({ def }: { def: GameDef }) {
   const [pool, setPool] = useState<ServerQuestion[]>([]);
   const [loading, setLoading] = useState(true);
-  
+
   useEffect(() => {
     // حاولنا جلب الأسئلة مسبقاً في useEffect الأساسي، نأخذها من المخزن الآن
     const localPool = getLocalQuizPool();
@@ -726,14 +776,14 @@ function ServerQuizEngine({ def }: { def: GameDef }) {
     }
     return orderRef.current.pop() || null;
   };
-  
+
   const [q, setQ] = useState<ServerQuestion | null>(null);
   const [round, setRound] = useState(0);
   const [qNum, setQNum] = useState(1);
   const [reveal, setReveal] = useState(false);
   const [chosen, setChosen] = useState<string | null>(null);
   const g = useGame();
-  
+
   useEffect(() => {
     if (!loading && pool.length > 0 && !q) {
       setQ(make());
@@ -741,20 +791,20 @@ function ServerQuizEngine({ def }: { def: GameDef }) {
   }, [loading, pool, q]);
 
   const finished = qNum > ROUNDS;
-  const next = (nn: number) => { 
-    setReveal(false); 
-    setChosen(null); 
-    setQNum(nn); 
-    if (nn <= ROUNDS) { 
-      setQ(make()); 
-      setRound(r => r + 1); 
-    } 
+  const next = (nn: number) => {
+    setReveal(false);
+    setChosen(null);
+    setQNum(nn);
+    if (nn <= ROUNDS) {
+      setQ(make());
+      setRound(r => r + 1);
+    }
   };
-  const left = useRoundTimer(round, 12, () => { 
-    g.miss(); 
-    setReveal(true); 
+  const left = useRoundTimer(round, 12, () => {
+    g.miss();
+    setReveal(true);
     if (q) markQuestionAsAnswered(q.id);
-    window.setTimeout(() => next(qNum + 1), 1500); 
+    window.setTimeout(() => next(qNum + 1), 1500);
   }, !reveal && !finished && q !== null);
 
   const answer = (ans: string) => {
@@ -767,10 +817,10 @@ function ServerQuizEngine({ def }: { def: GameDef }) {
   };
 
   const replay = () => { g.reset(); setQNum(1); setQ(make()); setRound(r => r + 1); };
-  
+
   if (loading) return <div className="p-8 text-center text-muted-foreground font-bold">جاري تحميل الأسئلة الذكية...</div>;
   if (pool.length === 0) return <div className="p-8 text-center text-destructive font-bold">لم نتمكن من جلب الأسئلة! الرجاء الاتصال بالإنترنت أو المحاولة لاحقاً.</div>;
-  
+
   if (finished) return <ResultCard g={g} onReplay={replay} />;
   if (!q) return null;
 
@@ -783,7 +833,7 @@ function ServerQuizEngine({ def }: { def: GameDef }) {
         {q.options.map((opt, i) => {
           const cls = reveal && opt === q.correct_answer ? "bg-emerald-500/20 border-emerald-500 text-emerald-500 shadow-emerald-500/20"
             : reveal && opt === chosen ? "bg-rose-500/20 border-rose-500 text-rose-500"
-            : "bg-secondary/80 border-border hover:border-amber-400 hover:bg-secondary text-foreground shadow-sm";
+              : "bg-secondary/80 border-border hover:border-amber-400 hover:bg-secondary text-foreground shadow-sm";
           return <button key={i} onClick={() => answer(opt)} className={`p-4 sm:p-5 rounded-2xl border-2 font-black text-lg active:scale-95 transition-all ${cls}`}>{opt}</button>;
         })}
       </div>
@@ -828,7 +878,7 @@ function CountEngine({ def, minSurah }: { def: GameDef; minSurah: number }) {
         {q.opts.map(s => {
           const cls = reveal && s.number === q.s.number ? "bg-emerald-500/20 border-emerald-500 text-emerald-500 shadow-emerald-500/20"
             : reveal && s.number === chosen ? "bg-rose-500/20 border-rose-500 text-rose-500"
-            : "bg-secondary/80 border-border hover:border-amber-400 hover:bg-secondary text-foreground shadow-sm";
+              : "bg-secondary/80 border-border hover:border-amber-400 hover:bg-secondary text-foreground shadow-sm";
           return (
             <button key={s.number} onClick={() => choose(s.number)} className={`p-3 sm:p-5 rounded-2xl border-2 font-black text-base sm:text-lg active:scale-95 transition-all min-h-[55px] sm:min-h-[70px] ${cls}`}>
               {s.name}{reveal && <span className="mr-1 text-xs font-extrabold text-muted-foreground">({s.ayahCount} آيات)</span>}
@@ -852,9 +902,9 @@ function NextAyahPlay({ corpus, def, minSurah }: { corpus: SurahText[], def: Gam
   const orderRef = useRef(shuffle(eligible));
   const usedAyahsRef = useRef<Set<string>>(new Set());
 
-  const getNext = () => { 
-    if (!orderRef.current.length) orderRef.current = shuffle(eligible); 
-    return orderRef.current.pop() || eligible[0]; 
+  const getNext = () => {
+    if (!orderRef.current.length) orderRef.current = shuffle(eligible);
+    return orderRef.current.pop() || eligible[0];
   };
 
   const make = (prevApp?: number) => {
@@ -891,11 +941,11 @@ function NextAyahPlay({ corpus, def, minSurah }: { corpus: SurahText[], def: Gam
   const g = useGame();
   const finished = qNum > ROUNDS;
 
-  const next = (nn: number) => { 
-    setReveal(false); 
-    setChosen(null); 
-    setQNum(nn); 
-    if (nn <= ROUNDS) setQ(make(q.s.app)); 
+  const next = (nn: number) => {
+    setReveal(false);
+    setChosen(null);
+    setQNum(nn);
+    if (nn <= ROUNDS) setQ(make(q.s.app));
   };
 
   const answerTap = (text: string) => {
@@ -906,11 +956,11 @@ function NextAyahPlay({ corpus, def, minSurah }: { corpus: SurahText[], def: Gam
     window.setTimeout(() => next(qNum + 1), text === q.answer.text ? 700 : 1600);
   };
 
-  const replay = () => { 
-    usedAyahsRef.current.clear(); 
-    g.reset(); 
-    setQNum(1); 
-    setQ(make()); 
+  const replay = () => {
+    usedAyahsRef.current.clear();
+    g.reset();
+    setQNum(1);
+    setQ(make());
   };
 
   if (finished) return <ResultCard g={g} onReplay={replay} />;
@@ -924,7 +974,7 @@ function NextAyahPlay({ corpus, def, minSurah }: { corpus: SurahText[], def: Gam
         {q.opts.map((a, i) => {
           const cls = reveal && a.text === q.answer.text ? "bg-success/20 border-success/60 text-success"
             : reveal && a.text === chosen ? "bg-destructive/20 border-destructive/60 text-destructive"
-            : "bg-secondary border-border hover:border-accent/50 text-secondary-foreground";
+              : "bg-secondary border-border hover:border-accent/50 text-secondary-foreground";
           return <button key={i} onClick={() => answerTap(a.text)} className={`p-3 rounded-xl border text-right font-amiri text-lg leading-relaxed active:scale-[0.98] transition-colors game-option ${cls}`}>{a.text}</button>;
         })}
       </div>
@@ -945,9 +995,9 @@ function PrevAyahPlay({ corpus, def, minSurah }: { corpus: SurahText[], def: Gam
   const orderRef = useRef(shuffle(eligible));
   const usedAyahsRef = useRef<Set<string>>(new Set());
 
-  const getNext = () => { 
-    if (!orderRef.current.length) orderRef.current = shuffle(eligible); 
-    return orderRef.current.pop() || eligible[0]; 
+  const getNext = () => {
+    if (!orderRef.current.length) orderRef.current = shuffle(eligible);
+    return orderRef.current.pop() || eligible[0];
   };
 
   const make = (prevApp?: number) => {
@@ -984,11 +1034,11 @@ function PrevAyahPlay({ corpus, def, minSurah }: { corpus: SurahText[], def: Gam
   const g = useGame();
   const finished = qNum > ROUNDS;
 
-  const next = (nn: number) => { 
-    setReveal(false); 
-    setChosen(null); 
-    setQNum(nn); 
-    if (nn <= ROUNDS) setQ(make(q.s.app)); 
+  const next = (nn: number) => {
+    setReveal(false);
+    setChosen(null);
+    setQNum(nn);
+    if (nn <= ROUNDS) setQ(make(q.s.app));
   };
 
   const answerTap = (text: string) => {
@@ -999,11 +1049,11 @@ function PrevAyahPlay({ corpus, def, minSurah }: { corpus: SurahText[], def: Gam
     window.setTimeout(() => next(qNum + 1), text === q.answer.text ? 700 : 1600);
   };
 
-  const replay = () => { 
-    usedAyahsRef.current.clear(); 
-    g.reset(); 
-    setQNum(1); 
-    setQ(make()); 
+  const replay = () => {
+    usedAyahsRef.current.clear();
+    g.reset();
+    setQNum(1);
+    setQ(make());
   };
 
   if (finished) return <ResultCard g={g} onReplay={replay} />;
@@ -1017,7 +1067,7 @@ function PrevAyahPlay({ corpus, def, minSurah }: { corpus: SurahText[], def: Gam
         {q.opts.map((a, i) => {
           const cls = reveal && a.text === q.answer.text ? "bg-success/20 border-success/60 text-success"
             : reveal && a.text === chosen ? "bg-destructive/20 border-destructive/60 text-destructive"
-            : "bg-secondary border-border hover:border-accent/50 text-secondary-foreground";
+              : "bg-secondary border-border hover:border-accent/50 text-secondary-foreground";
           return <button key={i} onClick={() => answerTap(a.text)} className={`p-3 rounded-xl border text-right font-amiri text-lg leading-relaxed active:scale-[0.98] transition-colors game-option ${cls}`}>{a.text}</button>;
         })}
       </div>
@@ -1037,9 +1087,9 @@ function WhichSurahPlay({ corpus, def, minSurah }: { corpus: SurahText[], def: G
   const orderRef = useRef(shuffle(eligible));
   const usedAyahsRef = useRef<Set<string>>(new Set());
 
-  const getNext = () => { 
-    if (!orderRef.current.length) orderRef.current = shuffle(eligible); 
-    return orderRef.current.pop() || eligible[0]; 
+  const getNext = () => {
+    if (!orderRef.current.length) orderRef.current = shuffle(eligible);
+    return orderRef.current.pop() || eligible[0];
   };
 
   const make = (prevApp?: number) => {
@@ -1061,11 +1111,11 @@ function WhichSurahPlay({ corpus, def, minSurah }: { corpus: SurahText[], def: G
   const g = useGame();
   const finished = qNum > ROUNDS;
 
-  const next = (nn: number) => { 
-    setReveal(false); 
-    setChosen(null); 
-    setQNum(nn); 
-    if (nn <= ROUNDS) setQ(make(q.answer.app)); 
+  const next = (nn: number) => {
+    setReveal(false);
+    setChosen(null);
+    setQNum(nn);
+    if (nn <= ROUNDS) setQ(make(q.answer.app));
   };
 
   const choose = (app: number) => {
@@ -1076,11 +1126,11 @@ function WhichSurahPlay({ corpus, def, minSurah }: { corpus: SurahText[], def: G
     window.setTimeout(() => next(qNum + 1), 1100);
   };
 
-  const replay = () => { 
-    usedAyahsRef.current.clear(); 
-    g.reset(); 
-    setQNum(1); 
-    setQ(make()); 
+  const replay = () => {
+    usedAyahsRef.current.clear();
+    g.reset();
+    setQNum(1);
+    setQ(make());
   };
 
   if (finished) return <ResultCard g={g} onReplay={replay} />;
@@ -1094,7 +1144,7 @@ function WhichSurahPlay({ corpus, def, minSurah }: { corpus: SurahText[], def: G
         {q.opts.map(s => {
           const cls = reveal && s.app === q.answer.app ? "bg-success/20 border-success/60 text-success"
             : reveal && s.app === chosen ? "bg-destructive/20 border-destructive/60 text-destructive"
-            : "bg-secondary border-border hover:border-accent/50 text-secondary-foreground";
+              : "bg-secondary border-border hover:border-accent/50 text-secondary-foreground";
           return <button key={s.app} onClick={() => choose(s.app)} className={`p-3 sm:p-5 rounded-xl border font-bold text-base sm:text-lg active:scale-95 transition-colors min-h-[55px] sm:min-h-[70px] ${cls}`}>{s.name}</button>;
         })}
       </div>
@@ -1206,10 +1256,10 @@ function SurahAudioEngine({ def, minSurah }: { def: GameDef; minSurah: number })
   const finished = round > ROUNDS;
   if (finished) return <ResultCard g={g} onReplay={() => {
     deckRef.current = [];
-    g.reset(); 
-    setQuestion(makeQuestion()); 
-    setSelected(null); 
-    setFeedback(null); 
+    g.reset();
+    setQuestion(makeQuestion());
+    setSelected(null);
+    setFeedback(null);
     setRound(1);
   }} />;
 
@@ -1233,7 +1283,7 @@ function SurahAudioEngine({ def, minSurah }: { def: GameDef; minSurah: number })
         {question.options.map(o => {
           const cls = feedback && o.number === question.surah.number ? "bg-success/20 border-success/60 text-success"
             : feedback && o.number === selected ? "bg-destructive/20 border-destructive/60 text-destructive"
-            : "bg-secondary border-border hover:border-accent/50 text-secondary-foreground";
+              : "bg-secondary border-border hover:border-accent/50 text-secondary-foreground";
           return (
             <button key={o.number} onClick={() => choose(o.number)} className={`p-3 sm:p-5 rounded-xl border font-bold text-base sm:text-lg active:scale-95 transition-colors min-h-[55px] sm:min-h-[70px] ${cls}`}>
               {o.name}
@@ -1257,9 +1307,9 @@ function MissingWordPlay({ corpus, def, minSurah }: { corpus: SurahText[], def: 
   const orderRef = useRef(shuffle(eligible));
   const usedAyahsRef = useRef<Set<string>>(new Set());
 
-  const getNext = () => { 
-    if (!orderRef.current.length) orderRef.current = shuffle(eligible); 
-    return orderRef.current.pop() || eligible[0]; 
+  const getNext = () => {
+    if (!orderRef.current.length) orderRef.current = shuffle(eligible);
+    return orderRef.current.pop() || eligible[0];
   };
 
   const make = () => {
@@ -1320,11 +1370,11 @@ function MissingWordPlay({ corpus, def, minSurah }: { corpus: SurahText[], def: 
   const g = useGame();
   const finished = qNum > ROUNDS;
 
-  const next = (nn: number) => { 
-    setReveal(false); 
-    setChosen(null); 
-    setQNum(nn); 
-    if (nn <= ROUNDS) setQ(make()); 
+  const next = (nn: number) => {
+    setReveal(false);
+    setChosen(null);
+    setQNum(nn);
+    if (nn <= ROUNDS) setQ(make());
   };
 
   const choose = (word: string) => {
@@ -1335,11 +1385,11 @@ function MissingWordPlay({ corpus, def, minSurah }: { corpus: SurahText[], def: 
     window.setTimeout(() => next(qNum + 1), 1600);
   };
 
-  const replay = () => { 
-    usedAyahsRef.current.clear(); 
-    g.reset(); 
-    setQNum(1); 
-    setQ(make()); 
+  const replay = () => {
+    usedAyahsRef.current.clear();
+    g.reset();
+    setQNum(1);
+    setQ(make());
   };
 
   if (finished) return <ResultCard g={g} onReplay={replay} />;
@@ -1359,7 +1409,7 @@ function MissingWordPlay({ corpus, def, minSurah }: { corpus: SurahText[], def: 
         {q.opts.map((opt, i) => {
           const cls = reveal && opt === q.answer ? "bg-success/20 border-success/60 text-success"
             : reveal && opt === chosen ? "bg-destructive/20 border-destructive/60 text-destructive"
-            : "bg-secondary border-border hover:border-accent/50 text-secondary-foreground";
+              : "bg-secondary border-border hover:border-accent/50 text-secondary-foreground";
           return <button key={i} onClick={() => choose(opt)} className={`p-3 sm:p-5 rounded-xl border text-center font-amiri font-bold text-lg sm:text-xl active:scale-95 transition-colors game-option min-h-[55px] sm:min-h-[70px] ${cls}`}>{opt}</button>;
         })}
       </div>
@@ -1381,9 +1431,9 @@ function AyahSurahPlay({ corpus, def, minSurah }: { corpus: SurahText[]; def: Ga
   const orderRef = useRef(shuffle(eligible));
   const usedAyahsRef = useRef<Set<string>>(new Set());
 
-  const getNext = () => { 
-    if (!orderRef.current.length) orderRef.current = shuffle(eligible); 
-    return orderRef.current.pop() || eligible[0]; 
+  const getNext = () => {
+    if (!orderRef.current.length) orderRef.current = shuffle(eligible);
+    return orderRef.current.pop() || eligible[0];
   };
 
   const make = () => {
@@ -1412,20 +1462,20 @@ function AyahSurahPlay({ corpus, def, minSurah }: { corpus: SurahText[]; def: Ga
   const g = useGame();
   const finished = qNum > ROUNDS;
 
-  const next = (nn: number) => { 
-    setReveal(false); 
-    setChosen(null); 
-    setQNum(nn); 
-    if (nn <= ROUNDS) { 
-      setQ(make()); 
-      setRound(r => r + 1); 
-    } 
+  const next = (nn: number) => {
+    setReveal(false);
+    setChosen(null);
+    setQNum(nn);
+    if (nn <= ROUNDS) {
+      setQ(make());
+      setRound(r => r + 1);
+    }
   };
 
-  const left = useRoundTimer(round, 12, () => { 
-    g.miss(); 
-    setReveal(true); 
-    window.setTimeout(() => next(qNum + 1), 1300); 
+  const left = useRoundTimer(round, 12, () => {
+    g.miss();
+    setReveal(true);
+    window.setTimeout(() => next(qNum + 1), 1300);
   }, !reveal && !finished);
 
   const choose = (n: number) => {
@@ -1436,12 +1486,12 @@ function AyahSurahPlay({ corpus, def, minSurah }: { corpus: SurahText[]; def: Ga
     window.setTimeout(() => next(qNum + 1), 1200);
   };
 
-  const replay = () => { 
-    usedAyahsRef.current.clear(); 
-    g.reset(); 
-    setQNum(1); 
-    setQ(make()); 
-    setRound(r => r + 1); 
+  const replay = () => {
+    usedAyahsRef.current.clear();
+    g.reset();
+    setQNum(1);
+    setQ(make());
+    setRound(r => r + 1);
   };
 
   if (finished) return <ResultCard g={g} onReplay={replay} />;
@@ -1456,7 +1506,7 @@ function AyahSurahPlay({ corpus, def, minSurah }: { corpus: SurahText[]; def: Ga
         {q.opts.map(o => {
           const cls = reveal && o.app === q.s.app ? "bg-success/20 border-success/60 text-success"
             : reveal && o.app === chosen ? "bg-destructive/20 border-destructive/60 text-destructive"
-            : "bg-secondary border-border hover:border-accent/50 text-secondary-foreground";
+              : "bg-secondary border-border hover:border-accent/50 text-secondary-foreground";
           return <button key={o.app} onClick={() => choose(o.app)} className={`p-3 sm:p-5 rounded-xl border font-bold text-base sm:text-lg active:scale-95 transition-colors min-h-[55px] sm:min-h-[70px] ${cls}`}>{o.name}</button>;
         })}
       </div>
@@ -1476,9 +1526,9 @@ function AyahOrderPlay({ corpus, def, minSurah }: { corpus: SurahText[]; def: Ga
   const orderRef = useRef(shuffle(eligible));
   const usedKeysRef = useRef<Set<string>>(new Set());
 
-  const getNext = () => { 
-    if (!orderRef.current.length) orderRef.current = shuffle(eligible); 
-    return orderRef.current.pop() || eligible[0]; 
+  const getNext = () => {
+    if (!orderRef.current.length) orderRef.current = shuffle(eligible);
+    return orderRef.current.pop() || eligible[0];
   };
 
   const make = () => {
@@ -1508,46 +1558,46 @@ function AyahOrderPlay({ corpus, def, minSurah }: { corpus: SurahText[]; def: Ga
   const g = useGame();
   const finished = qNum > ROUNDS;
 
-  const next = (nn: number) => { 
-    setPicked([]); 
-    setReveal(false); 
-    setQNum(nn); 
-    if (nn <= ROUNDS) { 
-      setQ(make()); 
-      setRound(r => r + 1); 
-    } 
+  const next = (nn: number) => {
+    setPicked([]);
+    setReveal(false);
+    setQNum(nn);
+    if (nn <= ROUNDS) {
+      setQ(make());
+      setRound(r => r + 1);
+    }
   };
 
-  const left = useRoundTimer(round, 15, () => { 
-    g.miss(); 
-    setReveal(true); 
-    window.setTimeout(() => next(qNum + 1), 1400); 
+  const left = useRoundTimer(round, 15, () => {
+    g.miss();
+    setReveal(true);
+    window.setTimeout(() => next(qNum + 1), 1400);
   }, !reveal && !finished);
 
   const tap = (k: number) => {
     if (reveal || finished || picked.includes(k)) return;
     if (k === picked.length) {
-      const np = [...picked, k]; 
+      const np = [...picked, k];
       setPicked(np);
-      if (np.length === 3) { 
-        g.correct(); 
-        setReveal(true); 
-        window.setTimeout(() => next(qNum + 1), 900); 
+      if (np.length === 3) {
+        g.correct();
+        setReveal(true);
+        window.setTimeout(() => next(qNum + 1), 900);
       }
-    } else { 
-      g.miss(); 
-      setReveal(true); 
-      window.setTimeout(() => { setReveal(false); setPicked([]); }, 1000); 
+    } else {
+      g.miss();
+      setReveal(true);
+      window.setTimeout(() => { setReveal(false); setPicked([]); }, 1000);
     }
   };
 
-  const replay = () => { 
-    usedKeysRef.current.clear(); 
-    g.reset(); 
-    setQNum(1); 
-    setPicked([]); 
-    setQ(make()); 
-    setRound(r => r + 1); 
+  const replay = () => {
+    usedKeysRef.current.clear();
+    g.reset();
+    setQNum(1);
+    setPicked([]);
+    setQ(make());
+    setRound(r => r + 1);
   };
 
   if (finished) return <ResultCard g={g} onReplay={replay} />;
@@ -1586,9 +1636,9 @@ function AyahLongerPlay({ corpus, def, minSurah }: { corpus: SurahText[]; def: G
   const orderRef = useRef(shuffle(eligible));
   const usedPairsRef = useRef<Set<string>>(new Set());
 
-  const getNext = () => { 
-    if (!orderRef.current.length) orderRef.current = shuffle(eligible); 
-    return orderRef.current.pop() || eligible[0]; 
+  const getNext = () => {
+    if (!orderRef.current.length) orderRef.current = shuffle(eligible);
+    return orderRef.current.pop() || eligible[0];
   };
 
   const wc = (t: string) => t.split(" ").length;
@@ -1636,20 +1686,20 @@ function AyahLongerPlay({ corpus, def, minSurah }: { corpus: SurahText[]; def: G
   const g = useGame();
   const finished = qNum > ROUNDS;
 
-  const next = (nn: number) => { 
-    setReveal(false); 
-    setChosen(null); 
-    setQNum(nn); 
-    if (nn <= ROUNDS) { 
-      setQ(make()); 
-      setRound(r => r + 1); 
-    } 
+  const next = (nn: number) => {
+    setReveal(false);
+    setChosen(null);
+    setQNum(nn);
+    if (nn <= ROUNDS) {
+      setQ(make());
+      setRound(r => r + 1);
+    }
   };
 
-  const left = useRoundTimer(round, 12, () => { 
-    g.miss(); 
-    setReveal(true); 
-    window.setTimeout(() => next(qNum + 1), 1300); 
+  const left = useRoundTimer(round, 12, () => {
+    g.miss();
+    setReveal(true);
+    window.setTimeout(() => next(qNum + 1), 1300);
   }, !reveal && !finished);
 
   const choose = (w: "a" | "b") => {
@@ -1660,12 +1710,12 @@ function AyahLongerPlay({ corpus, def, minSurah }: { corpus: SurahText[]; def: G
     window.setTimeout(() => next(qNum + 1), 1300);
   };
 
-  const replay = () => { 
-    usedPairsRef.current.clear(); 
-    g.reset(); 
-    setQNum(1); 
-    setQ(make()); 
-    setRound(r => r + 1); 
+  const replay = () => {
+    usedPairsRef.current.clear();
+    g.reset();
+    setQNum(1);
+    setQ(make());
+    setRound(r => r + 1);
   };
 
   if (finished) return <ResultCard g={g} onReplay={replay} />;
@@ -1673,7 +1723,7 @@ function AyahLongerPlay({ corpus, def, minSurah }: { corpus: SurahText[]; def: G
     const isRight = (w === "a") === q.firstLonger;
     const cls = reveal && isRight ? "bg-success/20 border-success/60 text-success"
       : reveal && chosen === w ? "bg-destructive/20 border-destructive/60 text-destructive"
-      : "bg-secondary border-border hover:border-accent/50 text-secondary-foreground";
+        : "bg-secondary border-border hover:border-accent/50 text-secondary-foreground";
     return (
       <button onClick={() => choose(w)} className={`p-3 sm:p-5 rounded-xl border text-right active:scale-[0.98] transition-colors min-h-[100px] sm:min-h-[140px] flex flex-col justify-center ${cls}`}>
         <span className="block text-xs sm:text-sm font-extrabold text-muted-foreground mb-1 sm:mb-2">{name}</span>
@@ -1736,47 +1786,47 @@ function SurahOrderEngine({ def, minSurah }: { def: GameDef; minSurah: number })
   const g = useGame();
   const finished = qNum > ROUNDS;
 
-  const next = (nn: number) => { 
-    setPicked([]); 
-    setReveal(false); 
-    setQNum(nn); 
-    if (nn <= ROUNDS) { 
-      setQ(make()); 
-      setRound(r => r + 1); 
-    } 
+  const next = (nn: number) => {
+    setPicked([]);
+    setReveal(false);
+    setQNum(nn);
+    if (nn <= ROUNDS) {
+      setQ(make());
+      setRound(r => r + 1);
+    }
   };
 
-  const left = useRoundTimer(round, 15, () => { 
-    g.miss(); 
-    setReveal(true); 
-    window.setTimeout(() => next(qNum + 1), 1400); 
+  const left = useRoundTimer(round, 15, () => {
+    g.miss();
+    setReveal(true);
+    window.setTimeout(() => next(qNum + 1), 1400);
   }, !reveal && !finished);
 
   const tap = (n: number) => {
     if (reveal || finished || picked.includes(n)) return;
     const expected = q.sol[picked.length].number;
     if (n === expected) {
-      const np = [...picked, n]; 
+      const np = [...picked, n];
       setPicked(np);
-      if (np.length === 4) { 
-        g.correct(); 
-        setReveal(true); 
-        window.setTimeout(() => next(qNum + 1), 900); 
+      if (np.length === 4) {
+        g.correct();
+        setReveal(true);
+        window.setTimeout(() => next(qNum + 1), 900);
       }
-    } else { 
-      g.miss(); 
-      setReveal(true); 
-      window.setTimeout(() => { setReveal(false); setPicked([]); }, 1000); 
+    } else {
+      g.miss();
+      setReveal(true);
+      window.setTimeout(() => { setReveal(false); setPicked([]); }, 1000);
     }
   };
 
-  const replay = () => { 
-    usedCombosRef.current.clear(); 
-    g.reset(); 
-    setQNum(1); 
-    setPicked([]); 
-    setQ(make()); 
-    setRound(r => r + 1); 
+  const replay = () => {
+    usedCombosRef.current.clear();
+    g.reset();
+    setQNum(1);
+    setPicked([]);
+    setQ(make());
+    setRound(r => r + 1);
   };
 
   if (finished) return <ResultCard g={g} onReplay={replay} />;
@@ -1831,20 +1881,20 @@ function SurahNumEngine({ def, minSurah }: { def: GameDef; minSurah: number }) {
   const g = useGame();
   const finished = qNum > ROUNDS;
 
-  const next = (nn: number) => { 
-    setReveal(false); 
-    setChosen(null); 
-    setQNum(nn); 
-    if (nn <= ROUNDS) { 
-      setQ(make()); 
-      setRound(r => r + 1); 
-    } 
+  const next = (nn: number) => {
+    setReveal(false);
+    setChosen(null);
+    setQNum(nn);
+    if (nn <= ROUNDS) {
+      setQ(make());
+      setRound(r => r + 1);
+    }
   };
 
-  const left = useRoundTimer(round, 10, () => { 
-    g.miss(); 
-    setReveal(true); 
-    window.setTimeout(() => next(qNum + 1), 1300); 
+  const left = useRoundTimer(round, 10, () => {
+    g.miss();
+    setReveal(true);
+    window.setTimeout(() => next(qNum + 1), 1300);
   }, !reveal && !finished);
 
   const choose = (n: number) => {
@@ -1855,12 +1905,12 @@ function SurahNumEngine({ def, minSurah }: { def: GameDef; minSurah: number }) {
     window.setTimeout(() => next(qNum + 1), 1200);
   };
 
-  const replay = () => { 
-    deckRef.current = shuffle([...pool]); 
-    g.reset(); 
-    setQNum(1); 
-    setQ(make()); 
-    setRound(r => r + 1); 
+  const replay = () => {
+    deckRef.current = shuffle([...pool]);
+    g.reset();
+    setQNum(1);
+    setQ(make());
+    setRound(r => r + 1);
   };
 
   if (finished) return <ResultCard g={g} onReplay={replay} />;
@@ -1874,7 +1924,7 @@ function SurahNumEngine({ def, minSurah }: { def: GameDef; minSurah: number }) {
         {q.opts.map(n => {
           const cls = reveal && n === q.s.number ? "bg-success/20 border-success/60 text-success"
             : reveal && n === chosen ? "bg-destructive/20 border-destructive/60 text-destructive"
-            : "bg-secondary border-border hover:border-accent/50 text-secondary-foreground";
+              : "bg-secondary border-border hover:border-accent/50 text-secondary-foreground";
           return <button key={n} onClick={() => choose(n)} className={`p-4 sm:p-5 rounded-xl border font-extrabold text-xl sm:text-2xl active:scale-95 transition-colors min-h-[60px] sm:min-h-[80px] ${cls}`}>{n}</button>;
         })}
       </div>
@@ -1883,22 +1933,40 @@ function SurahNumEngine({ def, minSurah }: { def: GameDef; minSurah: number }) {
   );
 }
 
+/** شاشة انتظار خفيفة وملوّنة أثناء تجهيز حزمة اللعبة */
+function GameBootLoader() {
+  return (
+    <div className="flex flex-col items-center justify-center gap-3 py-10 text-center animate-fade-up">
+      <div className="relative w-16 h-16">
+        <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-sky-400 via-violet-400 to-rose-400 blur-md opacity-60 animate-pulse" />
+        <div className="relative w-16 h-16 rounded-full bg-card ring-4 ring-sky-300/40 flex items-center justify-center shadow-md">
+          <Gamepad2 className="w-7 h-7 text-violet-500 animate-bounce" />
+        </div>
+      </div>
+      <p className="text-sm font-black text-violet-600 dark:text-violet-300">نُجهّز لعبتك… لحظات فقط</p>
+      <div className="w-40 h-2 rounded-full bg-secondary overflow-hidden">
+        <div className="h-full w-1/2 rounded-full bg-gradient-to-r from-rose-400 via-amber-400 to-emerald-400 animate-pulse" />
+      </div>
+    </div>
+  );
+}
+
 const ENGINES: Record<GameEngine, (p: { def: GameDef; minSurah: number }) => JSX.Element> = {
-  order: AyahOrderEngine, 
-  memory: MemoryEngine, 
-  memory_meaning: MemoryEngine, 
-  which: WhichEngine, 
-  quiz: QuizEngine, 
+  order: AyahOrderEngine,
+  memory: MemoryEngine,
+  memory_meaning: MemoryEngine,
+  which: WhichEngine,
+  quiz: QuizEngine,
   count: CountEngine,
-  nextayah: NextAyahEngine, 
-  prevayah: PrevAyahEngine, 
-  whichsurah: WhichSurahEngine, 
-  missingword: MissingWordEngine, 
+  nextayah: NextAyahEngine,
+  prevayah: PrevAyahEngine,
+  whichsurah: WhichSurahEngine,
+  missingword: MissingWordEngine,
   surahaudio: SurahAudioEngine,
-  ayahsurah: AyahSurahEngine, 
-  ayahorder: AyahOrderEngine, 
-  ayahlonger: AyahLongerEngine, 
-  surahorder: SurahOrderEngine, 
+  ayahsurah: AyahSurahEngine,
+  ayahorder: AyahOrderEngine,
+  ayahlonger: AyahLongerEngine,
+  surahorder: SurahOrderEngine,
   surahnum: SurahNumEngine,
   remote: ({ def }) => <RemoteGameFrame def={def} onExit={() => window.dispatchEvent(new Event("mushaf:remotegame:exit"))} />,
   detective: ({ def, minSurah }) => <DetectiveGame def={def} minSurah={minSurah} />,
@@ -1908,10 +1976,13 @@ const ENGINES: Record<GameEngine, (p: { def: GameDef; minSurah: number }) => JSX
   listenkids: ({ def, minSurah }) => <ListenKidsGame def={def} minSurah={minSurah} onExit={() => window.dispatchEvent(new Event("mushaf:listenkids:exit"))} />,
   makkimadani: ({ def, minSurah }) => <MakkiMadaniGame def={def} minSurah={minSurah} />,
   oddword: ({ def, minSurah }) => <OddQuranWordGame def={def} minSurah={minSurah} />,
-  orchard: ({ def, minSurah }) => <QuranOrchardGame def={def} minSurah={minSurah} />, 
+  orchard: ({ def, minSurah }) => <QuranOrchardGame def={def} minSurah={minSurah} />,
   values: ({ def, minSurah }) => <QuranValuesGame def={def} minSurah={minSurah} />,
+  heartvalues: ({ def }) => <KindHeartGame def={def} />,
+  surahopen: ({ def, minSurah }) => <SurahOpeningGame def={def} minSurah={minSurah} />,
+  ayahfinal: ({ def, minSurah }) => <AyahEndingGame def={def} minSurah={minSurah} />,
 };
-const ICONS: Record<string, typeof Headphones> = { Headphones, ListOrdered, LayoutGrid, Scale, Trophy, Hash, Grid3x3, Gamepad2, BookOpen, Sparkles, Puzzle, Brain, Mic, Landmark, Trees, BookMarked, Sunrise, Gift, Droplets, MapPin, Heart, BadgeCheck, HandHeart, Moon, Flower2, Compass, CircleDollarSign, Rainbow, Lightbulb, Crown };
+const ICONS: Record<string, typeof Headphones> = { Headphones, ListOrdered, LayoutGrid, Scale, Trophy, Hash, Grid3x3, Gamepad2, BookOpen, Sparkles, Puzzle, Brain, Mic, Landmark, Trees, BookMarked, Sunrise, Gift, Droplets, MapPin, Heart, BadgeCheck, HandHeart, Moon, Flower2, Compass, CircleDollarSign, Rainbow, Lightbulb, Crown, KeyRound, Feather };
 const iconFor = (key: string) => ICONS[key] || Gamepad2;
 
 /* ───────────────── ركن الأطفال ───────────────── */
@@ -1925,8 +1996,9 @@ export default function KidsGames() {
   const [progress, setProgress] = useState(getProgress);
   const [coins, setCoins] = useState(getCoins);
   const [catalog, setCatalog] = useState<GameDef[]>(getGameCatalog);
-  const [pinAction, setPinAction] = useState<null | "parent" | "exit" | "setread" | "setparent" | "setsurah">(null);
+  const [pinAction, setPinAction] = useState<null | "parent" | "exit" | "setread" | "setparent" | "setsurah" | "exit_game">(null);
   const [showSurahSelector, setShowSurahSelector] = useState(false);
+  const [isGameCompleted, setIsGameCompleted] = useState(false);
   const [showSurahConfirm, setShowSurahConfirm] = useState(() => {
     try { return localStorage.getItem("mushaf:surahConfirmDay") !== new Date().toDateString(); } catch { return true; }
   });
@@ -1935,6 +2007,7 @@ export default function KidsGames() {
   const [showCertificate, setShowCertificate] = useState(false);
   const [certificateReady, setCertificateReady] = useState(false);
   const [streakDays, setStreakDays] = useState(calculateStreak().currentStreak);
+  const [showWheelModal, setShowWheelModal] = useState(false);
 
   // شاشة النشر والاحتفال عند الوصول للميلستون
   const [showMilestone, setShowMilestone] = useState(false);
@@ -1973,12 +2046,22 @@ export default function KidsGames() {
     recordTodayActivity();
     enterKioskMode();
     syncQuestionsFromServer().catch(console.error);
-    
+
     // Prevent back navigation
     window.history.pushState(null, "", window.location.href);
     const handlePopState = () => {
       window.history.pushState(null, "", window.location.href);
-      toast({ title: "الخروج مقفل", description: "اضغط على زر خروج وأدخل الرمز", variant: "destructive" });
+      if (active) {
+        if (isGameCompleted) {
+          setActive(null);
+          setIsGameCompleted(false);
+        } else {
+          setPinAction("exit_game");
+          toast({ title: "اللعبة مستمرة 🔒", description: "أكمل اللعبة لتحصل على النجوم، أو اطلب إذن ولي الأمر للانسحاب.", variant: "destructive" });
+        }
+      } else {
+        exitKidsCorner();
+      }
     };
     window.addEventListener("popstate", handlePopState);
 
@@ -2000,7 +2083,7 @@ export default function KidsGames() {
     };
     window.addEventListener("keydown", handleKeyDown);
 
-          // Enforce Schedule and Play Duration
+    // Enforce Schedule and Play Duration
     let lastPlayTick = Date.now();
     const checkSchedule = (flushExact = false) => {
       const timeCheck = isTimeAllowed();
@@ -2009,32 +2092,32 @@ export default function KidsGames() {
         void showLocalNotification("تنبيه الجدول ⏰", timeCheck.reason || "انتهى وقت اللعب المسموح حسب الجدول.");
         return;
       }
-      
+
       if (isKidsMode()) {
         const now = Date.now();
         const mins = (now - lastPlayTick) / 60000;
         if (mins >= 0.1 || flushExact) {
-           const { justExpired, progress } = addPlayMinutes(mins);
-           lastPlayTick = now;
+          const { justExpired, progress } = addPlayMinutes(mins);
+          lastPlayTick = now;
 
-           // تنبيه اقتراب نفاد الوقت قبل 5 دقائق
-           const currentProf = getProfile();
-           if (currentProf.playMinutes > 0) {
-             const remaining = currentProf.playMinutes - (progress.played || 0);
-             if (remaining <= 5 && remaining > 0 && !sessionStorage.getItem("mushaf:play_5min_alert")) {
-               sessionStorage.setItem("mushaf:play_5min_alert", "1");
-               void showLocalNotification(
-                 "تنبيه اقتراب نفاد وقت اللعب ⏳",
-                 `بقي ${Math.ceil(remaining)} دقائق فقط على انتهاء وقت اللعب المخصص!`
-               );
-             }
-           }
+          // تنبيه اقتراب نفاد الوقت قبل 5 دقائق
+          const currentProf = getProfile();
+          if (currentProf.playMinutes > 0) {
+            const remaining = currentProf.playMinutes - (progress.played || 0);
+            if (remaining <= 5 && remaining > 0 && !sessionStorage.getItem("mushaf:play_5min_alert")) {
+              sessionStorage.setItem("mushaf:play_5min_alert", "1");
+              void showLocalNotification(
+                "تنبيه اقتراب نفاد وقت اللعب ⏳",
+                `بقي ${Math.ceil(remaining)} دقائق فقط على انتهاء وقت اللعب المخصص!`
+              );
+            }
+          }
 
-           if (justExpired || progress.playExpired) {
-             // حلقة دائمة: تنبيه فقط دون خروج — يغادر الطفل يدوياً برمز ولي الأمر
-             void showLocalNotification("انتهى وقت اللعب المحدّد ⏰", "يمكن لولي الأمر منحه وقتاً إضافياً من لوحة التحكم.");
-             return;
-           }
+          if (justExpired || progress.playExpired) {
+            // حلقة دائمة: تنبيه فقط دون خروج — يغادر الطفل يدوياً برمز ولي الأمر
+            void showLocalNotification("انتهى وقت اللعب المحدّد ⏰", "يمكن لولي الأمر منحه وقتاً إضافياً من لوحة التحكم.");
+            return;
+          }
         }
       }
     };
@@ -2043,22 +2126,28 @@ export default function KidsGames() {
     // initial check on mount, without adding minutes yet
     const initialCheck = isTimeAllowed();
     if (isParentTrial ? false : (!initialCheck.allowed || getProgress().playExpired)) {
-        // حلقة دائمة: تنبيه عند الدخول فقط دون إخراج — الخروج يدوي برمز ولي الأمر
-        void showLocalNotification("تنبيه الوقت ⏰", initialCheck.reason || "انتهى وقت اللعب المحدّد لليوم.");
+      // حلقة دائمة: تنبيه عند الدخول فقط دون إخراج — الخروج يدوي برمز ولي الأمر
+      void showLocalNotification("تنبيه الوقت ⏰", initialCheck.reason || "انتهى وقت اللعب المحدّد لليوم.");
     }
-    const scheduleInterval = setInterval(() => checkSchedule(false), 30000); // Check every 30s instead of 60s
-    
+    const scheduleInterval = setInterval(() => {
+      // ⚡ توفير الموارد: لا فحص للنافذة المخفية — يُفحص فور العودة عبر visibilitychange
+      if (!document.hidden) checkSchedule(false);
+    }, 30000); // Check every 30s instead of 60s
+    const onVis = () => { if (!document.hidden) checkSchedule(false); };
+    document.addEventListener("visibilitychange", onVis);
+
     const handleExit = () => checkSchedule(true);
     window.addEventListener("beforeunload", handleExit);
     window.addEventListener("mushaf:flush_time", handleExit);
 
-    return () => { 
-      exitKioskMode(); 
+    return () => {
+      exitKioskMode();
       window.removeEventListener("popstate", handlePopState);
       window.removeEventListener("beforeunload", handleBeforeUnload);
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("beforeunload", handleExit);
       window.removeEventListener("mushaf:flush_time", handleExit);
+      document.removeEventListener("visibilitychange", onVis);
       clearInterval(scheduleInterval);
     };
   }, [navigate]);
@@ -2080,7 +2169,6 @@ export default function KidsGames() {
 
   // نظام الألعاب: جميع الألعاب مفتوحة ومجانية تماماً مؤقتاً
   const [unlockDef, setUnlockDef] = useState<GameDef | null>(null);
-  const isGameOwned = (_g: GameDef) => true;
   useEffect(() => {
     const h = () => setActive(null);
     window.addEventListener("mushaf:remotegame:exit", h);
@@ -2111,8 +2199,14 @@ export default function KidsGames() {
   useEffect(() => {
     const refresh = () => { setProfile(getProfile()); setProgress(getProgress()); setCoins(getCoins()); setCatalog(getGameCatalog()); };
     refresh();
-    const evts = ["focus", "mushaf:games_unlocked", "mushaf:coins", "mushaf:gamecatalog", "mushaf:activeprofile"];
+    const evts = ["focus", "mushaf:games_unlocked", "mushaf:coins", "mushaf:gamecatalog", "mushaf:activeprofile", "mushaf:wheel_spun", "mushaf:day_changed"];
     evts.forEach(e => window.addEventListener(e, refresh));
+
+    const handleGameFinished = () => {
+      if (active) setIsGameCompleted(true);
+    };
+    window.addEventListener("mushaf:game_completed", handleGameFinished);
+    window.addEventListener("mushaf:coins", handleGameFinished);
 
     const handleBadgeUnlocked = (e: Event) => {
       const badges = (e as CustomEvent<unknown>).detail;
@@ -2132,6 +2226,8 @@ export default function KidsGames() {
     return () => {
       evts.forEach(e => window.removeEventListener(e, refresh));
       window.removeEventListener("mushaf:badge_unlocked", handleBadgeUnlocked);
+      window.removeEventListener("mushaf:game_completed", handleGameFinished);
+      window.removeEventListener("mushaf:coins", handleGameFinished);
     };
   }, []);
 
@@ -2178,14 +2274,29 @@ export default function KidsGames() {
     }
   }, [progress.minutes]);
 
-  // الألعاب مجانية ومفتوحة تماماً ومتاحة للعب المباشر
-  const unlocked = true;
+  // الألعاب محكومة بإتمام ورد الدراسة والتلاوة وبجدول المواعيد
+  const studyLocked = isGamesLocked();
   const scheduleCheck = isTimeAllowed();
-  const canPlay = true;
+  const canPlay = !studyLocked && scheduleCheck.allowed;
 
-  const myGames = catalog.filter(g => g.ageMin <= profile.age && profile.age <= (g.ageMax ?? 16));
+  // ملاحظة عمرية: الألعاب لا تُفتح لمن هم دون ٥ سنوات
+  const childAge = profileAge(profile);
+  const gamesAgeLocked = !gamesAgeAllowed(profile);
+  const daysToFive = fifthBirthdayCountdown(profile.birthDate);
+
+  const myGames = catalog.filter(g => g.ageMin <= childAge && childAge <= (g.ageMax ?? 16));
+  // بلاطات الألعاب تُقفل إذا لم يكتمل وقت الدراسة أو لمن هم دون سنّ الألعاب
+  const tilesLocked = !canPlay || gamesAgeLocked;
   const def = active ? catalog.find(g => g.id === active) : null;
   const Engine = def ? ENGINES[def.engine] : null;
+
+  // إغلاق أي لعبة نشطة فوراً إذا كانت الدراسة مقفلة
+  useEffect(() => {
+    if (studyLocked && active) {
+      setActive(null);
+      setShowLockGateModal(true);
+    }
+  }, [studyLocked, active]);
 
   const kidsMode = isKidsMode();
   const inApp = shouldHideMushaf();
@@ -2215,11 +2326,23 @@ export default function KidsGames() {
       setShowSurahSelector(true);
       return;
     }
+    if (pinAction === "exit_game") {
+      setKidsLocked(false);
+      setPinAction(null);
+      setActive(null);
+      setIsGameCompleted(false);
+      toast({ title: "تم الانسحاب من اللعبة بإذن ولي الأمر ✓" });
+      return;
+    }
     setPinAction(null);
   };
 
   const exitKidsCorner = () => {
-    // الدخول للقرآن والتلاوات متاح دائماً بدون كلمة مرور
+    // الدخول للقرآن والتلاوات متاح دائماً ومرحّب به، ويمكن للطفل العودة للألعاب حتى ينتهي وقته
+    toast({
+      title: "إلى تلاوة القرآن الكريم 📖",
+      description: "يمكنك العودة للألعاب في أي وقت طالما وقت اللعب متاح لك اليوم 🌟",
+    });
     navigate("/audio");
   };
 
@@ -2236,9 +2359,25 @@ export default function KidsGames() {
     }
   };
 
+  const requestExitGame = () => {
+    if (isGameCompleted) {
+      // أنهى الجولة أو فاز: خروج مباشر دون رمز
+      setActive(null);
+      setIsGameCompleted(false);
+    } else {
+      // ما زال في منتصف اللعبة: منع الخروج للهروب من التحدي إلا برمز ولي الأمر
+      setPinAction("exit_game");
+      toast({
+        title: "اللعبة مستمرة 🔒",
+        description: "أكمل اللعبة أولاً لتحصل على النجوم، أو اطلب إذن ولي أمرك للانسحاب.",
+        variant: "destructive",
+      });
+    }
+  };
+
   const headerBack = () => {
     if (active) {
-      setActive(null);
+      requestExitGame();
     } else {
       exitKidsCorner();
     }
@@ -2247,11 +2386,47 @@ export default function KidsGames() {
   const tapGame = (id: string) => {
     const gg = catalog.find(x => x.id === id);
     if (!gg) return;
+    if (studyLocked) {
+      setShowLockGateModal(true);
+      toast({
+        title: "الألعاب مقفلة 🔒",
+        description: "أكمل ورد تلاوتك ودراستك أولاً ليفتح باب الألعاب يا بطل!",
+        variant: "destructive",
+      });
+      return;
+    }
+    if (!scheduleCheck.allowed) {
+      toast({
+        title: "مغلق بالجدول ⏰",
+        description: scheduleCheck.reason,
+        variant: "destructive",
+      });
+      return;
+    }
+    // لا تُفتح أي لعبة لمن هو دون ٥ سنوات
+    if (gamesAgeLocked) {
+      toast({
+        title: "الألعاب تفتح من عمر ٥ سنوات",
+        description: `عمر ${profile.name || "الطفل"} الآن ${childAge} سنوات — الاستماع والتلاوة متاحان له.`,
+        variant: "destructive",
+      });
+      return;
+    }
     setActive(id);
+    setIsGameCompleted(false);
   };
 
   const openShop = () => {
     if (!canPlay) {
+      if (studyLocked) {
+        setShowLockGateModal(true);
+        toast({
+          title: "المتجر مقفل 🔒",
+          description: "أكمل ورد دراستك وتلاوتك أولاً لتفتح متجر الأبطال!",
+          variant: "destructive",
+        });
+        return;
+      }
       if (!scheduleCheck.allowed) {
         toast({ title: "مغلق بالجدول ⏰", description: scheduleCheck.reason, variant: "destructive" });
         return;
@@ -2269,13 +2444,13 @@ export default function KidsGames() {
       toast({ title: `فُتحت لعبة «${unlockDef.title}»! 🎉` });
       const id = unlockDef.id;
       setUnlockDef(null);
+      setIsGameCompleted(false);
       setActive(id);
     } else {
       toast({ title: "نجومك لا تكفي", description: "استمع واقرأ أكثر لتربح نجوماً وتفتح ألعاباً جديدة", variant: "destructive" });
     }
   };
 
-  const pct = Math.min(100, (progress.minutes / Math.max(1, profile.goalMinutes)) * 100);
   const playPct = Math.min(100, (progress.played / Math.max(1, profile.playMinutes || 1)) * 100);
 
   const requestSurahChange = () => {
@@ -2302,6 +2477,10 @@ export default function KidsGames() {
 
   // إنشاء شهادة التقدم الفاخرة كصورة إسلامية ملكية فائقة الجودة
   const generateCertificate = async () => {
+    if (typeof document !== "undefined" && document.fonts?.ready) {
+      try { await document.fonts.ready; } catch { /* ignore */ }
+    }
+
     const canvas = document.createElement("canvas");
     const canvasW = 1080;
     const canvasH = 980;
@@ -2309,6 +2488,9 @@ export default function KidsGames() {
     canvas.height = canvasH;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
 
     // 1. تدرج الخلفية العاجية الفاخرة
     const bg = ctx.createLinearGradient(0, 0, canvasW, canvasH);
@@ -2393,54 +2575,11 @@ export default function KidsGames() {
     ctx.font = "bold 25px 'Cairo', 'Tahoma', 'Arial'";
     ctx.fillText("تُمنح هذه الشهادة المباركة تقديراً واعتزازاً بالهمة العالية", canvasW / 2, 238);
 
-    // 5. صورة شخصية الطفل (Avatar) داخل ميدالية ذهبية شرفية
+    // 5. صورة شخصية الطفل (Avatar) متوّجة بالإطار النجمي الملكي المختار
     const avatarCenterY = 345;
     const avatarRadius = 82;
-
-    const aura = ctx.createRadialGradient(canvasW / 2, avatarCenterY, avatarRadius - 10, canvasW / 2, avatarCenterY, avatarRadius + 30);
-    aura.addColorStop(0, "rgba(245, 197, 66, 0.45)");
-    aura.addColorStop(1, "rgba(245, 197, 66, 0)");
-    ctx.fillStyle = aura;
-    ctx.beginPath();
-    ctx.arc(canvasW / 2, avatarCenterY, avatarRadius + 30, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(canvasW / 2, avatarCenterY, avatarRadius, 0, Math.PI * 2);
-    ctx.closePath();
-    ctx.clip();
-    ctx.fillStyle = "#FFFFFF";
-    ctx.fill();
-
-    try {
-      const avatarSrc = getAvatarSrc(profile.avatar);
-      const img = new Image();
-      img.crossOrigin = "anonymous";
-      await new Promise((res) => {
-        img.onload = () => res(true);
-        img.onerror = () => res(false);
-        img.src = encodeURI(avatarSrc);
-        setTimeout(() => res(false), 2000);
-      });
-      if (img.complete && img.naturalWidth > 0) {
-        ctx.drawImage(img, canvasW / 2 - avatarRadius, avatarCenterY - avatarRadius, avatarRadius * 2, avatarRadius * 2);
-      } else {
-        drawCanvasStar(ctx, canvasW / 2, avatarCenterY, 48, "#F4C542");
-      }
-    } catch {
-      drawCanvasStar(ctx, canvasW / 2, avatarCenterY, 48, "#F4C542");
-    }
-    ctx.restore();
-
-    ctx.strokeStyle = "#D4AF37";
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.arc(canvasW / 2, avatarCenterY, avatarRadius + 3, 0, Math.PI * 2);
-    ctx.stroke();
-
-    drawCanvasStar(ctx, canvasW / 2 - 120, avatarCenterY, 15, "#E5C058");
-    drawCanvasStar(ctx, canvasW / 2 + 120, avatarCenterY, 15, "#E5C058");
+    const avatarImg = await loadCanvasImage(getAvatarSrc(profile.avatar));
+    drawAvatarWithStarFrame(ctx, canvasW / 2, avatarCenterY, avatarRadius, avatarImg, profile.frame);
 
     // 6. صفة واسم الطالب بتنسيق ملكي سليم يمنع انقلاب النص
     ctx.fillStyle = "#8C6514";
@@ -2546,11 +2685,18 @@ export default function KidsGames() {
 
   // مشاركة صورة الميلستون الفاخرة (مشاركة + تحميل مع رمز QR)
   const shareMilestone = async () => {
+    if (typeof document !== "undefined" && document.fonts?.ready) {
+      try { await document.fonts.ready; } catch { /* ignore */ }
+    }
+
     const canvas = document.createElement("canvas");
     canvas.width = 1080;
     canvas.height = 1350;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
 
     // خلفية كحلية زمردية ملكية مع تدرج ونجوم
     const bg = ctx.createLinearGradient(0, 0, 1080, 1350);
@@ -2592,43 +2738,11 @@ export default function KidsGames() {
     ctx.font = "24px 'Tahoma', 'Arial'";
     ctx.fillText(milestoneData.message || "مبارك المداومة والاستمرار في تلاوة كتاب الله!", 540, 215);
 
-    // صورة الأفاتار
+    // صورة الأفاتار متوّجة بالإطار النجمي الملكي
     const avatarCenterY = 340;
     const avatarRadius = 82;
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(540, avatarCenterY, avatarRadius, 0, Math.PI * 2);
-    ctx.closePath();
-    ctx.clip();
-    ctx.fillStyle = "#FFFFFF";
-    ctx.fill();
-
-    try {
-      const avatarSrc = getAvatarSrc(profile.avatar);
-      const img = new Image();
-      img.crossOrigin = "anonymous";
-      await new Promise((res) => {
-        img.onload = () => res(true);
-        img.onerror = () => res(false);
-        img.src = encodeURI(avatarSrc);
-        setTimeout(() => res(false), 2000);
-      });
-      if (img.complete && img.naturalWidth > 0) {
-        ctx.drawImage(img, 540 - avatarRadius, avatarCenterY - avatarRadius, avatarRadius * 2, avatarRadius * 2);
-      } else {
-        drawCanvasStar(ctx, 540, avatarCenterY, 46, "#F59E0B");
-      }
-    } catch {
-      drawCanvasStar(ctx, 540, avatarCenterY, 46, "#F59E0B");
-    }
-    ctx.restore();
-
-    ctx.strokeStyle = "#F59E0B";
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.arc(540, avatarCenterY, avatarRadius + 3, 0, Math.PI * 2);
-    ctx.stroke();
+    const avatarImg = await loadCanvasImage(getAvatarSrc(profile.avatar));
+    drawAvatarWithStarFrame(ctx, 540, avatarCenterY, avatarRadius, avatarImg, profile.frame);
 
     ctx.fillStyle = "#FFFFFF";
     ctx.font = "bold 36px 'Traditional Arabic', 'Amiri', 'Cairo', 'Tahoma', serif";
@@ -2853,7 +2967,7 @@ export default function KidsGames() {
           </div>
           <div className="grid grid-cols-2 gap-3 max-h-[65vh] overflow-y-auto p-1 custom-scrollbar">
             {SURAHS.filter(s => s.number !== 1).map(s => (
-              <button key={s.number} onClick={() => { setCurrentSurah(s.number); setProfile({...profile, currentSurah: s.number}); setShowSurahSelector(false); }}
+              <button key={s.number} onClick={() => { setCurrentSurah(s.number); setProfile({ ...profile, currentSurah: s.number }); setShowSurahSelector(false); }}
                 className={`p-4 rounded-2xl border-2 font-extrabold text-xl active:scale-95 transition-all ${profile.currentSurah === s.number ? 'bg-accent/20 border-accent text-accent shadow-[0_0_15px_rgba(var(--accent),0.3)]' : 'bg-card border-border hover:border-accent/50 text-foreground'}`}>
                 {s.name}
               </button>
@@ -2872,9 +2986,9 @@ export default function KidsGames() {
       <div className={`mx-auto w-full px-3 py-3 sm:px-4 sm:py-4 space-y-3 sm:space-y-4 container-mobile transition-all duration-300 ${active ? "max-w-3xl" : ""}`}>
         <header className="flex flex-wrap items-center justify-between gap-2">
           <button onClick={headerBack} className="flex h-9 sm:h-10 shrink-0 items-center gap-1.5 rounded-full bg-secondary text-secondary-foreground px-3 sm:px-4 text-xs sm:text-sm font-extrabold hover:brightness-95 active:scale-95 border border-border shadow-sm">
-            <ArrowRight className="h-4 w-4" /> {active ? "الرجوع للألعاب" : "الخروج للتلاوات"}
+            <ArrowRight className="h-4 w-4" /> {active ? (isGameCompleted ? "إنهاء والرجوع للألعاب ✓" : "الرجوع للألعاب 🔒") : "الخروج للتلاوات 📖"}
           </button>
-          
+
           {active && def ? (
             <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-card border border-border shadow-sm">
               {(() => { const I = iconFor(def.icon); return <I className="w-4 h-4 text-accent" />; })()}
@@ -2892,6 +3006,17 @@ export default function KidsGames() {
 
             {!active && (
               <>
+                <button
+                  onClick={() => setShowWheelModal(true)}
+                  aria-label="عجلة البركة اليومية"
+                  title="عجلة البركة اليومية"
+                  className="relative w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full bg-gradient-to-br from-amber-400 via-amber-500 to-orange-500 text-stone-950 hover:brightness-95 flex items-center justify-center active:scale-95 border border-amber-300/80 shadow-sm"
+                >
+                  <span className="text-base sm:text-lg">🎡</span>
+                  {!hasSpunWheelToday() && canSpinWheelNow().canSpin && (
+                    <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-red-600 rounded-full animate-ping" />
+                  )}
+                </button>
                 <button onClick={() => setShowBadges(true)} aria-label="الأوسمة والإنجازات" title="الأوسمة والإنجازات" className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full bg-amber-500/15 text-amber-500 hover:brightness-95 flex items-center justify-center active:scale-95 border border-amber-500/30 shadow-sm"><Trophy className="w-5 h-5" /></button>
                 <button onClick={openParent} aria-label="إعدادات ولي الأمر" title="إعدادات ولي الأمر" className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full bg-secondary text-secondary-foreground hover:brightness-95 flex items-center justify-center active:scale-95"><Settings className="w-5 h-5" /></button>
                 <button onClick={openCertificate} aria-label="شهادة التقدم" title="شهادة التقدم" className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full bg-rose-500/15 text-rose-500 hover:brightness-95 flex items-center justify-center active:scale-95 border border-rose-500/30 shadow-sm"><Award className="w-5 h-5" /></button>
@@ -2902,59 +3027,8 @@ export default function KidsGames() {
 
         {/* مساحة إعلانية تمت إزالتها بناء على طلبك */}
 
-        {/* ── شريط الوقت المتبقي وزر العرض التفاعلي ── */}
-        {!active && (
-          <div className="card-nour p-2.5 sm:p-3 rounded-2xl bg-gradient-to-l from-card via-card/90 to-card border border-border/80 shadow-md flex items-center justify-between gap-2 animate-fade-in">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-500 flex items-center justify-center shrink-0 border border-amber-500/30">
-                <Clock className="w-4 h-4 animate-pulse" />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                                  <span className="text-xs font-black text-foreground truncate">
-                    {profile.playMinutes > 0
-                      ? (progress.played || 0) >= profile.playMinutes
-                        ? "⏰ انتهى وقت اللعب! طلب ولي الأمر..."
-                        : `الوقت المتبقي: ${Math.max(0, profile.playMinutes - (progress.played || 0))} دقيقة`
-                      : "وقت اللعب: مفتوح بلا حدود ♾️"}
-                  </span>
-                </div>
-                <div className="flex items-center gap-1.5 mt-0.5">
-                  <div className="w-28 sm:w-36 h-1.5 bg-secondary rounded-full overflow-hidden">
-                    <div
-                      className={`h-full transition-all duration-500 ${
-                        profile.playMinutes > 0 && (progress.played || 0) >= profile.playMinutes
-                          ? "bg-destructive"
-                          : "bg-amber-500"
-                      }`}
-                      style={{
-                        width: `${
-                          profile.playMinutes > 0
-                            ? Math.min(100, Math.round(((progress.played || 0) / profile.playMinutes) * 100))
-                            : 100
-                        }%`,
-                      }}
-                    />
-                  </div>
-                  <span className="text-[10px] font-bold text-muted-foreground">
-                    {profile.playMinutes > 0 ? `${progress.played}/${profile.playMinutes}د` : "غير مقيّد"}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <button
-              onClick={() => setShowTimeModal(true)}
-              className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-extrabold text-xs shadow-sm hover:brightness-105 active:scale-95 transition-all shrink-0 flex items-center gap-1"
-            >
-              <Clock className="w-3.5 h-3.5" />
-              <span>كم بقي؟</span>
-            </button>
-          </div>
-        )}
-
         {def && (def.remote || def.engine === "remote") ? (
-          <RemoteGameFrame def={def} onExit={() => setActive(null)} />
+          <RemoteGameFrame def={def} onExit={requestExitGame} />
         ) : def && Engine ? (
           <div data-game-panel className="card-nour p-3.5 sm:p-6 rounded-3xl border-2 border-accent/25 bg-card/95 shadow-2xl backdrop-blur-md animate-fade-up game-container space-y-3">
             {profile.playMinutes > 0 && (
@@ -2968,153 +3042,191 @@ export default function KidsGames() {
                 </div>
               </div>
             )}
-            <Engine def={def} minSurah={profile.currentSurah || 38} />
+            <Suspense fallback={<GameBootLoader />}>
+              <Engine def={def} minSurah={profile.currentSurah || 38} onBack={requestExitGame} onExit={requestExitGame} />
+            </Suspense>
           </div>
         ) : (
           <>
-            <div className="surface-lux p-5 text-center space-y-3 animate-fade-up">
-              <div className="flex flex-col items-center gap-2">
-                <button 
-                  onClick={openShop} 
-                  title="تخصيص الشخصية والمتجر"
-                  className="relative group cursor-pointer transition-transform hover:scale-105 active:scale-95"
-                >
-                  <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full ring-4 ring-accent/60 ring-offset-4 ring-offset-background p-1 bg-card shadow-xl">
-                    <Avatar name={profile.avatar} className="w-full h-full rounded-full" />
-                  </div>
-                  <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 bg-accent text-accent-foreground text-[10px] font-black px-2.5 py-0.5 rounded-full shadow flex items-center gap-1 whitespace-nowrap">
-                    <Sparkles className="w-3 h-3" /> المتجر
-                  </span>
+            {/* ── بطاقة البطل: ترحيب + نجوم + وقت في لوحة خضراء واحدة ── */}
+            <div className="relative overflow-hidden rounded-[1.8rem] border-2 border-emerald-400/30 bg-gradient-to-br from-emerald-600 via-teal-600 to-sky-600 p-4 sm:p-5 text-white shadow-[0_18px_50px_-12px_rgba(16,185,129,0.45)] animate-fade-up">
+              <span className="pointer-events-none absolute -top-3 right-10 text-3xl opacity-30 animate-float" aria-hidden>☁️</span>
+              <span className="pointer-events-none absolute top-12 left-5 text-xl opacity-40 animate-kids-float" aria-hidden>⭐</span>
+              <span className="pointer-events-none absolute bottom-3 left-16 text-lg opacity-30 animate-float" style={{ animationDelay: "1.2s" }} aria-hidden>✨</span>
+              <span className="pointer-events-none absolute -bottom-12 -left-12 w-44 h-44 rounded-full bg-white/10 blur-2xl" aria-hidden />
+              <span className="pointer-events-none absolute -top-14 -right-14 w-40 h-40 rounded-full bg-amber-300/20 blur-2xl" aria-hidden />
+
+              <div className="relative flex items-center gap-3 sm:gap-4">
+                <button onClick={openShop} title="المتجر وتخصيص الشخصية والإطارات"
+                  className="shrink-0 active:scale-95 hover:scale-105 transition-transform">
+                  <Avatar name={profile.avatar} frame={profile.frame} className="w-16 h-16 sm:w-20 sm:h-20 drop-shadow-md" />
                 </button>
-                <div className="space-y-0.5">
-                  <p className="font-extrabold text-lg sm:text-xl text-foreground">{profile.name ? `مرحباً ${profile.name}` : "مرحباً يا بطل القرآن"}</p>
-                  <div className="flex items-center justify-center gap-3">
-                    <button onClick={openShop} className="text-xs font-extrabold text-accent underline-offset-2 hover:underline flex items-center gap-1">
-                      خصّص شخصيتك
+                <div className="flex-1 min-w-0">
+                  <p className="text-[11px] sm:text-xs font-bold text-emerald-50/80">مرحباً بعودتك 👋</p>
+                  <p className="font-extrabold text-lg sm:text-2xl leading-snug truncate">{profile.name || "بطل القرآن"}</p>
+                  {profile.honoraryTitle && (
+                    <div className="mt-0.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-400/25 text-amber-200 text-[11px] font-black border border-amber-300/40">
+                      🏅 {profile.honoraryTitle}
+                    </div>
+                  )}
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    <button onClick={openShop} className="inline-flex items-center gap-1 rounded-full bg-white/20 border border-white/20 px-2.5 py-1 text-[10px] sm:text-[11px] font-black active:scale-95 transition-transform">
+                      <Sparkles className="w-3 h-3" /> خصّص شخصيتك
+                    </button>
+                    <button onClick={() => setShowWheelModal(true)} className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 text-stone-950 font-black px-2.5 py-1 text-[10px] sm:text-[11px] shadow-sm active:scale-95 transition-transform">
+                      🎡 عجلة البركة
+                      {!hasSpunWheelToday() && canSpinWheelNow().canSpin && (
+                        <span className="w-2 h-2 rounded-full bg-red-600 animate-ping inline-block" />
+                      )}
                     </button>
                     {getProfiles().length > 1 && (
-                      <>
-                        <span className="text-muted-foreground text-xs">•</span>
-                        <button onClick={() => navigate("/profiles")} className="text-xs font-bold text-muted-foreground hover:text-foreground underline-offset-2 hover:underline">تبديل الطفل</button>
-                      </>
+                      <button onClick={() => navigate("/profiles")} className="inline-flex items-center rounded-full bg-white/20 border border-white/20 px-2.5 py-1 text-[10px] sm:text-[11px] font-bold active:scale-95 transition-transform">
+                        تبديل الطفل
+                      </button>
                     )}
                   </div>
                 </div>
               </div>
 
-
-              {!unlocked ? (
-                <div className="p-4 rounded-2xl bg-amber-500/10 border-2 border-amber-500/30 space-y-3 animate-fade-in">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-black text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
-                      <Lock className="w-4 h-4 animate-pulse text-amber-500" /> ركن الألعاب مقفل بالقرآن
-                    </span>
-                    <span className="text-xs font-black text-accent bg-accent/15 px-2.5 py-0.5 rounded-full">
-                      بقي {Math.max(0, Math.round((profile.goalMinutes - (progress.minutes || 0)) * 10) / 10)} دقيقة
-                    </span>
-                  </div>
-
-                  <div className="space-y-1">
-                    <div className="h-3 rounded-full bg-secondary overflow-hidden p-0.5 border border-border/60">
-                      <div className="h-full rounded-full bg-gradient-to-l from-emerald-500 to-teal-400 transition-all duration-500" style={{ width: `${pct}%` }} />
-                    </div>
-                    <div className="flex justify-between text-[11px] font-bold text-muted-foreground">
-                      <span>استمعت: <b className="text-emerald-500">{progress.minutes}</b> د</span>
-                      <span>الهدف: <b className="text-foreground">{profile.goalMinutes}</b> د</span>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2 pt-1">
-                    <button
-                      onClick={() => navigate("/audio")}
-                      className="btn-emerald p-2.5 rounded-xl font-black text-xs flex items-center justify-center gap-1.5 active:scale-95 shadow-md"
-                    >
-                      <Headphones className="w-4 h-4" /> استمع للقرآن الآن 📖
-                    </button>
-                    <button
-                      onClick={() => setShowLockGateModal(true)}
-                      className="p-2.5 rounded-xl bg-card border border-border hover:border-accent/40 font-bold text-xs text-foreground flex items-center justify-center gap-1 active:scale-95 transition-all"
-                    >
-                      <Clock className="w-4 h-4 text-accent" /> تفاصيل العداد ⏰
-                    </button>
+              <div className="relative mt-3 grid grid-cols-2 gap-2">
+                <div className="rounded-2xl bg-white/15 backdrop-blur-sm border border-white/20 px-3 py-2 flex items-center gap-2">
+                  <Star className="w-5 h-5 fill-current text-amber-300 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-sm font-black leading-none">{formatCoins(coins)}</p>
+                    <p className="text-[10px] font-bold text-emerald-50/80 mt-0.5">نجمة في حصالتك</p>
                   </div>
                 </div>
-              ) : (
-                <p className="text-sm text-success flex items-center justify-center gap-1 font-bold"><Gift className="w-4 h-4" /> {profile.reward}</p>
-              )}
+                <button onClick={() => setShowTimeModal(true)} title="تفاصيل وقت اللعب"
+                  className="rounded-2xl bg-white/15 backdrop-blur-sm border border-white/20 px-3 py-2 flex items-center gap-2 text-right active:scale-95 transition-transform">
+                  <Clock className="w-5 h-5 text-amber-200 shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-black leading-none truncate">
+                      {profile.playMinutes > 0
+                        ? (progress.played || 0) >= profile.playMinutes
+                          ? "انتهى ⏰"
+                          : `${Math.max(0, profile.playMinutes - (progress.played || 0))} دقيقة`
+                        : "♾️ مفتوح"}
+                    </p>
+                    <p className="text-[10px] font-bold text-emerald-50/80 mt-0.5">وقت اللعب المتبقي</p>
+                  </div>
+                </button>
+              </div>
             </div>
 
-            {/* ركن التخصيص (وجوه وألوان بالنجوم) */}
-            <button onClick={openShop} className="relative z-10 w-full p-3 rounded-2xl bg-gradient-to-l from-accent/15 to-card border border-accent/40 shadow-soft flex items-center gap-3 active:scale-[0.99]">
-              <span className="w-11 h-11 rounded-xl bg-accent text-accent-foreground flex items-center justify-center shrink-0"><Sparkles className="w-6 h-6" /></span>
-              <span className="flex-1 text-right"><span className="block font-extrabold text-foreground">خصّص شخصيتك</span><span className="block text-[11px] text-muted-foreground">افتح وجوهاً وألواناً جديدة بنجومك</span></span>
-              <span className="inline-flex items-center gap-1 text-accent font-extrabold text-xs sm:text-sm bg-accent/15 px-2.5 py-1 rounded-full"><Star className="w-4 h-4 fill-current" /> {formatCoins(coins)} نجمة</span>
-            </button>
+            {/* ── صندوق عمري: الألعاب لا تعمل مع من هم دون ٥ سنوات ── */}
+            {gamesAgeLocked && (
+              <div className="relative overflow-hidden rounded-3xl border-2 border-amber-500/45 bg-gradient-to-br from-amber-500/20 via-amber-400/10 to-transparent p-4 sm:p-5 shadow-lg animate-fade-up">
+                <span className="pointer-events-none absolute -top-8 -left-8 w-28 h-28 rounded-full bg-amber-400/20 blur-2xl" aria-hidden />
+                <div className="relative flex items-start gap-3 sm:gap-4">
+                  <span className="w-12 h-12 sm:w-14 sm:h-14 shrink-0 rounded-2xl bg-amber-500/25 text-amber-700 dark:text-amber-300 flex items-center justify-center ring-2 ring-amber-500/30">
+                    <Lock className="w-6 h-6 sm:w-7 sm:h-7" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-extrabold text-sm sm:text-base text-amber-800 dark:text-amber-200 leading-relaxed">
+                      الألعاب لا تعمل مع طفلك في هذا العمر
+                    </p>
+                    <p className="text-[11px] sm:text-xs font-bold text-amber-800/85 dark:text-amber-200/85 leading-relaxed mt-1">
+                      عمره الآن {childAge} سنوات — الألعاب تفتح من عمر {MIN_GAMES_AGE} سنوات
+                      {daysToFive != null && daysToFive > 0 ? `، بقي ${daysToFive} يومًا` : ""}. استماعه وتلاوته متاحان في هذا الركن.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
 
-            <div className="p-3 sm:p-3.5 rounded-2xl bg-gradient-to-l from-emerald-500/15 via-teal-500/15 to-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-2 shadow-sm animate-fade-in">
-              <span className="flex items-center gap-2 text-xs sm:text-sm font-black text-emerald-400 dark:text-emerald-300">
+            {/* ── شريط قفل الدراسة أو المجانية ── */}
+            {studyLocked ? (
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl border-2 border-amber-500/40 bg-amber-500/15 p-3.5 animate-fade-in shadow-md">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-10 h-10 rounded-xl bg-amber-500/25 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
+                    <Lock className="w-5 h-5 animate-pulse" />
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-black text-amber-800 dark:text-amber-200">
+                      الألعاب مقفلة حتى تكمل ورد دراستك وتلاوتك 📖
+                    </h4>
+                    <p className="text-xs font-bold text-amber-700/80 dark:text-amber-300/80">
+                      المتبقي: {getRemainingStudyMinutes()} دقيقة قراءة لفتح كل الألعاب
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => navigate("/audio")}
+                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 text-white font-extrabold text-xs shadow-md hover:scale-105 active:scale-95 transition-all shrink-0"
+                >
+                  <Headphones className="w-4 h-4" /> إلى الدرس والتلاوة 🎧
+                </button>
+              </div>
+            ) : !gamesAgeLocked ? (
+              <div className="flex items-center gap-2 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 animate-fade-in">
                 <Sparkles className="w-4 h-4 text-amber-400 animate-bounce shrink-0" />
-                <span>جميع الألعاب مفتوحة ومجانية بالكامل للجميع! 🎉</span>
-              </span>
-              <span className="bg-emerald-500/20 px-2.5 py-1 rounded-full text-[11px] font-extrabold text-emerald-300 shrink-0">
-                دخول مباشر • بلا نجوم
-              </span>
+                <span className="text-xs font-black text-emerald-600 dark:text-emerald-300 flex-1">أحسنت! أكملت دراستك وجميع الألعاب مفتوحة لك 🎉</span>
+                <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-600 dark:text-emerald-300 shrink-0">مفتوحة الآن</span>
+              </div>
+            ) : null}
+
+            {/* ── عنوان قسم الألعاب ── */}
+            <div className="flex items-center justify-between mt-5 mb-1 px-1">
+              <h3 className="font-extrabold text-xl text-foreground flex items-center gap-2">
+                <span className="w-9 h-9 rounded-xl bg-accent/15 text-accent flex items-center justify-center"><Gamepad2 className="w-5 h-5" /></span>
+                حديقة الألعاب
+              </h3>
+              <button onClick={requestSurahChange} className="text-[11px] font-bold text-accent bg-accent/15 px-3 py-1.5 rounded-full hover:bg-accent/25 transition-colors shrink-0" title="تغيير سورة التحدي">
+                سورة {SURAHS.find(s => s.number === profile.currentSurah)?.name}
+              </button>
             </div>
 
-            <div className="flex items-center justify-between mt-8 mb-3 px-1">
-              <h3 className="font-extrabold text-xl text-foreground flex items-center gap-2"><Trophy className="w-6 h-6 text-accent" /> الألعاب الأسطورية</h3>
-              <button onClick={requestSurahChange} className="text-xs font-bold text-accent bg-accent/15 px-3 py-1.5 rounded-full hover:bg-accent/25 transition-colors">تغيير السورة ({SURAHS.find(s => s.number === profile.currentSurah)?.name})</button>
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 sm:gap-4">
+            {/* ── شبكة الألعاب: بلاطات ملونة كبيرة ── */}
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5">
               {myGames.map((g, gi) => {
                 const I = iconFor(g.icon);
-                const owned = isGameOwned(g);
                 return (
                   <button key={g.id} onClick={() => tapGame(g.id)} {...(gi === 0 ? { "data-game-entry": "" } : {})}
-                    className={`relative overflow-hidden rounded-[1.2rem] sm:rounded-[1.7rem] p-[2px] active:scale-[0.98] transition-transform text-right ${!canPlay ? "opacity-60" : "hover:shadow-xl hover:shadow-accent/20"}`}>
-                    <div className={`absolute inset-0 opacity-80 ${g.tint}`} />
-                    <div className="relative bg-card/95 backdrop-blur-md rounded-[1.1rem] sm:rounded-[1.6rem] p-3 sm:p-4 flex items-center gap-3 sm:gap-4">
-                      <span className={`w-12 h-12 sm:w-16 sm:h-16 rounded-xl sm:rounded-2xl flex items-center justify-center shrink-0 ${g.tint}`}><I className="w-6 h-6 sm:w-8 sm:h-8" /></span>
-                      <div className="flex-1 min-w-0">
-                        <span className="block font-extrabold text-foreground text-base sm:text-xl leading-tight truncate">{g.title}</span>
-                        <span className="inline-flex items-center gap-2 mt-1">
-                          <span className="text-[11px] font-bold text-muted-foreground bg-secondary rounded-full px-2.5 py-0.5">مناسب لسن {g.ageMin}+</span>
-                          {g.cost > 0 ? (
-                            <span className="inline-flex items-center gap-0.5 text-[11px] font-extrabold text-accent bg-accent/15 rounded-full px-2 py-0.5"><Star className="w-3 h-3 fill-current" /> {g.cost}</span>
-                          ) : (
-                            <span className="text-[11px] font-extrabold text-success bg-success/15 rounded-full px-2 py-0.5">مجانية</span>
-                          )}
+                    className={`group relative overflow-hidden rounded-[1.4rem] sm:rounded-[1.6rem] border-2 bg-card p-3 sm:p-4 text-right transition-all duration-200 animate-fade-up ${tilesLocked ? "opacity-60 border-border" : "border-border hover:border-accent/50 hover:-translate-y-1 hover:shadow-xl hover:shadow-accent/15 active:scale-95"}`}
+                    style={{ animationDelay: `${Math.min(gi, 10) * 60}ms` }}>
+                    <div className={`absolute inset-0 opacity-[0.08] ${g.tint}`} />
+                    <div className="relative flex flex-col items-center text-center gap-2 sm:gap-2.5">
+                      <span className={`w-14 h-14 sm:w-[4.4rem] sm:h-[4.4rem] rounded-2xl sm:rounded-[1.4rem] flex items-center justify-center shadow-lg transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3 ${g.tint}`}>
+                        <I className="w-7 h-7 sm:w-9 sm:h-9" />
+                      </span>
+                      <span className="block w-full font-extrabold text-foreground text-sm sm:text-base leading-snug line-clamp-2 min-h-[2.4em]">{g.title}</span>
+                      {tilesLocked ? (
+                        <span className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-extrabold text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/25 rounded-full px-2 py-0.5">
+                          <Lock className="w-3 h-3 fill-current" /> مقفل
                         </span>
-                      </div>
-                      <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center text-muted-foreground opacity-50 shrink-0"><ArrowRight className="w-4 h-4" /></div>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-extrabold text-success bg-success/10 border border-success/25 rounded-full px-2 py-0.5">
+                          <Play className="w-3 h-3 fill-current" /> العب الآن
+                        </span>
+                      )}
                     </div>
-                    {!canPlay ? (
-                      <div className="absolute inset-0 flex items-center justify-center bg-background/50 backdrop-blur-sm rounded-[1.7rem]"><Lock className="w-10 h-10 text-muted-foreground" /></div>
-                    ) : !owned && (
-                      <div className="absolute inset-0 flex items-center justify-center bg-background/55 backdrop-blur-[2px] rounded-[1.7rem]">
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-accent text-accent-foreground font-extrabold text-sm px-4 py-2 shadow-lg">
-                          <Lock className="w-4 h-4" /> افتح بـ {g.cost} <Star className="w-4 h-4 fill-current" />
-                        </span>
+                    {tilesLocked && (
+                      <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-background/70 backdrop-blur-sm rounded-[1.4rem] sm:rounded-[1.6rem] p-2">
+                        <Lock className="w-8 h-8 text-amber-500 dark:text-amber-400 animate-pulse" />
+                        {studyLocked ? (
+                          <span className="text-[11px] font-black text-amber-800 dark:text-amber-200 text-center">أكمل دراستك أولاً 📖</span>
+                        ) : gamesAgeLocked ? (
+                          <span className="text-[10px] font-black text-muted-foreground">من {MIN_GAMES_AGE} سنوات</span>
+                        ) : null}
                       </div>
                     )}
                   </button>
                 );
               })}
-              
-              {/* زر الخروج المباشر إلى التلاوات */}
-              <button onClick={() => navigate("/audio")} className="mt-2 relative overflow-hidden rounded-[1.7rem] p-[2px] active:scale-[0.98] transition-transform text-right hover:shadow-xl hover:shadow-accent/30">
-                <div className="absolute inset-0 bg-accent/20" />
-                <div className="relative bg-card/95 backdrop-blur-md rounded-[1.6rem] p-4 flex items-center gap-4 border border-accent/40">
-                  <span className="w-16 h-16 rounded-2xl bg-accent/20 text-accent flex items-center justify-center shrink-0"><Headphones className="w-8 h-8" /></span>
-                  <div className="flex-1">
-                    <span className="block font-extrabold text-foreground text-xl leading-tight">الخروج إلى تلاوات القرآن</span>
-                    <span className="inline-block mt-1 text-[11px] font-bold text-accent bg-accent/15 rounded-full px-2.5 py-0.5">الاستماع للقرآن الكريم</span>
-                  </div>
-                  <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center text-muted-foreground shrink-0"><ArrowRight className="w-4 h-4" /></div>
-                </div>
-              </button>
             </div>
+
+            {/* ── بطاقة الخروج للتلاوات ── */}
+            <button onClick={() => navigate("/audio")} className="mt-3.5 relative overflow-hidden rounded-[1.6rem] p-[2px] active:scale-[0.98] transition-transform hover:shadow-xl hover:shadow-accent/30">
+              <div className="absolute inset-0 bg-gradient-to-l from-accent via-amber-500 to-emerald-500 opacity-90" />
+              <div className="relative rounded-[1.55rem] bg-card/95 backdrop-blur-md p-3.5 sm:p-4 flex items-center gap-3">
+                <span className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-accent/15 text-accent flex items-center justify-center shrink-0"><Headphones className="w-7 h-7" /></span>
+                <span className="flex-1 text-right">
+                  <span className="block font-extrabold text-foreground text-base sm:text-lg leading-tight">إلى تلاوات القرآن</span>
+                  <span className="block text-[11px] font-bold text-muted-foreground mt-0.5">استمع واربح النجوم — القراءة هي الكنز الحقيقي</span>
+                </span>
+                <span className="w-9 h-9 rounded-full bg-accent text-accent-foreground flex items-center justify-center shrink-0"><ArrowRight className="w-5 h-5" /></span>
+              </div>
+            </button>
           </>
         )}
       </div>
@@ -3148,20 +3260,22 @@ export default function KidsGames() {
             pinAction === "setparent" || pinAction === "setread"
               ? "إعداد رمز حماية وضع الأطفال"
               : pinAction === "parent"
-              ? "الدخول لمنطقة الوالدين"
-              : pinAction === "setsurah"
-              ? "تغيير السورة — أدخل رمز ولي الأمر"
-              : "الخروج من ركن الأطفال"
+                ? "الدخول لمنطقة الوالدين"
+                : pinAction === "setsurah"
+                  ? "تغيير السورة — أدخل رمز ولي الأمر"
+                  : pinAction === "exit_game"
+                    ? "الانسحاب من اللعبة — يلزم تأكيد ولي الأمر"
+                    : "الخروج من ركن الأطفال"
           }
           onSuccess={onPinSuccess}
           onCancel={() => setPinAction(null)}
         />
       )}
-      
+
       {showBadges && <BadgesModal onClose={() => setShowBadges(false)} />}
 
       {/* رسالة التشجيع بعد إنجاز وقت الدراسة (عند الدخول للألعاب) */}
-      {showEncourage && unlocked && !active && (
+      {showEncourage && !tilesLocked && !active && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
           <div className="w-full max-w-sm bg-card rounded-3xl shadow-2xl border border-border p-6 text-center space-y-4 animate-fade-up">
             <div className="mx-auto w-20 h-20 rounded-2xl bg-success/15 flex items-center justify-center text-5xl">🎉</div>
@@ -3177,7 +3291,7 @@ export default function KidsGames() {
                 لاحقاً
               </button>
             </div>
-                    </div>
+          </div>
         </div>
       )}
 
@@ -3191,8 +3305,8 @@ export default function KidsGames() {
             </div>
 
             <div className="text-center space-y-4">
-              <div className="mx-auto w-24 h-24 rounded-full ring-4 ring-amber-400/60 shadow-xl overflow-hidden p-1 bg-gradient-to-tr from-amber-500 to-yellow-300">
-                <Avatar name={profile.avatar} className="w-full h-full rounded-full shadow-inner" />
+              <div className="mx-auto w-24 h-24 flex items-center justify-center">
+                <Avatar name={profile.avatar} frame={profile.frame} className="w-full h-full drop-shadow-xl" />
               </div>
 
               <div className="space-y-1">
@@ -3347,7 +3461,7 @@ export default function KidsGames() {
                 <button onClick={async () => {
                   try {
                     const { downloadLegendaryCertificate } = await import("../utils/certificateGenerator");
-                    
+
                     let totalAyahs = 0;
                     let surahsCompleted = 0;
                     const pAny = profile as any;
@@ -3371,7 +3485,8 @@ export default function KidsGames() {
                       totalAyahs,
                       surahsCompleted,
                       coins: getCoins(),
-                      streakDays: streakDays || 1
+                      streakDays: streakDays || 1,
+                      frameName: profile.frame,
                     });
                     toast({ title: "🎉 تم تحميل الشهادة الأسطورية!" });
                   } catch (e) {
@@ -3399,7 +3514,12 @@ export default function KidsGames() {
       {/* بوابة السؤال اليومي (سؤال صعب → السورة التالية + لقب كل 5 أجزاء + شهادة + كود نقاط مجانية) */}
       <DailyGateModal />
 
-
+      {/* عجلة البركة اليومية */}
+      <DailyRewardWheelModal
+        isOpen={showWheelModal}
+        onClose={() => setShowWheelModal(false)}
+        onNavigateToAudio={() => navigate("/audio")}
+      />
 
       {/* كود HTML خارجي أسفل قسم الألعاب (يُدار من admin.html) */}
       <ExternalHtmlBlock />

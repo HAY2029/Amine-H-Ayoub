@@ -3,7 +3,7 @@
  */
 import { supabase, hasValidSupabaseKey } from "../lib/supabase";
 
-export type GameEngine = "order" | "memory" | "memory_meaning" | "which" | "quiz" | "server_quiz" | "count" | "nextayah" | "prevayah" | "whichsurah" | "missingword" | "surahaudio" | "ayahsurah" | "ayahorder" | "ayahlonger" | "surahorder" | "surahnum" | "remote" | "detective" | "wordbuilder" | "ayahmath" | "listenkids" | "makkimadani" | "oddword" | "orchard" | "values" | "heartvalues";
+export type GameEngine = "order" | "memory" | "memory_meaning" | "which" | "quiz" | "server_quiz" | "count" | "nextayah" | "prevayah" | "whichsurah" | "missingword" | "surahaudio" | "ayahsurah" | "ayahorder" | "ayahlonger" | "surahorder" | "surahnum" | "remote" | "detective" | "wordbuilder" | "ayahmath" | "listenkids" | "makkimadani" | "oddword" | "orchard" | "values" | "heartvalues" | "surahopen" | "ayahfinal";
 
 export interface GameDef {
   id: string;
@@ -129,7 +129,7 @@ const isValid = (g: unknown): g is GameDef => {
   const d = g as GameDef;
   if (!d || typeof d.id !== "string" || typeof d.title !== "string" || typeof d.cost !== "number") return false;
   if (isBlockedGame(d.id)) return false;
-  const engines: string[] = ["order", "memory", "memory_meaning", "which", "quiz", "server_quiz", "count", "nextayah", "prevayah", "whichsurah", "missingword", "surahaudio", "ayahsurah", "ayahorder", "ayahlonger", "surahorder", "surahnum", "remote", "detective", "wordbuilder", "ayahmath", "listenkids", "makkimadani", "oddword", "orchard", "values", "heartvalues"];
+  const engines: string[] = ["order", "memory", "memory_meaning", "which", "quiz", "server_quiz", "count", "nextayah", "prevayah", "whichsurah", "missingword", "surahaudio", "ayahsurah", "ayahorder", "ayahlonger", "surahorder", "surahnum", "remote", "detective", "wordbuilder", "ayahmath", "listenkids", "makkimadani", "oddword", "orchard", "values", "heartvalues", "surahopen", "ayahfinal"];
   if (!engines.includes(d.engine)) return false;
   return true;
 };
@@ -364,6 +364,10 @@ export const BUILTIN_GAMES: GameDef[] = [
 
   // ── ألعاب القلب والقيم (مواقف حقيقية من حياة الطفل) ──
   G("kind-heart", "قلبٌ يحبّ الخير", "heartvalues", 5, 16, 0, "Heart", null, 2),
+
+  // ── ألعاب الفاصلة والمفتاح (معنى قرآني في بنية الآية) ──
+  G("surah-open", "مفتاح السورة", "surahopen", 5, 16, 0, "KeyRound", FULL, 6),
+  G("ayah-final", "خاتمة الآية", "ayahfinal", 5, 16, 0, "Feather", FULL, 7),
   G("quran-book", "كنز القرآن", "values", 5, 16, 0, "BookMarked", null, 0),
   G("prayer-time", "كيف أصلي؟", "values", 5, 16, 0, "Sunrise", null, 1),
   G("kindness-gift", "هدية اللطف", "values", 5, 16, 0, "Gift", null, 2),

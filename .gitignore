@@ -75,3 +75,15 @@ tools/���-��������-����.cmd
 # نموذج المتغيرات (بدون أسرار) يبقى ظاهراً للمراجعة
 !.env.example
 /freebuff-sites-build/
+
+# أدوات خارجية وكاشات لا تخص التطبيق (تنظيف الحجم)
+.codex-chrome-settings-profile/
+.freebuff/
+.kilo/
+.git-rewrite/
+
+# أسرار محلية للنشر
+.supabase-token
+.resend-key
+.brevo-key
+.mail-from

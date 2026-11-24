@@ -99,6 +99,8 @@ const CustomPlayer = forwardRef<CustomPlayerHandle, Props>(
     const progressTrackRef = useRef<HTMLDivElement>(null);
 
     const initialTimeApplied = useRef(false);
+    /** موضع الاستئناف المطلوب لهذه السورة — يُطبَّق مرة واحدة حتى لو تأخرت بيانات المدة */
+    const pendingResumeRef = useRef(initialTime > 0 ? initialTime : 0);
     const currentLoadedSrcRef = useRef<string>("");
     const fallbackAttemptRef = useRef(0);
     const onPlayingChangeRef = useRef(onPlayingChange);
@@ -248,6 +250,7 @@ const CustomPlayer = forwardRef<CustomPlayerHandle, Props>(
       setLoading(true);
       setError(false);
       initialTimeApplied.current = false;
+      pendingResumeRef.current = initialTime > 0 ? initialTime : 0;
 
       const initAudio = async () => {
         // ⚡ السرعة: نبدأ بالمصدر الشبكي فوراً (يبدأ التنزيل المسبق الآن) بدل انتظار
@@ -268,7 +271,8 @@ const CustomPlayer = forwardRef<CustomPlayerHandle, Props>(
           const cached = await resolvePlayableAudioUrl(surahNumber, audioSrc);
           if (!active || !cached || cached === audioSrc) return;
           if (!a.paused && a.currentTime > 0.5) return;
-          const resumeAt = a.currentTime;
+          // عند الترقية للملف المحلي نُبقي موضع الاستئناف المطلوب (كان يضيع فيعود من البداية)
+          const resumeAt = Math.max(a.currentTime || 0, pendingResumeRef.current || 0);
           a.src = cached;
           a.load();
           if (resumeAt > 0) {
@@ -373,6 +377,32 @@ const CustomPlayer = forwardRef<CustomPlayerHandle, Props>(
       }, 1000);
       return () => clearInterval(interval);
     }, [sleepRemainingSeconds, isPlaying, mode, notifyStop, audioRef]);
+
+    /**
+     * يطبّق موضع الاستئناف فور توفّر البيانات الوصفية.
+     * المشكلة القديمة: الاعتماد على `initialTime < a.duration` كان يفشل حين تكون المدة
+     * غير معروفة بعد (NaN/Infinity في البث) فيبدأ التشغيل من الأول.
+     */
+    const applyPendingResume = useCallback((a: HTMLAudioElement) => {
+      if (initialTimeApplied.current) return;
+      const target = pendingResumeRef.current;
+      if (!(target > 0)) {
+        initialTimeApplied.current = true;
+        return;
+      }
+      const dur = a.duration;
+      if (isFinite(dur) && dur > 0 && target >= dur - 1) {
+        initialTimeApplied.current = true;
+        return;
+      }
+      try {
+        a.currentTime = target;
+        setCurrent(target);
+        initialTimeApplied.current = true;
+      } catch {
+        /* البيانات الوصفية غير جاهزة بعد — نعيد المحاولة عند canplay */
+      }
+    }, []);
 
     const handleAudioError = useCallback(() => {
       const audio = audioRef.current;
@@ -545,17 +575,18 @@ const CustomPlayer = forwardRef<CustomPlayerHandle, Props>(
               setDuration(a.duration);
             }
             setLoading(false);
-            if (!initialTimeApplied.current && initialTime > 0 && initialTime < a.duration) {
-              a.currentTime = initialTime;
-              setCurrent(initialTime);
-            }
-            initialTimeApplied.current = true;
+            applyPendingResume(a);
           }}
           onDurationChange={(e) => {
-            const d = (e.target as HTMLAudioElement).duration;
+            const a = e.target as HTMLAudioElement;
+            const d = a.duration;
             if (isFinite(d) && d > 0) setDuration(d);
+            applyPendingResume(a);
           }}
-          onCanPlay={() => setLoading(false)}
+          onCanPlay={(e) => {
+            setLoading(false);
+            applyPendingResume(e.target as HTMLAudioElement);
+          }}
           onWaiting={() => setLoading(true)}
           onPlaying={() => {
             setLoading(false);
@@ -729,10 +760,10 @@ const CustomPlayer = forwardRef<CustomPlayerHandle, Props>(
           <div className="relative z-10 flex flex-col gap-3.5 sm:gap-4">
             
             {/* ================= HEADER ROW: Surah Details & Utility Badges ================= */}
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2 sm:flex-nowrap">
               
               {/* Surah Icon & Titles */}
-              <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
+              <div className="flex flex-1 items-center gap-3 sm:gap-3.5 min-w-0">
                 <div
                   className={`relative w-13 h-13 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center bg-gradient-to-br from-amber-400 via-amber-500 to-amber-600 text-white font-bold text-lg sm:text-xl shadow-[0_4px_16px_rgba(245,158,11,0.35)] border border-amber-300/40 shrink-0 ${
                     isPlaying ? "shadow-amber-500/50" : ""
@@ -746,7 +777,7 @@ const CustomPlayer = forwardRef<CustomPlayerHandle, Props>(
 
                 <div className="flex flex-col justify-center min-w-0">
                   <div className="flex items-center gap-2">
-                    <h3 className="font-bold text-xl sm:text-2xl font-amiri text-stone-900 dark:text-amber-100 leading-tight truncate">
+                    <h3 className="font-bold text-lg sm:text-2xl font-amiri text-stone-900 dark:text-amber-100 leading-tight truncate">
                       {isCustom ? surahName : `سورة ${surahName}`}
                     </h3>
 
@@ -788,7 +819,7 @@ const CustomPlayer = forwardRef<CustomPlayerHandle, Props>(
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              <div className="flex w-full items-center justify-end gap-1.5 sm:w-auto sm:shrink-0 sm:gap-2">
                 {!isCustom && (
                   <button
                     onClick={() => {

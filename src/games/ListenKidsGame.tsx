@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, BookOpen, Check, Headphones, Mic, RotateCcw, Sparkles } from "lucide-react";
 import { addCoins, setCurrentSurah } from "../data/kidsProfile";
+import { markAyahHeard, recordAyahResult } from "../data/mastery";
 import { getSurahAudioUrl } from "../data/audioUrls";
 import { ensureCorpus, normalizeArabic, type SurahText } from "../data/quranText";
 import { getAllSurahs } from "../data/quranData";
@@ -137,6 +138,8 @@ export default function ListenKidsGame({
   // ── تشغيل صوت السورة ──
   const playSurah = useCallback(() => {
     if (!audioRef.current) return;
+    // الاستماع يعني أن آيات السورة صارت «مسموعة» في محرّك الإتقان (أول ٥ آيات).
+    surah?.ayahs.slice(0, 5).forEach((a) => markAyahHeard(surahNum, a.n));
     setPlaying(true);
     audioRef.current.currentTime = 0;
     audioRef.current.play().catch(() => {
@@ -162,6 +165,7 @@ export default function ListenKidsGame({
     if (chosen) return;
     setChosen(word);
     if (word === correctWord) {
+      if (firstAyah) recordAyahResult(surahNum, firstAyah.n, true);
       addCoins(2);
       setStarsEarned(n => n + 2);
       // الانتقال لمرحلة التسجيل: نغيّر المرحلة فوراً ثم نُهيّئ آلة التسجيل

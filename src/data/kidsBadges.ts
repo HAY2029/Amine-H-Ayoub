@@ -2,6 +2,29 @@
  * نظام الأوسمة وسلسلة الالتزام (Badges & Streaks)
  */
 import { getProfile, getHistory, getProgress, getActiveId, addCoins, DayLog } from "./kidsProfile";
+import { summarizeWeek } from "./activityLog";
+import { getSurahAyahCount } from "./quranData";
+
+/** عدد السور المكتملة الاستماع (كل آياتها) من سجل التقدّم على هذا الجهاز. */
+export function countCompleteSurahs(): number {
+  try {
+    const raw = localStorage.getItem("quran-progress");
+    if (!raw) return 0;
+    const parsed = JSON.parse(raw) as { listenedAyahs?: Record<string, number[]> };
+    const listened = parsed?.listenedAyahs ?? {};
+    let count = 0;
+    for (const [key, arr] of Object.entries(listened)) {
+      const n = parseInt(key, 10);
+      if (!isNaN(n) && Array.isArray(arr)) {
+        const total = getSurahAyahCount(n);
+        if (total > 0 && arr.length >= total) count += 1;
+      }
+    }
+    return count;
+  } catch {
+    return 0;
+  }
+}
 
 export interface Badge {
   id: string;
@@ -108,6 +131,24 @@ export const ALL_BADGES_CONFIG = [
     category: "reading" as const,
     rewardCoins: 35,
     target: 60,
+  },
+  {
+    id: "perfect_week",
+    title: "الأسبوع المثالي ⭐",
+    description: "استمع للقرآن كل أيام الأسبوع السبعة دون انقطاع",
+    icon: "CalendarCheck",
+    category: "streak" as const,
+    rewardCoins: 75,
+    target: 7,
+  },
+  {
+    id: "memorized_5",
+    title: "حافظ خمس سور 📚",
+    description: "استمع لخمس سور كاملة وأتقنها",
+    icon: "Library",
+    category: "surah" as const,
+    rewardCoins: 100,
+    target: 5,
   },
 ];
 
@@ -295,7 +336,11 @@ export function getBadgesList(): Badge[] {
     const isUnlocked = !!unlockedMap[cfg.id];
     let curVal = 0;
 
-    if (cfg.category === "streak") {
+    if (cfg.id === "perfect_week") {
+      curVal = summarizeWeek(new Date(), childId).activeDays;
+    } else if (cfg.id === "memorized_5") {
+      curVal = countCompleteSurahs();
+    } else if (cfg.category === "streak") {
       curVal = currentStreak;
     } else if (cfg.id === "listener_60") {
       curVal = Math.floor(totalMinutes);
@@ -352,7 +397,11 @@ export function checkAndUnlockBadges(): { unlockedBadges: Badge[]; totalStreak: 
 
     let shouldUnlock = false;
 
-    if (cfg.category === "streak") {
+    if (cfg.id === "perfect_week") {
+      shouldUnlock = summarizeWeek(new Date(), childId).activeDays >= 7;
+    } else if (cfg.id === "memorized_5") {
+      shouldUnlock = countCompleteSurahs() >= 5;
+    } else if (cfg.category === "streak") {
       shouldUnlock = currentStreak >= cfg.target;
     } else if (cfg.id === "listener_60") {
       shouldUnlock = totalMinutes >= cfg.target;

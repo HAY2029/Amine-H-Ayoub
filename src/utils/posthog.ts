@@ -87,16 +87,9 @@ export function initAnalytics(): void {
         capture_pageview: true,
         capture_pageleave: true,
         autocapture: false,
-        // تسجيل الجلسات مفعّل لأن التهيئة لا تجري إلا بموافقة المستخدم
-        disable_session_recording: !hasAnalyticsConsent(),
-        session_recording: {
-          // إخفاء قيم كل حقول الإدخال (الأسماء، البريد، كلمة المرور…) بلا استثناء
-          maskAllInputs: true,
-          // إخفاء أي نص موسوم بـ data-ph-mask (وأصناف ph-mask الافتراضية)
-          maskTextSelector: "[data-ph-mask]",
-          // حجم تسجيل معقول: بلا حركة مؤشر مكثّفة
-          sampling: { mousemove: 100 },
-        },
+        // ⚡ توفير الرام: تسجيل الجلسات معطّل كلياً — كان يخزّن لقطات DOM متواصلة
+        // في الذاكرة أثناء الجلسات الطويلة (الاستماع للقرآن ساعات) ويضخّم الاستهلاك
+        disable_session_recording: true,
         // لا نُنشئ ملفات شخصية إلا بعد تعريف المستخدم صراحةً
         person_profiles: "identified_only",
         persistence: "localStorage",
@@ -170,12 +163,6 @@ export function setAnalyticsConsent(granted: boolean): void {
     initAnalytics();
     if (client) {
       client.opt_in_capturing();
-      // تسجيل الجلسات يعود مع الموافقة (قد يكون أُوقف سابقاً)
-      try {
-        client.startSessionRecording();
-      } catch {
-        /* ignore */
-      }
     }
     // من منح الموافقة بعد الإقلاع لم يكن معرَّفاً في PostHog بعد؛ يُعرَّف الآن
     // حتى لا تبقى أحداثه بلا شخص (يتأخر التعريف فيُفسد مسارات التحويل والاحتفاظ).
@@ -183,11 +170,6 @@ export function setAnalyticsConsent(granted: boolean): void {
     return;
   }
   if (client) {
-    try {
-      client.stopSessionRecording();
-    } catch {
-      /* ignore */
-    }
     client.opt_out_capturing();
   }
   pending.length = 0;

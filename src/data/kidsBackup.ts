@@ -30,6 +30,8 @@ const EXCLUDED_EXACT = new Set<string>([
 
 /** كاشات ضخمة/خاصة بالجهاز: الصور المرفوعة والروابط المؤقتة. */
 const EXCLUDED_PREFIXES = [
+  // جلسة حساب Supabase (sb-<ref>-auth-token): رمز دخول لا يجوز أن ينتقل في نسخة
+  "sb-",
   "mushaf:cachedCustomImgs",
   "mushaf:hfImageSrcs",
   "mushaf:customPageImage:",

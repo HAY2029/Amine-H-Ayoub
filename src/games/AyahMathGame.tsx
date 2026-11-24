@@ -3,6 +3,7 @@ import { Lightbulb, CheckCircle2, XCircle, Star, ArrowLeft, RefreshCw, Trophy, S
 import { addCoins, spendCoins, getCoins, formatCoins } from "../data/kidsProfile";
 import { GameDef } from "../data/gameCatalog";
 import { toast } from "../hooks/use-toast";
+import { playGameVoice } from "../utils/gameVoice";
 
 interface AyahMathGameProps {
   def: GameDef;
@@ -374,12 +375,14 @@ export default function AyahMathGame({ def: _def }: AyahMathGameProps) {
     if (opt === currentQ.correct) {
       playSound("correct");
       const newStreak = streak + 1;
+      playGameVoice(newStreak >= 4 ? "ما شاء الله تبارك الله!" : newStreak >= 2 ? "ممتاز جداً!" : "أحسنت يا بطل!");
       setStreak(newStreak);
       const bonus = newStreak >= 3 ? 3 : 2;
       setScore((s) => s + bonus);
       addCoins(bonus);
     } else {
       playSound("wrong");
+      playGameVoice("حاول ثانية يا بطل! 🌟");
       setStreak(0);
     }
   };

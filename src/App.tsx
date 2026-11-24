@@ -44,15 +44,17 @@ const ShadingSettingsPage = lazy(() => import("./pages/ShadingSettingsPage.tsx")
 const SurahShadingPage = lazy(() => import("./pages/SurahShadingPage.tsx"));
 const AudioShadingSyncPage = lazy(() => import("./pages/AudioShadingSyncPage.tsx"));
 const ShadingToolsPage = lazy(() => import("./pages/ShadingToolsPage.tsx"));
-import { getProfile, getAppMode, getProfiles, kidsEnabled } from "./data/kidsProfile";
+import { getProfile, getAppMode, getProfiles, kidsEnabled, isGamesLocked } from "./data/kidsProfile";
 import { toast } from "./hooks/use-toast";
 // ⚡ شاشات ثقيلة لا تظهر إلا عند الحاجة: تُحمَّل في حزمة مستقلة بعد أول رسم
 const WelcomeOverlay = lazy(() => import("./components/WelcomeOverlay.tsx"));
 const ProfilePicker = lazy(() => import("./components/ProfilePicker.tsx"));
+const CloudLoginPrompt = lazy(() => import("./components/CloudLoginPrompt.tsx"));
 const GlobalPlayerWrapper = lazy(() =>
   import("./GlobalPlayerWrapper").then((m) => ({ default: m.GlobalPlayerWrapper }))
 );
 import { isOnboarded, isPicked, markPicked } from "./utils/onboarding";
+import { offerCloudLogin, CLOUD_PROMPT_EVENT, type CloudPromptKind } from "./data/cloudPrompt";
 import { identifyActiveProfile } from "./utils/posthog.ts";
 import { claimDailyRewards, incrementStreak } from "./data/dailyRewards";
 import { setupRemoteControlListeners } from "./utils/controllerNavigation";
@@ -161,11 +163,24 @@ function KidsModeGuard({ children }: { children: ReactNode }) {
   const inKidsMode = isKidsMode();
   // قرار متزامن أثناء الرسم: الصفحة لا تُركَّب قبل التحقق فلا تظهر خلف الرمز إطلاقاً
   const gated = inKidsMode && PARENT_ROUTES.has(path) && !isParentSessionUnlocked();
+  const gamesLockedGated = inKidsMode && (path === "/games" || path === "/shop") && isGamesLocked();
 
   useEffect(() => {
     const checkMode = () => {
       if (!isKidsMode()) return;
       const p = location.pathname;
+      // غلق كل طريق لخروج الطفل إلى الألعاب أو المتجر قبل إتمام دراسته
+      if ((p === "/games" || p === "/shop") && isGamesLocked()) {
+        toast({
+          title: "الألعاب مقفلة",
+          description: "أكمل ورد دراستك وتلاوتك أولاً لتفتح الألعاب يا بطل!",
+          variant: "destructive",
+        });
+        startTransition(() => {
+          navigate("/audio", { replace: true });
+        });
+        return;
+      }
       if (KID_SAFE_ROUTES.has(p) || PARENT_ROUTES.has(p)) return;
       startTransition(() => {
         navigate("/audio", { replace: true });
@@ -174,9 +189,11 @@ function KidsModeGuard({ children }: { children: ReactNode }) {
     checkMode();
     window.addEventListener("mushaf:kidsmode", checkMode);
     window.addEventListener("mushaf:appmode", checkMode);
+    window.addEventListener("mushaf:reading_progress", checkMode);
     return () => {
       window.removeEventListener("mushaf:kidsmode", checkMode);
       window.removeEventListener("mushaf:appmode", checkMode);
+      window.removeEventListener("mushaf:reading_progress", checkMode);
     };
   }, [location.pathname, navigate]);
 
@@ -192,6 +209,17 @@ function KidsModeGuard({ children }: { children: ReactNode }) {
     const handlePopState = () => {
       if (!isKidsMode()) return;
       const p = window.location.hash.replace(/^#/, "").split("?")[0] || "/";
+      if ((p === "/games" || p === "/shop") && isGamesLocked()) {
+        toast({
+          title: "الألعاب مقفلة",
+          description: "أكمل ورد دراستك وتلاوتك أولاً لتفتح الألعاب!",
+          variant: "destructive",
+        });
+        startTransition(() => {
+          navigate("/audio", { replace: true });
+        });
+        return;
+      }
       // مسارات الوالدين تُعرض بقفل رمز (وليس تحويلاً)، فلا نطردها هنا
       const allowed = KID_SAFE_ROUTES.has(p) || PARENT_ROUTES.has(p);
       if (!allowed) {
@@ -208,6 +236,10 @@ function KidsModeGuard({ children }: { children: ReactNode }) {
       window.removeEventListener("popstate", handlePopState);
     };
   }, [navigate]);
+
+  if (gamesLockedGated) {
+    return null;
+  }
 
   if (!gated) return <>{children}</>;
 
@@ -241,6 +273,16 @@ const App = () => {
     } catch { return false; }
   };
   const [showPicker, setShowPicker] = useState(shouldGate);
+  const [cloudPrompt, setCloudPrompt] = useState<CloudPromptKind | null>(null);
+
+  useEffect(() => {
+    const onPrompt = (event: Event) => {
+      const kind = (event as CustomEvent<CloudPromptKind>).detail;
+      setCloudPrompt(kind === "child" ? "child" : "parent");
+    };
+    window.addEventListener(CLOUD_PROMPT_EVENT, onPrompt);
+    return () => window.removeEventListener(CLOUD_PROMPT_EVENT, onPrompt);
+  }, []);
   const [showExitGate, setShowExitGate] = useState(false);
 
   useEffect(() => {
@@ -316,7 +358,7 @@ const App = () => {
         if (res.success && res.reward) {
           incrementStreak();
           toast({
-            title: res.reward.message || "🎁 مكافأة اليوم وصلت!",
+            title: res.reward.message || "مكافأة اليوم وصلت!",
             description: `تم إضافة ${res.totalAdded} نجمة إلى حسابك`,
           });
         }
@@ -340,6 +382,19 @@ const App = () => {
   }, []);
 
 
+  // مزامنة تلقائية لنسخة التقدّم في الحساب: رفع بعد أي تغيير وتنزيل عند نسخة أحدث.
+  useEffect(() => {
+    let stop: (() => void) | undefined;
+    let cancelled = false;
+    void import("./data/cloudAutoSync").then((m) => {
+      if (cancelled) return;
+      stop = m.startCloudAutoSync();
+    });
+    return () => {
+      cancelled = true;
+      stop?.();
+    };
+  }, []);
 
   // Ctrl+5 shortcut to toggle site links overlay
   useEffect(() => {
@@ -420,8 +475,15 @@ const App = () => {
             </KidsModeGuard>
             <Suspense fallback={null}>
               <SiteLinksOverlay open={showSiteLinks} onClose={() => setShowSiteLinks(false)} />
-              {showWelcome && <WelcomeOverlay onDone={() => { markPicked(); setShowWelcome(false); setShowPicker(false); }} />}
+              {showWelcome && <WelcomeOverlay onDone={() => {
+                markPicked();
+                setShowWelcome(false);
+                setShowPicker(false);
+                // أول دخول لوضع وليّ الأمر: يُعرض تسجيل الدخول مرة واحدة
+                if (getAppMode() === "parent") void offerCloudLogin("parent");
+              }} />}
               {!showWelcome && showPicker && <ProfilePicker onPicked={() => setShowPicker(false)} />}
+              {cloudPrompt && <CloudLoginPrompt kind={cloudPrompt} onClose={() => setCloudPrompt(null)} />}
             </Suspense>
             {showExitGate && (
               <ParentalGateModal

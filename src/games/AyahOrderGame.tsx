@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowRight, Trophy, Sparkles, ListOrdered } from 'lucide-react';
 import { addCoins } from '../data/kidsProfile';
+import { recordAyahResult } from '../data/mastery';
 import { toast } from '../hooks/use-toast';
 import { ensureCorpus, SurahText } from '../data/quranText';
 import { GameDef } from '../data/gameCatalog';
@@ -12,6 +13,12 @@ interface AyahOrderGameProps {
   minSurah?: number;
   onBack: () => void;
 }
+
+/** المعرّف في هذه اللعبة: s<surah>-a<ayah> — يُستخدم لتغذية محرّك الإتقان. */
+const parseAyahId = (id: string): { surah: number; ayah: number } | null => {
+  const match = id.match(/^s(\d+)-a(\d+)$/);
+  return match ? { surah: Number(match[1]), ayah: Number(match[2]) } : null;
+};
 
 interface GameRound {
   surahName: string;
@@ -103,7 +110,9 @@ export default function AyahOrderGame({ def, minSurah, onBack }: AyahOrderGamePr
     // Check if the current selection is correct so far
     for (let i = 0; i < newSelection.length; i++) {
       if (newSelection[i] !== currentRound.ayahs[i].id) {
-        // Mistake!
+        // Mistake! نسجّل الآية المتوقّعة خطأً كي يقترح التطبيق مراجعتها.
+        const expected = parseAyahId(currentRound.ayahs[i].id);
+        if (expected) recordAyahResult(expected.surah, expected.ayah, false);
         playMismatchSfx();
         setEvaluating(true);
         setTimeout(() => {
@@ -116,6 +125,10 @@ export default function AyahOrderGame({ def, minSurah, onBack }: AyahOrderGamePr
     
     // If we reached the end successfully
     if (newSelection.length === currentRound.ayahs.length) {
+      for (const ayah of currentRound.ayahs) {
+        const parsed = parseAyahId(ayah.id);
+        if (parsed) recordAyahResult(parsed.surah, parsed.ayah, true);
+      }
       playMatchSuccessSfx();
       setEvaluating(true);
       setTimeout(() => {

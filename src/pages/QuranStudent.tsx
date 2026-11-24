@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowRight, Timer as TimerIcon, ListMusic, Search, Mic, Play, Pause, Square,
@@ -12,6 +12,7 @@ import {
   type SurahText, type SearchHit,
 } from "../data/quranText";
 import { toast } from "../hooks/use-toast";
+import { addReadingMinutes, addCoins, getProfile } from "../data/kidsProfile";
 import AppLoader from "@/components/ui/app-loader";
 
 const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
@@ -57,16 +58,87 @@ function TimerTool() {
   const [up, setUp] = useState(0);
   const [running, setRunning] = useState(false);
   const anchor = useRef({ start: 0, base: 0 });
+  const navigate = useNavigate();
+  // ⏱️ دقائق الدراسة المحتسَبة: وقت المؤقّت الفعلي فقط (نافذة ظاهرة ومؤقّت يعمل)
+  const studySecs = useRef(0);
+  const lastDone = useRef(0);
+  const runningRef = useRef(false);
+  const stateRef = useRef({ mode: "down" as "down" | "up", total: 10 * 60 });
+
+  useEffect(() => { runningRef.current = running; }, [running]);
+  useEffect(() => { stateRef.current = { mode, total }; }, [mode, total]);
+
+  // ما انقضى فعلياً على ساعة المؤقّت (null إن كان متوقفاً)
+  const elapsedNow = () => {
+    if (!runningRef.current) return null;
+    const { mode: m, total: t } = stateRef.current;
+    const elapsed = (now() - anchor.current.start) / 1000;
+    return m === "down"
+      ? Math.max(0, t - Math.max(0, anchor.current.base - elapsed))
+      : anchor.current.base + elapsed;
+  };
+
+  // يُضاف زمن المؤقّت الحقيقي إلى رصيد الدراسة — لا يعتمد على نبضات الواجهة
+  const accrue = useCallback(() => {
+    const doneNow = elapsedNow();
+    if (doneNow === null) return;
+    const step = doneNow - lastDone.current;
+    lastDone.current = doneNow;
+    if (step > 0) studySecs.current += step;
+  }, []);
+
+  const flushStudy = useCallback((allowNavigate = true, silent = false) => {
+    accrue();
+    const secs = studySecs.current;
+    if (secs < 5) return;
+    studySecs.current = 0;
+    const mins = Math.round((secs / 60) * 10) / 10;
+    if (mins <= 0) return;
+    const { justUnlocked } = addReadingMinutes(mins);
+    // نجومتان لكل دقيقة دراسة — نفس معدّل القراءة في بقية الصفحات
+    const stars = Math.max(1, Math.round(mins * 2));
+    addCoins(stars);
+    if (justUnlocked) {
+      if (!silent) toast({ title: "أحسنت! اكتمل وقت الدراسة وفتحت الألعاب" });
+      if (allowNavigate && getProfile().autoOpenGames !== false) navigate("/games", { replace: true });
+    } else if (!silent) {
+      toast({ title: `+${stars} نجمة من الدراسة` });
+    }
+  }, [accrue, navigate]);
+
+  useEffect(() => () => flushStudy(false, true), [flushStudy]);
+
+  // حارس الخروج المفاجئ وإغلاق الشاشة: حفظ فوري غير منقطع عند قفل التابلت أو التبديل لتطبيق آخر
+  useEffect(() => {
+    const handleVisibilityOrPageHide = () => {
+      if (document.visibilityState === "hidden") {
+        flushStudy(false, true);
+      }
+    };
+    window.addEventListener("pagehide", handleVisibilityOrPageHide);
+    window.addEventListener("beforeunload", handleVisibilityOrPageHide);
+    document.addEventListener("visibilitychange", handleVisibilityOrPageHide);
+    return () => {
+      window.removeEventListener("pagehide", handleVisibilityOrPageHide);
+      window.removeEventListener("beforeunload", handleVisibilityOrPageHide);
+      document.removeEventListener("visibilitychange", handleVisibilityOrPageHide);
+    };
+  }, [flushStudy]);
 
   useEffect(() => {
     if (!running) return;
     const id = setInterval(() => {
+      // الاحتساب من ساعة المؤقّت نفسها، حتى لو كانت النافذة مخفية
+      accrue();
+      // حفظ تلقائي دوري كل 20 ثانية بهدوء لضمان عدم ضياع أي دقيقة عند انقطاع الكهرباء أو نفاد البطارية
+      if (studySecs.current >= 20) flushStudy(false, true);
+      if (document.hidden) return; // تحديث الواجهة فقط عند الظهور
       const elapsed = (now() - anchor.current.start) / 1000;
       if (mode === "down") {
         const nl = Math.max(0, anchor.current.base - elapsed);
         setLeft(nl);
         if (nl <= 0) {
-          setRunning(false); beep();
+          setRunning(false); flushStudy(true, false); beep();
           if (typeof Notification !== "undefined" && Notification.permission === "granted") {
             try { new Notification("انتهى وقت الجلسة", { body: "أحسنت — خذ راحة قصيرة" }); } catch { /* ignore */ }
           }
@@ -77,7 +149,7 @@ function TimerTool() {
       }
     }, 200);
     return () => clearInterval(id);
-  }, [running, mode]);
+  }, [running, mode, total, accrue, flushStudy]);
 
   const start = () => {
     if (mode === "down" && left <= 0) return;
@@ -85,8 +157,8 @@ function TimerTool() {
     anchor.current = { start: now(), base: mode === "down" ? left : up };
     setRunning(true);
   };
-  const pause = () => setRunning(false);
-  const reset = () => { setRunning(false); setLeft(total); setUp(0); };
+  const pause = () => { flushStudy(); setRunning(false); };
+  const reset = () => { flushStudy(); setRunning(false); setLeft(total); setUp(0); };
   const pick = (min: number) => { setMode("down"); setRunning(false); setTotal(min * 60); setLeft(min * 60); };
   const bump = (delta: number) => { const nt = Math.max(60, total + delta * 60); setTotal(nt); setLeft(nt); setRunning(false); };
 

@@ -9,6 +9,7 @@ import { registerSW } from "virtual:pwa-register";
 import { initCloudAudioAvailability } from "./data/audioUrls";
 import { warmUpGameVoices } from "./utils/gameVoice";
 import { initAnalytics } from "./utils/posthog";
+import { startReminderScheduler } from "./utils/notifications";
 
 // PWA: Guard against iframe/preview contexts
 const isInIframe = (() => {
@@ -42,8 +43,14 @@ function runBackgroundWarmup() {
   // جلب قائمة التلاوات المتوفرة من السيرفر يجري في الخلفية دون حجب فتح التطبيق
   initCloudAudioAvailability().catch(() => { /* ignore */ });
 
+  // دقائق التلاوة تُسجَّل مؤرّخة من مسارات الحفظ نفسها (addReadingMinutes)
+  // فلا حاجة لعدّاد منفصل هنا — تجنّباً للاحتساب المزدوج في التقرير الأسبوعي.
+
   // تحليلات PostHog تُحمَّل في الخلفية بعد الموافقة فقط (بدون حجب العرض)
   initAnalytics();
+
+  // محرّك التذكير اليومي بالورد القرآني (إشعار محلي في الوقت الذي ضبطه ولي الأمر)
+  try { startReminderScheduler(); } catch { /* ignore */ }
 }
 
 async function bootstrap() {

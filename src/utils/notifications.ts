@@ -199,3 +199,54 @@ const FIRST_RUN_KEY = "mushaf:notif:firstrun_done";
 const suppressReminder = (key: string, value: string) => {
   try { localStorage.setItem(key, value); } catch { /* ignore */ }
 };
+
+/**
+ * المحرّك الخلفي للتذكير اليومي بالورد القرآني:
+ * يفحص كل ٣٠ ثانية، وعند حلول الوقت المضبوط من ولي الأمر يُرسل إشعاراً
+ * مرة واحدة فقط في اليوم (يُثبَّت مفتاح اليوم بعد الإرسال).
+ * يُستدعى مرة واحدة عند الإقلاع.
+ */
+export function startReminderScheduler(): void {
+  if (typeof window === "undefined") return;
+  const marker = "__mushafReminderScheduler";
+  const globalWindow = window as unknown as Record<string, unknown>;
+  if (globalWindow[marker]) return;
+  globalWindow[marker] = true;
+
+  const todayKey = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  };
+
+  /** أقصى مدة تأخير يُقبل فيها إرسال تذكير اليوم بعد فوات وقته (٣ ساعات) */
+  const CATCH_UP_MINUTES = 180;
+
+  const tick = () => {
+    const s = getReminderSettings();
+    if (!s.enabled || !s.dailyLessonEnabled) return;
+    const [th, tm] = (s.dailyLessonTime || "").split(":").map(Number);
+    if (!Number.isFinite(th) || !Number.isFinite(tm)) return;
+
+    const now = new Date();
+    const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), th, tm, 0, 0);
+    const lateByMinutes = (now.getTime() - target.getTime()) / 60_000;
+    // لم يحن الوقت بعد، أو فات وقته بكثر (يُرسل مرة واحدة فقط في يومه)
+    if (lateByMinutes < 0 || lateByMinutes > CATCH_UP_MINUTES) return;
+    const firedKey = `mushaf:wird_fired:${todayKey()}`;
+    try {
+      if (localStorage.getItem(firedKey)) return;
+      localStorage.setItem(firedKey, "1");
+    } catch {
+      /* ignore */
+    }
+    void showLocalNotification(
+      "وقت الورد القرآني 📖",
+      "حان وقت الاستماع والتلاوة — دقائق قليلة مع كتاب الله تفتح الألعاب وتزيد النور.",
+      { sound: true },
+    );
+  };
+
+  window.setInterval(tick, 30_000);
+  // فحص فوري بعد الإقلاع حتى لا يضيع وقت مضبوط في نفس الدقيقة
+  window.setTimeout(tick, 8_000);
+}

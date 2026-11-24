@@ -23,7 +23,7 @@ const SurahList = ({
           <button
             key={surah.number}
             onClick={() => onSelect(surah)}
-            className={`surah-card surface-lux lux-lift group relative flex items-center gap-3 p-3 rounded-2xl border text-right focus-visible:ring-4 focus-visible:ring-amber-500 focus-visible:ring-offset-2 focus-visible:outline-none ${
+            className={`surah-card surface-lux lux-lift group relative flex items-center gap-2.5 sm:gap-3 p-2.5 sm:p-3 rounded-2xl border text-right min-h-[64px] w-full focus-visible:ring-4 focus-visible:ring-amber-500 focus-visible:ring-offset-2 focus-visible:outline-none ${
               isActive
                 ? "border-accent/70 bg-amber-500/20 dark:bg-amber-950/50 ring-2 ring-accent/40 shadow-[var(--shadow-lux-2)]"
                 : "border-accent/25 hover:border-accent/55"
@@ -38,7 +38,7 @@ const SurahList = ({
             )}
 
             <div
-              className={`w-11 h-11 rounded-xl flex items-center justify-center text-base font-bold shrink-0 shadow-sm transition-all duration-300 ${
+              className={`w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center text-[15px] sm:text-base font-bold shrink-0 shadow-sm transition-all duration-300 ${
                 isActive
                   ? "bg-gradient-to-br from-amber-400 to-amber-600 text-white shadow-amber-500/40 shadow-md scale-110"
                   : "bg-amber-500/15 text-amber-700 dark:text-amber-300 group-hover:bg-amber-500/25 group-hover:scale-105 group-hover:shadow-md"
@@ -49,17 +49,17 @@ const SurahList = ({
 
             {/* Surah name */}
             <div className="flex-1 min-w-0">
-              <h3 className="text-base sm:text-lg font-bold font-amiri text-stone-900 dark:text-stone-100 leading-snug truncate">
+              <h3 className="text-[15px] sm:text-lg font-bold font-amiri text-stone-900 dark:text-stone-100 leading-relaxed sm:leading-snug break-words">
                 {surah.revelationType === "custom" ? surah.name : `سورة ${surah.name}`}
               </h3>
               {surah.ayahCount ? (
-                <p className="text-[11px] text-stone-600 dark:text-stone-300 mt-0.5 font-sans flex items-center gap-1.5">
-                  <span>{surah.ayahCount} آيات</span>
+                <p className="text-xs sm:text-[11px] text-stone-600 dark:text-stone-300 mt-1 font-sans flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="whitespace-nowrap">{surah.ayahCount} آيات</span>
                   {surah.type && (
                     <>
                       <span className="opacity-40">•</span>
                       <span
-                        className={`px-1.5 py-0.2 rounded text-[10px] font-bold ${
+                        className={`px-2 py-0.5 rounded-md text-[11px] sm:text-[10px] font-bold whitespace-nowrap ${
                           surah.type === "مكية"
                             ? "bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30"
                             : "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30"
@@ -90,7 +90,7 @@ const SurahList = ({
 
             {/* Hover play icon */}
             {!isActive && (
-              <div className="shrink-0 w-8 h-8 rounded-full bg-amber-500/0 group-hover:bg-amber-500/15 flex items-center justify-center transition-all duration-300 opacity-0 group-hover:opacity-100 translate-x-1 group-hover:translate-x-0">
+              <div className="hidden sm:flex shrink-0 w-8 h-8 rounded-full bg-amber-500/0 group-hover:bg-amber-500/15 items-center justify-center transition-all duration-300 opacity-0 group-hover:opacity-100 translate-x-1 group-hover:translate-x-0">
                 <svg className="w-4 h-4 text-amber-600 dark:text-amber-400 mr-[-2px]" viewBox="0 0 24 24" fill="currentColor">
                   <path d="M8 5v14l11-7z" />
                 </svg>

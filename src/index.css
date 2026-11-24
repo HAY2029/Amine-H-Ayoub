@@ -1,4 +1,53 @@
-/* ⚡ الخطوط محملة عبر index.html مع preconnect لمنع حجب الرندر */
+/* ⚡ الخطوط مستضافة محلياً (public/fonts) — بلا أي طلب خارجي: أسرع فتح للتطبيق */
+
+@font-face {
+  font-family: 'Amiri';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/amiri-400-arabic.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+2010-2011, U+204F, U+FB50-FDFF, U+FE70-FEFC;
+}
+@font-face {
+  font-family: 'Amiri';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/amiri-400-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Amiri';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/amiri-700-arabic.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+2010-2011, U+204F, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+@font-face {
+  font-family: 'Amiri';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/amiri-700-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Cairo';
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url('/fonts/cairo-var-arabic.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+2010-2011, U+204F, U+FB50-FDFF, U+FE70-FEFC;
+}
+@font-face {
+  font-family: 'Cairo';
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url('/fonts/cairo-var-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 
 @tailwind base;
 @tailwind components;
@@ -726,7 +775,9 @@
 .mushaf-page-turn {
   animation-duration: 0.42s;
   animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  animation-fill-mode: both;
+  /* none (لا both ولا backwards): إن لم تُشغَّل الحركة (تبويب في الخلفية/جهاز بطيء)
+     تبقى الصفحة في مكانها الطبيعي بدل أن تبقى مزاحة ومصغّرة بـ"حالة البداية". */
+  animation-fill-mode: none;
   will-change: transform, opacity;
   backface-visibility: hidden;
   transform-origin: center center;
@@ -740,7 +791,9 @@
   to   { opacity: 0; }
 }
 .mushaf-turn-glow {
-  animation: mushaf-turn-glow 0.42s ease-out both;
+  /* الأساس شفاف تماماً حتى لا يبقى شريط ذهبي فوق الصفحة إن لم تُشغَّل الحركة */
+  opacity: 0;
+  animation: mushaf-turn-glow 0.42s ease-out forwards;
   pointer-events: none;
 }
 
@@ -870,6 +923,12 @@
     border-radius: 1rem !important;
   }
 
+  /* النصوص داخل البطاقات لا تُقصّ على الهاتف — تلتف بدل نقاط الحذف */
+  .surah-card h3 {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
   .settings-page-content section > :not([hidden]) ~ :not([hidden]) {
     margin-top: 0.4rem;
   }
@@ -932,11 +991,23 @@
 
 /* ── تحسينات اللمس للهاتف ── */
 @media (hover: none) and (pointer: coarse) {
+  /* ارتفاع لمس مريح فقط — توسيع كل زر إلى 44px أفقياً كان يضغط النصوص
+     ويسبب قطعها (…) في الصفوف الضيقة مثل بطاقات السور وشريط المشغّل */
   button, 
   [role="button"],
   .clickable {
-    min-height: 44px;
-    min-width: 44px;
+    min-height: 42px;
+  }
+
+  /* منع تضخيم الخط التلقائي في iOS الذي يكسر تنسيق البطاقات */
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  /* بطاقات السور: تمرير مريح وبلا نص مضغوط */
+  .surah-card {
+    touch-action: manipulation;
   }
   
   .game-option:active {

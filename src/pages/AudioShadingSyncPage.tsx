@@ -14,15 +14,21 @@ import {
   getPageAyahBoxes, savePageAyahBoxes, AyahBox, AyahPart, getAllPageSources,
   PAGE_IMAGE_SIZE, getSavedAyahCoordinates, getPageSections
 } from "@/data/ayahCoordinates";
-import { boxParts, splitBoxParts, appendBoxPart, boxWithParts } from "@/data/ayahParts";
+import { boxParts, splitBoxParts, appendBoxPart, boxWithParts, splitBoxPartsSmart, suggestedPartCount, partSequence } from "@/data/ayahParts";
 import { getSurahTimings, saveSurahTimings, getSavedTimings, AudioSegment } from "@/data/ayahTimings";
 import { getSurahLink, saveSurahLink } from "@/data/surahLink";
 import { detectSpeechSegments, alignSegmentsToCount, scoreSegments, type SpeechSegment } from "@/data/audioSilence";
 import { saveAudioToCache, resolvePlayableAudioUrl } from "@/data/offlineAudioCache";
 import { saveSurahInfo, getSavedSurahInfo, syncSurahInfoFromServer, SurahMeta } from "@/data/surahInfo";
+import {
+  collectSurahAyahTargets, applyAyahTimingsToBoxes, existingTimingsFromBoxes,
+  fillMissingTimings, boundariesInSilence, buildSurahTimingPayload, uniqueAyahsWithField,
+} from "@/data/surahAutoLink";
 import { getCustomPages } from "@/data/customPages";
 import { toast } from "@/hooks/use-toast";
 import AppNav from "@/components/AppNav";
+import PartsStudio from "@/components/PartsStudio";
+import "./sync-audio-light.css";
 
 // مساعدة لتنسيق الوقت بصيغة الدقائق والثواني والأجزاء: 00:00.00
 const formatTimestamp = (sec: number | undefined): string => {
@@ -31,6 +37,38 @@ const formatTimestamp = (sec: number | undefined): string => {
   const s = Math.floor(sec % 60);
   const ms = Math.floor((sec % 1) * 100);
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}.${String(ms).padStart(2, "0")}`;
+};
+
+/** يفكّ ترميز ملف الصوت ويحسب منحنى الطاقة (RMS) كل 20ms — بدون تشغيل الصوت إطلاقاً */
+const decodeRmsFromUrl = async (url: string): Promise<{ rms: number[]; duration: number }> => {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`تعذر تحميل الصوت (${res.status}). ارفع الملف من «رفع ملف» ثم أعد المحاولة.`);
+  const raw = await res.arrayBuffer();
+  const AudioCtxCtor: typeof AudioContext | undefined =
+    window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioCtxCtor) throw new Error("المتصفح لا يدعم تحليل الصوت");
+  const ctx = new AudioCtxCtor();
+  let audioBuffer: AudioBuffer;
+  try {
+    audioBuffer = await ctx.decodeAudioData(raw.slice(0));
+  } finally {
+    try { await ctx.close(); } catch { /* ignore */ }
+  }
+
+  const frameSec = 0.02;
+  const pcm = audioBuffer.getChannelData(0);
+  const frameSize = Math.max(1, Math.round(audioBuffer.sampleRate * frameSec));
+  const rms: number[] = [];
+  for (let i = 0; i + frameSize <= pcm.length; i += frameSize) {
+    let sum = 0;
+    for (let j = 0; j < frameSize; j++) {
+      const v = pcm[i + j];
+      sum += v * v;
+    }
+    rms.push(Math.sqrt(sum / frameSize));
+  }
+  if (rms.length < 5) throw new Error("ملف الصوت قصير جداً أو غير صالح");
+  return { rms, duration: audioBuffer.duration };
 };
 
 interface DetectionRow {
@@ -52,10 +90,26 @@ interface DetectionPreview {
 export default function AudioShadingSyncPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const initialSurah = Number(searchParams.get("surah")) || 1;
+  // نفتح آخر سورة عمل عليها المستخدم حتى لا نبدأ من الفاتحة في كل مرة
+  const lastSurah = (() => {
+    try {
+      return Number(localStorage.getItem("mushaf:syncStudio:lastSurah:v1")) || 1;
+    } catch {
+      return 1;
+    }
+  })();
+  const initialSurah = Number(searchParams.get("surah")) || lastSurah;
 
   const surahsList = useMemo(() => getAllSurahs(), []);
   const [selectedSurahNum, setSelectedSurahNum] = useState<number>(initialSurah);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("mushaf:syncStudio:lastSurah:v1", String(selectedSurahNum));
+    } catch {
+      /* ignore */
+    }
+  }, [selectedSurahNum]);
   const selectedSurah = useMemo(() => getSurahByNumber(selectedSurahNum), [selectedSurahNum]);
 
   // وضع المزامنة النشط: إما المعلم أو الطفل
@@ -91,6 +145,19 @@ export default function AudioShadingSyncPage() {
   const [previewNightMode, setPreviewNightMode] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isDetecting, setIsDetecting] = useState(false);
+  const [isAutoLinking, setIsAutoLinking] = useState(false);
+  const [autoLinkReport, setAutoLinkReport] = useState<{
+    speaker: "teacher" | "kids";
+    targets: number;
+    linked: number;
+    pages: number;
+    segments: number;
+    firstStart: number;
+    lastEnd: number;
+    kept: number;
+    roughBoundaries: number;
+  } | null>(null);
+  const [isPartsAnalyzing, setIsPartsAnalyzing] = useState(false);
   const [detection, setDetection] = useState<DetectionPreview | null>(null);
   const [detectedSpeech, setDetectedSpeech] = useState<SpeechSegment[] | null>(null);
   // منحنى الطاقة الأخير — لحساب ثقة التقسيم عند إعادة توزيع المعاينة دون إعادة تحليل الصوت
@@ -503,6 +570,13 @@ export default function AudioShadingSyncPage() {
     patchSelectedBoxPart(partId, { [field]: Number(currentTime.toFixed(2)) });
   };
 
+  /** ضبط عدد أجزاء الآية مباشرة من الاستوديو (تقسيم متساوٍ بين جزء واحد و12 جزءاً) */
+  const setBoxPartsCount = (count: number) => {
+    if (!selectedBox) return;
+    const next = Math.max(1, Math.min(12, Math.round(count)));
+    updateBoxParts(splitBoxParts(selectedBox, next));
+  };
+
   // تسجيل بداية التوقيت للمربع الحالي عند اللحظة الحالية في الصوت (وتعميمها على نفس الآية)
   const stampCurrentBoxStart = () => {
     if (!selectedBox) return;
@@ -546,6 +620,18 @@ export default function AudioShadingSyncPage() {
     if (nextItem) {
       setSelectedBoxIndex(nextItem.originalIndex);
     }
+  };
+
+  // تسجيل نهاية الآية الحالية فقط دون الانتقال للآية التالية ودون الربط المتسلسل
+  const stampCurrentBoxEndOnly = () => {
+    if (!selectedBox) return;
+    const stampTime = Number(currentTime.toFixed(2));
+    const isKid = activeSyncSpeaker === "kids";
+    updateBoxTiming(selectedBoxIndex, isKid ? selectedBox.kidsStart : selectedBox.audioStart, stampTime, activeSyncSpeaker);
+    toast({
+      title: isKid ? "👶 تم تسجيل نهاية تلاوة الطفل" : "🎓 تم تسجيل نهاية تلاوة المعلم",
+      description: `${selectedBox.label || `الآية ${selectedBox.ayah}`} انتهت عند ${formatTimestamp(stampTime)} — بقيت الآية الحالية محددة`,
+    });
   };
 
   // سد الفواصل والربط التلقائي بين كل الآيات المتعاقبة في السورة
@@ -646,35 +732,9 @@ export default function AudioShadingSyncPage() {
         } catch { /* نُكمل بالرابط الأصلي */ }
       }
 
-      // 1) تحميل الصوت وفك ترميزه بدون تشغيله إطلاقاً
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`تعذر تحميل الصوت (${res.status}). ارفع الملف من «رفع ملف» ثم أعد المحاولة.`);
-      const raw = await res.arrayBuffer();
-      const AudioCtxCtor: typeof AudioContext | undefined =
-        window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!AudioCtxCtor) throw new Error("المتصفح لا يدعم تحليل الصوت");
-      const ctx = new AudioCtxCtor();
-      let audioBuffer: AudioBuffer;
-      try {
-        audioBuffer = await ctx.decodeAudioData(raw.slice(0));
-      } finally {
-        try { await ctx.close(); } catch { /* ignore */ }
-      }
-
-      // 2) حساب طاقة الصوت (RMS) كل 20 جزء من الثانية
+      // 1) تحميل الصوت وفك ترميزه وحساب منحنى الطاقة (بدون تشغيله إطلاقاً)
+      const { rms } = await decodeRmsFromUrl(url);
       const frameSec = 0.02;
-      const pcm = audioBuffer.getChannelData(0);
-      const frameSize = Math.max(1, Math.round(audioBuffer.sampleRate * frameSec));
-      const rms: number[] = [];
-      for (let i = 0; i + frameSize <= pcm.length; i += frameSize) {
-        let sum = 0;
-        for (let j = 0; j < frameSize; j++) {
-          const v = pcm[i + j];
-          sum += v * v;
-        }
-        rms.push(Math.sqrt(sum / frameSize));
-      }
-      if (rms.length < 5) throw new Error("ملف الصوت قصير جداً أو غير صالح");
 
       const peak = rms.reduce((max, v) => (v > max ? v : max), 0);
       if (peak <= 0) throw new Error("ملف الصوت صامت بالكامل");
@@ -717,6 +777,201 @@ export default function AudioShadingSyncPage() {
       segments: detectedSpeech.length,
       includeBasmalah,
     });
+  };
+
+  /** ✨ تقسيم ذكي للآية الطويلة: الحدود عند أهدأ النقاط (الوقفات الطبيعية) داخل تلاوة المعلم */
+  const smartSplitSelectedBox = async () => {
+    if (!selectedBox) return;
+    if (boxParts(selectedBox).length === 0) {
+      toast({
+        title: "لا يوجد توقيت للآية",
+        description: "وسّم بداية ونهاية تلاوة المعلم لهذه الآية أولاً ثم أعد التقسيم",
+        variant: "destructive",
+      });
+      return;
+    }
+    const count = suggestedPartCount(selectedBox) ?? 2;
+    let rms = detectedRmsRef.current;
+    if (!rms) {
+      setIsPartsAnalyzing(true);
+      try {
+        let url = activeAudioUrl;
+        if (!url) throw new Error("لا يوجد ملف صوت محدد");
+        if (!url.startsWith("blob:") && !url.startsWith("data:")) {
+          try {
+            const local = await resolvePlayableAudioUrl(
+              selectedSurahNum,
+              url,
+              activeSyncSpeaker === "kids" ? "kids" : "teacher",
+            );
+            if (local) url = local;
+          } catch { /* نُكمل بالرابط الأصلي */ }
+        }
+        const decoded = await decodeRmsFromUrl(url);
+        rms = decoded.rms;
+        detectedRmsRef.current = rms;
+      } catch (e: any) {
+        toast({
+          title: "تعذر تحليل الصوت",
+          description: e?.message || "سيكون التقسيم متساوياً — ويمكنك ضبط الحدود يدوياً بعدها",
+          variant: "destructive",
+        });
+      } finally {
+        setIsPartsAnalyzing(false);
+      }
+    }
+    const parts = splitBoxPartsSmart(selectedBox, count, rms);
+    updateBoxParts(parts);
+    toast({
+      title: "✨ تقسيم ذكي",
+      description: rms
+        ? `قُسّمت الآية إلى ${parts.length} أجزاء عند أهدأ النقاط (الوقفات الطبيعية)`
+        : `قُسّمت الآية إلى ${parts.length} أجزاء متساوية (لم يتوفر تحليل الصوت)`,
+    });
+  };
+
+  /** استماع لمدى جزء واحد فقط (يتوقف تلقائياً عند نهايته) */
+  const playPartRange = (start: number, end: number) => {
+    if (!audioRef.current) return;
+    loopingBoxRef.current = null;
+    setIsLooping(false);
+    boxStopAtRef.current = end > start ? end : null;
+    audioRef.current.currentTime = start;
+    setCurrentTime(start);
+    audioRef.current.play().then(() => setIsPlaying(true)).catch(() => {});
+  };
+
+  /**
+   * 🔗 ربط السورة كاملة بضغطة واحدة: تحليل الصوت ← توزيع كل الآيات ← كتابة التوقيت
+   * على مربّعاتها في جميع صفحاتها ← حفظ المربّعات والتوقيتات والرابط ومعلومات السورة.
+   */
+  const autoLinkWholeSurah = async () => {
+    if (!selectedSurah) {
+      toast({ title: "اختر سورة أولاً", variant: "destructive" as const });
+      return;
+    }
+    const pageList = Array.from(new Set([activePageSrc, ...allPages]));
+    const perPage = new Map<string, AyahBox[]>();
+    pageList.forEach((page) => {
+      const boxes = page === activePageSrc ? pageBoxes : getPageAyahBoxes(page);
+      if (boxes.some((b) => b.surah === selectedSurahNum)) perPage.set(page, boxes);
+    });
+    if (perPage.size === 0) {
+      toast({
+        title: "لا توجد مربّعات تظليل لهذه السورة",
+        description: "ارسم التظليل من لوحة التظليل أولاً، ثم أعد «ربط السورة كاملة».",
+        variant: "destructive" as const,
+      });
+      return;
+    }
+
+    const source = [...perPage.values()].flat();
+    const targets = collectSurahAyahTargets(source, selectedSurahNum);
+    const isKid = activeSyncSpeaker === "kids";
+    const existing = existingTimingsFromBoxes(source, selectedSurahNum, isKid ? "kids" : "teacher");
+    const missing = targets.filter((a) => !existing.has(a));
+    if (missing.length === 0) {
+      toast({
+        title: "كل آيات السورة مربوطة بالفعل",
+        description: `${existing.size} آية مربوطة — لا يوجد ناقص ليُربط، ولن يُغيَّر أي توقيت معتمد.`,
+      });
+      return;
+    }
+    setIsAutoLinking(true);
+    try {
+      let url = activeAudioUrl;
+      if (!url) throw new Error("لا يوجد ملف صوت للسورة — ارفعه من «رفع ملف» ثم أعد المحاولة");
+      if (!url.startsWith("blob:") && !url.startsWith("data:")) {
+        try {
+          const local = await resolvePlayableAudioUrl(selectedSurahNum, url, isKid ? "kids" : "teacher");
+          if (local) url = local;
+        } catch { /* نُكمل بالرابط الأصلي */ }
+      }
+
+      // 1) تحليل الصوت: نُكمل الآيات الناقصة فقط ولا نلمس ما هو مربوط مسبقاً
+      const { rms } = await decodeRmsFromUrl(url);
+      const speech = detectSpeechSegments(rms, { frameSec: 0.02 });
+      if (speech.length === 0) throw new Error("لم يُعثر على تلاوة في الملف");
+      detectedRmsRef.current = rms;
+
+      const timing = fillMissingTimings(targets, existing, speech, rms);
+      if (timing.size === 0) throw new Error("تعذّر استخراج توقيتات صالحة من الصوت للآيات الناقصة");
+      const inSilence = boundariesInSilence(rms, [...timing.values()].map((t) => t.start));
+      const roughBoundaries = inSilence.filter((ok) => !ok).length;
+
+      // 2) كتابة التوقيت على مربّعات السورة في كل صفحاتها ثم الحفظ
+      const updated: { page: string; boxes: AyahBox[] }[] = [];
+      perPage.forEach((boxes, page) => {
+        const res = applyAyahTimingsToBoxes(boxes, selectedSurahNum, timing, isKid ? "kids" : "teacher");
+        if (res.changed > 0) updated.push({ page, boxes: res.boxes });
+      });
+      for (const entry of updated) {
+        await savePageAyahBoxes(entry.page, entry.boxes);
+      }
+      const activeUpdated = updated.find((u) => u.page === activePageSrc);
+      if (activeUpdated) setPageBoxes(activeUpdated.boxes);
+
+      // 3) حفظ التوقيتات (من كل الصفحات) والرابط ومعلومات السورة
+      const allBoxes = updated.flatMap((u) => u.boxes).filter((b) => b.surah === selectedSurahNum);
+      const payload = buildSurahTimingPayload(allBoxes, selectedSurahNum);
+      const teacherUrl = teacherCustomUrl || getSurahAudioUrl(selectedSurahNum);
+      await saveSurahTimings(selectedSurahNum, {
+        teacher: payload.teacher,
+        kids: payload.kids,
+        segments: payload.segments,
+        teacherAudioUrl: teacherSourceType === "custom" ? (teacherCustomUrl || undefined) : undefined,
+        kidsAudioUrl: kidsSourceType === "custom" ? (kidsCustomUrl || undefined) : undefined,
+      });
+      saveSurahLink({
+        surah: selectedSurahNum,
+        audioUrl: teacherUrl,
+        teacherUrl,
+        kidsUrl: kidsCustomUrl || undefined,
+        timings: payload.teacher,
+        kidsTimings: payload.kids,
+        updatedAt: Date.now(),
+      });
+      const info: SurahMeta = {
+        surahNumber: selectedSurahNum,
+        surahName: selectedSurah?.name || `سورة ${selectedSurahNum}`,
+        ayahCount: selectedSurah?.ayahCount || 7,
+        revelationType: selectedSurah?.type || "مكية",
+        teacherAudioUrl: teacherSourceType === "custom" ? teacherCustomUrl : undefined,
+        kidsAudioUrl: kidsSourceType === "custom" ? kidsCustomUrl : undefined,
+        teacherSyncedAyahs: uniqueAyahsWithField(allBoxes, selectedSurahNum, "teacher"),
+        kidsSyncedAyahs: uniqueAyahsWithField(allBoxes, selectedSurahNum, "kids"),
+        pageSrc: activePageSrc,
+        updatedAt: Date.now(),
+      };
+      await saveSurahInfo(info);
+      setSavedMeta(info);
+
+      // 4) تقرير صادق بالنتيجة: ما رُبط الآن، وما كان مربوطاً، وحدود لم تقع في صمت
+      const newEntries = [...timing.entries()].sort((a, b) => a[0] - b[0]);
+      setAutoLinkReport({
+        speaker: isKid ? "kids" : "teacher",
+        targets: targets.length,
+        linked: newEntries.length,
+        kept: existing.size,
+        pages: updated.length,
+        segments: speech.length,
+        firstStart: newEntries.length ? Math.min(...newEntries.map(([, t]) => t.start)) : 0,
+        lastEnd: newEntries.length ? Math.max(...newEntries.map(([, t]) => t.end)) : 0,
+        roughBoundaries,
+      });
+      toast({
+        title: "✅ رُبطت الآيات الناقصة وحُفظت",
+        description: `${newEntries.length} آية جديدة على ${updated.length} صفحة (${isKid ? "الطفل" : "المعلم"}) — حُفظت ${existing.size} آية سابقة كما هي${roughBoundaries ? ` · ${roughBoundaries} حدّ لم يقع في صمت` : ""}`,
+      });
+    } catch (e: any) {
+      toast({
+        title: "تعذر ربط السورة",
+        description: e?.message || "قد يمنع المتصفح قراءة الملف من الإنترنت — ارفع ملف السورة من «رفع ملف» ثم أعد المحاولة.",
+        variant: "destructive" as const,
+      });
+    } finally {
+      setIsAutoLinking(false);
+    }
   };
 
   const updateDetectionRow = (index: number, field: "start" | "end", value: number) => {
@@ -1052,6 +1307,9 @@ export default function AudioShadingSyncPage() {
       } else if (e.key === "b" || e.key === "B" || e.key === "لا") {
         e.preventDefault();
         stampCurrentBoxStart();
+      } else if ((e.key === "h" || e.key === "H" || e.key === "ا") && e.shiftKey) {
+        e.preventDefault();
+        stampCurrentBoxEndOnly();
       } else if (e.key === "e" || e.key === "E" || e.key === "ث") {
         e.preventDefault();
         stampCurrentBoxEnd();
@@ -1072,7 +1330,7 @@ export default function AudioShadingSyncPage() {
   });
 
   return (
-    <div className="min-h-screen bg-[#0a0f0d] text-stone-200 font-sans select-none flex flex-col" dir="rtl">
+    <div className="sync-studio min-h-screen bg-[#0a0f0d] text-stone-200 font-sans select-none flex flex-col" dir="rtl">
       <AppNav />
 
       {/* عنصر الصوت المباشر مع استمرارية التشغيل والتحكم الحصري بالملفات */}
@@ -1176,6 +1434,38 @@ export default function AudioShadingSyncPage() {
             <span>+</span>
             <Cloud className="w-3.5 h-3.5" />
             <span>سيرفر</span>
+          </div>
+
+          {/* أزرار سريعة تبقى في الأعلى أثناء التمرير: تشغيل، بداية، نهاية، تكرار */}
+          <div className="flex items-center bg-black/50 p-1 rounded-xl border border-white/10">
+            <button
+              onClick={togglePlay}
+              title="تشغيل / إيقاف (مسافة)"
+              className="px-2 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 text-stone-300 hover:text-white"
+            >
+              {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+            </button>
+            <button
+              onClick={stampCurrentBoxStart}
+              title="وسم بداية الآية الحالية (B)"
+              className="px-2 py-1.5 rounded-lg text-[11px] font-black text-amber-300 hover:bg-white/10"
+            >
+              بداية
+            </button>
+            <button
+              onClick={stampCurrentBoxEnd}
+              title="وسم النهاية والانتقال للآية التالية (E)"
+              className="px-2 py-1.5 rounded-lg text-[11px] font-black text-sky-300 hover:bg-white/10"
+            >
+              نهاية
+            </button>
+            <button
+              onClick={() => selectedBox && toggleLoopSelectedBox(selectedBox)}
+              title="تكرار الآية الحالية (L)"
+              className={`px-2 py-1.5 rounded-lg text-[11px] font-black hover:bg-white/10 ${isLooping ? "text-emerald-400" : "text-stone-400"}`}
+            >
+              تكرار
+            </button>
           </div>
 
           {/* تبديل المعلم / الطفل */}
@@ -1642,7 +1932,59 @@ export default function AudioShadingSyncPage() {
                 <Wand2 className={`w-4 h-4 text-fuchsia-300 ${isDetecting ? "animate-pulse" : ""}`} />
                 <span>{isDetecting ? "🎧 جاري تحليل الصوت..." : "🎧 اكتشاف الصمت وربط الآيات تلقائياً"}</span>
               </button>
+
+              <button
+                onClick={autoLinkWholeSurah}
+                disabled={isAutoLinking}
+                className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-600/30 to-teal-600/30 hover:from-emerald-600/50 hover:to-teal-600/50 text-emerald-200 border border-emerald-500/40 text-xs font-extrabold flex items-center gap-1.5 transition-all active:scale-95 shadow-lg shadow-emerald-900/20 disabled:opacity-60"
+                title="يحلّل الصوت، يوزّع توقيتات كل آيات السورة على مربّعاتها في جميع صفحاتها، ثم يحفظ الكل فوراً بلا معاينة يدوية"
+              >
+                <Zap className={`w-4 h-4 text-emerald-300 ${isAutoLinking ? "animate-pulse" : ""}`} />
+                <span>{isAutoLinking ? "🔗 جاري ربط الآيات..." : "🔗 ربط الآيات الناقصة بضغطة"}</span>
+              </button>
             </div>
+
+            {/* نتيجة الربط الكامل: ما رُبط فعلاً وما يحتاج ضبطاً يدوياً */}
+            {autoLinkReport && (
+              <div className="mt-2 rounded-2xl border border-emerald-500/35 bg-emerald-950/20 p-3 space-y-2">
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <span className="text-xs font-extrabold text-emerald-200 flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4" />
+                    نتيجة الربط الكامل · {autoLinkReport.speaker === "kids" ? "الطفل" : "المعلم"}
+                  </span>
+                  <button
+                    onClick={() => playPartRange(autoLinkReport.firstStart, autoLinkReport.lastEnd)}
+                    className="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 border border-emerald-500/40 text-[11px] font-bold flex items-center gap-1 active:scale-95 transition-all"
+                    title="استمع من بداية أول آية مربوطة إلى نهاية آخر آية للتحقق بالسمع"
+                  >
+                    <Headphones className="w-3 h-3" /> تحقق بالسمع
+                  </button>
+                </div>
+                <div className="flex items-center gap-1.5 flex-wrap text-[10px] font-mono text-stone-300">
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-200">
+                    رُبط الآن {autoLinkReport.linked} من {autoLinkReport.targets} آية
+                  </span>
+                  {autoLinkReport.kept > 0 && (
+                    <span className="px-2 py-0.5 rounded-full bg-white/5 border border-white/10">
+                      {autoLinkReport.kept} آية محفوظة كما هي
+                    </span>
+                  )}
+                  <span className="px-2 py-0.5 rounded-full bg-white/5 border border-white/10">{autoLinkReport.pages} صفحة</span>
+                  <span className="px-2 py-0.5 rounded-full bg-white/5 border border-white/10">{autoLinkReport.segments} مقطع</span>
+                  <span className="px-2 py-0.5 rounded-full bg-white/5 border border-white/10">
+                    {formatTimestamp(autoLinkReport.firstStart)} → {formatTimestamp(autoLinkReport.lastEnd)}
+                  </span>
+                  {autoLinkReport.roughBoundaries > 0 && (
+                    <span
+                      className="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300"
+                      title="حدود بداية وقعت فوق صوت لا صمت — راجعها بالسمع قبل الاعتماد"
+                    >
+                      {autoLinkReport.roughBoundaries} حدّ يحتاج مراجعة
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* معاينة نتيجة الكشف: تُراجع وتُعدّل ثم تُطبَّق وتُحفظ */}
             {detection && (
@@ -1749,7 +2091,7 @@ export default function AudioShadingSyncPage() {
             )}
 
             {/* أزرار الوسم السريعة بنقرة واحدة (One-Tap Live Stamping) */}
-            <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="pt-2 grid grid-cols-1 sm:grid-cols-3 gap-3">
               <button
                 onClick={stampCurrentBoxStart}
                 className="py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-900/30 active:scale-95 transition-all"
@@ -1770,6 +2112,16 @@ export default function AudioShadingSyncPage() {
               >
                 <span>⏹️ وسم نهاية {activeSyncSpeaker === "kids" ? "الطفل" : "المعلم"} والتالي</span>
                 <span className="text-[10px] bg-black/30 text-white px-2 py-0.5 rounded font-mono">E</span>
+              </button>
+
+              {/* النهاية فقط: تُسجّل نهاية الآية الحالية وتبقى عليها (بلا انتقال ولا ربط) */}
+              <button
+                onClick={stampCurrentBoxEndOnly}
+                className="py-3 px-4 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-100 border border-white/15 font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-black/40 active:scale-95 transition-all"
+                title="تسجيل توقيت النهاية للآية الحالية فقط، دون الانتقال للآية التالية ودون الربط المتسلسل (Shift+H — حرف H من «هنا»)"
+              >
+                <span>🎯 وسم نهاية {activeSyncSpeaker === "kids" ? "الطفل" : "المعلم"} هنا فقط</span>
+                <span className="text-[10px] bg-black/40 text-stone-200 px-2 py-0.5 rounded font-mono">Shift+H</span>
               </button>
             </div>
           </div>
@@ -1897,151 +2249,24 @@ export default function AudioShadingSyncPage() {
                 </div>
               </div>
 
-              {/* أجزاء الآية الطويلة: معلّم ← طفل ← معلّم ← طفل داخل الآية نفسها */}
-              <div className="bg-black/40 border border-white/10 rounded-xl p-3 space-y-2.5">
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <span className="text-xs font-bold text-white flex items-center gap-1.5">
-                    <Layers className="w-3.5 h-3.5 text-fuchsia-400" />
-                    <span>أجزاء الآية الطويلة</span>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-fuchsia-500/15 text-fuchsia-300 border border-fuchsia-500/30">
-                      {boxParts(selectedBox).length} جزء
-                    </span>
-                  </span>
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <button
-                      onClick={() => updateBoxParts(splitBoxParts(selectedBox, 2))}
-                      className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-fuchsia-300 border border-fuchsia-500/30 text-[11px] font-bold active:scale-95 transition-all"
-                      title="قسّم توقيت الآية إلى جزأين متساويين للمعلم والطفل"
-                    >
-                      ✂️ جزآن
-                    </button>
-                    <button
-                      onClick={() => updateBoxParts(splitBoxParts(selectedBox, 3))}
-                      className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-fuchsia-300 border border-fuchsia-500/30 text-[11px] font-bold active:scale-95 transition-all"
-                      title="قسّم توقيت الآية إلى ثلاثة أجزاء"
-                    >
-                      ✂️ ثلاثة
-                    </button>
-                    <button
-                      onClick={() => updateBoxParts(appendBoxPart(selectedBox, currentTime))}
-                      className="px-2.5 py-1 rounded-lg bg-fuchsia-500/20 hover:bg-fuchsia-500/30 text-fuchsia-200 border border-fuchsia-500/40 text-[11px] font-bold active:scale-95 transition-all"
-                      title="أضف جزءاً جديداً يبدأ من نهاية آخر جزء"
-                    >
-                      ➕ جزء
-                    </button>
-                    {(selectedBox.parts?.length ?? 0) > 0 && (
-                      <button
-                        onClick={() => updateBoxParts([])}
-                        className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-stone-300 border border-white/10 text-[11px] font-bold active:scale-95 transition-all"
-                        title="إرجاع الآية إلى جزء واحد بكامل مداها"
-                      >
-                        ↩️ جزء واحد
-                      </button>
-                    )}
-                  </div>
-                </div>
-                <p className="text-[11px] text-stone-400 leading-relaxed">
-                  للآيات الطويلة (مثل سورة البيّنة) التي لا يقرأها المعلم دفعة واحدة:
-                  يقرأ المعلم الجزء ثم يعيده الطفل، ثم المعلم الجزء التالي… اضبط مدى كل جزء
-                  هنا وسيتبعها المصحف والتظليل بنفس الترتيب.
-                </p>
-                <div className="space-y-1.5">
-                  {boxParts(selectedBox).map((part, pIdx) => {
-                    const hasTeacher = part.tStart > 0 || part.tEnd > 0;
-                    return (
-                      <div key={part.id} className="rounded-lg bg-white/5 border border-white/10 p-2 space-y-1.5">
-                        <div className="flex items-center justify-between">
-                          <span className="text-[11px] font-black text-fuchsia-300">الجزء {pIdx + 1}</span>
-                          <button
-                            onClick={() => updateBoxParts(boxParts(selectedBox).filter((p) => p.id !== part.id))}
-                            className="p-1 rounded text-rose-400 hover:bg-rose-500/15 active:scale-90 transition-all"
-                            title="حذف هذا الجزء"
-                          >
-                            <Trash2 className="w-3 h-3" />
-                          </button>
-                        </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                          <div className="rounded-lg bg-amber-500/5 border border-amber-500/20 p-1.5 space-y-1">
-                            <span className="text-[10px] font-bold text-amber-300 flex items-center gap-1">
-                              <GraduationCap className="w-3 h-3" /> المعلم
-                            </span>
-                            <div className="flex items-center gap-1">
-                              <input
-                                type="number"
-                                step="0.05"
-                                min="0"
-                                value={Number.isFinite(part.tStart) ? part.tStart : 0}
-                                onChange={(e) => patchSelectedBoxPart(part.id, { tStart: Number(e.target.value) })}
-                                className="w-full bg-black/50 border border-white/10 rounded px-1.5 py-1 text-[11px] font-mono text-amber-200 focus:outline-none focus:border-amber-500/50"
-                                title="بداية تلاوة المعلم لهذا الجزء (ثانية)"
-                              />
-                              <input
-                                type="number"
-                                step="0.05"
-                                min="0"
-                                value={Number.isFinite(part.tEnd) ? part.tEnd : 0}
-                                onChange={(e) => patchSelectedBoxPart(part.id, { tEnd: Number(e.target.value) })}
-                                className="w-full bg-black/50 border border-white/10 rounded px-1.5 py-1 text-[11px] font-mono text-amber-200 focus:outline-none focus:border-amber-500/50"
-                                title="نهاية تلاوة المعلم لهذا الجزء (ثانية)"
-                              />
-                            </div>
-                            <div className="flex items-center gap-1">
-                              <button
-                                onClick={() => stampSelectedBoxPart(part.id, "tStart")}
-                                className="flex-1 py-1 rounded bg-amber-500/15 hover:bg-amber-500/25 text-[10px] font-bold text-amber-200 active:scale-95 transition-all"
-                                title="اجعل البداية عند موضع المؤشر الحالي"
-                              >📍 من هنا</button>
-                              <button
-                                onClick={() => stampSelectedBoxPart(part.id, "tEnd")}
-                                className="flex-1 py-1 rounded bg-amber-500/15 hover:bg-amber-500/25 text-[10px] font-bold text-amber-200 active:scale-95 transition-all"
-                                title="اجعل النهاية عند موضع المؤشر الحالي"
-                              >⏹️ إلى هنا</button>
-                            </div>
-                          </div>
-                          <div className="rounded-lg bg-sky-500/5 border border-sky-500/20 p-1.5 space-y-1">
-                            <span className="text-[10px] font-bold text-sky-300 flex items-center gap-1">
-                              <Baby className="w-3 h-3" /> الطفل
-                              {!hasTeacher && <span className="text-[9px] text-stone-500">(اختياري)</span>}
-                            </span>
-                            <div className="flex items-center gap-1">
-                              <input
-                                type="number"
-                                step="0.05"
-                                min="0"
-                                value={Number.isFinite(part.kStart as number) ? (part.kStart as number) : 0}
-                                onChange={(e) => patchSelectedBoxPart(part.id, { kStart: Number(e.target.value) })}
-                                className="w-full bg-black/50 border border-white/10 rounded px-1.5 py-1 text-[11px] font-mono text-sky-200 focus:outline-none focus:border-sky-500/50"
-                                title="بداية تلاوة الطفل لهذا الجزء (ثانية)"
-                              />
-                              <input
-                                type="number"
-                                step="0.05"
-                                min="0"
-                                value={Number.isFinite(part.kEnd as number) ? (part.kEnd as number) : 0}
-                                onChange={(e) => patchSelectedBoxPart(part.id, { kEnd: Number(e.target.value) })}
-                                className="w-full bg-black/50 border border-white/10 rounded px-1.5 py-1 text-[11px] font-mono text-sky-200 focus:outline-none focus:border-sky-500/50"
-                                title="نهاية تلاوة الطفل لهذا الجزء (ثانية)"
-                              />
-                            </div>
-                            <div className="flex items-center gap-1">
-                              <button
-                                onClick={() => stampSelectedBoxPart(part.id, "kStart")}
-                                className="flex-1 py-1 rounded bg-sky-500/15 hover:bg-sky-500/25 text-[10px] font-bold text-sky-200 active:scale-95 transition-all"
-                                title="اجعل بداية تلاوة الطفل عند موضع المؤشر الحالي"
-                              >📍 من هنا</button>
-                              <button
-                                onClick={() => stampSelectedBoxPart(part.id, "kEnd")}
-                                className="flex-1 py-1 rounded bg-sky-500/15 hover:bg-sky-500/25 text-[10px] font-bold text-sky-200 active:scale-95 transition-all"
-                                title="اجعل نهاية تلاوة الطفل عند موضع المؤشر الحالي"
-                              >⏹️ إلى هنا</button>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
+              {/* استوديو الأجزاء: تصميم جديد بالكامل — ملخص محسوب + شريط زمني موحّد + بطاقة لكل جزء */}
+              <PartsStudio
+                parts={boxParts(selectedBox)}
+                currentTime={currentTime}
+                rms={detectedRmsRef.current}
+                suggested={suggestedPartCount(selectedBox)}
+                hasSavedParts={(selectedBox.parts?.length ?? 0) > 0}
+                isAnalyzing={isPartsAnalyzing}
+                onSmartSplit={smartSplitSelectedBox}
+                onSetCount={setBoxPartsCount}
+                onAppend={() => updateBoxParts(appendBoxPart(selectedBox, currentTime))}
+                onReset={() => updateBoxParts([])}
+                onPatch={patchSelectedBoxPart}
+                onStamp={stampSelectedBoxPart}
+                onDelete={(id) => updateBoxParts(boxParts(selectedBox).filter((p) => p.id !== id))}
+                onSeek={seek}
+                onPlayRange={playPartRange}
+              />
             </div>
           )}
 

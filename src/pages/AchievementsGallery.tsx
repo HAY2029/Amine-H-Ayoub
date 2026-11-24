@@ -11,6 +11,7 @@ import {
   saveAchievementImageLocal,
   uploadAchievementToCloud
 } from "../data/achievements";
+import { isGamesLocked } from "../data/kidsProfile";
 
 export default function AchievementsGallery() {
   const navigate = useNavigate();
@@ -117,7 +118,10 @@ export default function AchievementsGallery() {
         <div className="max-w-4xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
             <button 
-              onClick={() => navigate("/games")}
+              onClick={() => {
+                if (isGamesLocked()) navigate("/audio");
+                else navigate("/games");
+              }}
               className="p-2 rounded-full bg-secondary text-secondary-foreground hover:bg-secondary/80 active:scale-95 transition-all"
             >
               <ArrowRight className="w-5 h-5" />

@@ -32,29 +32,28 @@ describe("posthog analytics module", () => {
     expect(api.identify).toHaveBeenCalledWith("child_p1", { role: "child" });
   });
 
-  it("initializes session replay with every input masked", async () => {
+  it("keeps session replay fully disabled to save RAM", async () => {
     const mod = await import("./posthog");
     mod.initAnalytics();
     await vi.waitFor(() => expect(api.init).toHaveBeenCalled());
 
     const [, config] = api.init.mock.calls[0];
-    // التسجيل مفعّل لأن التهيئة لا تحدث إلا بموافقة المستخدم
-    expect(config.disable_session_recording).toBe(false);
-    expect(config.session_recording).toMatchObject({ maskAllInputs: true });
-    expect(config.session_recording.maskTextSelector).toContain("[data-ph-mask]");
+    // ⚡ توفير الرام: تسجيل الجلسات معطّل كلياً حتى مع الموافقة
+    expect(config.disable_session_recording).toBe(true);
+    expect(config.session_recording).toBeUndefined();
   });
 
-  it("stops and restarts replay with consent", async () => {
+  it("only toggles event capture with consent (no replay start/stop)", async () => {
     const mod = await import("./posthog");
     mod.initAnalytics();
     await vi.waitFor(() => expect(api.init).toHaveBeenCalled());
 
     mod.setAnalyticsConsent(false);
-    expect(api.stopSessionRecording).toHaveBeenCalledTimes(1);
+    expect(api.stopSessionRecording).not.toHaveBeenCalled();
     expect(api.opt_out_capturing).toHaveBeenCalledTimes(1);
 
     mod.setAnalyticsConsent(true);
-    expect(api.startSessionRecording).toHaveBeenCalledTimes(1);
+    expect(api.startSessionRecording).not.toHaveBeenCalled();
     expect(api.opt_in_capturing).toHaveBeenCalledTimes(1);
   });
 

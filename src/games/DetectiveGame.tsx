@@ -3,6 +3,7 @@ import { Sparkles, Trophy, Lightbulb, RefreshCw, CheckCircle2, XCircle, Star, Ti
 import { addCoins, spendCoins, getCoins, formatCoins } from "../data/kidsProfile";
 import { GameDef } from "../data/gameCatalog";
 import { toast } from "../hooks/use-toast";
+import { playGameVoice } from "../utils/gameVoice";
 
 interface DetectiveGameProps {
   def: GameDef;
@@ -637,6 +638,7 @@ export default function DetectiveGame({ def: _def }: DetectiveGameProps) {
       // إجابة صحيحة!
       playSound("correct");
       const newStreak = streak + 1;
+      playGameVoice(newStreak >= 4 ? "ما شاء الله تبارك الله!" : newStreak >= 2 ? "ممتاز جداً!" : "أحسنت يا بطل!");
       setStreak(newStreak);
       const baseWin = 1;
       const speedBonus = timeLeft >= 10 ? 1 : 0;
@@ -646,6 +648,7 @@ export default function DetectiveGame({ def: _def }: DetectiveGameProps) {
       addCoins(totalWin);
     } else {
       playSound("wrong");
+      playGameVoice("حاول ثانية يا بطل! 🌟");
       setStreak(0);
     }
   };

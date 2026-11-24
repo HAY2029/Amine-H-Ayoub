@@ -1,0 +1,6 @@
+src/data/cloudBackup.ts(164,55): error TS2339: Property 'error' does not exist on type 'KidsBackupParseResult'.
+  Property 'error' does not exist on type '{ ok: true; file: KidsBackupFile; }'.
+src/pages/SettingsPage.tsx(147,67): error TS2339: Property 'error' does not exist on type 'CloudResult<{ savedAt: string; }>'.
+  Property 'error' does not exist on type '{ ok: true; value: { savedAt: string; }; }'.
+src/pages/SettingsPage.tsx(160,61): error TS2339: Property 'error' does not exist on type 'CloudResult<{ file: KidsBackupFile; meta: CloudBackupMeta; }>'.
+  Property 'error' does not exist on type '{ ok: true; value: { file: KidsBackupFile; meta: CloudBackupMeta; }; }'.

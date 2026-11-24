@@ -13,8 +13,7 @@ import { toast } from "@/hooks/use-toast";
  * 🎵 شريط مشغّل المقطع
  * -------------------
  * شريط رقيق فوق المصحف:
- *  - «آيات»: من آية → إلى آية داخل السورة.
- *  - «سور»: من سورة → إلى سورة (تشغيل متتابع ثم تكرار السلسلة).
+ *  - مدى واحد بسيط: من [سورة/آية] ← إلى [سورة/آية] (ويجوز بين سورتين).
  *  - الصوت: معلم / طفل / **معًا** (المعلم ثم الطفل لكل آية — تكرار الحفظ).
  *  - سرعة حتى 3× (1.75 / 2 / 2.5 / 3).
  *  - عدد مرات، شريط تقدّم حيّ، وزر طيّ الشريط لسطر واحد.
@@ -22,7 +21,6 @@ import { toast } from "@/hooks/use-toast";
 
 type Speaker = "teacher" | "kids";
 type SpeakerMode = "teacher" | "kids" | "both";
-type Mode = "ayah" | "surah";
 type Bound = { start: number; end?: number };
 type Seg = { surah: number; from: number; to: number; speaker: Speaker };
 
@@ -103,10 +101,8 @@ export default function AyahRangePlayer({
   const tickRef = useRef<() => void>(() => {});
   const startTickerRef = useRef<() => void>(() => {});
 
-  const [mode, setMode] = useState<Mode>("ayah");
   // الوضع الافتراضي يأتي من الخاصية (أو «معلم»)، ثم يمكن للمستخدم تبديله من الأزرار
   const [speakerMode, setSpeakerMode] = useState<SpeakerMode>(speakerModeProp);
-  const [surahNum, setSurahNum] = useState(surahNumber);
   const [fromAyah, setFromAyah] = useState(initialAyah);
   const [toAyah, setToAyah] = useState(initialAyah);
   const [fromSurah, setFromSurah] = useState(surahNumber);
@@ -211,53 +207,48 @@ export default function AyahRangePlayer({
     return allBounds.teacher;
   }, [speakerMode, allBounds]);
 
-  const currentSurahMap = pickerMap.get(surahNum);
-  const ayahOptions = useMemo(
-    () => (currentSurahMap ? [...currentSurahMap.keys()].sort((a, b) => a - b) : []),
-    [currentSurahMap]
+  const ayahOptionsFor = useCallback(
+    (surah: number): number[] => {
+      const m = pickerMap.get(surah);
+      return m ? [...m.keys()].sort((a, b) => a - b) : [];
+    },
+    [pickerMap]
   );
 
-  /* ─────────── قائمة التشغيل (معلم/طفل/معًا × آيات/سور) ─────────── */
+  const fromAyahOptions = useMemo(() => ayahOptionsFor(fromSurah), [ayahOptionsFor, fromSurah]);
+  const toAyahOptions = useMemo(() => ayahOptionsFor(toSurah), [ayahOptionsFor, toSurah]);
+
+  // طرفا المدى مرتّبان حسب ترتيب المصحف، فيعمل الاختيار في الاتجاهين ولو بين سورتين
+  const startPoint = useMemo(() => {
+    const forward = fromSurah < toSurah || (fromSurah === toSurah && fromAyah <= toAyah);
+    return forward ? { surah: fromSurah, ayah: fromAyah } : { surah: toSurah, ayah: toAyah };
+  }, [fromSurah, fromAyah, toSurah, toAyah]);
+
+  const endPoint = useMemo(() => {
+    const forward = fromSurah < toSurah || (fromSurah === toSurah && fromAyah <= toAyah);
+    return forward ? { surah: toSurah, ayah: toAyah } : { surah: fromSurah, ayah: fromAyah };
+  }, [fromSurah, fromAyah, toSurah, toAyah]);
+
+  /* ─────────── قائمة التشغيل: من [سورة/آية] إلى [سورة/آية] ─────────── */
   const queue = useMemo<Seg[]>(() => {
-    const t = allBounds.teacher;
-    const k = allBounds.kids;
+    const maps: Array<{ map: Map<number, Map<number, Bound>>; speaker: Speaker }> = [];
+    if (speakerMode !== "kids") maps.push({ map: allBounds.teacher, speaker: "teacher" });
+    if (speakerMode !== "teacher") maps.push({ map: allBounds.kids, speaker: "kids" });
+
     const items: Seg[] = [];
-
-    if (mode === "ayah") {
-      if (speakerMode === "both") {
-        for (let ay = Math.min(fromAyah, toAyah); ay <= Math.max(fromAyah, toAyah); ay++) {
-          if (t.get(surahNum)?.has(ay)) items.push({ surah: surahNum, from: ay, to: ay, speaker: "teacher" });
-          if (k.get(surahNum)?.has(ay)) items.push({ surah: surahNum, from: ay, to: ay, speaker: "kids" });
-        }
-        return items;
-      }
-      const map = speakerMode === "kids" ? k : t;
-      if (map.get(surahNum)?.has(fromAyah)) {
-        items.push({ surah: surahNum, from: fromAyah, to: toAyah, speaker: speakerMode });
-      }
-      return items;
-    }
-
-    const lo = Math.min(fromSurah, toSurah);
-    const hi = Math.max(fromSurah, toSurah);
-    surahOptions
-      .filter((o) => o.n >= lo && o.n <= hi)
-      .forEach((o) => {
-        const push = (sp: Speaker) => {
-          const m = sp === "kids" ? k.get(o.n) : t.get(o.n);
-          if (!m || m.size === 0) return;
-          const keys = [...m.keys()].sort((a, b) => a - b);
-          items.push({ surah: o.n, from: keys[0], to: keys[keys.length - 1], speaker: sp });
-        };
-        if (speakerMode === "both") {
-          push("teacher");
-          push("kids");
-        } else {
-          push(speakerMode);
-        }
+    for (let n = startPoint.surah; n <= endPoint.surah; n++) {
+      const first = n === startPoint.surah ? startPoint.ayah : 1;
+      const last = n === endPoint.surah ? endPoint.ayah : Number.MAX_SAFE_INTEGER;
+      maps.forEach(({ map, speaker }) => {
+        const m = map.get(n);
+        if (!m) return;
+        const keys = [...m.keys()].sort((a, b) => a - b).filter((a) => a >= first && a <= last);
+        if (keys.length === 0) return;
+        items.push({ surah: n, from: keys[0], to: keys[keys.length - 1], speaker });
       });
+    }
     return items;
-  }, [mode, speakerMode, surahNum, fromAyah, toAyah, fromSurah, toSurah, surahOptions, allBounds]);
+  }, [speakerMode, startPoint, endPoint, allBounds]);
 
   // ── قائمة التشغيل الفعلية: في وضع «معلم» لا يدخل أي مقطع للطفل إطلاقاً (والعكس) ──
   // كان الشريط يعتمد على «queue» وحده، فأي تأخّر في تحديث الحالة بعد اختيار الصوت
@@ -297,9 +288,7 @@ export default function AyahRangePlayer({
     }
     if (initializedRef.current) return;
     initializedRef.current = true;
-    setMode("ayah");
     setSpeakerMode(speakerModeProp);
-    setSurahNum(surahNumber);
     setFromSurah(surahNumber);
     setToSurah(surahNumber);
     setFromAyah(initialAyah);
@@ -458,15 +447,18 @@ export default function AyahRangePlayer({
       return;
     }
     onBeforePlay?.();
-    if (mode === "ayah") {
-      onRangeChange?.(
-        fromAyah <= toAyah
-          ? { surah: surahNum, from: fromAyah, to: toAyah }
-          : { surah: surahNum, from: toAyah, to: fromAyah }
-      );
-    }
+    // المدى المحفوظ للاستئناف: السورة الأولى من الاختيار؛ إن امتدّ لسورة تالية
+    // يُحفظ إلى آخر آية متاحة فيها.
+    const lastKeys = [...(allBounds[speakerMode === "kids" ? "kids" : "teacher"].get(startPoint.surah)?.keys() ?? [])].sort(
+      (a, b) => a - b
+    );
+    onRangeChange?.({
+      surah: startPoint.surah,
+      from: startPoint.ayah,
+      to: startPoint.surah === endPoint.surah ? endPoint.ayah : lastKeys[lastKeys.length - 1] ?? startPoint.ayah,
+    });
     await playSeg(0, 1);
-  }, [onBeforePlay, onRangeChange, mode, fromAyah, toAyah, surahNum, playSeg]);
+  }, [onBeforePlay, onRangeChange, startPoint, endPoint, speakerMode, allBounds, playSeg]);
 
   const toggle = useCallback(() => {
     if (playing) {
@@ -563,25 +555,18 @@ export default function AyahRangePlayer({
     idxRef.current = 0;
     setSegIdx(0);
     setPos(0);
-  }, [mode, fromSurah, toSurah]);
+  }, [fromSurah, toSurah]);
+
+  // ضبط الآيات على قيم صالحة داخل السورة المختارة لكل طرف (حتى لا تبقى قيمة غير موجودة = 0)
+  useEffect(() => {
+    if (fromAyahOptions.length === 0) return;
+    setFromAyah((v) => (fromAyahOptions.includes(v) ? v : fromAyahOptions[0]));
+  }, [fromAyahOptions]);
 
   useEffect(() => {
-    if (fromAyah > toAyah) setToAyah(fromAyah);
-  }, [fromAyah, toAyah]);
-
-  // ضبط الآيات على قيم صالحة عند تغيير السورة/المتحدث (حتى لا تبقى قيمة غير موجودة = 0)
-  useEffect(() => {
-    if (ayahOptions.length === 0) return;
-    const first = ayahOptions[0];
-    const last = ayahOptions[ayahOptions.length - 1];
-    setFromAyah((v) => (ayahOptions.includes(v) ? v : first));
-    setToAyah((v) => (ayahOptions.includes(v) ? v : last));
-  }, [ayahOptions]);
-
-  useEffect(() => {
-    if (surahNum === fromSurah) setFromSurah(surahNum);
-    if (surahNum === toSurah) setToSurah(surahNum);
-  }, [surahNum, fromSurah, toSurah]);
+    if (toAyahOptions.length === 0) return;
+    setToAyah((v) => (toAyahOptions.includes(v) ? v : toAyahOptions[toAyahOptions.length - 1]));
+  }, [toAyahOptions]);
 
   if (!open) return null;
 
@@ -596,7 +581,7 @@ export default function AyahRangePlayer({
   const progress = Math.min(100, Math.max(0, rawProgress));
 
   const activeMap = (activeSpeaker === "kids" ? allBounds.kids : allBounds.teacher).get(
-    seg?.surah ?? surahNum
+    seg?.surah ?? fromSurah
   );
   const liveAyah = (() => {
     if (!activeMap || !seg) return seg?.from ?? 1;
@@ -609,23 +594,10 @@ export default function AyahRangePlayer({
   })();
 
   const noTimings = activeQueue.length === 0;
-  // Repeat display style
-  const repeatDisplayCls =
-    "inline-flex items-center gap-1 rounded-bg bg-secondary/20 text-secondary px-2 py-0.5 text-[9px] font-bold";
   const selectCls =
-    "h-8 rounded-full bg-secondary text-secondary-foreground border border-border/60 px-2 text-center text-[11px] font-extrabold outline-none focus:border-accent";
-  const pillSelectCls =
-    "h-9 w-[3.4rem] shrink-0 rounded-full bg-background text-foreground border border-accent/35 px-1 text-center text-[13px] font-extrabold tabular-nums outline-none transition-colors focus:border-accent";
-  // في وضع «سور» نعرض اسم السورة بدل رقمها (أوضح على الهاتف)
-  const pillSurahSelectCls =
-    "h-9 w-[4.9rem] shrink-0 rounded-full bg-background text-foreground border border-accent/35 px-1.5 text-center text-[12px] font-extrabold truncate outline-none transition-colors focus:border-accent";
+    "h-8 rounded-lg bg-secondary text-secondary-foreground border border-border/60 px-2 text-center text-[11px] font-extrabold outline-none focus:border-accent";
   const accentBg = activeSpeaker === "kids" ? "bg-sky-400" : "bg-amber-400";
   const accentText = activeSpeaker === "kids" ? "text-sky-300" : "text-amber-300";
-  // حقول لوحة الحاسوب (أكبر قليلاً وأسهل في النقر)
-  const dockSelectCls =
-    "h-9 w-[4.2rem] shrink-0 rounded-xl bg-background text-foreground border border-accent/35 px-1.5 text-center text-[13px] font-extrabold tabular-nums outline-none transition-colors hover:border-accent focus:border-accent";
-  const dockSurahSelectCls =
-    "h-9 w-[6.6rem] shrink-0 rounded-xl bg-background text-foreground border border-accent/35 px-2 text-center text-[12px] font-extrabold truncate outline-none transition-colors hover:border-accent focus:border-accent";
 
   /* زر التشغيل المشترك: حلقة تقدّم حيّة + نبض ناعم أثناء التشغيل */
   const playButton = (wrapCls: string, innerCls: string, iconCls: string) => (
@@ -714,11 +686,91 @@ export default function AyahRangePlayer({
     </button>
   );
 
+  /* حقول الاختيار: سورة + آية لكل طرف، فتصلح لأي مدى ولو بين سورتين */
+  const dockSurahCls =
+    "h-9 w-[6.2rem] shrink-0 rounded-xl border border-border bg-background px-2 text-[12px] font-extrabold text-foreground outline-none focus:border-accent";
+  const dockAyahCls =
+    "h-9 w-[4rem] shrink-0 rounded-xl border border-border bg-background px-1 text-center text-[13px] font-extrabold tabular-nums text-foreground outline-none focus:border-accent";
+  const mobileSurahCls =
+    "h-9 min-w-0 flex-1 rounded-xl border border-border bg-background px-2 text-[12px] font-extrabold text-foreground outline-none focus:border-accent";
+  const mobileAyahCls =
+    "h-9 w-[3.6rem] shrink-0 rounded-xl border border-border bg-background px-1 text-center text-[13px] font-extrabold tabular-nums text-foreground outline-none focus:border-accent";
+
+  const surahField = (which: "from" | "to", cls: string) => (
+    <select
+      value={which === "from" ? fromSurah : toSurah}
+      onChange={(e) => {
+        const n = Number(e.target.value);
+        if (!Number.isFinite(n) || n <= 0) return;
+        if (which === "from") setFromSurah(n);
+        else setToSurah(n);
+      }}
+      className={cls}
+      title="اختَر السورة"
+    >
+      {(surahOptions.length ? surahOptions : [{ n: surahNumber, name: surahLabel(surahNumber) }]).map(
+        (s) => (
+          <option key={s.n} value={s.n}>
+            {s.name}
+          </option>
+        )
+      )}
+    </select>
+  );
+
+  const ayahField = (which: "from" | "to", cls: string) => {
+    const options = which === "from" ? fromAyahOptions : toAyahOptions;
+    const value = which === "from" ? fromAyah : toAyah;
+    return (
+      <select
+        value={value}
+        onChange={(e) => {
+          const n = Number(e.target.value);
+          if (!Number.isFinite(n) || n <= 0) return;
+          if (which === "from") setFromAyah(n);
+          else setToAyah(n);
+        }}
+        className={cls}
+        title="اختَر الآية"
+      >
+        {(options.includes(value) ? options : [value, ...options]).map((a) => (
+          <option key={a} value={a}>
+            {a}
+          </option>
+        ))}
+      </select>
+    );
+  };
+
+  const speakerGroup = (
+    <div className="flex shrink-0 items-center rounded-full bg-secondary p-0.5">
+      {speakerBtn("teacher", "معلم", <GraduationCap className="w-3 h-3" />, "bg-accent text-accent-foreground")}
+      {speakerBtn("kids", "طفل", <Baby className="w-3 h-3" />, "bg-sky-400 text-black")}
+      {speakerBtn(
+        "both",
+        "معًا",
+        <Repeat className="w-3 h-3" />,
+        "bg-gradient-to-r from-amber-400 to-sky-400 text-black"
+      )}
+    </div>
+  );
+
+  const progressText = `${fmt(Math.max(0, pos - startT))} / ${span > 0 ? fmt(span) : "--:--"}`;
+  const progressBar = (
+    <span aria-hidden className="relative block h-[3px] flex-1 overflow-hidden rounded-full bg-foreground/10">
+      <span
+        className={`block h-full rounded-full ${accentBg}`}
+        style={{ width: `${progress}%`, transition: "width 0.2s linear" }}
+      />
+    </span>
+  );
+
   return (
     <div
       className="fixed inset-x-0 z-[80] flex flex-col items-center px-3 pointer-events-none bottom-[calc(76px+env(safe-area-inset-bottom,0px))] min-[900px]:bottom-4"
       dir="rtl"
-    >      <audio
+    >
+      <audio
         ref={audioRef}
         preload="auto"
         playsInline
@@ -728,62 +780,14 @@ export default function AyahRangePlayer({
 
       {/* لوحة الخيارات — تُفتح عند الحاجة فقط، والشريط يبقى «من ← إلى» */}
       {expanded && (
-        <div className="pointer-events-auto mb-2 w-[min(94vw,360px)] rounded-3xl border border-accent/40 bg-card/97 backdrop-blur-2xl shadow-[0_18px_50px_rgba(0,0,0,0.35)] p-3 space-y-2.5 animate-fade-in text-foreground">
+        <div className="pointer-events-auto mb-2 w-[min(94vw,340px)] rounded-2xl border border-border bg-card p-3 space-y-2.5 shadow-lg animate-fade-in text-foreground">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-black text-muted-foreground">الاختيارات</span>
             <span className="font-mono text-[10px] text-muted-foreground truncate">
               {liveAyah > 0 ? `آية ${liveAyah} • ` : ""}
-              {fmt(Math.max(0, pos - startT))} / {span > 0 ? fmt(span) : "--:--"}
+              {progressText}
             </span>
           </div>
-
-          <div className="flex items-center gap-1 rounded-full bg-secondary p-0.5">
-            <button
-              onClick={() => setMode("ayah")}
-              className={`flex-1 h-7 rounded-full text-[11px] font-extrabold transition-all ${
-                mode === "ayah" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"
-              }`}
-            >
-              آيات
-            </button>
-            <button
-              onClick={() => setMode("surah")}
-              className={`flex-1 h-7 rounded-full text-[11px] font-extrabold transition-all ${
-                mode === "surah" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"
-              }`}
-            >
-              سور
-            </button>
-          </div>
-
-          {mode === "surah" && (
-            <div className="flex items-center gap-1.5">
-              <span className="text-[10px] font-bold text-muted-foreground">من سورة</span>
-              <select
-                value={fromSurah}
-                onChange={(e) => setFromSurah(Number(e.target.value))}
-                className="h-8 flex-1 min-w-0 rounded-full bg-secondary text-secondary-foreground border border-border/60 px-2 text-[11px] font-bold outline-none focus:border-accent"
-              >
-                {surahOptions.map((s) => (
-                  <option key={s.n} value={s.n}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-              <span className="text-[10px] font-bold text-muted-foreground">إلى</span>
-              <select
-                value={toSurah}
-                onChange={(e) => setToSurah(Number(e.target.value))}
-                className="h-8 flex-1 min-w-0 rounded-full bg-secondary text-secondary-foreground border border-border/60 px-2 text-[11px] font-bold outline-none focus:border-accent"
-              >
-                {surahOptions.map((s) => (
-                  <option key={s.n} value={s.n}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
 
           <div className="flex items-center gap-1.5 flex-wrap">
             <span className="text-[10px] font-bold text-muted-foreground">عدد المرات</span>
@@ -814,22 +818,13 @@ export default function AyahRangePlayer({
               ))}
             </select>
 
-            <div className="flex items-center rounded-full bg-secondary p-0.5 ms-auto">
-              {speakerBtn("teacher", "معلم", <GraduationCap className="w-3 h-3" />, "bg-accent text-accent-foreground")}
-              {speakerBtn("kids", "طفل", <Baby className="w-3 h-3" />, "bg-sky-400 text-black")}
-              {speakerBtn(
-                "both",
-                "معًا",
-                <Repeat className="w-3 h-3" />,
-                "bg-gradient-to-r from-amber-400 to-sky-400 text-black"
-              )}
-            </div>
+            <div className="ms-auto">{speakerGroup}</div>
           </div>
 
           <div className="flex items-center gap-1.5">
             <button
               onClick={stop}
-              className="flex-1 h-8 rounded-full bg-secondary text-secondary-foreground text-[11px] font-extrabold flex items-center justify-center gap-1 active:scale-95 transition-all"
+              className="flex-1 h-8 rounded-lg bg-secondary text-secondary-foreground text-[11px] font-extrabold flex items-center justify-center gap-1 active:scale-95 transition-all"
             >
               <Square className="w-3 h-3 fill-current" />
               إيقاف وإعادة
@@ -837,7 +832,7 @@ export default function AyahRangePlayer({
             {noTimings && (
               <button
                 onClick={() => setShowHint((v) => !v)}
-                className="w-8 h-8 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-500 flex items-center justify-center"
+                className="w-8 h-8 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-500 flex items-center justify-center"
                 aria-label="معلومات"
               >
                 <Info className="w-3.5 h-3.5" />
@@ -846,7 +841,7 @@ export default function AyahRangePlayer({
           </div>
 
           {showHint && noTimings && (
-            <p className="text-[10px] leading-relaxed rounded-2xl bg-rose-500/10 border border-rose-500/25 text-rose-500 px-2.5 py-1.5">
+            <p className="text-[10px] leading-relaxed rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-500 px-2.5 py-1.5">
               لا توجد توقيتات محفوظة لهذا الاختيار. وثّق الآيات من «استوديو ربط التظليل بالصوت» ثم أعد المحاولة.
             </p>
           )}
@@ -854,167 +849,56 @@ export default function AyahRangePlayer({
       )}
 
       {isDock ? (
-        /* ── شكل الحاسوب: لوحة أفقية عريضة مع خط تقدّم رقيق ── */
-        <div className="arp-dock-enter pointer-events-auto relative flex w-full max-w-[min(92vw,760px)] items-center gap-2 rounded-2xl border border-accent/45 bg-gradient-to-b from-card/98 to-card/92 px-3 py-2.5 ring-1 ring-primary/10 shadow-[0_22px_60px_-20px_rgba(0,0,0,0.6)] backdrop-blur-2xl">
-          {/* خط تقدّم رقيق أسفل البطاقة (لا شريط عريض) */}
-          <span aria-hidden className="absolute inset-x-3 bottom-1 h-[3px] overflow-hidden rounded-full bg-foreground/10">
-            <span
-              className={`block h-full rounded-full ${accentBg}`}
-              style={{ width: `${progress}%`, transition: "width 0.2s linear" }}
-            />
-          </span>
+        /* ── شكل الحاسوب: سطر واحد بسيط: من [سورة][آية] ← إلى [سورة][آية] ── */
+        <div className="pointer-events-auto w-full max-w-[min(94vw,820px)] rounded-2xl border border-border bg-card/98 px-3 py-2 shadow-lg backdrop-blur-xl">
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] font-black text-accent">من</span>
+            {surahField("from", dockSurahCls)}
+            {ayahField("from", dockAyahCls)}
 
-          {/* آيات / سور */}
-          <div className="flex shrink-0 items-center rounded-full bg-secondary p-0.5">
-            <button
-              onClick={() => setMode("ayah")}
-              className={`h-7 rounded-full px-3 text-[11px] font-extrabold transition-all active:scale-95 ${
-                mode === "ayah" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              آيات
-            </button>
-            <button
-              onClick={() => setMode("surah")}
-              className={`h-7 rounded-full px-3 text-[11px] font-extrabold transition-all active:scale-95 ${
-                mode === "surah" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              سور
-            </button>
+            <ArrowLeft className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
+
+            <span className="text-[11px] font-black text-accent">إلى</span>
+            {surahField("to", dockSurahCls)}
+            {ayahField("to", dockAyahCls)}
+
+            <div className="ms-auto flex shrink-0 items-center gap-1.5">
+              {playButton("w-11 h-11", "w-9 h-9", "w-4 h-4")}
+              {optionsButton("w-9 h-9", "w-4 h-4")}
+              {closeButton("w-9 h-9", "w-4 h-4")}
+            </div>
           </div>
 
-          <span className="text-[11px] font-black text-accent">من</span>
-          <select
-            value={mode === "surah" ? fromSurah : fromAyah}
-            onChange={(e) => {
-              const v = Number(e.target.value);
-              if (!Number.isFinite(v) || v <= 0) return;
-              if (mode === "surah") setFromSurah(v);
-              else setFromAyah(v);
-            }}
-            className={mode === "surah" ? dockSurahSelectCls : dockSelectCls}
-            title={mode === "surah" ? "من سورة" : "من الآية"}
-          >
-            {mode === "surah"
-              ? surahOptions.map((s) => (
-                  <option key={s.n} value={s.n}>
-                    {s.name}
-                  </option>
-                ))
-              : (ayahOptions.length ? ayahOptions : [1]).map((a) => (
-                  <option key={a} value={a}>
-                    {a}
-                  </option>
-                ))}
-          </select>
-
-          <span className="text-accent" aria-hidden>
-            <ArrowLeft className="w-3.5 h-3.5" />
-          </span>
-
-          <span className="text-[11px] font-black text-accent">إلى</span>
-          <select
-            value={mode === "surah" ? toSurah : toAyah}
-            onChange={(e) => {
-              const v = Number(e.target.value);
-              if (!Number.isFinite(v) || v <= 0) return;
-              if (mode === "surah") setToSurah(v);
-              else setToAyah(v);
-            }}
-            className={mode === "surah" ? dockSurahSelectCls : dockSelectCls}
-            title={mode === "surah" ? "إلى سورة" : "إلى الآية"}
-          >
-            {mode === "surah"
-              ? surahOptions.map((s) => (
-                  <option key={s.n} value={s.n}>
-                    {s.name}
-                  </option>
-                ))
-              : (ayahOptions.length ? ayahOptions : [1]).map((a) => (
-                  <option key={a} value={a}>
-                    {a}
-                  </option>
-                ))}
-          </select>
-
-          {/* شارة صغيرة: من يقرأ الآن + التكرار */}
-          <span className="ms-1 hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-border/50 bg-foreground/5 px-2.5 py-1 text-[10px] font-bold text-muted-foreground sm:flex">
-            {activeSpeaker === "kids" ? (
-              <Baby className="w-3 h-3 text-sky-400" />
-            ) : (
-              <GraduationCap className="w-3 h-3 text-amber-400" />
-            )}
-            {mode === "surah" ? surahLabel(seg?.surah ?? surahNum) : `آية ${liveAyah}`}
-            <span className="repeatDisplayCls">{repeats > 0 ? `×${repeats}` : "∞"}</span>
-          </span>
-
-          <div className="ms-auto flex shrink-0 items-center gap-1.5">
-            {playButton("w-11 h-11", "w-9 h-9", "w-4 h-4")}
-            {optionsButton("w-9 h-9", "w-4 h-4")}
-            {closeButton("w-9 h-9", "w-4 h-4")}
+          <div className="mt-1.5 flex items-center gap-2">
+            {speakerGroup}
+            <span className="font-mono text-[10px] text-muted-foreground tabular-nums">{progressText}</span>
+            {progressBar}
           </div>
         </div>
       ) : (
-        /* ── شكل الهاتف: كبسولة مدمجة فوق شريط التنقّل ── */
-        <div className="arp-enter pointer-events-auto flex max-w-[calc(100vw-1.25rem)] items-center gap-1.5 rounded-full border border-accent/50 bg-gradient-to-b from-card to-card/95 px-2.5 py-2 ring-1 ring-primary/10 shadow-[0_14px_36px_-12px_rgba(0,0,0,0.6)] backdrop-blur-2xl">
-          <span className="text-[10px] font-black text-accent">من</span>
-          <select
-            value={mode === "surah" ? fromSurah : fromAyah}
-            onChange={(e) => {
-              const v = Number(e.target.value);
-              if (!Number.isFinite(v) || v <= 0) return;
-              if (mode === "surah") setFromSurah(v);
-              else setFromAyah(v);
-            }}
-            className={mode === "surah" ? pillSurahSelectCls : pillSelectCls}
-            title={mode === "surah" ? "من سورة" : "من الآية"}
-          >
-            {mode === "surah"
-              ? surahOptions.map((s) => (
-                  <option key={s.n} value={s.n}>
-                    {s.name}
-                  </option>
-                ))
-              : (ayahOptions.length ? ayahOptions : [1]).map((a) => (
-                  <option key={a} value={a}>
-                    {a}
-                  </option>
-                ))}
-          </select>
+        /* ── شكل الهاتف: بطاقة بسطرين واضحين (من ثم إلى) وأزرار في سطر ثالث ── */
+        <div className="pointer-events-auto w-full max-w-[calc(100vw-1.25rem)] rounded-2xl border border-border bg-card/98 px-3 py-2.5 shadow-lg backdrop-blur-xl">
+          <div className="flex items-center gap-1.5">
+            <span className="w-6 shrink-0 text-[11px] font-black text-accent">من</span>
+            {surahField("from", mobileSurahCls)}
+            {ayahField("from", mobileAyahCls)}
+          </div>
 
-          <span className="text-accent" aria-hidden>
-            <ArrowLeft className="w-3.5 h-3.5" />
-          </span>
+          <div className="mt-1.5 flex items-center gap-1.5">
+            <span className="w-6 shrink-0 text-[11px] font-black text-accent">إلى</span>
+            {surahField("to", mobileSurahCls)}
+            {ayahField("to", mobileAyahCls)}
+          </div>
 
-          <span className="text-[10px] font-black text-accent">إلى</span>
-          <select
-            value={mode === "surah" ? toSurah : toAyah}
-            onChange={(e) => {
-              const v = Number(e.target.value);
-              if (!Number.isFinite(v) || v <= 0) return;
-              if (mode === "surah") setToSurah(v);
-              else setToAyah(v);
-            }}
-            className={mode === "surah" ? pillSurahSelectCls : pillSelectCls}
-            title={mode === "surah" ? "إلى سورة" : "إلى الآية"}
-          >
-            {mode === "surah"
-              ? surahOptions.map((s) => (
-                  <option key={s.n} value={s.n}>
-                    {s.name}
-                  </option>
-                ))
-              : (ayahOptions.length ? ayahOptions : [1]).map((a) => (
-                  <option key={a} value={a}>
-                    {a}
-                  </option>
-                ))}
-          </select>
+          <div className="mt-2 flex items-center gap-1.5">
+            {speakerGroup}
+            <span className="ms-auto font-mono text-[10px] text-muted-foreground tabular-nums">{progressText}</span>
+            {playButton("w-10 h-10", "w-8 h-8", "w-3.5 h-3.5")}
+            {optionsButton("w-8 h-8", "w-3.5 h-3.5")}
+            {closeButton("w-8 h-8", "w-3.5 h-3.5")}
+          </div>
 
-          {playButton("w-10 h-10 ms-0.5", "w-8 h-8", "w-3.5 h-3.5")}
-          {optionsButton("w-8 h-8", "w-3.5 h-3.5")}
-          {closeButton("w-8 h-8", "w-3.5 h-3.5")}
+          <div className="mt-1.5">{progressBar}</div>
         </div>
       )}
     </div>

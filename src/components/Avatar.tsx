@@ -1,5 +1,8 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import AvatarFrame from "./AvatarFrame";
+
+export { AvatarFrame };
 
 /**
  * وجوه الأطفال «صور» مرسومة (SVG) — أطفال كرتونيون ملوّنون، لا إيموجي ولا صور خارجية،
@@ -242,7 +245,7 @@ export function getAvatarSrc(name: string): string {
 }
 
 /** يعرض وجه الطفل بصورة ثلاثية الأبعاد فاخرة مع دعم SVG كبديل احتياطي */
-export default function Avatar({ name, className }: { name: string; className?: string }) {
+function RawAvatar({ name, className }: { name: string; className?: string }) {
   const [imgFailed, setImgFailed] = useState(false);
 
   if (!name || name === "default") {
@@ -251,6 +254,18 @@ export default function Avatar({ name, className }: { name: string; className?: 
         <circle cx="50" cy="40" r="20" fill="#a0a0a0" opacity="0.5" />
         <path d="M20 90 Q50 60 80 90" stroke="#a0a0a0" strokeWidth="15" strokeLinecap="round" fill="none" opacity="0.5" />
       </svg>
+    );
+  }
+
+  // دعم الصور الشخصية المرفوعة محلياً (Base64 data URL أو Blob أو رابط مباشر)
+  if (!imgFailed && (name.startsWith("data:") || name.startsWith("blob:") || name.startsWith("http://") || name.startsWith("https://") || name.startsWith("/uploads/"))) {
+    return (
+      <img
+        src={name}
+        alt="صورة مخصصة"
+        className={cn("object-cover rounded-full shadow-sm w-full h-full bg-accent/10 p-0.5 transition-transform", className)}
+        onError={() => setImgFailed(true)}
+      />
     );
   }
 
@@ -290,4 +305,24 @@ export default function Avatar({ name, className }: { name: string; className?: 
       <path d="M20 90 Q50 60 80 90" stroke="#a0a0a0" strokeWidth="15" strokeLinecap="round" fill="none" opacity="0.5" />
     </svg>
   );
+}
+
+/** يعرض وجه الطفل مع إطار النجوم المختار (إن وُجد) أو كوجه مستقل */
+export default function Avatar({
+  name,
+  className,
+  frame,
+}: {
+  name: string;
+  className?: string;
+  frame?: string;
+}) {
+  if (frame && frame !== "frame-none") {
+    return (
+      <AvatarFrame frame={frame} className={className}>
+        <RawAvatar name={name} className="w-full h-full" />
+      </AvatarFrame>
+    );
+  }
+  return <RawAvatar name={name} className={className} />;
 }

@@ -258,13 +258,16 @@ const splitSpanEvenly = (start: number, end: number, parts: number): SpeechSegme
 /**
  * يقسم مقطعاً متصلاً إلى `parts` أجزاء، وكل حدّ عند أخفض طاقة داخله
  * بشرط تباعد يمنع تكدّس الحدود — فتقع الفواصل على الوقفات لا وسط الكلمات.
+ * `minPartSec` (اختياري): أقل طول مقبول للجزء الناتج — تُستبعد الوقفات
+ * القريبة جداً من الحواف (أنفاس البداية/النهاية) فلا ينتج جزء قصير بلا فائدة.
  */
-const splitSpanByQuiet = (
+export const splitSpanByQuiet = (
   rms: number[],
   start: number,
   end: number,
   parts: number,
   frameSec: number,
+  minPartSec = 0,
 ): SpeechSegment[] => {
   if (parts <= 1) return [{ start, end }];
   const from = Math.max(0, Math.round(start / frameSec));
@@ -272,7 +275,11 @@ const splitSpanByQuiet = (
   if (to - from < parts * 2) return splitSpanEvenly(start, end, parts);
 
   const dur = end - start;
-  const margin = Math.max(1, Math.round(Math.min(0.3, dur / (parts * 4)) / frameSec));
+  const margin = Math.max(
+    1,
+    Math.round(Math.min(0.3, dur / (parts * 4)) / frameSec),
+    Math.round(minPartSec / frameSec),
+  );
   const minSpacing = Math.max(margin, Math.round((dur / parts) * 0.45 / frameSec));
 
   const candidates: Array<{ f: number; v: number }> = [];

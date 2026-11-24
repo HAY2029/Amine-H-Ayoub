@@ -1,0 +1,143 @@
+/**
+ * ثيم فاتح «ورقي» لصفحة استوديو المزامنة (#/sync-audio).
+ *
+ * الصفحة مكتوبة بأصناف Tailwind داكنة (bg-stone-900/80، text-stone-400 …).
+ * هنا نُعيد تعيين هذه الأصناف داخل الحاوية .sync-studio فقط، فلا يتغيّر أي شيء
+ * في بقية التطبيق. الأصناف تُطابَق بالسمة class~="token" لتجاوز أي هروب للحروف.
+ */
+
+.sync-studio {
+  --sa-bg: #f7f4ec;
+  --sa-card: #ffffff;
+  --sa-card-2: #fdfbf5;
+  --sa-soft: #f2ece0;
+  --sa-soft-2: #eae1d2;
+  --sa-line: #e4dcc9;
+  --sa-ink: #2b2417;
+  --sa-ink-2: #4a4132;
+  --sa-muted: #6f6655;
+  background: var(--sa-bg) !important;
+  color: var(--sa-ink);
+}
+
+/* أسطح وخلفيات */
+.sync-studio [class~="bg-[#0a0f0d]"] { background: var(--sa-bg) !important; }
+.sync-studio [class~="bg-[#111113]"] { background: var(--sa-card) !important; }
+.sync-studio [class~="bg-stone-900/80"],
+.sync-studio [class~="bg-stone-900"] { background: var(--sa-card) !important; }
+.sync-studio [class~="bg-stone-950"] { background: var(--sa-card-2) !important; }
+.sync-studio [class~="bg-black/60"],
+.sync-studio [class~="bg-black/50"] { background: #fbf8f1 !important; }
+.sync-studio [class~="bg-black/40"] { background: #fbf8f1 !important; }
+.sync-studio [class~="bg-black/30"] { background: #f4efe4 !important; }
+.sync-studio [class~="bg-black/20"] { background: #f7f2e8 !important; }
+.sync-studio [class~="bg-white/5"] { background: var(--sa-soft) !important; }
+.sync-studio [class~="bg-white/10"] { background: var(--sa-soft-2) !important; }
+.sync-studio [class~="bg-white/20"] { background: #e2d8c4 !important; }
+
+/* خطوط */
+.sync-studio [class~="border-white/5"],
+.sync-studio [class~="border-white/10"],
+.sync-studio [class~="border-white/15"] { border-color: var(--sa-line) !important; }
+.sync-studio [class~="border-white/20"] { border-color: #d8cdb6 !important; }
+
+/* نصوص */
+.sync-studio [class~="text-white"],
+.sync-studio [class~="text-stone-100"],
+.sync-studio [class~="text-stone-200"] { color: var(--sa-ink) !important; }
+.sync-studio [class~="text-stone-300"] { color: var(--sa-ink-2) !important; }
+.sync-studio [class~="text-stone-400"] { color: var(--sa-muted) !important; }
+.sync-studio [class~="text-stone-500"] { color: #857b68 !important; }
+.sync-studio [class~="text-stone-600"] { color: #948a76 !important; }
+
+/* ألوان التمييز: أغمق لتُقرأ على الورق الأبيض */
+.sync-studio [class~="text-amber-200"],
+.sync-studio [class~="text-amber-300"],
+.sync-studio [class~="text-amber-400"] { color: #96660f !important; }
+.sync-studio [class~="text-sky-200"],
+.sync-studio [class~="text-sky-300"],
+.sync-studio [class~="text-sky-400"] { color: #0b6b86 !important; }
+.sync-studio [class~="text-emerald-300"],
+.sync-studio [class~="text-emerald-400"] { color: #0a7a4f !important; }
+.sync-studio [class~="text-fuchsia-200"],
+.sync-studio [class~="text-fuchsia-300"],
+.sync-studio [class~="text-fuchsia-400"] { color: #8a1b8f !important; }
+.sync-studio [class~="text-purple-300"],
+.sync-studio [class~="text-purple-400"] { color: #5b21b6 !important; }
+.sync-studio [class~="text-rose-300"],
+.sync-studio [class~="text-rose-400"] { color: #be123c !important; }
+.sync-studio [class~="text-red-400"] { color: #b91c1c !important; }
+.sync-studio [class~="text-amber-950"] { color: #47320a !important; }
+.sync-studio [class~="text-sky-950"] { color: #0b3340 !important; }
+
+/* خلفيات التمييز الفاتحة */
+.sync-studio [class~="bg-amber-500/10"] { background: #fdf6e4 !important; }
+.sync-studio [class~="bg-amber-500/15"] { background: #fcf1d7 !important; }
+.sync-studio [class~="bg-amber-500/20"] { background: #fbeaca !important; }
+.sync-studio [class~="bg-amber-500/25"] { background: #f8e3ba !important; }
+.sync-studio [class~="bg-sky-500/10"] { background: #ecf7fb !important; }
+.sync-studio [class~="bg-sky-500/15"] { background: #e4f3fa !important; }
+.sync-studio [class~="bg-sky-500/20"] { background: #d9eefa !important; }
+.sync-studio [class~="bg-sky-500/25"] { background: #cbe8f8 !important; }
+.sync-studio [class~="bg-emerald-500/10"] { background: #ebf7f1 !important; }
+.sync-studio [class~="bg-emerald-500/15"] { background: #e2f3ea !important; }
+.sync-studio [class~="bg-emerald-500/20"] { background: #d8efe4 !important; }
+.sync-studio [class~="bg-fuchsia-500/20"],
+.sync-studio [class~="bg-fuchsia-500/30"] { background: #f8e9f6 !important; }
+.sync-studio [class~="bg-purple-500/20"],
+.sync-studio [class~="bg-purple-500/30"] { background: #efeafb !important; }
+.sync-studio [class~="bg-rose-500/15"] { background: #fdecf1 !important; }
+.sync-studio [class~="bg-red-500/10"] { background: #fdeceb !important; }
+
+/* حدود التمييز */
+.sync-studio [class~="border-amber-500/20"],
+.sync-studio [class~="border-amber-500/30"],
+.sync-studio [class~="border-amber-500/40"],
+.sync-studio [class~="border-amber-500/50"],
+.sync-studio [class~="border-amber-400"] { border-color: #e2c894 !important; }
+.sync-studio [class~="border-sky-500/20"],
+.sync-studio [class~="border-sky-500/30"],
+.sync-studio [class~="border-sky-500/40"],
+.sync-studio [class~="border-sky-500/50"] { border-color: #b6dceb !important; }
+.sync-studio [class~="border-emerald-500/20"],
+.sync-studio [class~="border-emerald-500/30"],
+.sync-studio [class~="border-emerald-500/40"],
+.sync-studio [class~="border-emerald-400"] { border-color: #b3dbc8 !important; }
+.sync-studio [class~="border-fuchsia-500/30"],
+.sync-studio [class~="border-fuchsia-500/40"],
+.sync-studio [class~="border-fuchsia-500/60"] { border-color: #e8c6e3 !important; }
+.sync-studio [class~="border-purple-500/40"] { border-color: #d8cdf5 !important; }
+.sync-studio [class~="border-red-500/20"] { border-color: #f2cdcd !important; }
+
+/* أزرار ممتلئة (المعلم / الطفل / الحفظ) */
+.sync-studio [class~="bg-amber-500"] { background: #c2871c !important; }
+.sync-studio [class~="bg-amber-400"] { background: #cf9924 !important; }
+.sync-studio [class~="bg-sky-400"] { background: #1b93b8 !important; }
+.sync-studio [class~="bg-sky-300"] { background: #46b6d6 !important; }
+.sync-studio [class~="bg-emerald-400"] { background: #16a06b !important; }
+.sync-studio[class] [class~="text-black"] { color: #ffffff !important; }
+
+/* ظلال هادئة بدل الجلَو الداكن */
+.sync-studio [class*="shadow-2xl"],
+.sync-studio [class*="shadow-xl"],
+.sync-studio [class*="shadow-lg"] {
+  box-shadow: 0 1px 2px rgba(43, 36, 23, 0.06), 0 10px 26px -20px rgba(43, 36, 23, 0.4) !important;
+}
+
+/* حقول الإدخال */
+.sync-studio select,
+.sync-studio input[type="text"],
+.sync-studio input[type="number"],
+.sync-studio textarea {
+  background: #fffdf8 !important;
+  color: var(--sa-ink) !important;
+  border-color: var(--sa-line) !important;
+}
+
+/* حاوية معاينة المصحف وشريط التنقل السفلي */
+.sync-studio [class~="bg-stone-950/90"] { background: #fdfbf5 !important; }
+.sync-studio [class~="bg-stone-700"] { background: #ddd4c1 !important; }
+
+/* عناصر الصوت في الشريط الزمني تبقى واضحة على الورق */
+.sync-studio [class~="bg-black/40"] [class~="bg-black/30"],
+.sync-studio [class~="bg-black/20"] [class~="bg-black/30"] { background: #eee7d8 !important; }

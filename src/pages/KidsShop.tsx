@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, Star, Lock, Sparkles, Palette, Check, Crown, Eye, Volume2, ShieldCheck, Award, Headphones, Clock } from "lucide-react";
+import { ArrowRight, Star, Lock, Sparkles, Palette, Check, Crown, Eye, Volume2, ShieldCheck, Award, Headphones, Clock, Upload, Camera, Gem, BookOpen } from "lucide-react";
 import { 
   getCoins, 
   getProfile, 
@@ -9,17 +9,23 @@ import {
   unlockItem, 
   equipAvatar, 
   equipColor, 
+  equipFrame,
+  saveProfile,
   kidsRouteBlocked, 
   formatCoins, 
+  isGamesLocked,
   SHOP_AVATARS_BOY,
   SHOP_AVATARS_GIRL,
   SHOP_COLORS,
+  SHOP_FRAMES,
   type ShopItem 
 } from "../data/kidsProfile";
 
 import Avatar from "../components/Avatar";
 import TreasureBox from "../components/TreasureBox";
 import QuranLockGateModal from "../components/QuranLockGateModal";
+import DailyRewardWheelModal from "../components/DailyRewardWheelModal";
+import { hasSpunWheelToday, canSpinWheelNow } from "../data/dailyWheel";
 import { toast } from "../hooks/use-toast";
 import { cn } from "../lib/utils";
 
@@ -53,17 +59,72 @@ export default function KidsShop() {
   const refresh = () => force(x => x + 1);
 
   const [filterTier, setFilterTier] = useState<string>("all");
+  const [filterFrameTier, setFilterFrameTier] = useState<string>("all");
   const [previewItem, setPreviewItem] = useState<ShopItem | null>(null);
   const [showLockGate, setShowLockGate] = useState(false);
+  const [showWheelModal, setShowWheelModal] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleCustomPhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      toast({
+        title: "نوع الملف غير مدعوم",
+        description: "يرجى اختيار ملف صورة صالح (JPG أو PNG أو WebP).",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        const size = 256;
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+
+        const minDim = Math.min(img.width, img.height);
+        const sx = (img.width - minDim) / 2;
+        const sy = (img.height - minDim) / 2;
+
+        ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, size, size);
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.88);
+
+        const current = getProfile();
+        const next = { ...current, avatar: dataUrl };
+        saveProfile(next);
+        setProfile(next);
+        refresh();
+
+        playTriumphantSound();
+        toast({
+          title: "تم رفع وتفعيل صورتك بنجاح",
+          description: "صورتك الشخصية تظهر الآن متوجة بالإطار الملكي في كل التحديات والشهادات!",
+        });
+      };
+      img.src = event.target?.result as string;
+    };
+    reader.readAsDataURL(file);
+  };
 
   useEffect(() => {
     window.addEventListener("mushaf:coins", refresh);
     window.addEventListener("mushaf:gam", refresh);
     window.addEventListener("mushaf:activeprofile", refresh);
+    window.addEventListener("mushaf:wheel_spun", refresh);
+    window.addEventListener("mushaf:day_changed", refresh);
     return () => { 
       window.removeEventListener("mushaf:coins", refresh); 
       window.removeEventListener("mushaf:gam", refresh); 
       window.removeEventListener("mushaf:activeprofile", refresh); 
+      window.removeEventListener("mushaf:wheel_spun", refresh);
+      window.removeEventListener("mushaf:day_changed", refresh);
     };
   }, []);
 
@@ -73,7 +134,7 @@ export default function KidsShop() {
   const equipAv = (value: string, label: string) => { 
     equipAvatar(value); 
     refresh(); 
-    toast({ title: `تم تفعيل شخصية «${label}» 🌸` }); 
+    toast({ title: `تم تفعيل شخصية «${label}» بنجاح` }); 
   };
 
   const buyAv = (item: ShopItem) => {
@@ -94,8 +155,38 @@ export default function KidsShop() {
       playTriumphantSound();
       refresh(); 
       toast({ 
-        title: `🎉 مبارك! فتحت شخصية «${item.label}»`, 
+        title: `مبارك! فتحت شخصية «${item.label}»`, 
         description: "تم تفعيلها لشخصيتك بنجاح! بارك الله في همتك القرآنية." 
+      }); 
+    }
+  };
+
+  const equipFrm = (value: string, label: string) => { 
+    equipFrame(value); 
+    refresh(); 
+    toast({ title: `تم تفعيل إطار «${label}» لملفك الشخصي` }); 
+  };
+
+  const buyFrm = (item: ShopItem) => {
+    if (ownItem(item.id)) { 
+      equipFrm(item.value, item.label); 
+      return; 
+    }
+    if (coins < item.cost) { 
+      toast({ 
+        title: "النجوم غير كافية!", 
+        description: `تحتاج إلى ${formatCoins(item.cost - coins)} نجمة إضافية لفتح هذا الإطار المرصع بالنجوم. استمر في التلاوة والحفظ!`, 
+        variant: "destructive" 
+      }); 
+      return; 
+    }
+    if (unlockItem(item.id, item.cost)) { 
+      equipFrame(item.value); 
+      playTriumphantSound();
+      refresh(); 
+      toast({ 
+        title: `مبارك! فتحت «${item.label}»`, 
+        description: `تم تتويج ملفك الشخصي بإطار يحتوي على ${item.starsCount || "كثير من"} نجوم!`,
       }); 
     }
   };
@@ -103,7 +194,7 @@ export default function KidsShop() {
   const equipCol = (value: string, label: string) => { 
     equipColor(value); 
     refresh(); 
-    toast({ title: `تم اختيار ثيم «${label}» 🎨` }); 
+    toast({ title: `تم اختيار ثيم «${label}»` }); 
   };
 
   const buyCol = (item: typeof SHOP_COLORS[number]) => {
@@ -124,7 +215,7 @@ export default function KidsShop() {
       playTriumphantSound();
       refresh(); 
       toast({ 
-        title: `🎉 مبارك! فتحت ثيم «${item.label}»` 
+        title: `مبارك! فتحت ثيم «${item.label}»` 
       }); 
     }
   };
@@ -146,6 +237,19 @@ export default function KidsShop() {
     return true;
   });
 
+  // الإطار المفعل حالياً للملف الشخصي
+  const currentFrame = SHOP_FRAMES.find(f => f.value === profile.frame) || SHOP_FRAMES[0];
+
+  // تصفية إطارات الملف الشخصي المرصعة بالنجوم
+  const filteredFrames = SHOP_FRAMES.filter(item => {
+    if (filterFrameTier === "all") return true;
+    if (filterFrameTier === "legendary") return item.tier === "legendary";
+    if (filterFrameTier === "diamond") return item.tier === "diamond";
+    if (filterFrameTier === "gold") return item.tier === "gold";
+    if (filterFrameTier === "silver_bronze") return item.tier === "silver" || item.tier === "bronze" || item.tier === "starter";
+    return true;
+  });
+
   return (
     <div className="min-h-screen page-nour text-foreground pb-16" dir="rtl">
       <div className="mx-auto max-w-4xl px-4 py-5 space-y-6">
@@ -153,10 +257,13 @@ export default function KidsShop() {
         {/* شريط الرأس */}
         <header className="flex items-center justify-between gap-3 bg-card/80 backdrop-blur-md p-3.5 rounded-3xl border border-border shadow-sm">
           <button 
-            onClick={() => navigate("/games")} 
+            onClick={() => {
+              if (isGamesLocked()) navigate("/audio");
+              else navigate("/games");
+            }} 
             className="flex h-11 items-center gap-1.5 rounded-2xl bg-secondary text-secondary-foreground px-4 text-sm font-bold hover:brightness-95 active:scale-95 transition-all"
           >
-            <ArrowRight className="h-4 w-4" /> الألعاب
+            <ArrowRight className="h-4 w-4" /> {isGamesLocked() ? "إلى التلاوة والدراسة" : "الألعاب"}
           </button>
           
           <h1 className="font-extrabold text-xl sm:text-2xl text-gradient-gold flex items-center gap-2">
@@ -164,9 +271,22 @@ export default function KidsShop() {
             متجر شخصيات القرآن الملكية
           </h1>
           
-          <div className="inline-flex items-center gap-1.5 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 font-black text-base px-4 h-11 border border-amber-500/30 shadow-inner">
-            <Star className="w-5 h-5 fill-amber-400 text-amber-400 animate-pulse" />
-            <span>{formatCoins(coins)} نجمة</span>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShowWheelModal(true)}
+              title="عجلة البركة اليومية"
+              className="relative inline-flex items-center gap-1.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-stone-950 font-black text-xs sm:text-sm px-3 sm:px-4 h-11 border border-amber-300 shadow-md active:scale-95 transition-transform"
+            >
+              <Sparkles className="w-4 h-4 fill-stone-950 text-stone-950" />
+              <span>عجلة البركة</span>
+              {!hasSpunWheelToday() && canSpinWheelNow().canSpin && (
+                <span className="w-2.5 h-2.5 rounded-full bg-red-600 animate-ping" />
+              )}
+            </button>
+            <div className="inline-flex items-center gap-1.5 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 font-black text-base px-4 h-11 border border-amber-500/30 shadow-inner">
+              <Star className="w-5 h-5 fill-amber-400 text-amber-400 animate-pulse" />
+              <span>{formatCoins(coins)} نجمة</span>
+            </div>
           </div>
         </header>
 
@@ -186,8 +306,9 @@ export default function KidsShop() {
                   <span className="font-extrabold text-foreground block">
                     الألعاب مقفلة بالقرآن: بقي لك {rem} دقيقة قراءة لفتح جميع الألعاب!
                   </span>
-                  <span className="text-[10px] text-muted-foreground">
-                    أكمل ورد الاستماع والتلاوة لتفتح الألعاب وتكسب المزيد من النجوم الملكية ⭐
+                  <span className="text-[10px] text-muted-foreground flex items-center gap-1">
+                    أكمل ورد الاستماع والتلاوة لتفتح الألعاب وتكسب المزيد من النجوم الملكية
+                    <Star className="w-3 h-3 text-amber-500 fill-amber-400 inline" />
                   </span>
                 </div>
               </div>
@@ -197,14 +318,14 @@ export default function KidsShop() {
                   className="px-3 py-2 rounded-xl bg-card border border-border hover:border-accent/40 font-bold text-xs text-foreground shrink-0 active:scale-95 transition-all flex items-center gap-1 shadow-sm cursor-pointer"
                 >
                   <Clock className="w-3.5 h-3.5 text-accent" />
-                  <span>تفاصيل العداد ⏰</span>
+                  <span>تفاصيل العداد</span>
                 </button>
                 <button
                   onClick={() => navigate("/audio")}
                   className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shrink-0 active:scale-95 transition-all shadow-md flex items-center gap-1.5"
                 >
                   <Headphones className="w-3.5 h-3.5" />
-                  <span>استمع الآن 📖</span>
+                  <span>استمع الآن</span>
                 </button>
               </div>
             </div>
@@ -214,25 +335,66 @@ export default function KidsShop() {
         {/* بطاقة العرض الحالية الكبيرة (Hero Preview) */}
         <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-amber-500/15 via-emerald-500/10 to-sky-500/15 border-2 border-amber-400/30 p-5 sm:p-7 flex flex-col sm:flex-row items-center gap-6 sm:gap-8 shadow-xl">
           <div className="relative shrink-0">
-            <div className="w-32 h-32 sm:w-40 sm:h-40 rounded-full ring-4 ring-amber-400 ring-offset-4 ring-offset-background shadow-2xl p-1.5 bg-gradient-to-tr from-amber-500 to-yellow-300">
-              <Avatar name={profile.avatar} className="w-full h-full rounded-full shadow-inner" />
+            <div className="w-32 h-32 sm:w-40 sm:h-40 relative flex items-center justify-center">
+              <Avatar name={profile.avatar} frame={profile.frame} className="w-full h-full drop-shadow-2xl" />
             </div>
             <span className="absolute -bottom-2 -left-2 bg-gradient-to-r from-amber-500 to-amber-600 text-white text-xs font-black px-3.5 py-1 rounded-full shadow-lg flex items-center gap-1 border border-amber-300/40">
-              <Crown className="w-3.5 h-3.5" /> مفعّل لشخصيتك
+              <Crown className="w-3.5 h-3.5" /> مفعّل لملفك
             </span>
           </div>
 
           <div className="flex-1 text-center sm:text-right space-y-2.5">
-            <div className="inline-flex items-center gap-1.5 text-xs font-black text-amber-600 dark:text-amber-400 bg-amber-500/15 px-3.5 py-1 rounded-full border border-amber-500/20">
-              <Sparkles className="w-4 h-4 fill-current" /> شخصيتك القرآنية الحالية
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+              <div className="inline-flex items-center gap-1.5 text-xs font-black text-amber-600 dark:text-amber-400 bg-amber-500/15 px-3.5 py-1 rounded-full border border-amber-500/20">
+                <Sparkles className="w-4 h-4 fill-current" /> شخصيتك وإطارك المختار
+              </div>
+              {currentFrame && (
+                <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-500/20 px-3 py-1 rounded-full border border-amber-400/40">
+                  <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" /> {currentFrame.label} ({currentFrame.badge})
+                </span>
+              )}
             </div>
             <h2 className="text-2xl sm:text-3xl font-black text-foreground">
               {profile.name ? `بطل القرآن: ${profile.name}` : "بطل القرآن الكريم"}
             </h2>
             <p className="text-sm text-muted-foreground leading-relaxed max-w-lg">
-              اقرأ واستمع لكتاب الله لتكسب نجوماً وتفتح أزياء وشخصيات ملكية ثلاثية الأبعاد نادرة، لتتوج بها شهادتك وبطاقتك!
+              زيّن ملفك الشخصي بأفخم الإطارات المرصعة بالنجوم اللامعة وشخصيات القرآن الملكية، واجعل صورتك تتألق في كل الألعاب والشهادات!
             </p>
           </div>
+        </div>
+
+        {/* أزرار التنقل السريع بين أقسام المتجر */}
+        <div className="flex items-center justify-center gap-2 sm:gap-3 p-1.5 bg-card/70 backdrop-blur-sm rounded-2xl border border-border shadow-sm">
+          <button
+            type="button"
+            onClick={() => {
+              document.getElementById("frames-section")?.scrollIntoView({ behavior: "smooth" });
+            }}
+            className="flex-1 py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:brightness-110 text-white font-black text-xs sm:text-sm shadow-md flex items-center justify-center gap-1.5 transition-all active:scale-95"
+          >
+            <Star className="w-4 h-4 fill-white text-white" />
+            <span>إطاراتي بالنجوم</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              document.getElementById("avatars-section")?.scrollIntoView({ behavior: "smooth" });
+            }}
+            className="flex-1 py-2.5 px-3 rounded-xl bg-secondary text-secondary-foreground hover:bg-secondary/80 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all active:scale-95"
+          >
+            <Crown className="w-4 h-4 text-amber-500" />
+            <span>الشخصيات الملكية</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              document.getElementById("colors-section")?.scrollIntoView({ behavior: "smooth" });
+            }}
+            className="flex-1 py-2.5 px-3 rounded-xl bg-secondary text-secondary-foreground hover:bg-secondary/80 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all active:scale-95"
+          >
+            <Palette className="w-4 h-4 text-indigo-500" />
+            <span>ثيمات البطاقة</span>
+          </button>
         </div>
 
         {/* صندوق الكنز اليومي */}
@@ -289,8 +451,169 @@ export default function KidsShop() {
           </div>
         </section>
 
+        {/* قسم إطاراتي المرصعة بالنجوم للملف الشخصي (إطارات فخمة) */}
+        <section id="frames-section" className="space-y-4 animate-fade-up scroll-mt-20">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gradient-to-r from-amber-500/10 via-yellow-500/10 to-transparent p-4 rounded-3xl border border-amber-400/20 shadow-sm">
+            <div>
+              <h2 className="font-black text-lg sm:text-xl text-foreground flex items-center gap-2">
+                <Star className="w-6 h-6 text-amber-500 fill-amber-400 animate-pulse" />
+                إطاراتي بالنجوم للملف الشخصي (إطارات فخمة)
+              </h2>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                زيّن ملفك الشخصي بأفخم الإطارات المرصعة بالنجوم لتظهر صورتك محاطة بالنجوم في كل ألعاب وتحديات القرآن الكريم!
+              </p>
+            </div>
+
+            {/* أزرار تصفية الإطارات */}
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+              {[
+                { id: "all", label: "الكل" },
+                { id: "legendary", label: "الأساطير" },
+                { id: "diamond", label: "الماسي" },
+                { id: "gold", label: "الذهبي" },
+                { id: "silver_bronze", label: "الفضي والبرونزي" }
+              ].map(t => (
+                <button
+                  key={t.id}
+                  onClick={() => setFilterFrameTier(t.id)}
+                  className={cn(
+                    "px-3 py-1.5 rounded-xl text-xs font-black whitespace-nowrap transition-all",
+                    filterFrameTier === t.id
+                      ? "bg-amber-500 text-white shadow-md shadow-amber-500/30"
+                      : "bg-secondary text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filteredFrames.map(item => {
+              const owned = ownItem(item.id);
+              const isEquipped = profile.frame === item.value;
+              const canAfford = coins >= item.cost;
+
+              return (
+                <div 
+                  key={item.id} 
+                  className={cn(
+                    "group relative rounded-3xl bg-card border-2 p-4 flex flex-col justify-between text-center gap-3.5 transition-all duration-300 hover:shadow-xl hover:-translate-y-1",
+                    isEquipped 
+                      ? "border-amber-500 ring-2 ring-amber-500/50 bg-amber-500/5 shadow-md shadow-amber-500/20" 
+                      : owned 
+                      ? "border-border hover:border-amber-400/50" 
+                      : "border-border/80 bg-card/60 hover:border-amber-400/50"
+                  )}
+                >
+                  {/* شارة عدد النجوم والندرة */}
+                  <div className="flex items-center justify-between w-full">
+                    {item.badge && (
+                      <span className={cn(
+                        "text-[11px] font-black px-2.5 py-0.5 rounded-full shadow-sm flex items-center gap-1",
+                        item.tier === "legendary" 
+                          ? "bg-gradient-to-r from-amber-500 to-yellow-400 text-black font-black"
+                          : item.tier === "diamond"
+                          ? "bg-sky-500/20 text-sky-600 dark:text-sky-300 border border-sky-400/30"
+                          : item.tier === "gold"
+                          ? "bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-400/30"
+                          : "bg-secondary text-foreground border border-border"
+                      )}>
+                        {item.badge}
+                      </span>
+                    )}
+                    
+                    <button
+                      type="button"
+                      onClick={() => setPreviewItem(item)}
+                      className="p-1 rounded-full text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+                      title="معاينة كبيرة"
+                    >
+                      <Eye className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  {/* معاينة صورة الطفل الشخصية الحالية وهي ترتدي هذا الإطار بالنجوم! */}
+                  <div 
+                    onClick={() => buyFrm(item)}
+                    className="relative mx-auto w-32 h-32 sm:w-36 sm:h-36 flex items-center justify-center transition-transform group-hover:scale-105 cursor-pointer"
+                  >
+                    <Avatar 
+                      name={profile.avatar} 
+                      frame={item.value} 
+                      className={cn(
+                        "w-full h-full drop-shadow-md transition-all duration-300", 
+                        !owned && "opacity-95"
+                      )} 
+                    />
+                    
+                    {!owned && item.cost > 0 && (
+                      <div className="absolute top-2 left-2 bg-black/75 text-white rounded-full p-1.5 backdrop-blur-md shadow-md z-30">
+                        <Lock className="w-4 h-4 text-amber-300" />
+                      </div>
+                    )}
+                  </div>
+                  
+                  {/* بيانات الإطار */}
+                  <div className="space-y-1.5 w-full">
+                    <span className="block font-black text-base text-foreground leading-snug">
+                      {item.label}
+                    </span>
+                    
+                    {item.description && (
+                      <p className="text-[11px] text-muted-foreground line-clamp-2 px-1">
+                        {item.description}
+                      </p>
+                    )}
+
+                    {/* زر الإجراء */}
+                    <div className="pt-2">
+                      {isEquipped ? (
+                        <span className="inline-flex items-center gap-1 text-xs font-black text-amber-600 dark:text-amber-400 bg-amber-500/15 px-3 py-1 rounded-full border border-amber-500/30 w-full justify-center">
+                          <Check className="w-4 h-4" /> مُفعّل لملفك حالياً
+                        </span>
+                      ) : owned ? (
+                        <button
+                          type="button"
+                          onClick={() => equipFrm(item.value, item.label)}
+                          className="w-full text-xs font-black text-amber-600 dark:text-amber-400 bg-amber-500/15 hover:bg-amber-500 hover:text-white px-3 py-2 rounded-2xl transition-all shadow-sm"
+                        >
+                          تفعيل هذا الإطار
+                        </button>
+                      ) : item.cost === 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => equipFrm(item.value, item.label)}
+                          className="w-full text-xs font-black text-emerald-600 bg-emerald-500/15 hover:bg-emerald-500 hover:text-white px-3 py-2 rounded-2xl transition-all shadow-sm"
+                        >
+                          مجاني — تفعيل الآن
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => buyFrm(item)}
+                          className={cn(
+                            "w-full inline-flex items-center justify-center gap-1.5 text-xs font-black px-4 py-2.5 rounded-2xl shadow-sm transition-all",
+                            canAfford 
+                              ? "bg-gradient-to-r from-amber-500 to-amber-600 text-white hover:brightness-110 shadow-amber-500/25 active:scale-95" 
+                              : "bg-secondary text-muted-foreground hover:bg-secondary/80"
+                          )}
+                        >
+                          <Star className="w-4 h-4 fill-amber-300 text-amber-300" />
+                          <span>{formatCoins(item.cost)} نجمة</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
         {/* قسم الشخصيات الفاخرة والملكية (تُفتح بالنجوم) */}
-        <section className="space-y-4 animate-fade-up">
+        <section id="avatars-section" className="space-y-4 animate-fade-up scroll-mt-20">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 className="font-black text-lg sm:text-xl text-foreground flex items-center gap-2">
@@ -304,9 +627,9 @@ export default function KidsShop() {
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
               {[
                 { id: "all", label: "الكل" },
-                { id: "legendary", label: "🌟 الأساطير" },
-                { id: "diamond", label: "💎 الماسي" },
-                { id: "gold", label: "👑 الذهبي" }
+                { id: "legendary", label: "الأساطير" },
+                { id: "diamond", label: "الماسي" },
+                { id: "gold", label: "الذهبي" }
               ].map(t => (
                 <button
                   key={t.id}
@@ -322,6 +645,40 @@ export default function KidsShop() {
                 </button>
               ))}
             </div>
+          </div>
+
+          {/* بطاقة رفع الصورة الشخصية الخاصة بالطفل */}
+          <div className="relative rounded-3xl bg-gradient-to-br from-amber-500/10 via-primary/5 to-secondary border-2 border-dashed border-amber-500/40 p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm hover:border-amber-500 transition-all">
+            <div className="flex items-center gap-3.5 text-right w-full sm:w-auto">
+              <div className="w-14 h-14 rounded-2xl bg-amber-500/20 text-amber-500 flex items-center justify-center shrink-0 border border-amber-500/30">
+                <Camera className="w-7 h-7" />
+              </div>
+              <div>
+                <h3 className="font-black text-sm sm:text-base text-foreground flex items-center gap-1.5">
+                  <Sparkles className="w-4 h-4 text-amber-500" />
+                  رفع صورتك أو شخصيتك الخاصة
+                </h3>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  ارفع صورتك الحقيقية أو صورة مميزة لترتدي أفخم الإطارات في التحديات والشهادات!
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="w-full sm:w-auto px-5 py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 text-stone-950 font-black text-xs sm:text-sm shadow-md hover:brightness-105 active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer shrink-0"
+            >
+              <Upload className="w-4 h-4" />
+              <span>اختر صورة من جهازك</span>
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleCustomPhotoUpload}
+              className="hidden"
+            />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -437,7 +794,7 @@ export default function KidsShop() {
         </section>
 
         {/* قسم ألوان وثيمات البطاقة */}
-        <section className="space-y-4 animate-fade-up">
+        <section id="colors-section" className="space-y-4 animate-fade-up scroll-mt-20">
           <div className="flex items-center justify-between">
             <h2 className="font-black text-lg sm:text-xl text-foreground flex items-center gap-2">
               <Palette className="w-5 h-5 text-indigo-500" />
@@ -491,8 +848,14 @@ export default function KidsShop() {
             className="bg-card border-2 border-amber-400/40 rounded-3xl p-6 max-w-sm w-full text-center space-y-4 shadow-2xl relative"
             onClick={e => e.stopPropagation()}
           >
-            <div className="w-48 h-48 mx-auto rounded-3xl overflow-hidden ring-4 ring-amber-400/50 shadow-2xl p-1 bg-gradient-to-tr from-amber-500 to-yellow-300">
-              <Avatar name={previewItem.value} className="w-full h-full rounded-2xl shadow-inner" />
+            <div className="w-48 h-48 mx-auto relative flex items-center justify-center">
+              {previewItem.type === "frame" ? (
+                <Avatar name={profile.avatar} frame={previewItem.value} className="w-full h-full drop-shadow-2xl" />
+              ) : (
+                <div className="w-full h-full rounded-3xl overflow-hidden ring-4 ring-amber-400/50 shadow-2xl p-1 bg-gradient-to-tr from-amber-500 to-yellow-300">
+                  <Avatar name={previewItem.value} frame={profile.frame} className="w-full h-full rounded-2xl shadow-inner" />
+                </div>
+              )}
             </div>
 
             <div className="space-y-1.5">
@@ -513,19 +876,33 @@ export default function KidsShop() {
               {ownItem(previewItem.id) ? (
                 <button
                   type="button"
-                  onClick={() => { equipAv(previewItem.value, previewItem.label); setPreviewItem(null); }}
+                  onClick={() => {
+                    if (previewItem.type === "frame") {
+                      equipFrm(previewItem.value, previewItem.label);
+                    } else {
+                      equipAv(previewItem.value, previewItem.label);
+                    }
+                    setPreviewItem(null);
+                  }}
                   className="w-full rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-black py-3 shadow-lg transition-all"
                 >
-                  تفعيل هذه الشخصية الآن
+                  {previewItem.type === "frame" ? "تفعيل هذا الإطار لملفك الشخصي" : "تفعيل هذه الشخصية الآن"}
                 </button>
               ) : (
                 <button
                   type="button"
-                  onClick={() => { buyAv(previewItem); setPreviewItem(null); }}
+                  onClick={() => {
+                    if (previewItem.type === "frame") {
+                      buyFrm(previewItem);
+                    } else {
+                      buyAv(previewItem);
+                    }
+                    setPreviewItem(null);
+                  }}
                   className="w-full rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:brightness-110 text-white font-black py-3 shadow-lg flex items-center justify-center gap-2 transition-all"
                 >
                   <Star className="w-5 h-5 fill-amber-300 text-amber-300" />
-                  <span>فتح الشخصية بـ {formatCoins(previewItem.cost)} نجمة</span>
+                  <span>فتح بـ {formatCoins(previewItem.cost)} نجمة</span>
                 </button>
               )}
 
@@ -544,6 +921,11 @@ export default function KidsShop() {
         isOpen={showLockGate}
         onClose={() => setShowLockGate(false)}
         targetName="المتجر"
+      />
+      <DailyRewardWheelModal
+        isOpen={showWheelModal}
+        onClose={() => setShowWheelModal(false)}
+        onNavigateToAudio={() => navigate("/audio")}
       />
     </div>
   );
