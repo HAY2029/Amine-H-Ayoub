@@ -2829,3 +2829,11 @@ html[data-theme="dark"],
   animation-delay: var(--ember-delay, 0s);
 }
 
+/* توفير الطاقة والموارد: إيقاف كل الحركات والرسوميات تلقائياً فقط عندما تكون الشاشة مخفية أو التطبيق في الخلفية */
+html[data-page-hidden="true"] *,
+html[data-page-hidden="true"] *::before,
+html[data-page-hidden="true"] *::after {
+  animation-play-state: paused !important;
+  transition: none !important;
+}
+

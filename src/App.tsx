@@ -61,7 +61,16 @@ import { setupRemoteControlListeners } from "./utils/controllerNavigation";
 const Intro3DCarousel = lazy(() => import("./components/Intro3DCarousel"));
 import NetworkStatusBar from "./components/NetworkStatusBar";
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      refetchOnWindowFocus: false,
+      staleTime: 5 * 60 * 1000,
+      gcTime: 10 * 60 * 1000,
+      retry: 1,
+    },
+  },
+});
 
 //  غلاف انتقال موحّد: كل صفحة تدخل بحركة ظهور واحدة مع حماية Suspense ثابتة لكل مسار
 // (بلا شاشة تحميل: الصفحة تظهر مباشرة بدل تغطية الشاشة بمؤشّر دوّار)
@@ -374,10 +383,23 @@ const App = () => {
     //  ربط لوحة المفاتيح وأذرع التحكم بالتطبيق بالكامل (بدون وضع التلفاز)
     const cleanupRemote = setupRemoteControlListeners();
 
+    // إيقاف حركات الواجهة مؤقتاً فقط عندما يكون التطبيق في الخلفية لتوفير البطارية والمعالج
+    const syncVisibilityAttr = () => {
+      if (document.visibilityState === "hidden") {
+        document.documentElement.dataset.pageHidden = "true";
+      } else {
+        delete document.documentElement.dataset.pageHidden;
+      }
+    };
+    syncVisibilityAttr();
+    document.addEventListener("visibilitychange", syncVisibilityAttr);
+
     return () => {
       clearTimeout(syncTimer);
       cleanupRemote();
       window.removeEventListener("mushaf:activeprofile", identifyActiveProfile);
+      document.removeEventListener("visibilitychange", syncVisibilityAttr);
+      delete document.documentElement.dataset.pageHidden;
     };
   }, []);
 

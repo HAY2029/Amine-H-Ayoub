@@ -298,7 +298,7 @@ export default function QuranReader() {
     window.addEventListener("pagehide", handleVisOrPageHide);
     window.addEventListener("beforeunload", handleVisOrPageHide);
     document.addEventListener("visibilitychange", handleVisOrPageHide);
-    const id = setInterval(accountPlayback, 4000);
+    const id = setInterval(accountPlayback, 8000);
 
     return () => {
       clearInterval(id);
@@ -1291,6 +1291,7 @@ export default function QuranReader() {
   const currentAyahEndRef = useRef(0);
   const sourceWatchdogRef = useRef<number | null>(null); // يمنع تجمّد الصوت (والتظليل) عند مصدر لا يستجيب
   const trackAliveRef = useRef(0); // آخر نبضة لحلقة متابعة الصوت — لإعادة تشغيلها إن توقفت
+  const trackHighlightCheckRef = useRef(0); // تهدئة فحص تظليل الآيات لتوفير المعالج والبطارية أثناء القراءة
   const internalPauseRef = useRef(false); // guards against external pause listener firing on internal pauses
   const autoFollowRef = useRef(false); // true عندما يتغيّر الصفحة بسبب متابعة التشغيل لسورة ممتدّة على صفحتين (يمنع إيقاف الصوت)
 
@@ -2313,6 +2314,25 @@ export default function QuranReader() {
       }
     }
 
+    // توفير المعالج والبطارية: إيقاف فحص التظليل عند إخفاء الشاشة وتقليص مسح الصناديق إلى ~11 مرة/ثانية مع بقاء دقة التوقف لكل إطار
+    const nowMs = trackAliveRef.current;
+    const shouldScanHighlights =
+      !document.hidden &&
+      (currentAyahRef.current === -1 || nowMs - trackHighlightCheckRef.current >= 90);
+
+    if (!shouldScanHighlights) {
+      if (Math.abs(a.currentTime - lastSavedTimeRef.current) >= 2) {
+        lastSavedTimeRef.current = a.currentTime;
+        localStorage.setItem(MUSHAF_LAST_SURAH, String(activeSurah.number));
+        localStorage.setItem(MUSHAF_LAST_TIME, String(a.currentTime));
+      }
+      if (!a.paused && !document.hidden) {
+        requestRef.current = requestAnimationFrame(trackAudio);
+      }
+      return;
+    }
+    trackHighlightCheckRef.current = nowMs;
+
     const pageBoxes = allBoxesRef.current;
     const surahBoxes = pageBoxes.filter(b => b.surah === activeSurah.number);
 
@@ -2512,7 +2532,7 @@ export default function QuranReader() {
       localStorage.setItem(MUSHAF_LAST_TIME, String(a.currentTime));
     }
 
-    if (!a.paused) {
+    if (!a.paused && !document.hidden) {
       requestRef.current = requestAnimationFrame(trackAudio);
     }
   }, [activeSurah, actualPage, getActualAyahCount, handleAyahSegmentEnd, highlightAyah, clearAllHighlights]);

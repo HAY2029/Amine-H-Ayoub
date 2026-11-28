@@ -182,12 +182,13 @@ export async function syncCloudNow(): Promise<void> {
 }
 
 /** يشغّل المزامنة التلقائية ويرجع دالة إيقافها. */
-export function startCloudAutoSync(intervalMs = 20000): () => void {
+export function startCloudAutoSync(intervalMs = 60000): () => void {
   if (typeof window === "undefined") return () => {};
   let stopped = false;
 
   const tick = () => {
     if (stopped || document.visibilityState === "hidden") return;
+    if (typeof navigator !== "undefined" && !navigator.onLine) return;
     void syncCloudNow();
   };
 

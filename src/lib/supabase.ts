@@ -120,8 +120,9 @@ function createSafeClient(): SupabaseClient {
 
     return createClient(supabaseUrl, supabaseAnonKey, {
       realtime: {
+        heartbeatIntervalMs: 30000,
         params: {
-          eventsPerSecond: 10,
+          eventsPerSecond: 2,
         },
       },
       global: {

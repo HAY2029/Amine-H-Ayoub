@@ -163,6 +163,7 @@ export default function SupportChat({
     }
 
     const pollInterval = setInterval(async () => {
+      if (document.visibilityState === "hidden" || (typeof navigator !== "undefined" && !navigator.onLine)) return;
       const activeConvId = convIdRef.current;
       if (!activeConvId || activeConvId === "user_device") return;
       try {
@@ -193,7 +194,7 @@ export default function SupportChat({
       } catch {
         setConnectionError("تعذر تحديث رسائل الدعم، تحقق من اتصال الإنترنت.");
       }
-    }, 2500);
+    }, 12000);
 
     return () => {
       clearInterval(pollInterval);

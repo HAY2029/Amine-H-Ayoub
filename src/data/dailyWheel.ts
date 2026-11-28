@@ -95,10 +95,10 @@ function scheduleNextMidnight(): void {
 // تشغيل مراقب منتصف الليل فوراً في بيئة المتصفح
 if (typeof window !== "undefined") {
   scheduleNextMidnight();
-  // فحص دوري كل 20 ثانية كأمان إضافي في حالة تعليق الجهاز أو السكون
+  // فحص احتياطي خفيف كل 5 دقائق فقط أثناء نشاط التطبيق (لأن المراقب الدقيق وvisibilitychange يعملان فورياً)
   setInterval(() => {
-    checkMidnightRollover();
-  }, 20000);
+    if (!document.hidden) checkMidnightRollover();
+  }, 5 * 60 * 1000);
 
   // فحص فوري عند إعادة تشغيل الشاشة أو رجوع التركيز للتطبيق
   document.addEventListener("visibilitychange", () => {

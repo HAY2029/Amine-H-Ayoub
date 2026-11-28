@@ -253,7 +253,7 @@ export function startReminderScheduler(): void {
     );
   };
 
-  window.setInterval(tick, 30_000);
+  window.setInterval(tick, 60_000);
   // فحص فوري بعد الإقلاع حتى لا يضيع وقت مضبوط في نفس الدقيقة
   window.setTimeout(tick, 8_000);
 }
