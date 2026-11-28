@@ -16,12 +16,16 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="application-name" content="حاج أيوب أمين" />
 
-    <!-- ⚡ تحسين سرعة الإقلاع والتحميل المسبق للموارد الأساسية -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- ⚡ الخطوط مستضافة محلياً (public/fonts) — تحميل مسبق فوري بلا أي طلب خارجي -->
+    <link rel="preload" href="/fonts/cairo-var-arabic.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/amiri-400-arabic.woff2" as="font" type="font/woff2" crossorigin />
+    <!-- ⚡ فتح اتصال DNS+TLS مسبقاً مع سيرفرات الصوت: يقلّل زمن أول تشغيل للتلاوة -->
+    <link rel="preconnect" href="https://huggingface.co" crossorigin />
+    <link rel="preconnect" href="https://archive.org" crossorigin />
+    <link rel="preconnect" href="https://ia803201.us.archive.org" crossorigin />
     <link rel="dns-prefetch" href="https://huggingface.co" />
     <link rel="dns-prefetch" href="https://archive.org" />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;800;900&display=swap" />
+    <link rel="dns-prefetch" href="https://ia803201.us.archive.org" />
 
     
     
@@ -34,13 +38,13 @@
   <meta name="twitter:title" content="حاج أيوب أمين">
   <meta property="og:description" content="تطبيق تعليمي لحفظ القرآن الكريم بالتكرار">
   <meta name="twitter:description" content="تطبيق تعليمي لحفظ القرآن الكريم بالتكرار">
-  <script type="module" crossorigin src="/assets/index-BXtAOXee.js"></script>
-  <link rel="modulepreload" crossorigin href="/js/vendor-react-D-QACUcH.js">
-  <link rel="modulepreload" crossorigin href="/js/vendor-tanstack-D55q92VL.js">
-  <link rel="modulepreload" crossorigin href="/js/vendor-icons-D86fLz7h.js">
-  <link rel="modulepreload" crossorigin href="/js/vendor-radix-BUXS_TCz.js">
-  <link rel="modulepreload" crossorigin href="/js/quran-data-CoJTLNr3.js">
-  <link rel="stylesheet" crossorigin href="/assets/index-Bh6cBtDB.css">
+  <script type="module" crossorigin src="/assets/index-Bd71CUKu.js"></script>
+  <link rel="modulepreload" crossorigin href="/js/vendor-react-DwKUMxJx.js">
+  <link rel="modulepreload" crossorigin href="/js/vendor-tanstack-B667v4eB.js">
+  <link rel="modulepreload" crossorigin href="/js/vendor-tauri-CVR74uLr.js">
+  <link rel="modulepreload" crossorigin href="/js/vendor-icons-DBdYypdE.js">
+  <link rel="modulepreload" crossorigin href="/js/vendor-radix-CZ7lLh2p.js">
+  <link rel="stylesheet" crossorigin href="/assets/index-CgK7sXAr.css">
 <link rel="manifest" href="/manifest.webmanifest"></head>
 
   <body>
