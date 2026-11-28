@@ -7,7 +7,7 @@ import {
 import { isAudioCachedOffline, resolvePlayableAudioUrl } from "@/data/offlineAudioCache";
 import { downloadSurahOffline, type SurahDownloadProgress } from "@/data/offlineDownload";
 import { isTauri, listenToDownloadProgress } from "@/utils/tauriUtils";
-import { useAudioContext } from "@/contexts/audioContext";
+import { useAudioContext, getAudioRouteEpoch, isAudioRouteEpochCurrent } from "@/contexts/audioContext";
 import { updateMediaSession, setMediaPlaybackState } from "@/utils/backgroundAudio";
 import { getSurahByNumber } from "@/data/quranData";
 import { getArchiveGatewayAudioUrl, getFallbackAudioUrl, reportHuggingFaceFailure } from "@/data/audioUrls";
@@ -260,9 +260,10 @@ const CustomPlayer = forwardRef<CustomPlayerHandle, Props>(
       pause: () => audioRef.current?.pause(),
     }));
 
-    // Audio Source loader with instant direct streaming and offline priority
+    // Audio Source loader with strict offline-first priority and route-change cancellation
     useEffect(() => {
       let active = true;
+      const capturedEpoch = getAudioRouteEpoch();
       const a = audioRef.current;
       if (!a || mode === "mushaf") return;
 
@@ -279,46 +280,51 @@ const CustomPlayer = forwardRef<CustomPlayerHandle, Props>(
       pendingResumeRef.current = initialTime > 0 ? initialTime : 0;
 
       const initAudio = async () => {
-        // ⚡ السرعة: نبدأ بالمصدر الشبكي فوراً (يبدأ التنزيل المسبق الآن) بدل انتظار
-        // بحث IndexedDB للملف المحلي، الذي كان يؤخّر أول صوت مع كل تبديل سورة.
-        if (a.src !== audioSrc) {
-          a.src = audioSrc;
+        // 1. الأولوية المطلقة للنسخة المحملة محلياً (أو ملفات H:\Amine_Audio محلياً) — لا يذهب للإنترنت أبداً إذا كانت محملة
+        let targetUrl = audioSrc;
+        if (!audioSrc.startsWith("blob:")) {
+          try {
+            const cached = await resolvePlayableAudioUrl(surahNumber, audioSrc);
+            if (!active || !isAudioRouteEpochCurrent(capturedEpoch)) return;
+            if (cached) targetUrl = cached;
+          } catch {
+            /* fallback to network only if not cached */
+          }
+        }
+
+        if (!active || !isAudioRouteEpochCurrent(capturedEpoch)) return;
+
+        if (a.src !== targetUrl) {
+          a.src = targetUrl;
+          a.load();
+        }
+
+        if (pendingResumeRef.current > 0 && !targetUrl.startsWith("blob:")) {
+          const resumeAt = pendingResumeRef.current;
+          const applyResume = () => {
+            if (!active || !isAudioRouteEpochCurrent(capturedEpoch)) return;
+            try { a.currentTime = resumeAt; } catch { /* ignore */ }
+          };
+          a.addEventListener("loadedmetadata", applyResume, { once: true });
         }
 
         requestPlay("audio-list", a);
         a.play().catch((err) => {
           console.debug("[CustomPlayer] Autoplay was deferred or prevented:", err);
         });
-
-        // ثم نرقّي إلى الملف المحلي/الكاش إن وُجد قبل أن يتقدّم التشغيل فعلياً،
-        // فتبقى أولوية الملف المحلي محفوظة بلا أي تأخير في البداية.
-        if (audioSrc.startsWith("blob:")) return;
-        try {
-          const cached = await resolvePlayableAudioUrl(surahNumber, audioSrc);
-          if (!active || !cached || cached === audioSrc) return;
-          if (!a.paused && a.currentTime > 0.5) return;
-          // عند الترقية للملف المحلي نُبقي موضع الاستئناف المطلوب (كان يضيع فيعود من البداية)
-          const resumeAt = Math.max(a.currentTime || 0, pendingResumeRef.current || 0);
-          a.src = cached;
-          a.load();
-          if (resumeAt > 0) {
-            const applyResume = () => {
-              try { a.currentTime = resumeAt; } catch { /* ignore */ }
-              a.removeEventListener("loadedmetadata", applyResume);
-            };
-            a.addEventListener("loadedmetadata", applyResume);
-          }
-          requestPlay("audio-list", a);
-          a.play().catch(() => { /* يبقى التشغيل الشبكي قائماً */ });
-        } catch {
-          /* ignore */
-        }
       };
 
       initAudio();
 
       return () => {
         active = false;
+        try {
+          a.pause();
+          a.removeAttribute("src");
+          a.load();
+        } catch {
+          /* ignore */
+        }
       };
     }, [audioSrc, surahNumber, mode, audioRef, requestPlay]);
 

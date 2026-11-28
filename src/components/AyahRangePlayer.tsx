@@ -6,6 +6,7 @@ import { getPageAyahBoxes } from "@/data/ayahCoordinates";
 import { getSavedTimings, getSurahTimings, type SurahTimings } from "@/data/ayahTimings";
 import { getAudioPath } from "@/data/audioUrls";
 import { resolvePlayableAudioUrl } from "@/data/offlineAudioCache";
+import { getAudioRouteEpoch, isAudioRouteEpochCurrent } from "@/contexts/audioContext";
 import { getAllSurahs } from "@/data/quranData";
 import { toast } from "@/hooks/use-toast";
 
@@ -307,9 +308,45 @@ export default function AyahRangePlayer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
+  const mountedRef = useRef(true);
+  const openRef = useRef(open);
+  openRef.current = open;
+  const playGenRef = useRef(0);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      playGenRef.current += 1;
+      cancelAnimationFrame(rafRef.current);
+      const a = audioRef.current;
+      if (a) {
+        try {
+          a.pause();
+          a.removeAttribute("src");
+          a.load();
+        } catch {
+          /* ignore */
+        }
+      }
+    };
+  }, []);
+
   useEffect(() => {
     if (!open) {
-      audioRef.current?.pause();
+      playGenRef.current += 1;
+      cancelAnimationFrame(rafRef.current);
+      const a = audioRef.current;
+      if (a) {
+        try {
+          a.pause();
+          a.removeAttribute("src");
+          a.load();
+        } catch {
+          /* ignore */
+        }
+      }
+      loadedRef.current = "";
       setPlaying(false);
     }
   }, [open]);
@@ -344,11 +381,13 @@ export default function AyahRangePlayer({
         }
         let ok = await tryLoad(resolved);
 
-        // لا يوجد ملف صوت للطفل؟ غالباً توقيتات الطفل داخل ملف المعلم نفسه — نستخدمه بدلاً من الفشل
+        // لا يوجد ملف صوت للطفل؟ غالباً توقيتات الطفل داخل ملف المعلم نفسه — نستخدمه (من الكاش/المحلي أولاً إن وُجد)
         if (!ok && sp === "kids") {
           const teacherUrl = getAudioPath(n, "teacher");
-          if (teacherUrl !== resolved) {
-            ok = await tryLoad(teacherUrl);
+          const resolvedTeacher = await resolvePlayableAudioUrl(n, teacherUrl, "teacher").catch(() => teacherUrl);
+          if (!mountedRef.current || !openRef.current) return null;
+          if (resolvedTeacher !== resolved) {
+            ok = await tryLoad(resolvedTeacher);
             if (ok && !kidsFallbackNotified) {
               kidsFallbackNotified = true;
               toast({
@@ -380,6 +419,7 @@ export default function AyahRangePlayer({
   );
 
   const stop = useCallback(() => {
+    playGenRef.current += 1;
     cancelAnimationFrame(rafRef.current);
     audioRef.current?.pause();
     setPlaying(false);
@@ -392,13 +432,17 @@ export default function AyahRangePlayer({
   /* ─────────── تشغيل مقطع من القائمة ─────────── */
   const playSeg = useCallback(
     async (idx: number, loop: number) => {
+      const gen = ++playGenRef.current;
+      const routeEp = getAudioRouteEpoch();
       const q = queueRef.current;
       const seg = q[idx];
       if (!seg) return;
       const rg = segRangeRef.current(seg);
       if (!rg) return;
       const a = await ensureSrc(seg.surah, seg.speaker);
-      if (!a) return;
+      if (!a || !mountedRef.current || !openRef.current || gen !== playGenRef.current || !isAudioRouteEpochCurrent(routeEp)) {
+        return;
+      }
 
       startRef.current = rg.start;
       endRef.current =
@@ -421,9 +465,14 @@ export default function AyahRangePlayer({
       }
       try {
         await a.play();
+        if (!mountedRef.current || !openRef.current || gen !== playGenRef.current || !isAudioRouteEpochCurrent(routeEp)) {
+          try { a.pause(); } catch { /* ignore */ }
+          return;
+        }
         setPlaying(true);
         startTickerRef.current();
       } catch {
+        if (!mountedRef.current || !openRef.current || gen !== playGenRef.current) return;
         setPlaying(false);
         toast({
           title: "تعذّر بدء التشغيل",

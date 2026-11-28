@@ -177,6 +177,79 @@ export default defineConfig(({ mode }) => ({
           }
         });
 
+        // خدمة ملفات الصوت المحلية مؤقتاً أثناء التطوير مباشرة من H:\Amine_Audio (دون اللجوء للإنترنت)
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        server.middlewares.use('/local-disk-audio', (req: any, res: any, next: any) => {
+          try {
+            const diskAudioDir = 'H:\\Amine_Audio';
+            if (!fs.existsSync(diskAudioDir)) return next();
+
+            const reqUrl = decodeURIComponent((req.url || '').split('?')[0]);
+            if (reqUrl === '/index.json') {
+              const surahNums = fs
+                .readdirSync(diskAudioDir)
+                .map((f: string) => {
+                  const m = f.match(/^(\d+)\.mp3$/i);
+                  return m ? parseInt(m[1], 10) : 0;
+                })
+                .filter((n: number) => n >= 1 && n <= 114);
+              res.setHeader('Content-Type', 'application/json');
+              res.setHeader('Cache-Control', 'no-cache');
+              res.statusCode = 200;
+              res.end(JSON.stringify(surahNums));
+              return;
+            }
+
+            const m = reqUrl.match(/^\/(\d+\.mp3)$/i);
+            if (!m) return next();
+            const targetPath = path.join(diskAudioDir, m[1]);
+            if (!fs.existsSync(targetPath) || !fs.statSync(targetPath).isFile()) {
+              res.statusCode = 404;
+              res.end('Not Found');
+              return;
+            }
+
+            const stat = fs.statSync(targetPath);
+            const total = stat.size;
+            res.setHeader('Content-Type', 'audio/mpeg');
+            res.setHeader('Accept-Ranges', 'bytes');
+            res.setHeader('Cache-Control', 'no-cache');
+
+            if (req.method === 'HEAD') {
+              res.setHeader('Content-Length', String(total));
+              res.statusCode = 200;
+              res.end();
+              return;
+            }
+
+            const range = req.headers?.range;
+            if (range && typeof range === 'string') {
+              const parts = range.replace(/bytes=/, '').split('-');
+              const start = parseInt(parts[0], 10) || 0;
+              const end = parts[1] ? Math.min(total - 1, parseInt(parts[1], 10)) : total - 1;
+              if (start >= total || start > end) {
+                res.statusCode = 416;
+                res.setHeader('Content-Range', `bytes */${total}`);
+                res.end();
+                return;
+              }
+              res.statusCode = 206;
+              res.setHeader('Content-Range', `bytes ${start}-${end}/${total}`);
+              res.setHeader('Content-Length', String(end - start + 1));
+              fs.createReadStream(targetPath, { start, end }).pipe(res);
+              return;
+            }
+
+            res.statusCode = 200;
+            res.setHeader('Content-Length', String(total));
+            fs.createReadStream(targetPath).pipe(res);
+            return;
+          } catch {
+            // fallback
+          }
+          next();
+        });
+
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         server.middlewares.use('/api/save-boxes', (req: any, res: any) => {
           if (req.method === 'GET') {

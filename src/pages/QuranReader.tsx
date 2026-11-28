@@ -35,7 +35,7 @@ import {
 import { isTauri, checkOfflineStatus, getOfflineAudioUrl, downloadSurah, listenToDownloadProgress } from "../utils/tauriUtils";
 import { isAudioCachedOffline, resolvePlayableAudioUrl } from "@/data/offlineAudioCache";
 import { downloadSurahOffline, type SurahDownloadProgress } from "@/data/offlineDownload";
-import { useAudioContext } from "@/contexts/audioContext";
+import { useAudioContext, getAudioRouteEpoch, isAudioRouteEpochCurrent } from "@/contexts/audioContext";
 import SplitViewPanel from "@/components/SplitViewPanel";
 import SurahDownloadModal from "@/components/SurahDownloadModal";
 import AyahRangePlayer from "@/components/AyahRangePlayer";
@@ -1313,20 +1313,32 @@ export default function QuranReader() {
   const trackHighlightCheckRef = useRef(0); // تهدئة فحص تظليل الآيات لتوفير المعالج والبطارية أثناء القراءة
   const internalPauseRef = useRef(false); // guards against external pause listener firing on internal pauses
   const autoFollowRef = useRef(false); // true عندما يتغيّر الصفحة بسبب متابعة التشغيل لسورة ممتدّة على صفحتين (يمنع إيقاف الصوت)
+  const isMountedRef = useRef(true);
+  const playRequestSeqRef = useRef(0);
 
   // ── تنظيف عناصر الصوت عند الخروج من المصحف ──
   // عنصر <audio> لا يتوقف تلقائياً عند إزالة المكوّن، فقد يبقى مقطع من صفحة/سورة سابقة يعمل
-  // في الخلفية أو يتشغّل مع مصدر آخر (قائمة التلاوات). لذلك نُسجّل العنصر الرئيسي في منسّق
-  // الصوت المشترك ثم نُوقفه ونُفرّغ موضعه عند إلغاء التركيب.
+  // في الخلفية أو يتشغّل مع مصدر آخر (قائمة التلاوات) أو يبدأ بعد تأخر التحميل عند دخول الألعاب.
   useEffect(() => {
+    isMountedRef.current = true;
     const a1 = audioRef.current;
+    const a2 = audioRef2.current;
     if (a1) registerAudio("mushaf", a1);
     return () => {
-      [a1, audioRef2.current].forEach((a) => {
+      isMountedRef.current = false;
+      playRequestSeqRef.current += 1;
+      pendingPlaybackRef.current = null;
+      if (sourceWatchdogRef.current) {
+        window.clearTimeout(sourceWatchdogRef.current);
+        sourceWatchdogRef.current = null;
+      }
+      if (requestRef.current) cancelAnimationFrame(requestRef.current);
+      [a1, a2].forEach((a) => {
         if (!a) return;
         try {
           a.pause();
-          a.currentTime = 0;
+          a.removeAttribute("src");
+          a.load();
         } catch { /* ignore */ }
       });
       unregisterAudio("mushaf");
@@ -1581,12 +1593,15 @@ export default function QuranReader() {
     if (surahIdx === -1) return;
     const surah = pages[actualPage].surahs[surahIdx];
     const a = audioRef.current; if (!a) return;
+    const ep = getAudioRouteEpoch();
     
     resolveAudioSrc(surah).then(src => {
+      if (!isMountedRef.current || !isAudioRouteEpochCurrent(ep) || !src) return;
       a.src = src; a.load();
       setActiveSurah(surah);
       setSelectedSurahIdx(surahIdx);
       a.addEventListener("loadedmetadata", () => {
+        if (!isMountedRef.current || !isAudioRouteEpochCurrent(ep)) return;
         if (savedTime > 0 && savedTime < a.duration) {
           a.currentTime = savedTime;
           lastSavedTimeRef.current = savedTime;
@@ -1606,6 +1621,11 @@ export default function QuranReader() {
 
   const playAyah = useCallback(async (surah: SurahAudio, ayahNum: number, forceSpeaker?: Speaker, boxIndex?: number, partStep?: PartStep) => {
     const a = audioRef.current; if (!a) return;
+    const reqSeq = ++playRequestSeqRef.current;
+    const routeEp = getAudioRouteEpoch();
+    const isAborted = () =>
+      !isMountedRef.current || reqSeq !== playRequestSeqRef.current || !isAudioRouteEpochCurrent(routeEp);
+
     // صوت واحد فقط: إغلاق مشغل المقطع «من ← إلى» قبل تشغيل القارئ الأساسي
     if (rangePlayerOpenRef.current) {
       rangePlayerOpenRef.current = false;
@@ -1628,6 +1648,7 @@ export default function QuranReader() {
     setActiveSpeaker(sp);
 
     const targetSrc = await resolveAudioSrc(surah, sp);
+    if (isAborted()) return;
 
     // وضع الطفل بلا صوت طفل مربوط: لا نشغّل صوت المعلم مكانه، بل نُعلم المستخدم بوضوح
     if (!targetSrc) {
@@ -1979,22 +2000,29 @@ export default function QuranReader() {
       highlightAyah(surah.number, ayahNum, sp, boxIndex);
       pendingPlaybackRef.current = null;
 
+      if (isAborted()) return;
+
       if (!isSeamlessNext || a.paused) {
         requestPlay("mushaf", a);
         a.play().then(() => {
+          if (isAborted()) {
+            try { a.pause(); } catch { /* ignore */ }
+            return;
+          }
           setIsPlaying(true);
           setNeedsTap(false);
           updateMediaSession({
             title: `سورة ${surah.name} - آية ${ayahNum}`,
             artist: "القرآن الكريم",
             album: "المصحف المرتل برواية ورش",
-            onPlay: () => { const aud = audioRef.current; if (aud) aud.play().catch(() => {}); },
+            onPlay: () => { const aud = audioRef.current; if (aud && isMountedRef.current) aud.play().catch(() => {}); },
             onPause: () => { const aud = audioRef.current; if (aud) aud.pause(); },
           });
           setMediaPlaybackState("playing");
           if (requestRef.current) cancelAnimationFrame(requestRef.current);
           requestRef.current = requestAnimationFrame(trackAudio);
         }).catch((err: unknown) => {
+          if (isAborted()) return;
           setIsPlaying(false);
           if ((err as { name?: string } | null)?.name === "NotAllowedError") {
             setNeedsTap(true);
@@ -2014,21 +2042,30 @@ export default function QuranReader() {
       }
     };
 
-    pendingPlaybackRef.current = startPlayback;
+    const guardedStartPlayback = () => {
+      if (isAborted()) return;
+      startPlayback();
+    };
 
-    // حارِس تعليق المصدر: بعض المصادر (HuggingFace) قد تبقى "قيد التحميل" بلا نهاية فلا يصل
-    // حدث loadedmetadata، فيتجمّد الصوت ومعها التظليل. ننتقل تلقائياً للمصادر البديلة.
+    pendingPlaybackRef.current = guardedStartPlayback;
+
+    // حارِس تعليق المصدر: يعمل فقط مع روابط الإنترنت — أما الملف المحمّل أو المحلي فلا يذهب للإنترنت أبداً
     if (sourceWatchdogRef.current) {
       window.clearTimeout(sourceWatchdogRef.current);
       sourceWatchdogRef.current = null;
     }
-    const sourceChain = [targetSrc, getFallbackAudioUrl(surah.number), getArchiveGatewayAudioUrl(surah.number)]
-      .filter((u, i, arr) => !!u && arr.indexOf(u) === i);
+    const isOfflineOrLocalSrc = targetSrc.startsWith("blob:") || targetSrc.startsWith("/local-disk-audio/");
+    const sourceChain = isOfflineOrLocalSrc
+      ? [targetSrc]
+      : [targetSrc, getFallbackAudioUrl(surah.number), getArchiveGatewayAudioUrl(surah.number)]
+          .filter((u, i, arr) => !!u && arr.indexOf(u) === i);
     let sourceIdx = Math.max(0, sourceChain.indexOf(targetSrc));
 
     const armWatchdog = () => {
+      if (isOfflineOrLocalSrc || isAborted()) return;
       if (sourceWatchdogRef.current) window.clearTimeout(sourceWatchdogRef.current);
       sourceWatchdogRef.current = window.setTimeout(() => {
+        if (isAborted()) return;
         const el = audioRef.current;
         if (!el || el.readyState >= 1) return; // وصلت البيانات — لا حاجة للبديل
         const nextIdx = sourceIdx + 1;
@@ -2050,19 +2087,21 @@ export default function QuranReader() {
       }
     };
 
+    if (isAborted()) return;
+
     if (!sameSrc) {
       a.src = targetSrc;
       a.load();
       if (a.readyState >= 1 && a.duration > 0) {
-        startPlayback();
+        guardedStartPlayback();
       } else {
-        a.addEventListener("loadedmetadata", startPlayback, { once: true });
+        a.addEventListener("loadedmetadata", guardedStartPlayback, { once: true });
         armWatchdog();
       }
     } else {
-      if (a.readyState >= 1 && a.duration > 0) startPlayback();
+      if (a.readyState >= 1 && a.duration > 0) guardedStartPlayback();
       else {
-        a.addEventListener("loadedmetadata", startPlayback, { once: true });
+        a.addEventListener("loadedmetadata", guardedStartPlayback, { once: true });
         if (a.readyState < 1) armWatchdog();
       }
     }
@@ -2141,8 +2180,10 @@ export default function QuranReader() {
     const firstBoxIndex = nextBoxes.length > 0 ? cachedNextAll.indexOf(nextBoxes[0]) : undefined;
 
     setSelectedAyah(firstAyah);
+    const routeEp = getAudioRouteEpoch();
     // تأخير قصير حتى يُحدَّث src الصوت للصفحة الجديدة قبل التشغيل
     window.setTimeout(() => {
+      if (!isMountedRef.current || !isAudioRouteEpochCurrent(routeEp)) return;
       playAyah(nextSurah, firstAyah, sp, firstBoxIndex);
     }, 260);
   }, [activeSurah, actualPage, playAyah, clearAllHighlights, pages, isShuffled, shuffledPageOrder]);
@@ -3164,8 +3205,11 @@ export default function QuranReader() {
     const a1 = audioRef.current;
     const a2 = audioRef2.current;
     if (!a1 || !a2) return;
+    const reqSeq = ++playRequestSeqRef.current;
+    const routeEp = getAudioRouteEpoch();
 
     const targetSrc = await resolveAudioSrc(surah);
+    if (!isMountedRef.current || reqSeq !== playRequestSeqRef.current || !isAudioRouteEpochCurrent(routeEp)) return;
     const timings = getSavedTimings()[surah.number];
     if (!timings) return;
 
@@ -3184,6 +3228,7 @@ export default function QuranReader() {
     requestPlay("mushaf", a1);
 
     const startBoth = () => {
+      if (!isMountedRef.current || reqSeq !== playRequestSeqRef.current || !isAudioRouteEpochCurrent(routeEp)) return;
       a1.currentTime = teacherStart;
       a2.currentTime = kidsStart;
       a1.play().catch(console.error);

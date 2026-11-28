@@ -8,7 +8,7 @@ import { Toaster } from "./components/ui/toaster";
 import { TooltipProvider } from "./components/ui/tooltip";
 import { useEffect, useState, useCallback, lazy, Suspense, startTransition, type ReactNode } from "react";
 const SiteLinksOverlay = lazy(() => import("./components/SiteLinksOverlay"));
-import { AudioContextProvider } from "./contexts/audioContext";
+import { AudioContextProvider, bumpAudioRouteEpoch } from "./contexts/audioContext";
 const Index = lazy(() => import("./pages/Index.tsx"));
 const NotFound = lazy(() => import("./pages/NotFound.tsx"));
 const QuranReader = lazy(() => import("./pages/QuranReader.tsx"));
@@ -94,15 +94,24 @@ const NavigationAudioGuard = () => {
   const location = useLocation();
   useEffect(() => {
     const path = location.pathname;
-    // إيقاف المشغّل العام وعناصر الصوت فقط إن كنا خارج صفحات الاستمرار (المصحف والتلاوات)
+    // عند مغادرة صفحات التلاوة/المصحف: نرفع رقم الجلسة لإلغاء أي تشغيل قيد التحميل فوراً قبل أن يبدأ لاحقاً
     if (!AUDIO_PERSIST_ROUTES.includes(path)) {
+      bumpAudioRouteEpoch();
       const el = (window as unknown as { __globalAudioEl?: HTMLAudioElement }).__globalAudioEl;
       if (el) {
-        try { el.pause(); } catch { /* ignore */ }
+        try {
+          el.pause();
+          el.removeAttribute("src");
+          el.load();
+        } catch { /* ignore */ }
       }
       try {
         document.querySelectorAll("audio").forEach((a) => {
-          if (!a.paused) a.pause();
+          try {
+            if (!a.paused) a.pause();
+            a.removeAttribute("src");
+            a.load();
+          } catch { /* ignore */ }
         });
       } catch { /* ignore */ }
     }

@@ -1,5 +1,14 @@
 import { createContext, useContext, useState, useRef, useCallback, type ReactNode } from "react";
 
+// رقم تسلسلي يتغير عند مغادرة صفحات التلاوة/المصحف لإلغاء أي تشغيل صوتي لا يزال قيد التحميل
+let audioRouteEpoch = 0;
+export const getAudioRouteEpoch = (): number => audioRouteEpoch;
+export const bumpAudioRouteEpoch = (): number => {
+  audioRouteEpoch += 1;
+  return audioRouteEpoch;
+};
+export const isAudioRouteEpochCurrent = (epoch: number): boolean => epoch === audioRouteEpoch;
+
 export interface GlobalTrack {
   surahNumber: number;
   surahName: string;

@@ -1,5 +1,17 @@
 import { isTauri, checkOfflineStatus as checkTauriOffline, getOfflineAudioUrl as getTauriOfflineUrl } from "@/utils/tauriUtils";
-import { getSurahAudioUrl } from "./audioUrls";
+import { getSurahAudioUrl, getSurahAudioCandidates } from "./audioUrls";
+
+let localDiskSurahsPromise: Promise<Set<number>> | null = null;
+async function getLocalDiskSurahs(): Promise<Set<number>> {
+  if (!import.meta.env.DEV || typeof fetch === "undefined") return new Set();
+  if (!localDiskSurahsPromise) {
+    localDiskSurahsPromise = fetch("/local-disk-audio/index.json")
+      .then((r) => (r.ok ? r.json() : []))
+      .then((arr) => new Set<number>(Array.isArray(arr) ? arr.filter((n) => typeof n === "number") : []))
+      .catch(() => new Set<number>());
+  }
+  return localDiskSurahsPromise;
+}
 
 const CACHE_NAME = "quran-audio-cache-v1";
 const DB_NAME = "LearnQuranKids_OfflineAudio";
@@ -242,25 +254,30 @@ export async function resolvePlayableAudioUrl(surahNumber: number, remoteUrl: st
     console.warn("[offlineAudioCache] IndexedDB audio lookup failed:", e);
   }
 
-  // 4. التحقق من Cache Storage
+  // 4. التحقق من Cache Storage (كاش التطبيق + كاش Service Worker لجميع الروابط المرشحة حتى لا يعود للإنترنت أبداً)
   if (typeof caches !== "undefined") {
     try {
-      const cache = await caches.open(CACHE_NAME);
-      const urlsToMatch = [remoteUrl, getSurahAudioUrl(surahNumber)].filter(Boolean);
-      for (const u of urlsToMatch) {
-        const match = await cache.match(u);
-        if (match) {
-          const blob = await match.blob();
-          if (blob && blob.size > 1000) {
-            const cleanBlob =
-              blob.type === "audio/mpeg" || blob.type === "audio/mp3"
-                ? blob
-                : new Blob([blob], { type: "audio/mpeg" });
+      const urlsToMatch = Array.from(
+        new Set([remoteUrl, getSurahAudioUrl(surahNumber), ...getSurahAudioCandidates(surahNumber)].filter(Boolean))
+      );
+      const cacheNames = Array.from(new Set([CACHE_NAME, ...(await caches.keys())]));
+      for (const cacheName of cacheNames) {
+        const cache = await caches.open(cacheName);
+        for (const u of urlsToMatch) {
+          const match = await cache.match(u);
+          if (match) {
+            const blob = await match.blob();
+            if (blob && blob.size > 1000) {
+              const cleanBlob =
+                blob.type === "audio/mpeg" || blob.type === "audio/mp3"
+                  ? blob
+                  : new Blob([blob], { type: "audio/mpeg" });
 
-            manageMemoryCache(surahNumber);
-            const objUrl = URL.createObjectURL(cleanBlob);
-            activeObjectUrls.set(surahNumber, objUrl);
-            return objUrl;
+              manageMemoryCache(memoryKey);
+              const objUrl = URL.createObjectURL(cleanBlob);
+              activeObjectUrls.set(memoryKey, objUrl);
+              return objUrl;
+            }
           }
         }
       }
@@ -269,7 +286,19 @@ export async function resolvePlayableAudioUrl(surahNumber: number, remoteUrl: st
     }
   }
 
-  // 5. إذا لم يكن محملاً محلياً: الرجوع لرابط البث الخارجي
+  // 5. ملفات الصوت المحلية على الجهاز (H:\Amine_Audio) أثناء التشغيل المحلي (بدون إنترنت)
+  if (import.meta.env.DEV && speaker !== "kids") {
+    try {
+      const localSet = await getLocalDiskSurahs();
+      if (localSet.has(surahNumber)) {
+        return `/local-disk-audio/${surahNumber}.mp3`;
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+
+  // 6. إذا لم يكن محملاً محلياً: الرجوع لرابط البث الخارجي
   return remoteUrl;
 }
 
