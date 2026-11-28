@@ -66,7 +66,6 @@ function createSupabaseFetch(supabaseKey: string): typeof fetch {
       return mockSupabaseResponse(init);
     }
 
-    const urlStr = typeof input === "string" ? input : input instanceof URL ? input.toString() : input instanceof Request ? input.url : "";
     const headers = new Headers(
       typeof Request !== 'undefined' && input instanceof Request ? input.headers : undefined,
     );
@@ -90,19 +89,25 @@ function createSupabaseFetch(supabaseKey: string): typeof fetch {
       // ignore
     }
 
+    // مهلة أمان ذكية (4 ثوانٍ) لمنع تعليق التطبيق أو ظهور أخطاء ERR_TIMED_OUT في الكونسول
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 4000);
+    const signal = init?.signal
+      ? (init.signal as AbortSignal)
+      : controller.signal;
+
     try {
-      const response = await fetch(input, { ...init, headers });
+      const response = await fetch(input, { ...init, headers, signal });
+      clearTimeout(timeoutId);
       // عطل خادم/مشروع معلّق: نفعّل الهدنة كي لا تتكرر الطلبات الفاشلة
       if (response.status >= 500) {
         cloudDownUntil = Date.now() + CLOUD_COOLDOWN_MS;
       }
       return response;
     } catch {
-      // فشل الشبكة أو حجب CORS: بيانات المستخدم تُحفظ محلياً، والتطبيق يكمل عمله
+      clearTimeout(timeoutId);
+      // فشل الشبكة أو بطء الاتصال أو حجب CORS: يكمل التطبيق عمله محلياً دون تعليق أو إزعاج
       cloudDownUntil = Date.now() + CLOUD_COOLDOWN_MS;
-      console.info(
-        "[supabase] تعذّر الوصول إلى السحابة (شبكة/CORS) — يُعمل محلياً الآن، وستُعاد المحاولة تلقائياً بعد 5 دقائق.",
-      );
       return mockSupabaseResponse(init);
     }
   };
