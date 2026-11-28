@@ -21,6 +21,7 @@ import {
   Target,
   Trophy,
   Shield,
+  ShieldCheck,
   Lock,
   Calendar,
   Sliders,
@@ -2701,6 +2702,41 @@ export default function ParentDashboard() {
                 إزالة رمز الحماية
               </button>
             )}
+          </div>
+
+          {/* بطاقة الحماية الفولاذية: تثبيت الشاشة ومنع الطفل من الخروج في الهاتف */}
+          <div className="card-nour p-4 sm:p-5 rounded-3xl space-y-3.5 shadow-md border-2 border-indigo-500/30 bg-gradient-to-br from-indigo-500/5 via-card to-amber-500/5">
+            <div className="flex items-center gap-2.5">
+              <span className="w-10 h-10 rounded-2xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-5 h-5" />
+              </span>
+              <div>
+                <h4 className="font-black text-sm sm:text-base text-foreground">
+                  قفل الهاتف الكامل على التطبيق (تثبيت الشاشة / Kiosk)
+                </h4>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  منع الطفل تماماً من فتح أي تطبيق آخر أو الخروج حتى لو أطفأ الهاتف وأعاد تشغيله.
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-2xl bg-secondary/60 p-3.5 space-y-2 text-xs font-bold leading-relaxed border border-border/60">
+              <p className="text-foreground flex items-center gap-1.5">
+                <span className="w-5 h-5 rounded-full bg-indigo-500 text-white text-[10px] flex items-center justify-center font-black">1</span>
+                <span>في هواتف Android: افتح <strong>الإعدادات ← الحماية والأمان ← تثبيت التطبيق (App Pinning)</strong>.</span>
+              </p>
+              <p className="text-foreground flex items-center gap-1.5">
+                <span className="w-5 h-5 rounded-full bg-indigo-500 text-white text-[10px] flex items-center justify-center font-black">2</span>
+                <span>فعّل خيار <strong>«طلب رمز قفل الهاتف قبل إلغاء التثبيت»</strong>.</span>
+              </p>
+              <p className="text-foreground flex items-center gap-1.5">
+                <span className="w-5 h-5 rounded-full bg-indigo-500 text-white text-[10px] flex items-center justify-center font-black">3</span>
+                <span>اضغط زر التطبيقات الحديثة ثم انقر أيقونة التطبيق واختر <strong>«تثبيت / Pin»</strong>.</span>
+              </p>
+              <p className="text-emerald-700 dark:text-emerald-300 font-extrabold text-[11px] pt-1">
+                ✓ سيظل الهاتف مقفلاً داخل تطبيق القرآن ولا يمكن الخروج إلا ببصمتك أو رمز قفل هاتفك.
+              </p>
+            </div>
           </div>
 
           {/* التحكم في ألعاب الطفل */}
