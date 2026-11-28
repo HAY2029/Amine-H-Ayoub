@@ -1511,25 +1511,28 @@ html[data-theme="dark"] .mushaf-page-img,
    تحسين تظليل الآيات — أنعم وأجمل ومتحرك
    ============================================================ */
 .ayah-highlight-smooth {
-  transition: all 0.45s cubic-bezier(0.4, 0, 0.2, 1);
-  will-change: fill, stroke, filter, opacity;
+  transition: all 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-box: fill-box;
+  transform-origin: center;
+  will-change: transform, fill, stroke, filter, opacity;
 }
 .ayah-highlight-smooth.ayah-current {
-  animation: ayah-breathe 2.2s ease-in-out infinite, ayah-pulse-glow 2.8s ease-in-out infinite alternate;
+  transform: translateY(-3px) scale(1.022);
+  animation: ayah-breathe 2.2s ease-in-out infinite, ayah-pulse-glow 2.4s ease-in-out infinite alternate;
 }
 @keyframes ayah-breathe {
   0%, 100% {
-    filter: drop-shadow(0 0 5px var(--ayah-glow, rgba(251, 191, 36, 0.45)));
-    opacity: 0.88;
+    filter: drop-shadow(0 4px 8px var(--ayah-glow, rgba(251, 191, 36, 0.55)));
+    opacity: 0.92;
   }
   50% {
-    filter: drop-shadow(0 0 16px var(--ayah-glow, rgba(251, 191, 36, 0.75)));
+    filter: drop-shadow(0 8px 18px var(--ayah-glow, rgba(251, 191, 36, 0.88)));
     opacity: 1;
   }
 }
 @keyframes ayah-pulse-glow {
-  0% { stroke-width: 3px; }
-  100% { stroke-width: 4.5px; }
+  0% { stroke-width: 3.4px; }
+  100% { stroke-width: 5px; }
 }
 
 /* User-selected ayah (click) vs currently-playing ayah */

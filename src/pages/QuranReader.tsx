@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback, useMemo, startTransition } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Play, Pause, Maximize2, Minimize2, X, Shuffle, Pencil, Check, Settings, SplitSquareHorizontal, SplitSquareVertical, Volume2, VolumeX, Menu, Eye, EyeOff, List, Lock, Baby, Bookmark as BookmarkIcon, Trash2, Plus, Wrench, Headphones, Download, Mic, Repeat, Palette, LayoutGrid, GripVertical, SkipForward, SkipBack, Sun, Moon, Layers, Search, Sparkles, ToggleRight, GraduationCap, Square, BookmarkCheck, RefreshCw, Users, BookOpen, SlidersHorizontal } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Play, Pause, Maximize2, Minimize2, X, Shuffle, Pencil, Check, Settings, SplitSquareHorizontal, SplitSquareVertical, Volume2, VolumeX, Menu, Eye, EyeOff, List, Lock, Baby, Bookmark as BookmarkIcon, Trash2, Plus, Wrench, Headphones, Download, Mic, Repeat, Palette, LayoutGrid, GripVertical, SkipForward, SkipBack, Sun, Moon, Layers, Search, Sparkles, ToggleRight, GraduationCap, Square, BookmarkCheck, RefreshCw, Users, BookOpen, SlidersHorizontal, HelpCircle } from "lucide-react";
 import { getAudioPath as audioPath, getFallbackAudioUrl, getArchiveGatewayAudioUrl, reportHuggingFaceFailure, getSurahAudioBySpeaker, getTeacherAudioUrl, getKidsAudioUrl, getCustomAudioUrl } from "@/data/audioUrls";
 import { supabase, hasValidSupabaseKey } from "@/lib/supabase";
 import { getPageAyahBoxes, PAGE_IMAGE_SIZE, AyahBox, getSavedAyahCoordinates } from "@/data/ayahCoordinates";
@@ -577,11 +577,15 @@ export default function QuranReader() {
     return "both";
   });
   const [continuousPlay, _setContinuousPlay] = useState(true);
+  const [autoAdvanceSurah, _setAutoAdvanceSurah] = useState<boolean>(() => {
+    try { return localStorage.getItem("mushaf:autoAdvanceSurah:v1") === "1"; } catch { return false; }
+  });
   const [repeatCount, _setRepeatCount] = useState(0);
 
   // === REFS that mirror state for use inside callbacks (avoids stale closures) ===
   const playModeRef = useRef<PlayMode>(playMode);
   const continuousPlayRef = useRef(continuousPlay);
+  const autoAdvanceSurahRef = useRef(autoAdvanceSurah);
   const repeatCountRef = useRef(repeatCount);
   const hideShadingRef = useRef(false);
   // سرعة التلاوة في مرجع ثابت: `load()` يعيد السرعة إلى 1 فندرّجها يدوياً
@@ -600,6 +604,14 @@ export default function QuranReader() {
     _setContinuousPlay(prev => {
       const next = typeof v === 'function' ? v(prev) : v;
       continuousPlayRef.current = next;
+      return next;
+    });
+  }, []);
+  const setAutoAdvanceSurah = useCallback((v: boolean | ((prev: boolean) => boolean)) => {
+    _setAutoAdvanceSurah(prev => {
+      const next = typeof v === 'function' ? v(prev) : v;
+      autoAdvanceSurahRef.current = next;
+      try { localStorage.setItem("mushaf:autoAdvanceSurah:v1", next ? "1" : "0"); } catch { /* ignore */ }
       return next;
     });
   }, []);
@@ -715,6 +727,13 @@ export default function QuranReader() {
   const [kidsCorner, setKidsCorner] = useState(getKidsEnabled);   // ركن الأطفال مُفعَّل؟ (ليس وضع وليّ الأمر فقط)
   const [pinAction, setPinAction] = useState<null | "enter" | "exit" | "settings" >(null);
   const [surahListOpen, setSurahListOpen] = useState(false);
+  const [readerGuideOpen, setReaderGuideOpen] = useState<boolean>(() => {
+    try { return localStorage.getItem("mushaf:readerGuideSeen:v1") !== "1"; } catch { return false; }
+  });
+  const dismissReaderGuide = useCallback(() => {
+    setReaderGuideOpen(false);
+    try { localStorage.setItem("mushaf:readerGuideSeen:v1", "1"); } catch { /* ignore */ }
+  }, []);
   const [reorderOpen, setReorderOpen] = useState(false);
   const [reorderMode, setReorderMode] = useState<"grid" | "list">("grid");
   const [reorderedPages, setReorderedPages] = useState<PageInfo[]>([]);
@@ -1938,45 +1957,61 @@ export default function QuranReader() {
         /* ignore */
       }
       // ضبط stopAtRef دائماً على نهاية المقطع (nextT) لضمان إيقاف أو انتقال الصوت فور انتهاء تلاوة المتحدث المختار
-      // وبذلك لا يتسرب الصوت أبداً إلى المتحدث الآخر (عدم تشغيل الأطفال بعد المعلم، أو العكس)
       stopAtRef.current = nextT;
-      isSeekingRef.current = true;
-      seekStartedAtRef.current = performance.now();
       expectedStartTimeRef.current = startT;
-      try {
-        if (Math.abs(a.currentTime - startT) > 0.08) {
-          a.currentTime = startT;
-        }
-      } catch { /* ignore */ }
+      // انتقال سلس دون تقطيع أو "كسر" بين الآيات: إذا كان نفس الملف يعمل حالياً والمقطع التالي يبعد أقل من 1.25 ثانية نترك الصوت ينساب طبيعياً بلا قفز قسري
+      const isSeamlessNext =
+        sameSrc &&
+        !a.paused &&
+        startT >= a.currentTime - 0.08 &&
+        startT <= a.currentTime + 1.25;
+      if (isSeamlessNext) {
+        isSeekingRef.current = false;
+      } else {
+        isSeekingRef.current = true;
+        seekStartedAtRef.current = performance.now();
+        try {
+          if (Math.abs(a.currentTime - startT) > 0.08) {
+            a.currentTime = startT;
+          }
+        } catch { /* ignore */ }
+      }
       highlightAyah(surah.number, ayahNum, sp, boxIndex);
       pendingPlaybackRef.current = null;
 
-      requestPlay("mushaf", a);
-      a.play().then(() => {
+      if (!isSeamlessNext || a.paused) {
+        requestPlay("mushaf", a);
+        a.play().then(() => {
+          setIsPlaying(true);
+          setNeedsTap(false);
+          updateMediaSession({
+            title: `سورة ${surah.name} - آية ${ayahNum}`,
+            artist: "القرآن الكريم",
+            album: "المصحف المرتل برواية ورش",
+            onPlay: () => { const aud = audioRef.current; if (aud) aud.play().catch(() => {}); },
+            onPause: () => { const aud = audioRef.current; if (aud) aud.pause(); },
+          });
+          setMediaPlaybackState("playing");
+          if (requestRef.current) cancelAnimationFrame(requestRef.current);
+          requestRef.current = requestAnimationFrame(trackAudio);
+        }).catch((err: unknown) => {
+          setIsPlaying(false);
+          if ((err as { name?: string } | null)?.name === "NotAllowedError") {
+            setNeedsTap(true);
+            setHudOpen(true);
+            toast({
+              title: "اضغط زر التشغيل لبدء الصوت",
+              description: "المتصفح يتطلب نقرة مباشرة على زر التشغيل لبدء التلاوة.",
+            });
+          }
+          console.warn("تعذّر تشغيل الصوت:", err);
+        });
+      } else {
         setIsPlaying(true);
         setNeedsTap(false);
-        updateMediaSession({
-          title: `سورة ${surah.name} - آية ${ayahNum}`,
-          artist: "القرآن الكريم",
-          album: "المصحف المرتل برواية ورش",
-          onPlay: () => { const aud = audioRef.current; if (aud) aud.play().catch(() => {}); },
-          onPause: () => { const aud = audioRef.current; if (aud) aud.pause(); },
-        });
-        setMediaPlaybackState("playing");
         if (requestRef.current) cancelAnimationFrame(requestRef.current);
         requestRef.current = requestAnimationFrame(trackAudio);
-      }).catch((err: unknown) => {
-        setIsPlaying(false);
-        if ((err as { name?: string } | null)?.name === "NotAllowedError") {
-          setNeedsTap(true);
-          setHudOpen(true);
-          toast({
-            title: "اضغط زر التشغيل لبدء الصوت",
-            description: "المتصفح يتطلب نقرة مباشرة على زر التشغيل لبدء التلاوة.",
-          });
-        }
-        console.warn("تعذّر تشغيل الصوت:", err);
-      });
+      }
     };
 
     pendingPlaybackRef.current = startPlayback;
@@ -2042,6 +2077,21 @@ export default function QuranReader() {
 
   const advanceSurah = useCallback((sp: Speaker) => {
     if (!activeSurah) return;
+
+    // افتراضياً (عند عدم تفعيل «تواصل للسور»): تتوقف التلاوة بهدوء عند نهاية السورة دون القفز لسورة أو مقطع آخر
+    if (!autoAdvanceSurahRef.current) {
+      stopAtRef.current = null;
+      audioRef.current?.pause();
+      setIsPlaying(false);
+      setActiveAyahNum(-1);
+      setActiveSurahNum(-1);
+      clearAllHighlights();
+      toast({
+        title: `انتهت تلاوة سورة ${activeSurah.name}`,
+        description: "توقفت القراءة بنهاية السورة. يمكنك تفعيل «تواصل للسور» للمتابعة التلقائية.",
+      });
+      return;
+    }
 
     // 1) الانتقال للسورة التالية داخل نفس الصفحة
     const page = pages[actualPage];
@@ -2268,7 +2318,7 @@ export default function QuranReader() {
       }
     }
 
-    if (stopAtRef.current !== null && a.currentTime >= stopAtRef.current - 0.05) {
+    if (stopAtRef.current !== null && a.currentTime >= stopAtRef.current - 0.01) {
       // أجزاء الآية الطويلة تُكمل أولاً، مستقلة عن التكرار أو التشغيل المستمر
       if (partQueueRef.current.length > 0) {
         stopAtRef.current = null;
@@ -2442,7 +2492,7 @@ export default function QuranReader() {
             highlightAyah(activeSurah.number, ayahNumber, activeSeg.speaker);
           }
         } else {
-          if (currentAyahRef.current !== -1) {
+          if (a.paused && currentAyahRef.current !== -1) {
             currentAyahRef.current = -1;
             currentBoxIndexRef.current = -1;
             clearAllHighlights();
@@ -3211,10 +3261,19 @@ export default function QuranReader() {
             segmentEndGuardRef.current = false;
             return;
           }
-          if (continuousPlayRef.current) {
+          if (continuousPlayRef.current && autoAdvanceSurahRef.current) {
             advanceSurah(playModeRef.current === "kids" ? "kids" : "teacher");
           } else {
             setIsPlaying(false);
+            if (activeSurah) {
+              setActiveAyahNum(-1);
+              setActiveSurahNum(-1);
+              clearAllHighlights();
+              toast({
+                title: `انتهت تلاوة سورة ${activeSurah.name}`,
+                description: "يمكنك إعادة التشغيل أو اختيار سورة أخرى.",
+              });
+            }
           }
         }}
         onSeeked={() => {
@@ -3384,6 +3443,16 @@ export default function QuranReader() {
 
             <button
               type="button"
+              onClick={() => setReaderGuideOpen(true)}
+              title="دليل استخدام المصحف للمستخدم الجديد"
+              aria-label="دليل الاستخدام"
+              className="w-8 h-8 rounded-xl flex items-center justify-center bg-amber-500/15 border border-amber-500/35 text-amber-700 dark:text-amber-300 hover:bg-amber-500/25 cursor-pointer"
+            >
+              <HelpCircle className="w-3.5 h-3.5" />
+            </button>
+
+            <button
+              type="button"
               onClick={() => setImmersive(true)}
               title="ملء الشاشة لعرض أكبر"
               aria-label="ملء الشاشة"
@@ -3393,6 +3462,74 @@ export default function QuranReader() {
             </button>
           </div>
         </header>
+      )}
+
+      {/* ── دليل سريع للمستخدم الجديد (يظهر في الزيارة الأولى أو عند الضغط على زر المساعدة) ── */}
+      {readerGuideOpen && !immersive && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/55 backdrop-blur-sm p-3 animate-fade-in"
+          onClick={dismissReaderGuide}
+          dir="rtl"
+        >
+          <div
+            className="w-full max-w-md rounded-3xl border-2 border-amber-500/40 bg-white/95 dark:bg-stone-900/95 text-foreground p-5 shadow-2xl space-y-3.5 text-right"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-2.5">
+              <div className="flex items-center gap-2">
+                <span className="w-9 h-9 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                  <BookOpen className="w-5 h-5" />
+                </span>
+                <div>
+                  <h3 className="font-black text-base text-foreground">مرحباً بك في المصحف المعلم</h3>
+                  <p className="text-[11px] text-muted-foreground font-bold">شرح سريع لطريقة التشغيل والتلاوة</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={dismissReaderGuide}
+                aria-label="إغلاق الدليل"
+                className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2.5 text-xs leading-relaxed font-bold">
+              <div className="p-2.5 rounded-2xl bg-amber-500/10 border border-amber-500/25 flex items-start gap-2.5">
+                <Play className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5 fill-current" />
+                <div>
+                  <p className="text-foreground font-black">1. تشغيل السورة أو أي آية</p>
+                  <p className="text-muted-foreground">اضغط زر التشغيل بالأسفل لسماع السورة الحالية من بدايتها، أو اضغط على أي آية في الصفحة لتشغيلها منفردة.</p>
+                </div>
+              </div>
+
+              <div className="p-2.5 rounded-2xl bg-sky-500/10 border border-sky-500/25 flex items-start gap-2.5">
+                <Users className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-foreground font-black">2. اختيار الصوت المناسب</p>
+                  <p className="text-muted-foreground">اختر «المعلم» لصوت الشيخ وحده، أو «معاً» للتلقين (المعلم ثم الطفل)، أو «الطفل» لتلاوة الطفل.</p>
+                </div>
+              </div>
+
+              <div className="p-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 flex items-start gap-2.5">
+                <Repeat className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-foreground font-black">3. التوقف بنهاية السورة والتكرار</p>
+                  <p className="text-muted-foreground">افتراضياً تُقرأ السورة مرة واحدة وتتوقف عند نهايتها؛ ويمكنك التحكم في التكرار أو متابعة السور من أزرار الأسفل.</p>
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={dismissReaderGuide}
+              className="w-full py-2.5 rounded-2xl bg-gradient-to-l from-amber-500 to-amber-600 text-stone-950 font-black text-sm shadow-md active:scale-95 transition-transform cursor-pointer"
+            >
+              فهمت، لنبدأ التلاوة
+            </button>
+          </div>
+        </div>
       )}
 
       {/* Main content area: mushaf + optional split panel
@@ -3529,19 +3666,31 @@ export default function QuranReader() {
                     const selectedFill = isActionTarget ? hexToRgba("#f59e0b", 0.35) : hexToRgba(currentColor, 0.22);
                     const selectedStroke = isActionTarget ? "#f59e0b" : hexToRgba(currentColor, 0.65);
                     return (
-                      <rect
-                        key={`ayah-rect-${box.surah}-${box.ayah}-${globalBoxIdx >= 0 ? globalBoxIdx : i}`}
-                        className={`ayah-highlight-smooth ${isAct ? "ayah-current" : ""} ${isSelected ? "ayah-selected" : ""} ${isActionTarget ? "animate-pulse" : ""}`}
-                        x={box.x} y={box.y} width={box.width} height={box.height} rx="20" ry="16"
-                        fill={isAct ? actStyle.fill : selectedFill}
-                        stroke={isAct ? actStyle.stroke : selectedStroke}
-                        strokeWidth={isAct ? 3.5 : isActionTarget ? 3.5 : 2.5}
-                        opacity={isAct ? Math.min(1, shadingOpacity + 0.15) : shadingOpacity}
-                        filter={isAct ? "url(#ayah-glow-filter)" : "none"}
-                        style={{
-                          "--ayah-glow": actStyle.glow,
-                        } as React.CSSProperties}
-                      />
+                      <g key={`ayah-rect-${box.surah}-${box.ayah}-${globalBoxIdx >= 0 ? globalBoxIdx : i}`}>
+                        <rect
+                          className={`ayah-highlight-smooth ${isAct ? "ayah-current" : ""} ${isSelected ? "ayah-selected" : ""} ${isActionTarget ? "animate-pulse" : ""}`}
+                          x={box.x} y={box.y} width={box.width} height={box.height} rx="22" ry="18"
+                          fill={isAct ? actStyle.fill : selectedFill}
+                          stroke={isAct ? actStyle.stroke : selectedStroke}
+                          strokeWidth={isAct ? 4.2 : isActionTarget ? 3.5 : 2.5}
+                          opacity={isAct ? Math.min(1, shadingOpacity + 0.22) : shadingOpacity}
+                          filter={isAct ? "url(#ayah-glow-filter)" : "none"}
+                          style={{
+                            "--ayah-glow": actStyle.glow,
+                          } as React.CSSProperties}
+                        />
+                        {isAct && (
+                          <circle
+                            cx={Math.min(PAGE_IMAGE_SIZE.width - 14, box.x + box.width + 6)}
+                            cy={box.y + box.height / 2}
+                            r={9}
+                            fill={actStyle.stroke}
+                            stroke="#ffffff"
+                            strokeWidth={2.5}
+                            className="animate-pulse"
+                          />
+                        )}
+                      </g>
                     );
                   })}
                 </svg>
@@ -3986,6 +4135,29 @@ export default function QuranReader() {
                     >
                       <Repeat className="w-3 h-3 shrink-0" />
                       <span>{repeatCount === 0 ? "بلا تكرار" : repeatCount === 999 ? "دائم" : `${repeatCount}×`}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = !autoAdvanceSurah;
+                        setAutoAdvanceSurah(next);
+                        toast({
+                          title: next ? "تم تفعيل المتابعة التلقائية للسور" : "تم تفعيل التوقف عند نهاية السورة",
+                          description: next
+                            ? "سينتقل المصحف تلقائياً للسورة التالية بعد انتهاء السورة الحالية."
+                            : "ستتوقف التلاوة بهدوء فور انتهاء السورة الحالية دون تشغيل سورة أخرى.",
+                        });
+                      }}
+                      className={`h-7 px-2 rounded-lg border flex items-center gap-1 whitespace-nowrap cursor-pointer ${
+                        autoAdvanceSurah
+                          ? "bg-emerald-500/15 border-emerald-500/35 text-emerald-700 dark:text-emerald-300"
+                          : "bg-stone-100 dark:bg-stone-800 border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300"
+                      }`}
+                      title="هل ينتقل للسورة التالية تلقائياً أم يتوقف بعد السورة الحالية؟"
+                    >
+                      <SkipBack className="w-3 h-3 shrink-0" />
+                      <span>{autoAdvanceSurah ? "تواصل للسور" : "توقف بنهاية السورة"}</span>
                     </button>
 
                     <button
