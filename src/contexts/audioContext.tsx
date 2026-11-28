@@ -27,6 +27,18 @@ interface AudioContextType {
   
   autoNext: boolean;
   setAutoNext: (v: boolean) => void;
+
+  /** تكرار السورة الواحدة: 1 = مرة واحدة، >1 = عدد المرات، 0 = تكرار مستمر */
+  surahRepeat: number;
+  setSurahRepeat: (n: number) => void;
+  surahRepeatCount: number;
+  setSurahRepeatCount: React.Dispatch<React.SetStateAction<number>>;
+
+  /** تكرار النطاق/الجزء: 1 = يتوقف بعد الانتهاء، >1 = عدد المرات، 0 = تكرار مستمر */
+  sectionRepeat: number;
+  setSectionRepeat: (n: number) => void;
+  sectionRepeatCount: number;
+  setSectionRepeatCount: React.Dispatch<React.SetStateAction<number>>;
   
   simultaneousMode: boolean;
   setSimultaneousMode: (v: boolean) => void;
@@ -50,7 +62,21 @@ export function AudioContextProvider({ children }: { children: ReactNode }) {
   const [currentTrack, setCurrentTrack] = useState<GlobalTrack | null>(null);
   const globalAudioRef = useRef<HTMLAudioElement | null>(null);
   const [autoNext, setAutoNext] = useState(false);
+  const [surahRepeat, setSurahRepeatState] = useState(1);
+  const [surahRepeatCount, setSurahRepeatCount] = useState(1);
+  const [sectionRepeat, setSectionRepeatState] = useState(1);
+  const [sectionRepeatCount, setSectionRepeatCount] = useState(1);
   const [simultaneousMode, setSimultaneousMode] = useState(false);
+
+  const setSurahRepeat = useCallback((n: number) => {
+    setSurahRepeatState(n);
+    setSurahRepeatCount(1);
+  }, []);
+
+  const setSectionRepeat = useCallback((n: number) => {
+    setSectionRepeatState(n);
+    setSectionRepeatCount(1);
+  }, []);
   
   const playNextHandler = useRef<() => void>(() => {});
   const playPrevHandler = useRef<() => void>(() => {});
@@ -106,6 +132,14 @@ export function AudioContextProvider({ children }: { children: ReactNode }) {
         setPlayPrevHandler,
         autoNext,
         setAutoNext,
+        surahRepeat,
+        setSurahRepeat,
+        surahRepeatCount,
+        setSurahRepeatCount,
+        sectionRepeat,
+        setSectionRepeat,
+        sectionRepeatCount,
+        setSectionRepeatCount,
         simultaneousMode,
         setSimultaneousMode,
         requestPlay,

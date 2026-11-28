@@ -44,7 +44,7 @@ const BADGES_STORE_KEY = (childId: string) => `mushaf:badges:${childId}`;
 export const ALL_BADGES_CONFIG = [
   {
     id: "streak_3",
-    title: "المواظب الصغير 🌟",
+    title: "المواظب الصغير",
     description: "استمع إلى القرآن لـ 3 أيام متتالية دون انقطاع",
     icon: "Flame",
     category: "streak" as const,
@@ -53,7 +53,7 @@ export const ALL_BADGES_CONFIG = [
   },
   {
     id: "streak_7",
-    title: "سلسلة الالتزام الذهبية 🏆",
+    title: "سلسلة الالتزام الذهبية",
     description: "استمع إلى القرآن لـ 7 أيام متواصلة",
     icon: "Trophy",
     category: "streak" as const,
@@ -62,7 +62,7 @@ export const ALL_BADGES_CONFIG = [
   },
   {
     id: "streak_14",
-    title: "بطل المثابرة 🎖️",
+    title: "بطل المثابرة",
     description: "سلسلة استماع متواصلة لـ 14 يوماً",
     icon: "Award",
     category: "streak" as const,
@@ -71,7 +71,7 @@ export const ALL_BADGES_CONFIG = [
   },
   {
     id: "streak_30",
-    title: "نجم الشهر القرآني 👑",
+    title: "نجم الشهر القرآني",
     description: "سلسلة استماع والتزام لـ 30 يوماً",
     icon: "Crown",
     category: "streak" as const,
@@ -80,7 +80,7 @@ export const ALL_BADGES_CONFIG = [
   },
   {
     id: "surah_naba",
-    title: "حافظ سورة النبأ 📖",
+    title: "حافظ سورة النبأ",
     description: "استمع لسورة النبأ وتدرب على حفظها في ركن الألعاب",
     icon: "BookOpen",
     category: "surah" as const,
@@ -89,7 +89,7 @@ export const ALL_BADGES_CONFIG = [
   },
   {
     id: "surah_fatiha",
-    title: "فاتحة الخير 🌸",
+    title: "فاتحة الخير",
     description: "استمع لسورة الفاتحة المباركة",
     icon: "Sparkles",
     category: "surah" as const,
@@ -98,7 +98,7 @@ export const ALL_BADGES_CONFIG = [
   },
   {
     id: "first_game",
-    title: "القارئ اللاعب 🎮",
+    title: "القارئ اللاعب",
     description: "أكمل وقت الاستماع والعب أول لعبة قرآنية",
     icon: "Gamepad2",
     category: "game" as const,
@@ -107,7 +107,7 @@ export const ALL_BADGES_CONFIG = [
   },
   {
     id: "collector_50",
-    title: "جامع النجوم 🌟",
+    title: "جامع النجوم",
     description: "اجمع 50 نجمة من الألعاب والتلاوة",
     icon: "Star",
     category: "coins" as const,
@@ -116,7 +116,7 @@ export const ALL_BADGES_CONFIG = [
   },
   {
     id: "collector_100",
-    title: "كنز النور 🪙",
+    title: "كنز النور",
     description: "اجمع 100 نجمة في حسابك",
     icon: "Zap",
     category: "coins" as const,
@@ -125,7 +125,7 @@ export const ALL_BADGES_CONFIG = [
   },
   {
     id: "listener_60",
-    title: "المستمع المتميز 🎧",
+    title: "المستمع المتميز",
     description: "استمع للقرآن الكريم لأكثر من 60 دقيقة إجمالياً",
     icon: "Headphones",
     category: "reading" as const,
@@ -134,7 +134,7 @@ export const ALL_BADGES_CONFIG = [
   },
   {
     id: "perfect_week",
-    title: "الأسبوع المثالي ⭐",
+    title: "الأسبوع المثالي",
     description: "استمع للقرآن كل أيام الأسبوع السبعة دون انقطاع",
     icon: "CalendarCheck",
     category: "streak" as const,
@@ -143,7 +143,7 @@ export const ALL_BADGES_CONFIG = [
   },
   {
     id: "memorized_5",
-    title: "حافظ خمس سور 📚",
+    title: "حافظ خمس سور",
     description: "استمع لخمس سور كاملة وأتقنها",
     icon: "Library",
     category: "surah" as const,
@@ -364,7 +364,7 @@ export function getBadgesList(): Badge[] {
       unlocked: isUnlocked,
       unlockedAt: unlockedMap[cfg.id]?.unlockedAt,
       progress: pct,
-      progressLabel: isUnlocked ? "مكتمل ✓" : `${curVal} / ${cfg.target}`,
+      progressLabel: isUnlocked ? "مكتمل" : `${curVal} / ${cfg.target}`,
     };
   });
 }
@@ -425,7 +425,7 @@ export function checkAndUnlockBadges(): { unlockedBadges: Badge[]; totalStreak: 
         unlocked: true,
         unlockedAt: unlockedMap[cfg.id].unlockedAt,
         progress: 100,
-        progressLabel: "مكتمل ✓",
+        progressLabel: "مكتمل",
       });
     }
   });
@@ -491,7 +491,7 @@ export function unlockSurahBadge(badgeId: string) {
             unlocked: true,
             unlockedAt: unlockedMap[badgeId].unlockedAt,
             progress: 100,
-            progressLabel: "مكتمل ✓",
+            progressLabel: "مكتمل",
           },
         ],
       })

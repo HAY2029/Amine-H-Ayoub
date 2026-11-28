@@ -149,7 +149,7 @@ export function summarizeWeek(now = new Date(), profileId?: string): WeeklySumma
 export function formatWeeklyReportText(childName?: string, profileId?: string): string {
   const { days, totals, activeDays, bestDay, changePercent } = summarizeWeek(new Date(), profileId);
   const lines: string[] = [];
-  lines.push(`📖 تقرير الأسبوع${childName ? ` — ${childName}` : ""}`);
+  lines.push(`تقرير الأسبوع${childName ? ` — ${childName}` : ""}`);
   lines.push("");
   lines.push(`• أيام المتابعة: ${activeDays} من 7`);
   lines.push(`• وقت التلاوة: ${Math.round(totals.minutes)} دقيقة`);
@@ -163,7 +163,7 @@ export function formatWeeklyReportText(childName?: string, profileId?: string): 
   lines.push("");
   for (const day of days) {
     const score = day.minutes > 0 || day.ayahs > 0;
-    lines.push(`${score ? "🟢" : "⚪"} ${day.weekday}: ${Math.round(day.minutes)} د · ${Math.round(day.ayahs)} آية`);
+    lines.push(`${score ? "[+]" : "[-]"} ${day.weekday}: ${Math.round(day.minutes)} د · ${Math.round(day.ayahs)} آية`);
   }
   return lines.join("\n");
 }

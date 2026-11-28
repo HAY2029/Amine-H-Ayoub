@@ -156,6 +156,7 @@ export async function fetchSurahAudio(number: number, signal?: AbortSignal): Pro
   let lastError: unknown;
   const urls = archiveUrls(number);
   for (const url of urls) {
+    if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
     try {
       const response = await fetchWithAttempts(url, signal, 1);
       if (response.ok || (response.status !== 404 && !retryableStatus(response.status))) return { response, url };

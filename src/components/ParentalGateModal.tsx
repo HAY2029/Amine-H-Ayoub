@@ -1,15 +1,17 @@
 import { useState } from "react";
 import ModalLayer from "./ui/ModalLayer";
-import { Lock, KeyRound, AlertCircle, X, ShieldCheck, HelpCircle, Check } from "lucide-react";
+import { Lock, KeyRound, AlertCircle, X, ShieldCheck, HelpCircle, Check, Eye, EyeOff, Mail, Loader2 } from "lucide-react";
 import {
   verifyKidsPin,
   hasCustomKidsPin,
   setKidsPin,
   getSecurityQuestion,
+  hasSecurityQuestion,
   setSecurityQuestion,
   verifySecurityAnswer,
   DEFAULT_SECURITY_QUESTIONS,
 } from "@/data/kidsLock";
+import { cloudAvailable, getCloudUser, signInCloud } from "@/data/cloudBackup";
 
 interface Props {
   title?: string;
@@ -26,7 +28,7 @@ export default function ParentalGateModal({
   onCancel,
 }: Props) {
   const hasCustom = hasCustomKidsPin();
-  const [mode, setMode] = useState<"pin" | "recovery" | "setup_pin">(
+  const [mode, setMode] = useState<"pin" | "recovery" | "account_recovery" | "setup_pin">(
     hasCustom ? "pin" : "setup_pin"
   );
   const [pin, setPin] = useState("");
@@ -36,6 +38,12 @@ export default function ParentalGateModal({
   const [customQuestion, setCustomQuestion] = useState("");
   const [securityAnswer, setSecurityAnswer] = useState("");
   const [recoveryAnswerInput, setRecoveryAnswerInput] = useState("");
+  const [cloudEmail, setCloudEmail] = useState<string | null>(null);
+  const [loadingCloudUser, setLoadingCloudUser] = useState(false);
+  const [accountEmailInput, setAccountEmailInput] = useState("");
+  const [accountPassword, setAccountPassword] = useState("");
+  const [showAccountPassword, setShowAccountPassword] = useState(false);
+  const [verifyingAccount, setVerifyingAccount] = useState(false);
   const [error, setError] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
@@ -139,7 +147,67 @@ export default function ParentalGateModal({
       onSuccess();
     } else {
       setError(true);
-      setErrorMsg("إجابة سؤال الأمان غير صحيحة، حاول مجدداً");
+      setErrorMsg("إجابة سؤال الأمان غير صحيحة، حاول مجدداً أو استعد بالحساب");
+    }
+  };
+
+  const openAccountRecovery = async () => {
+    setError(false);
+    setErrorMsg("");
+    setAccountPassword("");
+    setMode("account_recovery");
+    setLoadingCloudUser(true);
+    try {
+      const user = await getCloudUser();
+      setCloudEmail(user?.email ?? null);
+      if (user?.email) setAccountEmailInput(user.email);
+    } catch {
+      setCloudEmail(null);
+    } finally {
+      setLoadingCloudUser(false);
+    }
+  };
+
+  const openForgotPasswordFlow = () => {
+    setError(false);
+    setErrorMsg("");
+    setRecoveryAnswerInput("");
+    if (hasSecurityQuestion()) {
+      setMode("recovery");
+    } else {
+      void openAccountRecovery();
+    }
+  };
+
+  const handleAccountRecoverySubmit = async () => {
+    const email = (cloudEmail || accountEmailInput).trim();
+    if (!email) {
+      setError(true);
+      setErrorMsg("أدخل البريد الإلكتروني الخاص بحسابك");
+      return;
+    }
+    if (!accountPassword) {
+      setError(true);
+      setErrorMsg("أدخل كلمة مرور الحساب");
+      return;
+    }
+    setVerifyingAccount(true);
+    setError(false);
+    setErrorMsg("");
+    try {
+      const res = await signInCloud(email, accountPassword);
+      if (res.ok) {
+        onSuccess();
+      } else {
+        setError(true);
+        const msg = "error" in res ? res.error : undefined;
+        setErrorMsg(msg || "كلمة مرور الحساب غير صحيحة");
+      }
+    } catch {
+      setError(true);
+      setErrorMsg("تعذّر التحقق من الحساب — تأكد من الاتصال بالإنترنت");
+    } finally {
+      setVerifyingAccount(false);
     }
   };
 
@@ -178,6 +246,8 @@ export default function ParentalGateModal({
             <ShieldCheck className="w-7 h-7" />
           ) : mode === "pin" ? (
             <Lock className="w-7 h-7" />
+          ) : mode === "account_recovery" ? (
+            <Mail className="w-7 h-7" />
           ) : (
             <HelpCircle className="w-7 h-7" />
           )}
@@ -191,6 +261,8 @@ export default function ParentalGateModal({
                 : "إعداد رمز حماية وضع الأطفال"
               : mode === "pin"
               ? title
+              : mode === "account_recovery"
+              ? "استعادة الدخول بكلمة مرور الحساب"
               : "استعادة الوصول عبر سؤال الأمان"}
           </h3>
           <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
@@ -204,6 +276,8 @@ export default function ParentalGateModal({
               ? strictMode
                 ? "أدخل رمز الوالدين للخروج من التطبيق"
                 : "أدخل رمز الوالدين للخروج من ركن الأطفال أو الدخول للإعدادات"
+              : mode === "account_recovery"
+              ? "إذا نسيت الرمز وإجابة السؤال، يمكنك تأكيد هويتك بكلمة مرور حسابك إن وُجد"
               : "أجب عن سؤال الأمان الذي حددته مسبقاً للتحقق من أنك ولي الأمر"}
           </p>
         </div>
@@ -244,7 +318,7 @@ export default function ParentalGateModal({
                     onClick={() => handleKeyClick(k)}
                     className="h-14 rounded-2xl bg-secondary/80 hover:bg-secondary text-foreground text-xl font-extrabold flex items-center justify-center ring-1 ring-border/50 active:scale-95 active:bg-accent/15 transition-all select-none shadow-sm"
                   >
-                    {k === "back" ? "⌫" : k}
+                    {k === "back" ? "حذف" : k}
                   </button>
                 )
               )}
@@ -333,7 +407,7 @@ export default function ParentalGateModal({
                     onClick={() => handleKeyClick(k)}
                     className="h-14 rounded-2xl bg-secondary/80 hover:bg-secondary text-foreground text-xl font-extrabold flex items-center justify-center ring-1 ring-border/50 active:scale-95 active:bg-accent/15 transition-all select-none shadow-sm"
                   >
-                    {k === "back" ? "⌫" : k}
+                    {k === "back" ? "حذف" : k}
                   </button>
                 )
               )}
@@ -342,16 +416,11 @@ export default function ParentalGateModal({
             <div className="pt-2 flex items-center justify-between text-xs text-muted-foreground">
               <button
                 type="button"
-                onClick={() => {
-                  setError(false);
-                  setErrorMsg("");
-                  setRecoveryAnswerInput("");
-                  setMode("recovery");
-                }}
+                onClick={openForgotPasswordFlow}
                 className="text-accent hover:underline flex items-center gap-1 font-bold"
               >
                 <HelpCircle className="w-4 h-4" />
-                <span>نسيت الرمز؟ سؤال الأمان</span>
+                <span>نسيت كلمة المرور؟</span>
               </button>
 
               <button
@@ -365,7 +434,7 @@ export default function ParentalGateModal({
           </div>
         )}
 
-        {/* ===== نمط الاسترداد عبر سؤال الأمان الاحتياطي (بدون أي عملية حسابية) ===== */}
+        {/* ===== نمط الاسترداد عبر سؤال الأمان الاحتياطي ===== */}
         {mode === "recovery" && (
           <div className="space-y-4 text-right animate-fade-up">
             <div className="p-3.5 rounded-2xl bg-muted/60 border border-border space-y-1">
@@ -396,7 +465,15 @@ export default function ParentalGateModal({
               </div>
             )}
 
-            <div className="flex gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => void openAccountRecovery()}
+              className="w-full py-2 px-3 rounded-xl bg-accent/10 hover:bg-accent/15 border border-accent/25 text-accent text-xs font-extrabold transition-colors text-center"
+            >
+              لا أعرف إجابة السؤال — استرجاع بكلمة مرور الحساب
+            </button>
+
+            <div className="flex gap-2 pt-1">
               <button
                 type="button"
                 onClick={() => {
@@ -418,6 +495,116 @@ export default function ParentalGateModal({
                 <Check className="w-4 h-4" />
                 <span>تأكيد الإجابة</span>
               </button>
+            </div>
+          </div>
+        )}
+
+        {/* ===== نمط الاسترداد بكلمة مرور الحساب السحابي إن وُجد ===== */}
+        {mode === "account_recovery" && (
+          <div className="space-y-4 text-right animate-fade-up">
+            {loadingCloudUser ? (
+              <div className="flex items-center justify-center gap-2 py-6 text-xs font-bold text-muted-foreground">
+                <Loader2 className="w-4 h-4 animate-spin text-accent" />
+                <span>جاري التحقق من وجود حساب مرتبط...</span>
+              </div>
+            ) : !cloudEmail && !cloudAvailable() ? (
+              <div className="p-4 rounded-2xl bg-muted/60 border border-border text-center space-y-2">
+                <p className="text-xs font-bold text-foreground">
+                  لا يوجد حساب مسجّل على هذا الجهاز حالياً
+                </p>
+                <p className="text-[11px] text-muted-foreground leading-relaxed">
+                  يمكنك استخدام سؤال الأمان الاحتياطي أو رمز ولي الأمر للفتح.
+                </p>
+              </div>
+            ) : (
+              <>
+                {cloudEmail ? (
+                  <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 space-y-1">
+                    <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 block">
+                      الحساب المسجّل على الجهاز:
+                    </span>
+                    <p className="text-xs font-extrabold text-foreground" dir="ltr">
+                      {cloudEmail}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-1">
+                    <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-[11px] font-bold text-amber-800 dark:text-amber-300">
+                      لا يوجد حساب مسجّل دخول حالياً — إن كان لديك حساب، أدخل بريده وكلمة مروره:
+                    </div>
+                    <label className="text-xs font-bold text-foreground block pt-1">البريد الإلكتروني للحساب:</label>
+                    <input
+                      type="email"
+                      dir="ltr"
+                      value={accountEmailInput}
+                      onChange={(e) => {
+                        setAccountEmailInput(e.target.value);
+                        setError(false);
+                      }}
+                      placeholder="name@example.com"
+                      className="w-full text-sm p-3 rounded-xl bg-muted border border-border text-foreground placeholder-muted-foreground focus:border-accent outline-none text-left"
+                    />
+                  </div>
+                )}
+
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-foreground block">كلمة مرور الحساب:</label>
+                  <div className="relative">
+                    <input
+                      type={showAccountPassword ? "text" : "password"}
+                      dir="ltr"
+                      value={accountPassword}
+                      onChange={(e) => {
+                        setAccountPassword(e.target.value);
+                        setError(false);
+                      }}
+                      placeholder="••••••••"
+                      className="w-full text-sm p-3 pl-10 rounded-xl bg-muted border border-border text-foreground placeholder-muted-foreground focus:border-accent outline-none text-left"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowAccountPassword((s) => !s)}
+                      className="absolute left-2.5 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground"
+                      aria-label={showAccountPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
+                    >
+                      {showAccountPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {error && (
+              <div className="flex items-center gap-1.5 text-xs text-destructive font-bold animate-bounce">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{errorMsg}</span>
+              </div>
+            )}
+
+            <div className="flex gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setError(false);
+                  setErrorMsg("");
+                  setMode(hasSecurityQuestion() ? "recovery" : "pin");
+                }}
+                className="flex-1 py-2.5 rounded-xl bg-secondary text-secondary-foreground text-xs font-bold flex items-center justify-center gap-1"
+              >
+                <KeyRound className="w-4 h-4" />
+                <span>{hasSecurityQuestion() ? "سؤال الأمان" : "العودة للرمز"}</span>
+              </button>
+              {(cloudEmail || cloudAvailable()) && !loadingCloudUser && (
+                <button
+                  type="button"
+                  disabled={verifyingAccount}
+                  onClick={() => void handleAccountRecoverySubmit()}
+                  className="btn-gold flex-1 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1 disabled:opacity-50"
+                >
+                  {verifyingAccount ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+                  <span>{verifyingAccount ? "جاري التحقق..." : "تأكيد كلمة المرور"}</span>
+                </button>
+              )}
             </div>
           </div>
         )}

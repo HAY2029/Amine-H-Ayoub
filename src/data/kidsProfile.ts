@@ -379,6 +379,50 @@ export const SHOP_FRAMES: ShopItem[] = [
     starsCount: 28,
     description: "الإطار الأسطوري الأعلى في تاريخ التطبيق: 28 نجمة من الذهب والماس مع هالة إشعاع شمسية خيالية!",
   },
+  {
+    id: "frm-stars-kaaba",
+    type: "frame",
+    label: "إطار النور المكي الذهبي",
+    value: "frame-stars-kaaba",
+    cost: 45000,
+    tier: "diamond",
+    badge: "14 نجمة مكيّة",
+    starsCount: 14,
+    description: "طوق أسود وذهبي ملكي مستوحى من كسوة الكعبة المشرفة مع 14 نجمة ذهبية وزمردية.",
+  },
+  {
+    id: "frm-stars-aqua",
+    type: "frame",
+    label: "إطار بحر اللؤلؤ والمرجان",
+    value: "frame-stars-aqua",
+    cost: 80000,
+    tier: "diamond",
+    badge: "16 نجمة لؤلؤية",
+    starsCount: 16,
+    description: "أمواج الفيروز ولآلئ البحر الصافية في طوق بحري متلألئ بـ 16 نجمة مشرقة.",
+  },
+  {
+    id: "frm-stars-andalus-rose",
+    type: "frame",
+    label: "إطار الياقوت الأندلسي الملكي",
+    value: "frame-stars-andalus-rose",
+    cost: 150000,
+    tier: "legendary",
+    badge: "18 نجمة ياقوتية",
+    starsCount: 18,
+    description: "هندسة أندلسية فاخرة بالياقوت الأحمر والذهب الخالص تحفها 18 نجمة متألقة.",
+  },
+  {
+    id: "frm-stars-phoenix",
+    type: "frame",
+    label: "إطار لهيب الهمة والعنقاء",
+    value: "frame-stars-phoenix",
+    cost: 300000,
+    tier: "legendary",
+    badge: "22 نجمة متوهجة",
+    starsCount: 22,
+    description: "هالة نارية ذهبية وهلالان مضيئان يحيطان بالبطل مع 22 نجمة متوهجة بالهمة.",
+  },
 ];
 
 export const SHOP_ITEMS: ShopItem[] = [...SHOP_AVATARS, ...SHOP_COLORS, ...SHOP_FRAMES];
@@ -390,8 +434,8 @@ export const sanitizeCoins = (val: unknown): number => {
   return Math.min(100_000_000, Math.floor(n));
 };
 
-/** أصغر سنّ يُسمح فيه بدخول الألعاب — سبب عمري/تربوي. */
-export const MIN_GAMES_AGE = 5;
+/** أصغر سنّ يُسمح فيه بدخول الألعاب — ٥ سنوات فأقل ممنوع، وتفتح من ٦ سنوات. */
+export const MIN_GAMES_AGE = 6;
 
 /** يحسب العمر بالسنوات من تاريخ الميلاد (YYYY-MM-DD)، أو null إن كان التاريخ غير صالح. */
 export const ageFromBirthDate = (birthDate?: string): number | null => {
@@ -411,10 +455,10 @@ export const profileAge = (p?: KidsProfile | null): number => {
   return ageFromBirthDate(target.birthDate) ?? target.age;
 };
 
-/** هل بلغ الطفل سنّ فتح الألعاب؟ (٥ سنوات) */
+/** هل بلغ الطفل سنّ فتح الألعاب؟ (٦ سنوات فأكثر — ٥ سنوات فأقل ممنوع) */
 export const gamesAgeAllowed = (p?: KidsProfile | null): boolean => profileAge(p) >= MIN_GAMES_AGE;
 
-/** عدّ الأيام المتبقية حتى عيد الميلاد الخامس — لعرضها للطفل الصغير. */
+/** عدّ الأيام المتبقية حتى بلوغ سنّ فتح الألعاب — لعرضها للطفل الصغير. */
 export const fifthBirthdayCountdown = (birthDate?: string): number | null => {
   if (!birthDate) return null;
   const d = new Date(birthDate);
@@ -446,22 +490,40 @@ const upsert = (key: string, value: unknown) => {
     .then(() => {}, () => {});
 };
 
-const normalize = (p: Partial<KidsProfile>, i = 0): KidsProfile => ({
-  ...DEFAULT_PROFILE,
-  ...p,
-  id: p.id || newId(),
-  gender: p.gender || "boy",
-  frame: p.frame || "frame-starter-stars",
-  // ترقية الوجوه القديمة إلى مفاتيح شخصيات صالحة
-  avatar: (p.avatar && ALL_AVATAR_KEYS.includes(p.avatar)) ? p.avatar : (p.gender === 'girl' ? KID_AVATARS_GIRL[0] : KID_AVATARS_BOY[0]),
-  color: p.color || KID_COLORS[i % KID_COLORS.length],
-  coins: sanitizeCoins(p.coins),
-  inventory: Array.isArray(p.inventory) ? p.inventory : [],
-  currentSurah: typeof p.currentSurah === "number" ? p.currentSurah : 0,
-  // تاريخ الميلاد هو المصدر: العمر يُحدَّث تلقائياً كل عام في يوم الميلاد
-  birthDate: ageFromBirthDate(p.birthDate) !== null ? p.birthDate : undefined,
-  age: ageFromBirthDate(p.birthDate) ?? (typeof p.age === "number" ? p.age : DEFAULT_PROFILE.age),
-});
+const normalize = (p: Partial<KidsProfile>, i = 0): KidsProfile => {
+  const pid = p.id || newId();
+  let avatarVal = p.avatar;
+  if (typeof window !== "undefined" && (!avatarVal || !avatarVal.startsWith("data:"))) {
+    try {
+      const savedLocal = localStorage.getItem(`mushaf:localChildPhoto:${pid}`);
+      if (savedLocal && savedLocal.startsWith("data:image/")) {
+        avatarVal = savedLocal;
+      }
+    } catch { /* ignore */ }
+  }
+  const isAllowedAvatar =
+    typeof avatarVal === "string" &&
+    (avatarVal.startsWith("data:image/") || ALL_AVATAR_KEYS.includes(avatarVal));
+
+  return {
+    ...DEFAULT_PROFILE,
+    ...p,
+    id: pid,
+    gender: p.gender || "boy",
+    frame: p.frame || "frame-starter-stars",
+    // الحفاظ على الصور المرفوعة محلياً (data:image/) أو مفاتيح الشخصيات الصالحة
+    avatar: isAllowedAvatar
+      ? avatarVal!
+      : (p.gender === "girl" ? KID_AVATARS_GIRL[0] : KID_AVATARS_BOY[0]),
+    color: p.color || KID_COLORS[i % KID_COLORS.length],
+    coins: sanitizeCoins(p.coins),
+    inventory: Array.isArray(p.inventory) ? p.inventory : [],
+    currentSurah: typeof p.currentSurah === "number" ? p.currentSurah : 0,
+    // تاريخ الميلاد هو المصدر: العمر يُحدَّث تلقائياً كل عام في يوم الميلاد
+    birthDate: ageFromBirthDate(p.birthDate) !== null ? p.birthDate : undefined,
+    age: ageFromBirthDate(p.birthDate) ?? (typeof p.age === "number" ? p.age : DEFAULT_PROFILE.age),
+  };
+};
 
 /* ---------------- الترقية من النسخة القديمة (ملف واحد) ---------------- */
 let migrated = false;
@@ -570,9 +632,32 @@ export const kidsRouteBlocked = (): boolean => {
 };
 
 /* ---------------- إدارة الملفّات ---------------- */
+const LOCAL_PHOTO_PREFIX = "mushaf:localChildPhoto:";
+const localPhotoKey = (id: string) => `${LOCAL_PHOTO_PREFIX}${id}`;
+
+/** إزالة صور الأطفال المرفوعة (data:) قبل المزامنة مع السيرفر لحماية خصوصية الطفل. */
+const stripLocalPhotosForCloud = (arr: KidsProfile[]): KidsProfile[] =>
+  arr.map((p) => {
+    if (typeof p.avatar === "string" && p.avatar.startsWith("data:")) {
+      return {
+        ...p,
+        avatar: p.gender === "girl" ? KID_AVATARS_GIRL[0] : KID_AVATARS_BOY[0],
+      };
+    }
+    return p;
+  });
+
 const persistProfiles = (arr: KidsProfile[]) => {
+  try {
+    arr.forEach((p) => {
+      if (p.id && typeof p.avatar === "string" && p.avatar.startsWith("data:")) {
+        localStorage.setItem(localPhotoKey(p.id), p.avatar);
+      }
+    });
+  } catch { /* ignore */ }
   localStorage.setItem(PROFILES_KEY, JSON.stringify(arr));
-  upsert(PROFILES_KEY, arr);
+  upsert(PROFILES_KEY, stripLocalPhotosForCloud(arr));
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("mushaf:activeprofile"));
 };
 
 export const getProfiles = (): KidsProfile[] => {
@@ -667,7 +752,11 @@ export const saveProfile = (p: KidsProfile) => {
 export const removeProfile = (id: string) => {
   const next = getProfiles().filter(p => p.id !== id);
   persistProfiles(next);
-  try { localStorage.removeItem(progKey(id)); localStorage.removeItem(histKey(id)); } catch { /* ignore */ }
+  try {
+    localStorage.removeItem(progKey(id));
+    localStorage.removeItem(histKey(id));
+    localStorage.removeItem(localPhotoKey(id));
+  } catch { /* ignore */ }
   if (getActiveId() === id) setActiveProfile(next[0]?.id || "");
 };
 
@@ -871,7 +960,8 @@ export const isFrameOwnedByProfile = (frameVal: string, p?: KidsProfile | null):
   if (!target) return false;
   if (target.frame === frameVal) return true;
   const inv = target.inventory || [];
-  return inv.includes(frameVal) || inv.includes("frm-" + frameVal);
+  const mappedId = frameVal.replace(/^frame-/, "frm-");
+  return inv.includes(frameVal) || inv.includes("frm-" + frameVal) || inv.includes(mappedId);
 };
 
 /** يتحقق إن كانت الشخصية الرمزية مملوكة للملف (مجانية أساسية، أو حالية، أو مشتراة في الحقيبة، أو صورة مرفوعة خاصة) */
@@ -928,8 +1018,22 @@ export const syncKidsProfileFromServer = async () => {
     const { data } = await supabase.from("store").select("key,value").in("key", [PROFILES_KEY, APPMODE_KEY, ACTIVE_KEY]);
     (data || []).forEach((row: { key: string; value: unknown }) => {
       if (row.value == null) return;
-      if (row.key === APPMODE_KEY || row.key === ACTIVE_KEY) localStorage.setItem(row.key, String(row.value));
-      else localStorage.setItem(row.key, JSON.stringify(row.value));
+      if (row.key === APPMODE_KEY || row.key === ACTIVE_KEY) {
+        localStorage.setItem(row.key, String(row.value));
+      } else if (row.key === PROFILES_KEY && Array.isArray(row.value)) {
+        // الحفاظ على صور الأطفال المحلية وعدم استبدالها أثناء المزامنة من السيرفر
+        const restored = (row.value as Partial<KidsProfile>[]).map((rp) => {
+          const pid = typeof rp.id === "string" ? rp.id : "";
+          const localPhoto = pid ? localStorage.getItem(localPhotoKey(pid)) : null;
+          if (localPhoto && localPhoto.startsWith("data:")) {
+            return { ...rp, avatar: localPhoto };
+          }
+          return rp;
+        });
+        localStorage.setItem(row.key, JSON.stringify(restored));
+      } else {
+        localStorage.setItem(row.key, JSON.stringify(row.value));
+      }
     });
     // تقدّم/تاريخ كل ملف
     const profs = getProfiles();

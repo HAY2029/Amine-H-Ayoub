@@ -1,9 +1,15 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { formatWeeklyReportText, getRecentActivity, logActivity, summarizeWeek } from "./activityLog";
 
 describe("activityLog (per-child weekly log)", () => {
   beforeEach(() => {
     localStorage.clear();
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-11-19T12:00:00"));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it("writes to the child-scoped key and stays separate from other children", () => {

@@ -9,6 +9,8 @@ import {
   getAllPageImages,
   deletePageImage,
   compressImageFile,
+  syncCustomPagesFromServer,
+  syncAllPageImagesFromServer,
   type CustomPage,
 } from "../data/customPages";
 import { supabase, hasValidSupabaseKey } from "../lib/supabase";
@@ -71,6 +73,10 @@ export default function MushafUploadPage() {
 
   useEffect(() => {
     refreshList();
+    syncCustomPagesFromServer()
+      .then(() => syncAllPageImagesFromServer())
+      .then(() => refreshList())
+      .catch(() => {});
   }, [refreshList]);
 
   const addFiles = (files: FileList | File[]) => {

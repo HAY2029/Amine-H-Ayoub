@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, BookOpen, Check, Headphones, Mic, RotateCcw, Sparkles } from "lucide-react";
+import { ArrowRight, BookOpen, Check, Headphones, Sparkles, Star } from "lucide-react";
 import { addCoins, setCurrentSurah } from "../data/kidsProfile";
 import { markAyahHeard, recordAyahResult } from "../data/mastery";
 import { getSurahAudioUrl } from "../data/audioUrls";
@@ -7,58 +7,18 @@ import { ensureCorpus, normalizeArabic, type SurahText } from "../data/quranText
 import { getAllSurahs } from "../data/quranData";
 import { toast } from "../hooks/use-toast";
 import type { GameDef } from "../data/gameCatalog";
+import { GameCelebrationBurst, VictoryConfettiRain, VictoryTrophyBadge } from "../components/GameAnimations";
 
 /**
- * 🎧 لعبة «اسمع ← أكمِل ← سجِّل ← تحقّق ← السورة التالية»
+ * لعبة «استمع وأكمِل ← السورة التالية»
  *
  * ١) يُشغَّل صوت السورة كاملاً ليستمع الطفل.
  * ٢) تظهر الآية الأولى ناقصة (كلمة مخفية) ويُكملها الطفل باختيار الكلمة الصحيحة.
- * ٣) يُسجّل الطفل السورة بصوته (SpeechRecognition) فيتحقّق النظام هل حفظها.
- * ٤) عند التطابق بدرجة كافية ينتقل إلى السورة التالية ويُمنح نجوماً.
- *
- * التعرّف الصوتي يعمل في Chrome/Edge/Android TV؛ وإن لم يتوفر يُستخدم
- * بديل يدوي حتى لا تتعطّل اللعبة.
+ * ٣) عند الإكمال الصحيح ينال النجوم وينتقل إلى السورة التالية.
  */
 
-type Phase = "listen" | "complete" | "record" | "verify" | "done";
+type Phase = "listen" | "complete" | "done";
 
-type SpeechRecognitionLike = {
-  lang: string;
-  continuous: boolean;
-  interimResults: boolean;
-  maxAlternatives: number;
-  start: () => void;
-  stop: () => void;
-  abort: () => void;
-  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-  onerror: ((e: { error?: string }) => void) | null;
-  onend: (() => void) | null;
-};
-
-const getSpeechRecognition = (): (new () => SpeechRecognitionLike) | null => {
-  if (typeof window === "undefined") return null;
-  const w = window as unknown as {
-    SpeechRecognition?: new () => SpeechRecognitionLike;
-    webkitSpeechRecognition?: new () => SpeechRecognitionLike;
-  };
-  return w.SpeechRecognition || w.webkitSpeechRecognition || null;
-};
-
-/** نسبة التشابه بين النص المسموع والنص الأصلي (0 → 1) على مستوى الكلمات. */
-const similarity = (expected: string, heard: string): number => {
-  const a = normalizeArabic(expected).split(" ").filter(Boolean);
-  const b = normalizeArabic(heard).split(" ").filter(Boolean);
-  if (a.length === 0 || b.length === 0) return 0;
-  const pool = [...b];
-  let hit = 0;
-  for (const w of a) {
-    const i = pool.indexOf(w);
-    if (i >= 0) { hit += 1; pool.splice(i, 1); }
-  }
-  return hit / a.length;
-};
-
-const PASS_RATIO = 0.6; // نسبة القبول: 60% من الكلمات صحيحة
 const ARABIC_KEEP = /[^\u0621-\u064A\u0660-\u0669]/g;
 
 /** يختار كلمة من الآية لتكون «الكلمة المفقودة» (نستثني الكلمات القصيرة جداً). */
@@ -95,14 +55,12 @@ export default function ListenKidsGame({
   const [missingIdx, setMissingIdx] = useState(0);
   const [chosen, setChosen] = useState<string | null>(null);
   const [options, setOptions] = useState<string[]>([]);
-  const [recording, setRecording] = useState(false);
-  const [transcript, setTranscript] = useState("");
-  const [matchPct, setMatchPct] = useState<number | null>(null);
   const [starsEarned, setStarsEarned] = useState(0);
+  const [burstKey, setBurstKey] = useState(0);
+  const [burstMsg, setBurstMsg] = useState("أحسنت يا بطل!");
+  const [burstCoins, setBurstCoins] = useState(2);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const recRef = useRef<SpeechRecognitionLike | null>(null);
-  const speechSupported = useMemo(() => getSpeechRecognition() !== null, []);
 
   // ── تحميل نصّ السورة من المخزون المحلي (بدون إنترنت) ──
   useEffect(() => {
@@ -156,7 +114,6 @@ export default function ListenKidsGame({
 
   useEffect(() => () => {
     stopAudio();
-    try { recRef.current?.abort(); } catch { /* ignore */ }
   }, [stopAudio]);
 
   // ── التحقق من إكمال الكلمة ──
@@ -166,79 +123,21 @@ export default function ListenKidsGame({
     setChosen(word);
     if (word === correctWord) {
       if (firstAyah) recordAyahResult(surahNum, firstAyah.n, true);
-      addCoins(2);
-      setStarsEarned(n => n + 2);
-      // الانتقال لمرحلة التسجيل: نغيّر المرحلة فوراً ثم نُهيّئ آلة التسجيل
-      setPhase("record");
-      setTranscript("");
-      setMatchPct(null);
-      toast({ title: "أحسنت! 🌟", description: "الآن اسمعني سورة " + (surah?.name || "") + " بصوتك" });
+      addCoins(10);
+      setStarsEarned(n => n + 10);
+      setBurstMsg("إكمال متقن!");
+      setBurstCoins(10);
+      setBurstKey(k => k + 1);
+      setPhase("done");
+      toast({ title: "أحسنت يا بطل!", description: "أكملت الآية بنجاح!" });
     } else {
       window.setTimeout(() => setChosen(null), 900);
     }
   };
 
-  // ── التسجيل الصوتي ──
-  const startRecording = useCallback(() => {
-    const SR = getSpeechRecognition();
-    if (!SR) {
-      toast({ title: "التعرّف الصوتي غير مدعوم", description: "استخدم Chrome/Edge، أو اضغط «تأكيد يدوي»", variant: "destructive" });
-      return;
-    }
-    if (!surah) return;
-    setTranscript("");
-    setMatchPct(null);
-    const rec = new SR();
-    recRef.current = rec;
-    rec.lang = "ar-SA";
-    rec.continuous = true;
-    rec.interimResults = false;
-    rec.maxAlternatives = 1;
-    rec.onresult = (e) => {
-      let text = "";
-      for (let i = 0; i < e.results.length; i++) {
-        const alt = e.results[i]?.[0];
-        if (alt?.transcript) text += " " + alt.transcript;
-      }
-      setTranscript(text.trim());
-    };
-    rec.onerror = () => { setRecording(false); };
-    rec.onend = () => { setRecording(false); };
-    setRecording(true);
-    try { rec.start(); } catch { setRecording(false); }
-  }, [surah]);
-
-  // ── تقييم تلاوة الطفل مقابل نصّ السورة ──
-  const verifyRecitation = useCallback((heard: string) => {
-    if (!surah) return;
-    const expected = surah.ayahs.map(a => a.text).join(" ");
-    const pct = similarity(expected, heard);
-    setMatchPct(Math.round(pct * 100));
-    if (pct >= PASS_RATIO) {
-      addCoins(10);
-      setStarsEarned(n => n + 10);
-      setPhase("done");
-    } else {
-      setPhase("verify");
-      toast({ title: "أعد المحاولة 🌱", description: "اسمع السورة مرة أخرى ثم أكمِلها بصوتك", variant: "destructive" });
-    }
-  }, [surah]);
-
-  const stopRecording = useCallback(() => {
-    try { recRef.current?.stop(); } catch { /* ignore */ }
-    setRecording(false);
-    // تحقّق بعد إيقاف التسجيل (مهلة صغيرة حتى تكتمل النتيجة الأخيرة)
-    window.setTimeout(() => {
-      if (transcript) verifyRecitation(transcript);
-      else toast({ title: "لم أسمع صوتك", description: "اضغط زر التسجيل ثم قرأ بصوت واضح", variant: "destructive" });
-    }, 400);
-  }, [transcript, verifyRecitation]);
-
   // ── الانتقال إلى السورة التالية ──
   const goNextSurah = useCallback(() => {
     stopAudio();
-    setTranscript("");
-    setMatchPct(null);
     setChosen(null);
     const nextNum = nextSurahOf(surahNum);
     setSurahNum(nextNum);
@@ -246,27 +145,18 @@ export default function ListenKidsGame({
     // حفظ السورة التالية في الملف الشخصي لتبقى محفوظة بعد الخروج
     setCurrentSurah(nextNum);
     window.dispatchEvent(new Event("mushaf:activeprofile"));
-    toast({ title: "🎉 انتقلنا إلى السورة التالية!", description: "اسمع ثم أكمِل ثم سجِّل صوتك" });
+    toast({ title: "انتقلنا إلى السورة التالية بنجاح!", description: "اسمع السورة بتركيز ثم أكمِل الكلمة" });
   }, [surahNum, stopAudio]);
-
-  const restart = useCallback(() => {
-    stopAudio();
-    setTranscript("");
-    setMatchPct(null);
-    setChosen(null);
-    setPhase("listen");
-  }, [stopAudio]);
 
   const progressSteps: { key: Phase; label: string }[] = [
     { key: "listen", label: "استمع" },
     { key: "complete", label: "أكمِل" },
-    { key: "record", label: "سجِّل" },
-    { key: "verify", label: "تحقّق" },
   ];
-  const phaseOrder: Phase[] = ["listen", "complete", "record", "verify"];
+  const phaseOrder: Phase[] = ["listen", "complete"];
 
   return (
-    <div className="space-y-3 sm:space-y-4 text-center">
+    <div className="space-y-3 sm:space-y-4 text-center animate-game-enter">
+      <GameCelebrationBurst triggerKey={burstKey} message={burstMsg} coins={burstCoins} />
       <audio ref={audioRef} src={audioUrl} preload="auto" onEnded={() => setPlaying(false)} className="hidden" />
 
       {/* شريط العنوان والتقدم */}
@@ -307,7 +197,7 @@ export default function ListenKidsGame({
       {phase === "listen" && (
         <div className="space-y-3">
           <p className="text-base sm:text-lg font-extrabold text-foreground">
-            اسمع سورة <span className="text-accent">{surah?.name}</span> بتركيز 🤲
+            اسمع سورة <span className="text-accent">{surah?.name}</span> بتركيز
           </p>
           <button
             onClick={playing ? stopAudio : playSurah}
@@ -361,9 +251,10 @@ export default function ListenKidsGame({
                 key={`${o}-${i}`}
                 onClick={() => checkChoice(o)}
                 disabled={!!chosen}
-                className={`rounded-xl border-2 p-3 text-base font-extrabold active:scale-95 transition-colors ${
+                style={{ animationDelay: `${i * 55}ms` }}
+                className={`animate-stagger-in rounded-xl border-2 p-3 text-base font-extrabold active:scale-95 transition-colors ${
                   chosen === o
-                    ? o === correctWord ? "bg-success/20 border-success text-success" : "bg-destructive/20 border-destructive text-destructive"
+                    ? o === correctWord ? "bg-success/20 border-success text-success animate-correct-burst" : "bg-destructive/20 border-destructive text-destructive animate-wrong-wobble"
                     : "bg-secondary border-border hover:border-accent/50"
                 }`}
               >
@@ -375,77 +266,27 @@ export default function ListenKidsGame({
             onClick={playing ? stopAudio : playSurah}
             className="mx-auto flex items-center gap-1.5 rounded-full bg-secondary border border-border px-4 py-2 text-xs font-extrabold text-secondary-foreground active:scale-95"
           >
-            <Headphones className="h-4 w-4" /> {playing ? "إيقاف الصوت" : "أعد الاستماع 🔊"}
+            <Headphones className="h-4 w-4" /> {playing ? "إيقاف الصوت" : "أعد الاستماع"}
           </button>
         </div>
       )}
 
-      {/* المرحلة ٣: التسجيل */}
-      {phase === "record" && (
-        <div className="space-y-3">
-          <p className="text-base sm:text-lg font-extrabold text-foreground">
-            أحسنت! الآن اسمعني سورة <span className="text-accent">{surah?.name}</span> بصوتك 🎤
+      {/* المرحلة ٣: النتيجة */}
+      {phase === "done" && (
+        <div className="space-y-3 animate-game-enter">
+          <VictoryConfettiRain />
+          <VictoryTrophyBadge />
+          <p className="text-2xl font-extrabold text-success">ما شاء الله! إتقان ممتاز</p>
+          <p className="text-xs font-bold text-muted-foreground flex items-center justify-center gap-1">
+            <Star className="w-3.5 h-3.5 inline fill-amber-400 text-amber-500" />
+            <span>ربحت ١٠ نجوم — لننتقل إلى السورة التالية</span>
           </p>
           <button
-            onClick={recording ? stopRecording : startRecording}
-            className={`mx-auto flex h-20 w-20 items-center justify-center rounded-full text-white shadow-lg active:scale-95 ${recording ? "bg-gradient-to-br from-rose-500 to-red-600 shadow-red-500/30 animate-pulse" : "bg-gradient-to-br from-teal-400 to-emerald-500 shadow-emerald-500/30"}`}
+            onClick={goNextSurah}
+            className="mx-auto block rounded-full bg-gradient-to-br from-amber-400 to-yellow-500 px-7 py-3 text-base font-extrabold text-white shadow-lg shadow-amber-500/30 active:scale-95"
           >
-            <Mic className="h-9 w-9" />
+            السورة التالية ←
           </button>
-          <p className="text-xs font-bold text-muted-foreground">{recording ? "جارٍ التسجيل... اضغط للإيقاف" : "اضغط للبدء بالتسجيل"}</p>
-          <button
-            onClick={playing ? stopAudio : playSurah}
-            className="mx-auto flex items-center gap-1.5 rounded-full bg-secondary border border-border px-4 py-2 text-xs font-extrabold text-secondary-foreground active:scale-95"
-          >
-            <Headphones className="h-4 w-4" /> {playing ? "إيقاف الصوت" : "أعد الاستماع قبل التسجيل 🔊"}
-          </button>
-          {transcript && (
-            <p className="mx-auto max-w-xl rounded-xl bg-secondary/60 p-2 text-xs font-bold text-secondary-foreground" dir="rtl">
-              سمعتُ: {transcript}
-            </p>
-          )}
-          <button
-            onClick={() => { setMatchPct(100); addCoins(10); setStarsEarned(n => n + 10); setPhase("done"); }}
-            className="mx-auto block rounded-full bg-secondary border border-border px-5 py-2 text-xs font-extrabold active:scale-95"
-          >
-            {speechSupported ? "تأكيد يدوي (أكملت الحفظ) ✔" : "التعرّف الصوتي غير مدعوم — أكمل يدوياً ✔"}
-          </button>
-        </div>
-      )}
-
-      {/* المرحلة ٤: النتيجة */}
-      {(phase === "verify" || phase === "done") && (
-        <div className="space-y-3">
-          {phase === "done" ? (
-            <>
-              <p className="text-2xl font-extrabold text-success">🎉 ما شاء الله! حفظ ممتاز</p>
-              <p className="text-sm font-bold text-foreground">
-                تطابق النطق مع السورة: <span className="text-accent">{matchPct}%</span>
-              </p>
-              <p className="text-xs font-bold text-muted-foreground">ربحت ١٠ نجوم ⭐ — لننتقل إلى السورة التالية</p>
-              <button
-                onClick={goNextSurah}
-                className="mx-auto block rounded-full bg-gradient-to-br from-amber-400 to-yellow-500 px-7 py-3 text-base font-extrabold text-white shadow-lg shadow-amber-500/30 active:scale-95"
-              >
-                السورة التالية ←
-              </button>
-            </>
-          ) : (
-            <>
-              <p className="text-lg font-extrabold text-destructive">لم يكتمل الحفظ بعد 🌱</p>
-              <p className="text-sm font-bold text-foreground">
-                تطابق النطق: <span className="text-accent">{matchPct}%</span> — نحتاج {Math.round(PASS_RATIO * 100)}%
-              </p>
-              <div className="flex items-center justify-center gap-2">
-                <button onClick={restart} className="flex items-center gap-1.5 rounded-full bg-secondary px-5 py-2.5 text-sm font-extrabold active:scale-95 border border-border">
-                  <RotateCcw className="h-4 w-4" /> أعد المحاولة
-                </button>
-                <button onClick={() => setPhase("record")} className="flex items-center gap-1.5 rounded-full bg-accent text-accent-foreground px-5 py-2.5 text-sm font-extrabold active:scale-95">
-                  <Mic className="h-4 w-4" /> سجِّل من جديد
-                </button>
-              </div>
-            </>
-          )}
         </div>
       )}
     </div>

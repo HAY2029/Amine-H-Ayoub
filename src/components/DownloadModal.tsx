@@ -8,28 +8,28 @@ interface DownloadModalProps {
   onClose: () => void;
 }
 
-export const RELEASE_BASE = "https://github.com/HAY2023/Amine-H-Ayoub/releases/download/v1.0.0";
-const RELEASE_VERSION = "1.0.0";
+export const RELEASE_BASE = "https://github.com/HAY2023/Amine-H-Ayoub/releases/download/v1.1.0";
+const RELEASE_VERSION = "1.1.0";
 
 export const DOWNLOAD_PACKAGES = [
   {
     id: "android",
-    name: "طھط·ط¨ظٹظ‚ ط£ظ†ط¯ط±ظˆظٹط¯ ظ„ظ„ظ‡ظˆط§طھظپ (APK)",
+    name: "تطبيق أندرويد للهواتف (APK)",
     platform: "Android Phone & Tablet",
-    desc: "ظ…ظ„ظپ طھط«ط¨ظٹطھ APK ظ…ط¨ط§ط´ط± ظ„ط¬ظ…ظٹط¹ ظ‡ظˆط§طھظپ ط£ظ†ط¯ط±ظˆظٹط¯ (ط³ط§ظ…ط³ظˆظ†ط¬طŒ ط´ط§ظˆظ…ظٹطŒ ظ‡ظˆط§ظˆظٹ...)",
-    version: "1.0.0",
+    desc: "ملف تثبيت APK مباشر لجميع هواتف أندرويد (سامسونج، شاومي، هواوي...)",
+    version: RELEASE_VERSION,
     size: "45 MB",
     icon: <Smartphone className="w-7 h-7 text-emerald-400" />,
     color: "from-emerald-600/30 to-emerald-950/40 border-emerald-500/40 hover:border-emerald-400",
     btnColor: "bg-emerald-600 hover:bg-emerald-500 text-white",
-    url: `${RELEASE_BASE}/Quran_1.0.0_Android_Mobile.apk`,
+    url: `${RELEASE_BASE}/Quran_${RELEASE_VERSION}_Android_Mobile.apk`,
     isDirect: true,
   },
   {
     id: "android-aab",
-    name: "ط­ط²ظ…ط© ط£ظ†ط¯ط±ظˆظٹط¯ ظ„ظ„ظ…طھط¬ط± (AAB)",
+    name: "حزمة أندرويد للمتجر (AAB)",
     platform: "Google Play - Android Mobile",
-    desc: "ط­ط²ظ…ط© Google Play ط§ظ„ط±ط³ظ…ظٹط© ظ„ظ‡ظˆط§طھظپ ط£ظ†ط¯ط±ظˆظٹط¯",
+    desc: "حزمة Google Play الرسمية لهواتف أندرويد",
     version: RELEASE_VERSION,
     size: "AAB",
     icon: <Smartphone className="w-7 h-7 text-emerald-400" />,
@@ -40,10 +40,10 @@ export const DOWNLOAD_PACKAGES = [
   },
   {
     id: "windows",
-    name: "ط¨ط±ظ†ط§ظ…ط¬ ظˆظٹظ†ط¯ظˆط² ظ„ظ„ظƒظ…ط¨ظٹظˆطھط± (EXE)",
+    name: "برنامج ويندوز للكمبيوتر (EXE)",
     platform: "Windows 10 / 11",
-    desc: "ط¨ط±ظ†ط§ظ…ط¬ ط³ط·ط­ ط§ظ„ظ…ظƒطھط¨ ط§ظ„ظ…ط³طھظ‚ظ„ ط®ظپظٹظپ ظˆط³ط±ظٹط¹ ظٹط¹ظ…ظ„ ط¯ظˆظ† ط§طھطµط§ظ„ ط¨ط§ظ„ط¥ظ†طھط±ظ†طھ",
-    version: "1.0.0",
+    desc: "برنامج سطح المكتب المستقل — خفيف وسريع ويعمل دون اتصال بالإنترنت",
+    version: RELEASE_VERSION,
     size: "75 MB",
     icon: <Monitor className="w-7 h-7 text-blue-400" />,
     color: "from-blue-600/30 to-blue-950/40 border-blue-500/40 hover:border-blue-400",
@@ -53,9 +53,9 @@ export const DOWNLOAD_PACKAGES = [
   },
   {
     id: "windows-msi",
-    name: "ط¨ط±ظ†ط§ظ…ط¬ ظˆظٹظ†ط¯ظˆط² ظ„ظ„ظ…طھط¬ط± (MSI)",
+    name: "برنامج ويندوز للمتجر (MSI)",
     platform: "Microsoft Store - Windows 10 / 11",
-    desc: "ط­ط²ظ…ط© MSI ظ„طھط«ط¨ظٹطھ ط§ظ„طھط·ط¨ظٹظ‚ ط¹ظ„ظ‰ ط£ط¬ظ‡ط²ط© ظˆظٹظ†ط¯ظˆط²",
+    desc: "حزمة MSI لتثبيت التطبيق على أجهزة ويندوز",
     version: RELEASE_VERSION,
     size: "MSI",
     icon: <Monitor className="w-7 h-7 text-cyan-400" />,
@@ -66,11 +66,11 @@ export const DOWNLOAD_PACKAGES = [
   },
   {
     id: "ios",
-    name: "طھط«ط¨ظٹطھ ط¹ظ„ظ‰ ط¢ظٹظپظˆظ† ظˆط¢ظٹط¨ط§ط¯ (PWA)",
+    name: "تثبيت على آيفون وآيباد (PWA)",
     platform: "iOS / Safari",
-    desc: "ط£ط¶ظپ ط§ظ„ظ…ظˆظ‚ط¹ ط¥ظ„ظ‰ ط´ط§ط´طھظƒ ط§ظ„ط±ط¦ظٹط³ظٹط© ظ…ظ† ط²ط± ط§ظ„ظ…ط´ط§ط±ظƒط© (Share âژک â‍” Add to Home Screen)",
-    version: "1.0.0",
-    size: "ظپظˆط±ظٹ",
+    desc: "افتح الرابط في Safari ثم اختر «مشاركة ← إضافة إلى الشاشة الرئيسية» للتشغيل كتطبيق",
+    version: RELEASE_VERSION,
+    size: "فوري",
     icon: <Apple className="w-7 h-7 text-amber-300" />,
     color: "from-amber-600/20 to-amber-950/40 border-amber-500/40 hover:border-amber-400",
     btnColor: "bg-amber-600 hover:bg-amber-500 text-white",
@@ -105,18 +105,18 @@ export default function DownloadModal({ isOpen, onClose }: DownloadModalProps) {
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-border/60">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-gold/15 border border-gold/40 flex items-center justify-center text-gold shadow-md">
-              <Download className="w-6 h-6 animate-bounce" />
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500/20 to-emerald-500/20 border border-gold/40 flex items-center justify-center text-gold shadow-md">
+              <Download className="w-6 h-6" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-xl md:text-2xl font-bold text-gold">طھط­ظ…ظٹظ„ طھط·ط¨ظٹظ‚ طھظ„ط§ظˆط§طھ ط§ظ„ظ‚ط±ط¢ظ†</h2>
+                <h2 className="text-xl md:text-2xl font-bold text-gold">تحميل تطبيق تلاوات القرآن</h2>
                 <span className="text-xs px-2.5 py-0.5 rounded-full bg-gold/20 text-gold border border-gold/30 font-mono font-bold">
-                  v1.0.0
+                  v1.1.0
                 </span>
               </div>
               <p className="text-xs md:text-sm text-muted-foreground mt-0.5">
-                ط§ظ„ظ‚ط§ط±ط¦ ط§ظ„ط´ظٹط® ط­ط§ط¬ ط£ظٹظˆط¨ ط£ظ…ظٹظ† â€” ط§ظ„ظ…طµط­ظپ ط§ظ„ظ…ط±طھظ„ ط¨ط±ظˆط§ظٹط© ظˆط±ط´
+                القارئ الشيخ حاج أيوب أمين — المصحف المرتل برواية ورش
               </p>
             </div>
           </div>
@@ -124,7 +124,8 @@ export default function DownloadModal({ isOpen, onClose }: DownloadModalProps) {
           <button
             onClick={onClose}
             className="p-2 rounded-full hover:bg-muted/80 text-muted-foreground hover:text-foreground transition-colors"
-            title="ط¥ط؛ظ„ط§ظ‚"
+            title="إغلاق"
+            aria-label="إغلاق"
           >
             <X className="w-6 h-6" />
           </button>
@@ -164,12 +165,12 @@ export default function DownloadModal({ isOpen, onClose }: DownloadModalProps) {
                   {downloadingId === pkg.id ? (
                     <>
                       <CheckCircle2 className="w-4 h-4 text-white" />
-                      <span>ط¬ط§ط±ظٹ ط¨ط¯ط، ط§ظ„طھط­ظ…ظٹظ„...</span>
+                      <span>جاري بدء التحميل...</span>
                     </>
                   ) : (
                     <>
                       {pkg.isDirect ? <Download className="w-4 h-4" /> : <ExternalLink className="w-4 h-4" />}
-                      <span>{pkg.isDirect ? "طھط­ظ…ظٹظ„ ط§ظ„ط¢ظ†" : "ظپطھط­ ط§ظ„ظ…ظˆظ‚ط¹"}</span>
+                      <span>{pkg.isDirect ? "تحميل الآن" : "فتح الموقع"}</span>
                     </>
                   )}
                 </button>
@@ -182,9 +183,9 @@ export default function DownloadModal({ isOpen, onClose }: DownloadModalProps) {
         <div className="pt-3 border-t border-border/60 flex items-center justify-between text-xs text-muted-foreground flex-wrap gap-2">
           <span className="flex items-center gap-1.5 text-gold font-medium">
             <Sparkles className="w-4 h-4" />
-            ط¬ظ…ظٹط¹ ط§ظ„ظ†ط³ط® ظ…ط¬ط§ظ†ظٹط© 100% ظˆطھط¹ظ…ظ„ ط¯ظˆظ† ط¥ظ†طھط±ظ†طھ
+            جميع النسخ مجانية 100% وتعمل دون إنترنت
           </span>
-          <span className="font-mono">ط§ظ„ط¥طµط¯ط§ط±: 1.0.0</span>
+          <span className="font-mono">الإصدار: 1.1.0</span>
         </div>
       </div>
     </div>

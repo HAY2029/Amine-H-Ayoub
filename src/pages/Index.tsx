@@ -12,7 +12,7 @@ import { useProgress } from "@/hooks/useProgress";
 import { useTVNavigation } from "@/hooks/useTVNavigation";
 import { useAudioContext } from "@/contexts/audioContext";
 
-import { Shuffle, ListOrdered, Settings, Gamepad2, Lock, Maximize2, Minimize2, Star, Building2, Landmark, RefreshCw, Play, ArrowLeftRight, SlidersHorizontal } from "lucide-react";
+import { Shuffle, ListOrdered, Settings, Gamepad2, Lock, Maximize2, Minimize2, Star, Building2, Landmark, RefreshCw, Play, ArrowLeftRight, SlidersHorizontal, Plus, Trash2, ArrowUp, ArrowDown, Repeat, ListMusic, ChevronDown } from "lucide-react";
 import { isKidsMode, setKidsLocked, hasKidsPin, unlockParentSession } from "@/data/kidsLock";
 import { isTimeAllowed } from "@/data/kidsSchedule";
 import { kidsEnabled as getKidsEnabled, addReadingMinutes, addCoins, setAppMode, getProgress, getProfile, isPureMode, setKidsHidden, kidsHidden } from "@/data/kidsProfile";
@@ -41,7 +41,21 @@ const Index = () => {
   const navigate = useNavigate();
   const { surahs, loading, error, retry } = useSurahData();
   const { points, recordAyah } = useProgress();
-  const { currentTrack, setCurrentTrack, setPlayNextHandler, setPlayPrevHandler, globalAudioRef } = useAudioContext();
+  const {
+    currentTrack,
+    setCurrentTrack,
+    setPlayNextHandler,
+    setPlayPrevHandler,
+    globalAudioRef,
+    autoNext,
+    setAutoNext,
+    surahRepeat,
+    setSurahRepeat,
+    sectionRepeat,
+    setSectionRepeat,
+    sectionRepeatCount,
+    setSectionRepeatCount,
+  } = useAudioContext();
   
   const [search, setSearch] = useState("");
   const lastSavedRef = useRef(0);
@@ -63,6 +77,53 @@ const Index = () => {
   const [isMobileExpanded, setIsMobileExpanded] = useState(false);
   // لوحة التصنيف والترتيب: مطويّة على الهاتف لتوسيع مساحة قائمة السور
   const [filtersOpen, setFiltersOpen] = useState(false);
+
+  // منظم التشغيل المرن: كل السور | من سورة إلى سورة (ويتوقف) | ترتيب مخصص حسب الرغبة
+  const [playPlanMode, setPlayPlanMode] = useState<"all" | "range" | "custom">(() => {
+    try {
+      const saved = localStorage.getItem("audio:playPlanMode");
+      return saved === "range" || saved === "custom" ? saved : "all";
+    } catch {
+      return "all";
+    }
+  });
+  const [rangeFrom, setRangeFrom] = useState<number>(() => {
+    try {
+      const n = parseInt(localStorage.getItem("audio:rangeFrom") || "78", 10);
+      return Number.isFinite(n) && n >= 1 && n <= 114 ? n : 78;
+    } catch { return 78; }
+  });
+  const [rangeTo, setRangeTo] = useState<number>(() => {
+    try {
+      const n = parseInt(localStorage.getItem("audio:rangeTo") || "114", 10);
+      return Number.isFinite(n) && n >= 1 && n <= 114 ? n : 114;
+    } catch { return 114; }
+  });
+  const [customQueueIds, setCustomQueueIds] = useState<number[]>(() => {
+    try {
+      const raw = localStorage.getItem("audio:customQueue:v1");
+      if (raw) {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr)) return arr.filter((n) => typeof n === "number" && n > 0);
+      }
+    } catch { /* ignore */ }
+    return [1, 114, 113];
+  });
+  const [customPickSurah, setCustomPickSurah] = useState<number>(1);
+  const [plannerOpen, setPlannerOpen] = useState(false);
+
+  useEffect(() => {
+    try { localStorage.setItem("audio:playPlanMode", playPlanMode); } catch { /* ignore */ }
+  }, [playPlanMode]);
+  useEffect(() => {
+    try { localStorage.setItem("audio:rangeFrom", String(rangeFrom)); } catch { /* ignore */ }
+  }, [rangeFrom]);
+  useEffect(() => {
+    try { localStorage.setItem("audio:rangeTo", String(rangeTo)); } catch { /* ignore */ }
+  }, [rangeTo]);
+  useEffect(() => {
+    try { localStorage.setItem("audio:customQueue:v1", JSON.stringify(customQueueIds)); } catch { /* ignore */ }
+  }, [customQueueIds]);
 
   // ركن الأطفال
   const [kidsMode, setKidsMode] = useState(isKidsMode);
@@ -363,7 +424,7 @@ const Index = () => {
     } catch { /* ignore */ }
   }, []);
 
-  const handleSelect = (surah: SurahItem) => {
+  const handleSelect = (surah: SurahItem, forceRestart = false) => {
     // احفظ موضع السورة التي كانت تعمل قبل تبديل السورة — هذا ما كان يفقده التطبيق
     if (currentTrack) {
       persistPosition(currentTrack.surahNumber, globalAudioRef?.current ?? null);
@@ -371,7 +432,7 @@ const Index = () => {
     // استئناف ذكي: العودة لسورة سابقة تُكمل من حيث توقفت، وتكرار نفس السورة يبدأها من جديد
     const isSameSurah = currentTrack?.surahNumber === surah.number;
     let initialTime = 0;
-    if (!isSameSurah) {
+    if (!isSameSurah && !forceRestart) {
       try {
         const t = parseFloat(localStorage.getItem(timeKeyFor(surah.number)) || "0");
         initialTime = isNaN(t) ? 0 : Math.max(0, t);
@@ -469,7 +530,26 @@ const Index = () => {
     };
   }, [globalAudioRef, currentTrack?.surahNumber, persistPosition]);
 
-  const activeSurahList = isShuffled ? shuffledSurahs : sortedSurahs;
+  // بناء قائمة التشغيل الفعلية حسب النمط المختار: (الكل / من-إلى / ترتيب مخصص)
+  const rangeQueue = useMemo(() => {
+    const base = combinedSurahs.filter((s) => s.number >= 1 && s.number <= 114);
+    const minN = Math.min(rangeFrom, rangeTo);
+    const maxN = Math.max(rangeFrom, rangeTo);
+    const slice = base.filter((s) => s.number >= minN && s.number <= maxN);
+    slice.sort((a, b) => (rangeFrom <= rangeTo ? a.number - b.number : b.number - a.number));
+    return slice;
+  }, [combinedSurahs, rangeFrom, rangeTo]);
+
+  const customQueueSurahs = useMemo(() => {
+    const byNum = new Map(combinedSurahs.map((s) => [s.number, s]));
+    return customQueueIds.map((num) => byNum.get(num)).filter((s): s is SurahItem => Boolean(s));
+  }, [combinedSurahs, customQueueIds]);
+
+  const activeSurahList = useMemo(() => {
+    if (playPlanMode === "range" && rangeQueue.length > 0) return rangeQueue;
+    if (playPlanMode === "custom" && customQueueSurahs.length > 0) return customQueueSurahs;
+    return isShuffled ? shuffledSurahs : sortedSurahs;
+  }, [playPlanMode, rangeQueue, customQueueSurahs, isShuffled, shuffledSurahs, sortedSurahs]);
 
   // مسار التشغيل المتسلسل: من أول سورة في القائمة إلى آخرها
   const playRoute = useMemo(() => {
@@ -481,8 +561,50 @@ const Index = () => {
     };
   }, [activeSurahList]);
 
+  const moveCustomQueue = useCallback((idx: number, delta: -1 | 1) => {
+    setCustomQueueIds((prev) => {
+      const target = idx + delta;
+      if (target < 0 || target >= prev.length) return prev;
+      const next = [...prev];
+      [next[idx], next[target]] = [next[target], next[idx]];
+      return next;
+    });
+  }, []);
+
+  const toggleCustomQueueSurah = useCallback((surahNumber: number) => {
+    setCustomQueueIds((prev) =>
+      prev.includes(surahNumber) ? prev.filter((n) => n !== surahNumber) : [...prev, surahNumber]
+    );
+  }, []);
+
+  const startPlannedPlayback = useCallback(() => {
+    const queue =
+      playPlanMode === "range"
+        ? rangeQueue
+        : playPlanMode === "custom"
+          ? customQueueSurahs
+          : activeSurahList;
+    if (queue.length === 0) {
+      toast({ title: "اختر سورة واحدة على الأقل للتشغيل", variant: "destructive" });
+      return;
+    }
+    setAutoNext(true);
+    setSectionRepeatCount(1);
+    setSurahRepeat(surahRepeat);
+    handleSelect(queue[0], true);
+  }, [playPlanMode, rangeQueue, customQueueSurahs, activeSurahList, setAutoNext, setSectionRepeatCount, setSurahRepeat, surahRepeat]);
+
   /** قلب اتجاه مسار التشغيل: مصحف ↔ عكسي، يس↔الناس */
   const flipPlayRoute = () => {
+    if (playPlanMode === "range") {
+      setRangeFrom(rangeTo);
+      setRangeTo(rangeFrom);
+      return;
+    }
+    if (playPlanMode === "custom") {
+      setCustomQueueIds((prev) => [...prev].reverse());
+      return;
+    }
     if (sortMode === "mushaf") changeSortMode("reverse");
     else if (sortMode === "reverse") changeSortMode("mushaf");
     else if (sortMode === "yas") changeSortMode("nas");
@@ -492,20 +614,45 @@ const Index = () => {
   const handlePlayNext = useCallback(() => {
     if (!currentTrack || activeSurahList.length === 0) return;
     const idx = activeSurahList.findIndex(s => s.number === currentTrack.surahNumber);
-    const next = activeSurahList[idx + 1];
+    const next = idx >= 0 ? activeSurahList[idx + 1] : activeSurahList[0];
     if (next) {
-      handleSelect(next);
+      handleSelect(next, playPlanMode !== "all");
+      return;
     }
-  }, [currentTrack, activeSurahList]);
+
+    // وصلنا لنهاية النطاق أو القائمة: تحقّق من تكرار الجزء/المقطع أو التوقف التلقائي
+    const shouldRepeatSection =
+      sectionRepeat === 0 || sectionRepeatCount < sectionRepeat;
+
+    if (shouldRepeatSection && activeSurahList[0]) {
+      if (sectionRepeat > 1) {
+        setSectionRepeatCount((c) => c + 1);
+      }
+      handleSelect(activeSurahList[0], true);
+      return;
+    }
+
+    if (playPlanMode !== "all" || sectionRepeat > 1) {
+      setSectionRepeatCount(1);
+      const audio = globalAudioRef?.current;
+      if (audio) {
+        try { audio.pause(); } catch { /* ignore */ }
+      }
+      toast({
+        title: "اكتمل المقطع المحدد وتوقف التشغيل",
+        description: `تم إنهاء ${playRoute?.count || activeSurahList.length} سورة بنجاح.`,
+      });
+    }
+  }, [currentTrack, activeSurahList, playPlanMode, sectionRepeat, sectionRepeatCount, setSectionRepeatCount, globalAudioRef, playRoute]);
 
   const handlePlayPrev = useCallback(() => {
     if (!currentTrack || activeSurahList.length === 0) return;
     const idx = activeSurahList.findIndex(s => s.number === currentTrack.surahNumber);
-    const prev = activeSurahList[idx - 1];
+    const prev = idx > 0 ? activeSurahList[idx - 1] : undefined;
     if (prev) {
-      handleSelect(prev);
+      handleSelect(prev, playPlanMode !== "all");
     }
-  }, [currentTrack, activeSurahList]);
+  }, [currentTrack, activeSurahList, playPlanMode]);
 
   useEffect(() => {
     setPlayNextHandler(handlePlayNext);
@@ -753,31 +900,354 @@ const Index = () => {
 
             </div>
 
-            {/* مسار التشغيل المتسلسل: يوضّح ترتيب «التالي/السابق» مع زر عكس فوري */}
+            {/* مسار التشغيل المتسلسل + منظّم التشغيل (من-إلى / ترتيب مخصص / التكرار) */}
             {playRoute && (
-              <div className="flex items-center gap-1.5 sm:gap-2 rounded-2xl sm:rounded-full px-2 sm:pl-1.5 sm:pr-3 py-1.5 bg-gradient-to-l from-emerald-500/15 via-sky-500/10 to-amber-500/15 border border-emerald-500/30 shadow-xs">
-                <span className="inline-flex items-center gap-1 text-[10px] font-black text-emerald-800 dark:text-emerald-200 shrink-0">
-                  <Play className="w-3 h-3 fill-current" /> <span className="hidden sm:inline">مسار التشغيل</span>
-                </span>
-                <span className="flex-1 min-w-0 truncate text-[11px] font-black text-stone-800 dark:text-stone-100">
-                  {isShuffled ? (
-                    "عشوائي — بلا مسار ثابت"
-                  ) : (
-                    <>
-                      سورة {playRoute.from}
-                      <span className="mx-1 text-amber-600 dark:text-amber-400">←</span>
-                      سورة {playRoute.to}
-                    </>
-                  )}
-                </span>
-                <button
-                  onClick={flipPlayRoute}
-                  disabled={isShuffled}
-                  title="اعكس اتجاه مسار التشغيل"
-                  className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-black active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                  <ArrowLeftRight className="w-3 h-3" /> عكس
-                </button>
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 rounded-2xl px-2 sm:px-3 py-1.5 bg-gradient-to-l from-emerald-500/15 via-sky-500/10 to-amber-500/15 border border-emerald-500/30 shadow-xs">
+                  <span className="inline-flex items-center gap-1 text-[10px] font-black text-emerald-800 dark:text-emerald-200 shrink-0">
+                    <Play className="w-3 h-3 fill-current" />
+                    <span className="hidden sm:inline">
+                      {playPlanMode === "range" ? "من ← إلى:" : playPlanMode === "custom" ? "قائمة مخصصة:" : "مسار التشغيل:"}
+                    </span>
+                  </span>
+                  <span className="flex-1 min-w-0 truncate text-[11px] font-black text-stone-800 dark:text-stone-100">
+                    {isShuffled && playPlanMode === "all" ? (
+                      "عشوائي — بلا مسار ثابت"
+                    ) : (
+                      <>
+                        سورة {playRoute.from}
+                        <span className="mx-1 text-amber-600 dark:text-amber-400">←</span>
+                        سورة {playRoute.to}
+                        {playPlanMode !== "all" && (
+                          <span className="mr-1.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                            ({playRoute.count} سورة ثم يتوقف)
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </span>
+                  <button
+                    onClick={() => setPlannerOpen((v) => !v)}
+                    className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black transition-all active:scale-95 border ${
+                      plannerOpen || playPlanMode !== "all" || surahRepeat !== 1 || sectionRepeat !== 1
+                        ? "bg-amber-500 text-white border-amber-600 shadow-xs"
+                        : "bg-white/90 dark:bg-stone-800 text-stone-700 dark:text-stone-200 border-amber-500/30 hover:bg-amber-50"
+                    }`}
+                    title="تحديد من-إلى، ترتيب مخصص للسور، وعدد مرات التكرار"
+                  >
+                    <ListMusic className="w-3 h-3" />
+                    <span>تشغيل من-إلى والتكرار</span>
+                  </button>
+                  <button
+                    onClick={flipPlayRoute}
+                    disabled={isShuffled && playPlanMode === "all"}
+                    title="اعكس اتجاه مسار التشغيل"
+                    className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-black active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <ArrowLeftRight className="w-3 h-3" /> عكس
+                  </button>
+                </div>
+
+                {/* لوحة إعداد النطاق والترتيب المخصص والتكرار */}
+                {plannerOpen && (
+                  <div className="rounded-2xl border border-amber-500/30 bg-white/95 dark:bg-stone-900/95 p-3 sm:p-4 space-y-3.5 shadow-lg animate-fade-in">
+                    {/* شريط أوضاع التشغيل المتوازن */}
+                    <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-stone-100 dark:bg-stone-950/70 border border-border/60">
+                      {[
+                        { id: "all", label: "كل السور" },
+                        { id: "range", label: "من سورة ← إلى سورة" },
+                        { id: "custom", label: "ترتيب مخصص" },
+                      ].map((tab) => (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setPlayPlanMode(tab.id as "all" | "range" | "custom")}
+                          className={`px-2 py-2 rounded-xl text-[11px] sm:text-xs font-black transition-all text-center ${
+                            playPlanMode === tab.id
+                              ? "bg-amber-500 text-white shadow-sm"
+                              : "text-stone-600 dark:text-stone-300 hover:bg-white/70 dark:hover:bg-stone-800/70"
+                          }`}
+                        >
+                          {tab.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    {/* وضع من سورة إلى سورة (ويتوقف) */}
+                    {playPlanMode === "range" && (
+                      <div className="space-y-2.5 p-3 rounded-2xl bg-amber-500/5 dark:bg-amber-500/10 border border-amber-500/25">
+                        {/* اختصارات سريعة للنطاقات الشائعة */}
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-[10px] font-black text-amber-800 dark:text-amber-300 ml-1">اختصار سريع:</span>
+                          {[
+                            { label: "جزء عمّ (٧٨←١١٤)", from: 78, to: 114 },
+                            { label: "آخر ١٠ سور", from: 105, to: 114 },
+                            { label: "المعوّذات", from: 112, to: 114 },
+                            { label: "الفاتحة ← البقرة", from: 1, to: 2 },
+                          ].map((preset) => {
+                            const active = rangeFrom === preset.from && rangeTo === preset.to;
+                            return (
+                              <button
+                                key={preset.label}
+                                type="button"
+                                onClick={() => {
+                                  setRangeFrom(preset.from);
+                                  setRangeTo(preset.to);
+                                }}
+                                className={`px-2.5 py-1 rounded-full text-[10px] font-black border transition-all ${
+                                  active
+                                    ? "bg-amber-500 text-white border-amber-600"
+                                    : "bg-white/80 dark:bg-stone-800/80 text-stone-700 dark:text-stone-300 border-amber-500/25 hover:border-amber-500/60"
+                                }`}
+                              >
+                                {preset.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-center gap-2">
+                          <div className="rounded-xl bg-white dark:bg-stone-800/90 border border-border/80 px-3 py-2 space-y-1">
+                            <span className="block text-[10px] font-black text-amber-700 dark:text-amber-300">
+                              البداية — من سورة:
+                            </span>
+                            <div className="relative">
+                              <select
+                                value={rangeFrom}
+                                onChange={(e) => setRangeFrom(Number(e.target.value))}
+                                className="w-full appearance-none bg-transparent pl-6 pr-1 py-0.5 text-xs sm:text-sm font-black text-foreground outline-none cursor-pointer"
+                              >
+                                {surahs.filter((s) => s.number >= 1 && s.number <= 114).map((s) => (
+                                  <option key={s.number} value={s.number} className="bg-white dark:bg-stone-900 text-foreground">
+                                    {s.number}. سورة {s.name}
+                                  </option>
+                                ))}
+                              </select>
+                              <ChevronDown className="w-4 h-4 text-amber-500 absolute left-0 top-1/2 -translate-y-1/2 pointer-events-none" />
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setRangeFrom(rangeTo);
+                              setRangeTo(rangeFrom);
+                            }}
+                            title="تبديل البداية والنهاية"
+                            className="mx-auto w-9 h-9 rounded-full bg-white dark:bg-stone-800 border border-amber-500/35 text-amber-600 dark:text-amber-300 flex items-center justify-center shadow-xs hover:bg-amber-50 dark:hover:bg-stone-700 active:scale-95 transition-all"
+                          >
+                            <ArrowLeftRight className="w-4 h-4" />
+                          </button>
+
+                          <div className="rounded-xl bg-white dark:bg-stone-800/90 border border-border/80 px-3 py-2 space-y-1">
+                            <span className="block text-[10px] font-black text-emerald-700 dark:text-emerald-300">
+                              النهاية — إلى سورة (ويتوقف):
+                            </span>
+                            <div className="relative">
+                              <select
+                                value={rangeTo}
+                                onChange={(e) => setRangeTo(Number(e.target.value))}
+                                className="w-full appearance-none bg-transparent pl-6 pr-1 py-0.5 text-xs sm:text-sm font-black text-foreground outline-none cursor-pointer"
+                              >
+                                {surahs.filter((s) => s.number >= 1 && s.number <= 114).map((s) => (
+                                  <option key={s.number} value={s.number} className="bg-white dark:bg-stone-900 text-foreground">
+                                    {s.number}. سورة {s.name}
+                                  </option>
+                                ))}
+                              </select>
+                              <ChevronDown className="w-4 h-4 text-emerald-500 absolute left-0 top-1/2 -translate-y-1/2 pointer-events-none" />
+                            </div>
+                          </div>
+                        </div>
+
+                        <p className="text-[11px] font-bold text-center text-stone-600 dark:text-stone-300">
+                          سيتم تشغيل <span className="font-black text-amber-600 dark:text-amber-400">{rangeQueue.length} سورة</span> متتالية من «{playRoute.from}» إلى «{playRoute.to}» ثم يتوقف تلقائياً
+                        </p>
+                      </div>
+                    )}
+
+                    {/* وضع الترتيب المخصص (مثال: الفاتحة ثم الناس ثم الفلق) */}
+                    {playPlanMode === "custom" && (
+                      <div className="space-y-2.5 p-3 rounded-2xl bg-emerald-500/5 dark:bg-emerald-500/10 border border-emerald-500/25">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <div className="relative flex-1 min-w-[160px] rounded-xl bg-white dark:bg-stone-800/90 border border-border/80 px-3 py-1.5">
+                            <select
+                              value={customPickSurah}
+                              onChange={(e) => setCustomPickSurah(Number(e.target.value))}
+                              className="w-full appearance-none bg-transparent pl-6 pr-1 py-0.5 text-xs font-black text-foreground outline-none cursor-pointer"
+                            >
+                              {surahs.filter((s) => s.number >= 1 && s.number <= 114).map((s) => (
+                                <option key={s.number} value={s.number} className="bg-white dark:bg-stone-900 text-foreground">
+                                  {s.number}. سورة {s.name}
+                                </option>
+                              ))}
+                            </select>
+                            <ChevronDown className="w-4 h-4 text-emerald-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (!customQueueIds.includes(customPickSurah)) {
+                                setCustomQueueIds((prev) => [...prev, customPickSurah]);
+                              }
+                            }}
+                            className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black inline-flex items-center gap-1 active:scale-95 shadow-xs"
+                          >
+                            <Plus className="w-3.5 h-3.5" /> إضافة للقائمة
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setCustomQueueIds([1, 114, 113])}
+                            className="px-2.5 py-2 rounded-xl bg-white/80 dark:bg-stone-800 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-[10px] font-black hover:bg-emerald-500/10"
+                          >
+                            مثال: الفاتحة ← الناس ← الفلق
+                          </button>
+                          {customQueueIds.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => setCustomQueueIds([])}
+                              className="px-2.5 py-2 rounded-xl bg-destructive/15 text-destructive text-[11px] font-bold"
+                            >
+                              مسح الكل
+                            </button>
+                          )}
+                        </div>
+
+                        {customQueueSurahs.length === 0 ? (
+                          <p className="text-[11px] font-bold text-stone-600 dark:text-stone-300 text-center py-1">
+                            اختر السور بالترتيب الذي تريده (أو اضغط مباشرة على بطاقات السور بالأسفل لإضافتها).
+                          </p>
+                        ) : (
+                          <div className="flex flex-wrap gap-1.5">
+                            {customQueueSurahs.map((s, idx) => (
+                              <div
+                                key={`${s.number}-${idx}`}
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white dark:bg-stone-800 border border-emerald-500/35 text-[11px] font-black text-foreground shadow-2xs"
+                              >
+                                <span className="w-4 h-4 rounded-full bg-emerald-600 text-white text-[10px] flex items-center justify-center">
+                                  {idx + 1}
+                                </span>
+                                <span>{s.name}</span>
+                                <button
+                                  type="button"
+                                  disabled={idx === 0}
+                                  onClick={() => moveCustomQueue(idx, -1)}
+                                  className="p-0.5 text-stone-500 hover:text-foreground disabled:opacity-30"
+                                  title="تقديم"
+                                >
+                                  <ArrowUp className="w-3 h-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={idx === customQueueSurahs.length - 1}
+                                  onClick={() => moveCustomQueue(idx, 1)}
+                                  className="p-0.5 text-stone-500 hover:text-foreground disabled:opacity-30"
+                                  title="تأخير"
+                                >
+                                  <ArrowDown className="w-3 h-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => toggleCustomQueueSurah(s.number)}
+                                  className="p-0.5 text-destructive hover:bg-destructive/10 rounded"
+                                  title="حذف"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* تكرار السورة الواحدة + تكرار المقطع/الجزء بأزرار لمسية واضحة */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div className="p-2.5 rounded-2xl bg-stone-100/80 dark:bg-stone-800/60 border border-border/70 space-y-1.5">
+                        <div className="flex items-center justify-between text-[11px] font-black text-foreground">
+                          <span className="inline-flex items-center gap-1.5">
+                            <Repeat className="w-3.5 h-3.5 text-amber-500" /> تكرار السورة الواحدة
+                          </span>
+                          <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400">
+                            {surahRepeat === 0 ? "مستمر ∞" : `${surahRepeat}×`}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-6 gap-1">
+                          {[
+                            { v: 1, label: "1×" },
+                            { v: 2, label: "2×" },
+                            { v: 3, label: "3×" },
+                            { v: 5, label: "5×" },
+                            { v: 7, label: "7×" },
+                            { v: 0, label: "∞" },
+                          ].map((opt) => (
+                            <button
+                              key={opt.v}
+                              type="button"
+                              onClick={() => setSurahRepeat(opt.v)}
+                              className={`py-1.5 rounded-lg text-[11px] font-black transition-all ${
+                                surahRepeat === opt.v
+                                  ? "bg-amber-500 text-white shadow-xs"
+                                  : "bg-white dark:bg-stone-900/80 text-stone-600 dark:text-stone-300 border border-border/70 hover:border-amber-400"
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="p-2.5 rounded-2xl bg-stone-100/80 dark:bg-stone-800/60 border border-border/70 space-y-1.5">
+                        <div className="flex items-center justify-between text-[11px] font-black text-foreground">
+                          <span className="inline-flex items-center gap-1.5">
+                            <Repeat className="w-3.5 h-3.5 text-emerald-500" /> تكرار الجزء / القائمة
+                          </span>
+                          <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                            {sectionRepeat === 0 ? "مستمر ∞" : sectionRepeat === 1 ? "مرة (ويتوقف)" : `${sectionRepeat}×`}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-5 gap-1">
+                          {[
+                            { v: 1, label: "1×" },
+                            { v: 2, label: "2×" },
+                            { v: 3, label: "3×" },
+                            { v: 5, label: "5×" },
+                            { v: 0, label: "∞" },
+                          ].map((opt) => (
+                            <button
+                              key={opt.v}
+                              type="button"
+                              onClick={() => setSectionRepeat(opt.v)}
+                              className={`py-1.5 rounded-lg text-[11px] font-black transition-all ${
+                                sectionRepeat === opt.v
+                                  ? "bg-emerald-600 text-white shadow-xs"
+                                  : "bg-white dark:bg-stone-900/80 text-stone-600 dark:text-stone-300 border border-border/70 hover:border-emerald-400"
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* زر بدء التشغيل مباشرة */}
+                    <button
+                      type="button"
+                      onClick={startPlannedPlayback}
+                      className="w-full py-2.5 sm:py-3 rounded-2xl bg-gradient-to-l from-emerald-600 via-emerald-500 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md active:scale-[0.99] transition-all"
+                    >
+                      <Play className="w-4 h-4 fill-current" />
+                      <span>
+                        {playPlanMode === "range"
+                          ? `تشغيل من سورة ${playRoute.from} إلى سورة ${playRoute.to} (${rangeQueue.length} سورة)`
+                          : playPlanMode === "custom"
+                            ? `تشغيل الترتيب المخصص (${customQueueSurahs.length} سور)`
+                            : "تشغيل حسب الترتيب والتكرار"}
+                      </span>
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 
@@ -833,7 +1303,13 @@ const Index = () => {
               <SurahList
                 surahs={displaySurahs}
                 currentPlaying={currentTrack?.surahNumber ?? null}
-                onSelect={handleSelect}
+                onSelect={(s) => handleSelect(s)}
+                customQueueOrder={playPlanMode === "custom" ? customQueueIds : undefined}
+                onAddToCustomQueue={
+                  playPlanMode === "custom" && plannerOpen
+                    ? (s) => toggleCustomQueueSurah(s.number)
+                    : undefined
+                }
               />
             )}
           </div>

@@ -4,7 +4,24 @@
  */
 
 const ONBOARD_KEY = "mushaf:onboarded:v1";
+const TERMS_KEY = "mushaf:termsAccepted:v1";
 const PICKED_FLAG = "mushaf:pickedSession";
+
+export const hasAcceptedTerms = (): boolean => {
+  try {
+    return localStorage.getItem(TERMS_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+
+export const markTermsAccepted = (): void => {
+  try {
+    localStorage.setItem(TERMS_KEY, "1");
+  } catch {
+    /* ignore */
+  }
+};
 
 export const isOnboarded = (): boolean => {
   try {

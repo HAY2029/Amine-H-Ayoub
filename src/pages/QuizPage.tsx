@@ -33,6 +33,7 @@ import {
   playComboStreakSfx
 } from "../utils/gameSfx";
 import { toast } from "../hooks/use-toast";
+import { GameCelebrationBurst, VictoryConfettiRain, VictoryTrophyBadge } from "../components/GameAnimations";
 
 const getTodayKey = () => new Date().toISOString().slice(0, 10);
 const QUIZ_DAILY_STORAGE_KEY = "mushaf:quiz_completed_dates:v1";
@@ -72,6 +73,8 @@ export default function QuizPage() {
   const [loading, setLoading] = useState(true);
   const [quizFinished, setQuizFinished] = useState(false);
   const [isRepeatAttempt, setIsRepeatAttempt] = useState(hasEarnedQuizGrandPrizeToday);
+  const [burstKey, setBurstKey] = useState(0);
+  const [lastBonus, setLastBonus] = useState(5);
 
   // تحميل ومزامنة الأسئلة
   useEffect(() => {
@@ -109,6 +112,8 @@ export default function QuizPage() {
 
       // إضافة نجوم/عملات: مكافأة أولى كاملة ومكافأة مراجعة تشجيعية للإعادات
       const coinBonus = isRepeatAttempt ? 1 : 5;
+      setLastBonus(coinBonus);
+      setBurstKey((k) => k + 1);
       addCoins(coinBonus);
       setCoins(getCoins());
       markQuestionAsAnswered(currentQ.id);
@@ -132,13 +137,13 @@ export default function QuizPage() {
         markQuizGrandPrizeEarnedToday();
         setIsRepeatAttempt(true);
         toast({
-          title: "🏆 الجائزة الكبرى اليومية (+50 نجمة)!",
+          title: "الجائزة الكبرى اليومية (+50 نجمة)!",
           description: "أحسنت يا بطل القرآن، لقد فزت بالجائزة الكبرى لهذا اليوم!",
         });
       } else {
         addCoins(5);
         toast({
-          title: "🌟 مكافأة مراجعة مباركة (+5 نجوم)",
+          title: "مكافأة مراجعة مباركة (+5 نجوم)",
           description: "لقد نلت الجائزة الكبرى لهذا اليوم مسبقاً، ونلت الآن مكافأة المراجعة والتكرار!",
         });
       }
@@ -195,14 +200,13 @@ export default function QuizPage() {
           </div>
         ) : quizFinished ? (
           /* ── شاشة اكتمال الاختبار ── */
-          <div className="bg-gradient-to-b from-stone-900 via-stone-900 to-amber-950/40 rounded-3xl border border-amber-500/30 p-6 sm:p-8 text-center space-y-6 shadow-2xl animate-fade-in">
-            <div className="mx-auto w-20 h-20 rounded-full bg-gradient-to-tr from-amber-400 to-yellow-300 p-0.5 shadow-xl shadow-amber-400/30 flex items-center justify-center text-slate-950 animate-bounce">
-              <Trophy className="w-10 h-10" />
-            </div>
+          <div className="bg-gradient-to-b from-stone-900 via-stone-900 to-amber-950/40 rounded-3xl border border-amber-500/30 p-6 sm:p-8 text-center space-y-6 shadow-2xl animate-game-enter">
+            <VictoryConfettiRain />
+            <VictoryTrophyBadge />
 
             <div className="space-y-1">
               <h2 className="text-2xl font-black text-amber-300">
-                مبارك! أنهيت الاختبار القرآني 🌟
+                مبارك! أنهيت الاختبار القرآني
               </h2>
               <p className="text-xs sm:text-sm text-stone-300">
                 أداء مبارك ومتميز في تدبر واستيعاب كتاب الله
@@ -217,7 +221,7 @@ export default function QuizPage() {
               <div className="text-center">
                 <span className="block text-[11px] text-stone-400 font-medium">النجوم المضافة</span>
                 <span className="text-lg font-black text-amber-400">
-                  {hasEarnedQuizGrandPrizeToday() && isRepeatAttempt ? "+5 ⭐ (مراجعة)" : "+50 ⭐ (الجائزة الكبرى)"}
+                  {hasEarnedQuizGrandPrizeToday() && isRepeatAttempt ? "+5 نجوم (مراجعة)" : "+50 نجمة (الجائزة الكبرى)"}
                 </span>
               </div>
             </div>
@@ -246,7 +250,13 @@ export default function QuizPage() {
           </div>
         ) : currentQ ? (
           /* ── بطاقة السؤال التفاعلية ── */
-          <div className="space-y-4 animate-fade-in">
+          <div key={currentIndex} className="space-y-4 animate-game-enter">
+            <GameCelebrationBurst
+              triggerKey={burstKey}
+              streak={streak}
+              message="إجابة مباركة وصحيحة!"
+              coins={lastBonus}
+            />
             {/* شريط التقدم والسلسلة */}
             <div className="flex items-center justify-between text-xs text-stone-400 font-bold">
               <span>السؤال {currentIndex + 1} من {questions.length}</span>
@@ -288,9 +298,9 @@ export default function QuizPage() {
                   let optStyle = "bg-stone-800/80 hover:bg-stone-800 border-white/5 text-stone-200 hover:border-amber-500/40";
                   if (isAnswerChecked) {
                     if (isCorrectAnswer) {
-                      optStyle = "bg-emerald-950/80 border-emerald-500/80 text-emerald-200 shadow-md shadow-emerald-500/20";
+                      optStyle = "bg-emerald-950/80 border-emerald-500/80 text-emerald-200 shadow-md shadow-emerald-500/20 animate-correct-burst";
                     } else if (isSelected) {
-                      optStyle = "bg-rose-950/80 border-rose-500/80 text-rose-200 shadow-md shadow-rose-500/20";
+                      optStyle = "bg-rose-950/80 border-rose-500/80 text-rose-200 shadow-md shadow-rose-500/20 animate-wrong-wobble";
                     } else {
                       optStyle = "bg-stone-800/40 border-white/5 text-stone-500 opacity-60";
                     }
@@ -301,7 +311,8 @@ export default function QuizPage() {
                       key={i}
                       disabled={isAnswerChecked}
                       onClick={() => handleSelectOption(opt)}
-                      className={`w-full p-3.5 sm:p-4 rounded-2xl border-2 text-right text-xs sm:text-sm font-bold transition-all flex items-center justify-between gap-3 active:scale-[0.99] ${optStyle}`}
+                      style={{ animationDelay: `${i * 55}ms` }}
+                      className={`animate-stagger-in w-full p-3.5 sm:p-4 rounded-2xl border-2 text-right text-xs sm:text-sm font-bold transition-all flex items-center justify-between gap-3 active:scale-[0.99] ${optStyle}`}
                     >
                       <span className="leading-relaxed">{opt}</span>
                       {isAnswerChecked && isCorrectAnswer && (
@@ -322,7 +333,12 @@ export default function QuizPage() {
                     onClick={handleNextQuestion}
                     className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-black text-sm shadow-lg shadow-emerald-600/30 active:scale-95 transition-all flex items-center justify-center gap-2"
                   >
-                    <span>{currentIndex + 1 < questions.length ? "السؤال التالي ⬅️" : "عرض النتيجة النهائية 🏆"}</span>
+                    <span>{currentIndex + 1 < questions.length ? "السؤال التالي" : "عرض النتيجة النهائية"}</span>
+                    {currentIndex + 1 < questions.length ? (
+                      <ChevronLeft className="w-4 h-4" />
+                    ) : (
+                      <Trophy className="w-4 h-4" />
+                    )}
                   </button>
                 </div>
               )}

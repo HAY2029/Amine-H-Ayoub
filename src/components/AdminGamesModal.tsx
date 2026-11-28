@@ -31,7 +31,7 @@ export default function AdminGamesModal({ onClose }: { onClose: () => void }) {
     }
     setAudioStatus(st);
     setCheckingAudio(false);
-    toast({ title: "تم فحص التلاوات — الناقص يظهر أحمر ✗" });
+    toast({ title: "تم فحص التلاوات — الناقص يظهر باللون الأحمر" });
   };
 
   const refresh = async () => {
@@ -63,7 +63,7 @@ export default function AdminGamesModal({ onClose }: { onClose: () => void }) {
       <div className="my-auto card-nour w-full max-w-lg p-5 pb-safe space-y-4 animate-fade-up max-h-[calc(100dvh-2rem)] overflow-y-auto custom-scrollbar" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between">
           <h2 className="font-extrabold text-lg text-gradient-gold">أدمن الألعاب</h2>
-          <button onClick={onClose} className="px-3 py-1 rounded-full bg-secondary text-sm font-bold">إغلاق ✕</button>
+          <button onClick={onClose} className="px-3 py-1 rounded-full bg-secondary text-sm font-bold">إغلاق</button>
         </div>
 
         <div className="space-y-2">
@@ -87,7 +87,7 @@ export default function AdminGamesModal({ onClose }: { onClose: () => void }) {
                 {Array.from({ length: 114 }, (_, i) => i + 1).map(n => {
                   const st = audioStatus[n];
                   return (
-                    <span key={n} title={`سورة رقم ${n}: ${st === undefined ? "لم يُفحص" : st ? "موجود ✓" : "ناقص ✗"}`}
+                    <span key={n} title={`سورة رقم ${n}: ${st === undefined ? "لم يُفحص" : st ? "موجود" : "ناقص"}`}
                       className={`text-[10px] font-extrabold text-center rounded-md py-1 border ${
                         st === undefined ? "bg-secondary border-border text-muted-foreground"
                         : st ? "bg-success/15 border-success/40 text-success"
@@ -98,7 +98,7 @@ export default function AdminGamesModal({ onClose }: { onClose: () => void }) {
                 })}
               </div>
               <p className="text-[11px] text-muted-foreground">
-                <span className="text-success font-bold">أخضر ✓ موجود</span> — <span className="text-destructive font-bold">أحمر ✗ ناقص</span> — ارفع الناقص بالسكربت <b>tools\رفع-التلاوات.cmd</b> ثم أعد الفحص.
+                <span className="text-success font-bold">أخضر: موجود</span> — <span className="text-destructive font-bold">أحمر: ناقص</span> — ارفع الناقص بالسكربت <b>tools\رفع-التلاوات.cmd</b> ثم أعد الفحص.
               </p>
             </>
           )}
@@ -114,7 +114,7 @@ export default function AdminGamesModal({ onClose }: { onClose: () => void }) {
             const isHidden = hidden.includes(g.id);
             return (
               <div key={g.id} className="flex items-center justify-between p-2.5 rounded-xl bg-secondary border border-border">
-                <span className="font-bold text-sm">{g.title} <span className="text-muted-foreground text-xs">({g.cost ?? 20} ⭐)</span></span>
+                <span className="font-bold text-sm">{g.title} <span className="text-muted-foreground text-xs">({g.cost ?? 20} )</span></span>
                 <button onClick={() => { isHidden ? showRemoteGame(g.id) : hideRemoteGame(g.id); setHidden(getHiddenRemoteIds()); }}
                   className={`text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1 ${isHidden ? "bg-destructive/15 text-destructive" : "bg-success/15 text-success"}`}>
                   {isHidden ? <><Eye className="w-3.5 h-3.5" /> مخفية — إظهار</> : <><EyeOff className="w-3.5 h-3.5" /> ظاهرة — إخفاء</>}

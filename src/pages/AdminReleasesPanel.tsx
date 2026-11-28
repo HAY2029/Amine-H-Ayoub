@@ -43,12 +43,12 @@ interface ReleasesData {
 }
 
 const PLATFORM_LABELS: Record<string, { name: string; icon: string }> = {
-  windows: { name: "Windows (EXE)", icon: "💻" },
-  android: { name: "Android (APK)", icon: "📱" },
-  android_aab: { name: "Google Play Bundle (AAB)", icon: "📦" },
-  ios: { name: "iOS (iPhone/iPad IPA)", icon: "🍏" },
-  macos: { name: "macOS (DMG)", icon: "🍎" },
-  linux: { name: "Linux (AppImage)", icon: "🐧" },
+  windows: { name: "Windows (EXE)", icon: "Monitor" },
+  android: { name: "Android (APK)", icon: "Smartphone" },
+  android_aab: { name: "Google Play Bundle (AAB)", icon: "Package" },
+  ios: { name: "iOS (iPhone/iPad IPA)", icon: "Apple" },
+  macos: { name: "macOS (DMG)", icon: "Apple" },
+  linux: { name: "Linux (AppImage)", icon: "Terminal" },
 };
 
 export default function AdminReleasesPanel() {
@@ -101,7 +101,7 @@ export default function AdminReleasesPanel() {
         }
       );
       if (fnError) throw fnError;
-      setSuccess("تم الحفظ بنجاح ✅");
+      setSuccess("تم الحفظ بنجاح");
       setTimeout(() => setSuccess(null), 3000);
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "فشل الحفظ");
@@ -182,13 +182,13 @@ export default function AdminReleasesPanel() {
     <div className="max-w-4xl mx-auto p-4 pb-20" dir="rtl">
       {/* ── الرأس ── */}
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold">⚙️ لوحة تحكم الإصدارات</h1>
+        <h1 className="text-2xl font-bold">لوحة تحكم الإصدارات</h1>
         <button
           onClick={saveData}
           disabled={saving}
           className="px-6 py-2 bg-emerald-500 text-white rounded-xl font-bold hover:bg-emerald-600 disabled:opacity-50 transition-all"
         >
-          {saving ? "جاري الحفظ..." : "💾 حفظ التعديلات"}
+          {saving ? "جاري الحفظ..." : "حفظ التعديلات"}
         </button>
       </div>
 
@@ -206,7 +206,7 @@ export default function AdminReleasesPanel() {
 
       {/* ── إعدادات الموقع العامة ── */}
       <section className="bg-white rounded-2xl border p-6 mb-6 shadow-sm">
-        <h2 className="font-bold text-lg mb-4">🌐 إعدادات الموقع</h2>
+        <h2 className="font-bold text-lg mb-4">إعدادات الموقع</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <ToggleRow
             label="وضع الصيانة"

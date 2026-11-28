@@ -62,9 +62,9 @@ export function AudioUploadPage() {
         }]);
 
       if (error) throw error;
-      console.log(`✅ تم حفظ ${type} في السيرفر`);
+      console.log(`تم حفظ ${type} في السيرفر`);
     } catch (e) {
-      console.error(`❌ خطأ حفظ ${type}:`, e);
+      console.error(`خطأ حفظ ${type}:`, e);
     }
   };
 
@@ -247,7 +247,7 @@ export function AudioUploadPage() {
               <FileAudio className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h1 className="text-3xl font-bold text-gradient-gold">📤 رفع صوتي وصور</h1>
+              <h1 className="text-3xl font-bold text-gradient-gold">رفع صوتي وصور</h1>
               <p className="text-muted-foreground text-sm">رفع تلاوة مع صور السورة لتقسيم ومعالجة تلقائية</p>
             </div>
           </div>
@@ -281,7 +281,7 @@ export function AudioUploadPage() {
               <p className="text-muted-foreground text-sm">MP3 أو WAV (أقصى 50MB)</p>
               {audioFile && (
                 <div className="mt-4 p-3 bg-success/10 border border-success/40 rounded-lg">
-                  <p className="text-success text-sm font-medium">✅ {audioFile.name}</p>
+                  <p className="text-success text-sm font-medium">{audioFile.name}</p>
                 </div>
               )}
               {audioPreviewUrl && (
@@ -317,7 +317,7 @@ export function AudioUploadPage() {
               <p className="text-muted-foreground text-sm">JPG أو PNG</p>
               {imageFile && (
                 <div className="mt-4 p-3 bg-success/10 border border-success/40 rounded-lg">
-                  <p className="text-success text-sm font-medium">✅ {imageFile.name}</p>
+                  <p className="text-success text-sm font-medium">{imageFile.name}</p>
                 </div>
               )}
               {imagePreviewUrl && (
@@ -331,7 +331,7 @@ export function AudioUploadPage() {
 
         {/* Configuration */}
         <div className="card-nour rounded-xl shadow-soft p-6 mb-6">
-          <h2 className="text-lg font-bold text-foreground mb-4">⚙️ السورة</h2>
+          <h2 className="text-lg font-bold text-foreground mb-4">السورة</h2>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-muted-foreground mb-2">رقم السورة</label>
@@ -358,7 +358,7 @@ export function AudioUploadPage() {
             </div>
           </div>
           <div className="mt-4 p-3 bg-success/10 border border-success/40 rounded-lg">
-            <p className="text-success text-sm">📖 عدد الآيات: <span className="font-bold">{currentSurah.ayahCount}</span></p>
+            <p className="text-success text-sm">عدد الآيات: <span className="font-bold">{currentSurah.ayahCount}</span></p>
           </div>
         </div>
 
@@ -369,9 +369,9 @@ export function AudioUploadPage() {
             disabled={!audioFile || state.status === "uploading" || state.status === "processing"}
             className="w-full bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 disabled:from-muted disabled:to-muted text-white font-bold py-4 rounded-xl transition-all active:scale-95"
           >
-            {state.status === "uploading" && "📤 جاري الرفع..."}
-            {state.status === "processing" && "⏳ جاري المعالجة..."}
-            {(state.status === "idle" || state.status === "completed" || state.status === "error") && "🚀 معالجة الصوت"}
+            {state.status === "uploading" && "جاري الرفع..."}
+            {state.status === "processing" && "جاري المعالجة..."}
+            {(state.status === "idle" || state.status === "completed" || state.status === "error") && "معالجة الصوت"}
           </button>
 
           {/* Progress Bar */}
@@ -393,7 +393,7 @@ export function AudioUploadPage() {
           <div className="bg-destructive/15 border border-destructive/40 rounded-xl p-4 flex items-start gap-3 mb-6">
             <AlertCircle className="w-5 h-5 text-destructive flex-shrink-0 mt-0.5" />
             <div>
-              <p className="text-destructive font-bold">❌ خطأ</p>
+              <p className="text-destructive font-bold">خطأ</p>
               <p className="text-destructive text-sm mt-1">{state.error}</p>
             </div>
           </div>
@@ -405,7 +405,7 @@ export function AudioUploadPage() {
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-3">
                 <CheckCircle2 className="w-5 h-5 text-success" />
-                <span className="text-success font-bold">✅ تمت المعالجة بنجاح!</span>
+                <span className="text-success font-bold">تمت المعالجة بنجاح!</span>
               </div>
               <button 
                 onClick={() => navigate("/")} 
@@ -466,7 +466,7 @@ export function AudioUploadPage() {
                               : "bg-sky-600/20 text-sky-300"
                           }`}
                         >
-                          {seg.speaker === "teacher" ? "🎙️ معلم" : "👶 أطفال"}
+                          {seg.speaker === "teacher" ? "معلم" : "أطفال"}
                         </span>
                       </td>
                       <td className="px-6 py-3 text-muted-foreground font-mono">{seg.start.toFixed(2)}</td>

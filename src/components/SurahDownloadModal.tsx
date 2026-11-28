@@ -9,7 +9,8 @@ import {
   Clock,
   Sparkles,
   RefreshCw,
-  EyeOff
+  EyeOff,
+  XCircle
 } from "lucide-react";
 import type { SurahDownloadProgress } from "@/data/offlineDownload";
 import ModalLayer from "@/components/ui/ModalLayer";
@@ -105,22 +106,65 @@ export const SurahDownloadModal: React.FC<SurahDownloadModalProps> = ({
         {/* Top Header */}
         <div className="flex items-start justify-between gap-3 mb-5">
           <div className="flex items-center gap-3">
-            <div
-              className={`w-12 h-12 rounded-2xl flex items-center justify-center border shadow-inner transition-colors ${
-                isCompleted
-                  ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-500"
-                  : isError
-                  ? "bg-red-500/15 border-red-500/40 text-red-500"
-                  : "bg-amber-500/15 border-amber-500/40 text-amber-500"
-              }`}
-            >
-              {isCompleted ? (
-                <CheckCircle2 className="w-6 h-6 animate-scale-up" />
-              ) : isError ? (
-                <AlertCircle className="w-6 h-6 animate-pulse" />
-              ) : (
-                <Download className="w-6 h-6 animate-bounce" />
-              )}
+            <div className="relative w-14 h-14 shrink-0 flex items-center justify-center">
+              <svg
+                viewBox="0 0 48 48"
+                className="w-14 h-14 -rotate-90 drop-shadow-sm"
+                aria-hidden="true"
+              >
+                <defs>
+                  <linearGradient id="surahRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#10b981" />
+                    <stop offset="100%" stopColor="#f59e0b" />
+                  </linearGradient>
+                </defs>
+                <circle
+                  cx="24"
+                  cy="24"
+                  r="20"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="3.5"
+                  className="text-stone-200 dark:text-stone-800"
+                />
+                <circle
+                  cx="24"
+                  cy="24"
+                  r="20"
+                  fill="none"
+                  strokeWidth="3.5"
+                  strokeLinecap="round"
+                  strokeDasharray={125.66}
+                  strokeDashoffset={
+                    isError ? 125.66 : 125.66 * (1 - progressPercent / 100)
+                  }
+                  stroke={
+                    isCompleted
+                      ? "#10b981"
+                      : isError
+                      ? "#ef4444"
+                      : "url(#surahRingGrad)"
+                  }
+                  className="transition-all duration-300"
+                />
+              </svg>
+              <div
+                className={`absolute inset-2 rounded-full flex items-center justify-center ${
+                  isCompleted
+                    ? "bg-emerald-500/15 text-emerald-500"
+                    : isError
+                    ? "bg-red-500/15 text-red-500"
+                    : "bg-amber-500/15 text-amber-500"
+                }`}
+              >
+                {isCompleted ? (
+                  <CheckCircle2 className="w-5 h-5 animate-scale-up" />
+                ) : isError ? (
+                  <AlertCircle className="w-5 h-5" />
+                ) : (
+                  <Download className="w-5 h-5" />
+                )}
+              </div>
             </div>
 
             <div>
@@ -139,9 +183,15 @@ export const SurahDownloadModal: React.FC<SurahDownloadModalProps> = ({
           </div>
 
           <button
-            onClick={onClose}
-            aria-label="إغلاق الشاشة"
-            className="p-1.5 rounded-xl text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors"
+            onClick={() => {
+              if (!isCompleted && !isError && onCancel) {
+                onCancel();
+              } else {
+                onClose();
+              }
+            }}
+            aria-label={!isCompleted && !isError && onCancel ? "إلغاء التنزيل" : "إغلاق الشاشة"}
+            className="p-1.5 rounded-xl text-stone-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -290,9 +340,9 @@ export const SurahDownloadModal: React.FC<SurahDownloadModalProps> = ({
               {onCancel && (
                 <button
                   onClick={onCancel}
-                  className="py-2.5 px-3 rounded-xl text-stone-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20 text-xs font-semibold transition-colors"
+                  className="py-2.5 px-3.5 rounded-xl bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20 border border-red-500/20 text-xs font-bold flex items-center gap-1.5 transition-colors"
                 >
-                  إلغاء
+                  <XCircle className="w-3.5 h-3.5" /> إلغاء التنزيل
                 </button>
               )}
             </>

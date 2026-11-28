@@ -46,7 +46,7 @@ const SurahSelector = ({
             <option value="">-- اختر السورة --</option>
             {surahs.map((s) => (
               <option key={s.number} value={s.number}>
-                {isSurahComplete(s.number, s.ayahCount) ? "✅ " : ""}
+                {isSurahComplete(s.number, s.ayahCount) ? "(مكتملة) " : ""}
                 {s.number}. {s.name}
               </option>
             ))}

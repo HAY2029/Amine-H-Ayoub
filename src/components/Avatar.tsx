@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import AvatarFrame from "./AvatarFrame";
 
@@ -227,6 +227,16 @@ function toCompressed(src: string): string {
 
 /** دالة مساعدة للحصول على مسار الصورة المباشر */
 export function getAvatarSrc(name: string): string {
+  if (
+    name &&
+    (name.startsWith("data:") ||
+      name.startsWith("blob:") ||
+      name.startsWith("http://") ||
+      name.startsWith("https://") ||
+      name.startsWith("/uploads/"))
+  ) {
+    return name;
+  }
   const clean = name.startsWith("av-") ? name.replace(/^av-/, "") : name;
   const direct = AVATAR_IMAGE_PATHS[clean] || AVATAR_IMAGE_PATHS[name];
   if (direct) return encodeURI(toCompressed(direct));
@@ -248,6 +258,10 @@ export function getAvatarSrc(name: string): string {
 function RawAvatar({ name, className }: { name: string; className?: string }) {
   const [imgFailed, setImgFailed] = useState(false);
 
+  useEffect(() => {
+    setImgFailed(false);
+  }, [name]);
+
   if (!name || name === "default") {
     return (
       <svg viewBox="0 0 100 100" className={cn("select-none bg-secondary/50", className)} role="img" aria-label="default">
@@ -261,6 +275,7 @@ function RawAvatar({ name, className }: { name: string; className?: string }) {
   if (!imgFailed && (name.startsWith("data:") || name.startsWith("blob:") || name.startsWith("http://") || name.startsWith("https://") || name.startsWith("/uploads/"))) {
     return (
       <img
+        key={name}
         src={name}
         alt="صورة مخصصة"
         className={cn("object-cover rounded-full shadow-sm w-full h-full bg-accent/10 p-0.5 transition-transform", className)}

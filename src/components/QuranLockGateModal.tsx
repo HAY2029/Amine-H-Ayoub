@@ -81,8 +81,8 @@ export default function QuranLockGateModal({ isOpen, onClose, targetName = "ال
     setShowPin(false);
     toast({
       title: isTimeUp
-        ? "🎉 شكراً يا ولي الأمر! 🌟 تم منح وقت لعب إضافي للطفل الآن."
-        : "🎉 فُتحت الألعاب بنجاح لهذا اليوم بإذن ولي الأمر!",
+        ? "شكراً يا ولي الأمر! تم منح وقت لعب إضافي للطفل الآن."
+        : "فُتحت الألعاب بنجاح لهذا اليوم بإذن ولي الأمر!",
     });
     onClose();
     navigate("/games");
@@ -121,7 +121,7 @@ export default function QuranLockGateModal({ isOpen, onClose, targetName = "ال
           <div className={`relative mx-auto w-14 h-14 rounded-[20px] border flex items-center justify-center shadow-inner ${isCompleted ? "bg-emerald-400/10 border-emerald-300/30 text-emerald-300" : "bg-amber-400/10 border-amber-300/25 text-amber-300"}`}>
             {isCompleted ? <Check className="w-7 h-7" /> : <Lock className="w-7 h-7" />}
             <span className={`absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-black ${isCompleted ? "bg-emerald-400 text-emerald-950" : "bg-amber-400 text-amber-950"}`}>
-              {isCompleted ? "✓" : "!"}
+              {isCompleted ? "تم" : "!"}
             </span>
           </div>
 

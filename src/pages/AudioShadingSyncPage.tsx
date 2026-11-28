@@ -335,7 +335,7 @@ export default function AudioShadingSyncPage() {
       setIsPlaying(false);
     }
     toast({
-      title: "🎓 تم تحميل وتفعيل ملف المعلم المختار حصرياً",
+      title: "تم تحميل وتفعيل ملف المعلم المختار حصرياً",
       description: `${f.name} (${(f.size / (1024 * 1024)).toFixed(2)} MB) - جاهز للتشغيل والمزامنة الفورية`,
     });
   };
@@ -363,7 +363,7 @@ export default function AudioShadingSyncPage() {
       setIsPlaying(false);
     }
     toast({
-      title: "👶 تم تحميل وتفعيل ملف الطفل المختار حصرياً",
+      title: "تم تحميل وتفعيل ملف الطفل المختار حصرياً",
       description: `${f.name} (${(f.size / (1024 * 1024)).toFixed(2)} MB) - جاهز للتشغيل والمزامنة الفورية`,
     });
   };
@@ -477,7 +477,7 @@ export default function AudioShadingSyncPage() {
 
     if (isCustomMode && !hasCustomUrl) {
       toast({
-        title: "⚠️ يرجى اختيار ملف الصوت أولاً",
+        title: "يرجى اختيار ملف الصوت أولاً",
         description: `لقد اخترت وضع الملف المخصص لـ${activeSyncSpeaker === "kids" ? "الطفل" : "المعلم"}. انقر على "رفع ملف" لاختيار الملف ليعمل حصرياً.`,
         variant: "destructive",
       });
@@ -516,7 +516,9 @@ export default function AudioShadingSyncPage() {
   };
 
   // تحديث وقت المربع: عند وجود نفس رقم الآية والسورة يعمم التوقيت على جميع مربعات تلك الآية
+  const dirtySyncRef = useRef(false);
   const updateBoxTiming = (index: number, start?: number, end?: number, speakerOverride?: "teacher" | "kids") => {
+    dirtySyncRef.current = true;
     const sp = speakerOverride || activeSyncSpeaker;
     setPageBoxes((prev) => {
       const copy = [...prev];
@@ -554,6 +556,7 @@ export default function AudioShadingSyncPage() {
    */
   const updateBoxParts = (parts: AyahPart[]) => {
     if (!selectedBox) return;
+    dirtySyncRef.current = true;
     const targetSurah = selectedBox.surah;
     const targetAyah = selectedBox.ayah;
     setPageBoxes((prev) => prev.map((b) => (
@@ -584,7 +587,7 @@ export default function AudioShadingSyncPage() {
     const isKid = activeSyncSpeaker === "kids";
     updateBoxTiming(selectedBoxIndex, stampTime, isKid ? selectedBox.kidsEnd : selectedBox.audioEnd, activeSyncSpeaker);
     toast({
-      title: isKid ? "👶 تم تسجيل بداية تلاوة الطفل" : "🎓 تم تسجيل بداية تلاوة المعلم",
+      title: isKid ? "تم تسجيل بداية تلاوة الطفل" : "تم تسجيل بداية تلاوة المعلم",
       description: `${selectedBox.label || `الآية ${selectedBox.ayah}`} بدأت عند ${formatTimestamp(stampTime)} (مطبقة على كل مقاطع الآية)`,
     });
   };
@@ -606,12 +609,12 @@ export default function AudioShadingSyncPage() {
     if (autoChain && nextItem) {
       updateBoxTiming(nextItem.originalIndex, stampTime, isKid ? nextItem.box.kidsEnd : nextItem.box.audioEnd, activeSyncSpeaker);
       toast({
-        title: isKid ? "🔗 ربط متسلسل للطفل" : "🔗 ربط متسلسل للمعلم",
+        title: isKid ? "ربط متسلسل للطفل" : "ربط متسلسل للمعلم",
         description: `تم وسم نهاية آية ${currentAyah} وربط بداية آية ${nextItem.box.ayah} تلقائياً عند ${formatTimestamp(stampTime)} (فاصل 0ms)`,
       });
     } else {
       toast({
-        title: isKid ? "👶 تم تسجيل نهاية تلاوة الطفل" : "🎓 تم تسجيل نهاية تلاوة المعلم",
+        title: isKid ? "تم تسجيل نهاية تلاوة الطفل" : "تم تسجيل نهاية تلاوة المعلم",
         description: `${selectedBox.label || `الآية ${currentAyah}`} انتهت عند ${formatTimestamp(stampTime)}`,
       });
     }
@@ -622,15 +625,79 @@ export default function AudioShadingSyncPage() {
     }
   };
 
-  // تسجيل نهاية الآية الحالية فقط دون الانتقال للآية التالية ودون الربط المتسلسل
-  const stampCurrentBoxEndOnly = () => {
+  /** حالة زر القطع داخل الآية: لم يبدأ شيء، أو مقطع مفتوح، أو في انتظار بداية المقطع التالي */
+  const [cutPhase, setCutPhase] = useState<{ key: string; mode: "awaitStart" } | { key: string; mode: "open"; start: number } | null>(null);
+
+  /**
+   * ✂️ القطع داخل الآية نفسها (Shift+H):
+   * المعلم يقرأ المقطع الأول ← الطفل يعيده ← المعلم يكمل من داخل **نفس** الآية.
+   * الضغطة الأولى تسجّل نهاية المقطع الحالي، والتالية تسجّل بداية مقطع جديد،
+   * ثم نهايته… دون الانتقال للآية التالية (E وحده هو الذي ينتقل).
+   */
+  const stampCutInAyah = () => {
     if (!selectedBox) return;
-    const stampTime = Number(currentTime.toFixed(2));
     const isKid = activeSyncSpeaker === "kids";
-    updateBoxTiming(selectedBoxIndex, isKid ? selectedBox.kidsStart : selectedBox.audioStart, stampTime, activeSyncSpeaker);
+    const now = Number(currentTime.toFixed(2));
+    const key = `${selectedBox.surah}:${selectedBox.ayah}:${activeSyncSpeaker}`;
+    const parts = boxParts(selectedBox);
+    const phase = cutPhase && cutPhase.key === key ? cutPhase : null;
+    const speakerName = isKid ? "الطفل" : "المعلم";
+    const ayahName = selectedBox.label || `الآية ${selectedBox.ayah}`;
+
+    // 1) مقطع مفتوح: نثبّت بدايته ونهايته كجزء من أجزاء الآية
+    if (phase && phase.mode === "open") {
+      if (now - phase.start < 0.1) {
+        toast({
+          title: "المقطع فارغ",
+          description: "حرّك الصوت قليلاً ثم اضغط Shift+H مرة أخرى.",
+          variant: "destructive",
+        });
+        return;
+      }
+      const newPart: AyahPart = {
+        id: `cut_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+        tStart: phase.start,
+        tEnd: now,
+        ...(isKid ? { kStart: phase.start, kEnd: now } : {}),
+      };
+      updateBoxParts([...parts, newPart]);
+      setCutPhase({ key, mode: "awaitStart" });
+      toast({
+        title: `سُجّل المقطع ${parts.length + 1} لـ${speakerName}`,
+        description: `${ayahName}: ${formatTimestamp(phase.start)} → ${formatTimestamp(now)} — اضغط Shift+H عند بداية المقطع التالي، و E عند نهاية الآية.`,
+      });
+      return;
+    }
+
+    // 2) في انتظار بداية المقطع التالي: نفتح مقطعاً جديداً من اللحظة الحالية
+    if (phase && phase.mode === "awaitStart") {
+      setCutPhase({ key, mode: "open", start: now });
+      toast({
+        title: `بدأ المقطع ${parts.length + 1} لـ${speakerName}`,
+        description: `${ayahName} — من ${formatTimestamp(now)}. اضغط Shift+H عند انتهائه.`,
+      });
+      return;
+    }
+
+    // 3) لا شيء مفتوح: نهاية المقطع الحالي فقط (أو بداية المقطع الأول)
+    if (parts.length === 0) {
+      setCutPhase({ key, mode: "open", start: now });
+      toast({
+        title: `بدأ المقطع 1 لـ${speakerName}`,
+        description: `${ayahName} — من ${formatTimestamp(now)}. اضغط Shift+H عند انتهائه.`,
+      });
+      return;
+    }
+    const last = parts[parts.length - 1];
+    if (isKid) {
+      patchSelectedBoxPart(last.id, { kStart: last.kStart ?? last.tStart, kEnd: now });
+    } else {
+      patchSelectedBoxPart(last.id, { tEnd: now });
+    }
+    setCutPhase({ key, mode: "awaitStart" });
     toast({
-      title: isKid ? "👶 تم تسجيل نهاية تلاوة الطفل" : "🎓 تم تسجيل نهاية تلاوة المعلم",
-      description: `${selectedBox.label || `الآية ${selectedBox.ayah}`} انتهت عند ${formatTimestamp(stampTime)} — بقيت الآية الحالية محددة`,
+      title: `نهاية المقطع ${parts.length} لـ${speakerName}`,
+      description: `${ayahName} انتهى عند ${formatTimestamp(now)} — بقيت الآية الحالية محددة. اضغط Shift+H عند بداية المقطع التالي.`,
     });
   };
 
@@ -647,6 +714,7 @@ export default function AudioShadingSyncPage() {
     }
 
     let bridgedCount = 0;
+    dirtySyncRef.current = true;
     setPageBoxes((prev) => {
       const copy = [...prev];
       for (let i = 0; i < sorted.length - 1; i++) {
@@ -681,7 +749,7 @@ export default function AudioShadingSyncPage() {
     });
 
     toast({
-      title: "⚡ تم سد الفواصل والربط التلقائي بنجاح!",
+      title: "تم سد الفواصل والربط التلقائي بنجاح!",
       description: `تم ربط ومحاذاة ${bridgedCount} فاصل بين آيات سورة ${selectedSurah?.name || selectedSurahNum} لسماع متصل بلا انقطاع!`,
     });
   };
@@ -755,7 +823,7 @@ export default function AudioShadingSyncPage() {
       setDetection({ rows, segments: speech.length, includeBasmalah });
 
       toast({
-        title: "🎧 نتيجة الكشف جاهزة للمعاينة",
+        title: "نتيجة الكشف جاهزة للمعاينة",
         description: `وجدنا ${speech.length} مقطع تلاوة ووزّعنا ${rows.length} آية. اسمع أي آية بزر ▶ ثم اضغط «تطبيق وحفظ».`,
       });
     } catch (e: any) {
@@ -779,7 +847,7 @@ export default function AudioShadingSyncPage() {
     });
   };
 
-  /** ✨ تقسيم ذكي للآية الطويلة: الحدود عند أهدأ النقاط (الوقفات الطبيعية) داخل تلاوة المعلم */
+  /** تقسيم ذكي للآية الطويلة: الحدود عند أهدأ النقاط (الوقفات الطبيعية) داخل تلاوة المعلم */
   const smartSplitSelectedBox = async () => {
     if (!selectedBox) return;
     if (boxParts(selectedBox).length === 0) {
@@ -823,7 +891,7 @@ export default function AudioShadingSyncPage() {
     const parts = splitBoxPartsSmart(selectedBox, count, rms);
     updateBoxParts(parts);
     toast({
-      title: "✨ تقسيم ذكي",
+      title: "تقسيم ذكي",
       description: rms
         ? `قُسّمت الآية إلى ${parts.length} أجزاء عند أهدأ النقاط (الوقفات الطبيعية)`
         : `قُسّمت الآية إلى ${parts.length} أجزاء متساوية (لم يتوفر تحليل الصوت)`,
@@ -960,7 +1028,7 @@ export default function AudioShadingSyncPage() {
         roughBoundaries,
       });
       toast({
-        title: "✅ رُبطت الآيات الناقصة وحُفظت",
+        title: "رُبطت الآيات الناقصة وحُفظت",
         description: `${newEntries.length} آية جديدة على ${updated.length} صفحة (${isKid ? "الطفل" : "المعلم"}) — حُفظت ${existing.size} آية سابقة كما هي${roughBoundaries ? ` · ${roughBoundaries} حدّ لم يقع في صمت` : ""}`,
       });
     } catch (e: any) {
@@ -1122,7 +1190,7 @@ export default function AudioShadingSyncPage() {
     audioRef.current.play().then(() => setIsPlaying(true)).catch(() => {});
 
     toast({
-      title: "🎧 معاينة الربط بين الآيتين",
+      title: "معاينة الربط بين الآيتين",
       description: `يتم الاستماع من ${formatTimestamp(previewStart)} إلى ${formatTimestamp(previewStop)} لاختبار سلاسة الانتقال.`,
     });
   };
@@ -1149,7 +1217,8 @@ export default function AudioShadingSyncPage() {
 
   // حفظ التوقيتات والمربعات ومعلومات السورة في الحاسوب والسيرفر
   // يقبل مربعات جاهزة (overrideBoxes) حتى يحفظ التطبيق التلقائي فور تطبيقه
-  const handleSaveSync = async (overrideBoxes?: AyahBox[]) => {
+  const handleSaveSync = async (overrideBoxes?: AyahBox[], silent = false) => {
+    dirtySyncRef.current = false;
     setIsSaving(true);
     const boxesToSave = overrideBoxes ?? pageBoxes;
     const surahEntries = boxesToSave
@@ -1281,20 +1350,34 @@ export default function AudioShadingSyncPage() {
       await saveSurahInfo(surahInfoPayload);
       setSavedMeta(surahInfoPayload);
 
-      toast({
-        title: "✅ تم الحفظ الشامل في الحاسوب والسيرفر!",
-        description: `تم حفظ ${teacherSyncedAyahs.length} آية للمعلم و ${kidsSyncedAyahs.length} آية للطفل، مع حفظ معلومات سورة ${selectedSurah?.name || selectedSurahNum} في ملفات المشروع وسيرفر التخزين.`,
-      });
+      if (!silent) {
+        toast({
+          title: "تم الحفظ الشامل في الحاسوب والسيرفر!",
+          description: `تم حفظ ${teacherSyncedAyahs.length} آية للمعلم و ${kidsSyncedAyahs.length} آية للطفل، مع حفظ معلومات سورة ${selectedSurah?.name || selectedSurahNum} في ملفات المشروع وسيرفر التخزين.`,
+        });
+      }
     } catch (e) {
-      toast({
-        title: "❌ فشل الحفظ",
-        description: e instanceof Error ? e.message : "حدث خطأ أثناء حفظ التوقيتات",
-        variant: "destructive",
-      });
+      if (!silent) {
+        toast({
+          title: "فشل الحفظ",
+          description: e instanceof Error ? e.message : "حدث خطأ أثناء حفظ التوقيتات",
+          variant: "destructive",
+        });
+      }
     } finally {
       setIsSaving(false);
     }
   };
+
+  // حفظ تلقائي مباشر في الحاسوب والسيرفر عند أي تعديل في التوقيتات أو الأجزاء
+  useEffect(() => {
+    if (!dirtySyncRef.current || pageBoxes.length === 0) return;
+    const timer = window.setTimeout(() => {
+      void handleSaveSync(pageBoxes, true);
+    }, 700);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pageBoxes]);
 
   // اختصارات لوحة المفاتيح
   useEffect(() => {
@@ -1309,7 +1392,7 @@ export default function AudioShadingSyncPage() {
         stampCurrentBoxStart();
       } else if ((e.key === "h" || e.key === "H" || e.key === "ا") && e.shiftKey) {
         e.preventDefault();
-        stampCurrentBoxEndOnly();
+        stampCutInAyah();
       } else if (e.key === "e" || e.key === "E" || e.key === "ث") {
         e.preventDefault();
         stampCurrentBoxEnd();
@@ -1328,6 +1411,13 @@ export default function AudioShadingSyncPage() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   });
+
+  // هل ننتظر بداية المقطع التالي لنفس الآية؟ (يُغيّر نص زر Shift+H)
+  const awaitingPartStart =
+    cutPhase !== null &&
+    !!selectedBox &&
+    cutPhase.key === `${selectedBox.surah}:${selectedBox.ayah}:${activeSyncSpeaker}` &&
+    cutPhase.mode === "awaitStart";
 
   return (
     <div className="sync-studio min-h-screen bg-[#0a0f0d] text-stone-200 font-sans select-none flex flex-col" dir="rtl">
@@ -1374,7 +1464,7 @@ export default function AudioShadingSyncPage() {
           if (isCustomMode) {
             console.warn("Custom audio file decode/load error:", audio.src);
             toast({
-              title: "⚠️ تنبيه في ملف الصوت المختار",
+              title: "تنبيه في ملف الصوت المختار",
               description: "تعذر تشغيل الملف المختار أو انتهت صلاحية الجلسة، يرجى إعادة اختيار الملف.",
               variant: "destructive",
             });
@@ -1521,7 +1611,7 @@ export default function AudioShadingSyncPage() {
                 activeSyncSpeaker === "kids" ? "text-sky-400" : "text-amber-400"
               }`}>
                 <Sliders className="w-4 h-4" />
-                <span>إعدادات مزامنة {activeSyncSpeaker === "kids" ? "تلاوة الطفل 👶" : "تلاوة المعلم 🎓"}:</span>
+                <span>إعدادات مزامنة {activeSyncSpeaker === "kids" ? "تلاوة الطفل" : "تلاوة المعلم"}:</span>
               </span>
               <span className="text-[11px] text-stone-400">
                 الصفحة الحالية: <span className="font-mono text-white">{activePageSrc}</span>
@@ -1559,10 +1649,10 @@ export default function AudioShadingSyncPage() {
                 >
                   {allPages.map((src) => {
                     const label = (src.includes("0.jpg") || src.includes("fatiha"))
-                      ? "📖 الفاتحة (صفحة 0)"
+                      ? "الفاتحة (صفحة 0)"
                       : src.startsWith("custom:")
-                        ? `🖼️ صفحة مخصصة: ${src.replace("custom:", "")}`
-                        : `📄 صفحة ${src.replace("/pages/", "").replace(".jpg", "")}`;
+                        ? `صفحة مخصصة: ${src.replace("custom:", "")}`
+                        : `صفحة ${src.replace("/pages/", "").replace(".jpg", "")}`;
                     return (
                       <option key={src} value={src}>
                         {label}
@@ -1589,7 +1679,7 @@ export default function AudioShadingSyncPage() {
                         : "bg-white/5 border-white/10 text-stone-400 hover:text-white"
                     }`}
                   >
-                    صوت التطبيق 🌐
+                    صوت التطبيق
                   </button>
                   <label
                     className={`flex-1 py-2 rounded-xl text-xs font-bold border text-center cursor-pointer transition-all ${
@@ -1598,7 +1688,7 @@ export default function AudioShadingSyncPage() {
                         : "bg-white/5 border-white/10 text-stone-400 hover:text-white"
                     }`}
                   >
-                    رفع ملف 📁
+                    رفع ملف
                     <input
                       type="file"
                       accept="audio/*,.mp3,.wav,.m4a"
@@ -1675,7 +1765,7 @@ export default function AudioShadingSyncPage() {
                   }}
                   className="text-stone-400 hover:text-red-400 text-[11px] font-bold"
                 >
-                  استعادة الافتراضي ✕
+                  استعادة الافتراضي
                 </button>
               </div>
             )}
@@ -1773,7 +1863,7 @@ export default function AudioShadingSyncPage() {
                     ? "bg-sky-500/20 text-sky-300 border-sky-500/30"
                     : "bg-amber-500/20 text-amber-300 border-amber-500/30"
                 }`}>
-                  {activeSyncSpeaker === "kids" ? "صوت الطفل 👶" : "صوت المعلم 🎓"}
+                  {activeSyncSpeaker === "kids" ? "صوت الطفل" : "صوت المعلم"}
                 </span>
 
                 {/* شارة الملف الحصري */}
@@ -1920,7 +2010,7 @@ export default function AudioShadingSyncPage() {
                 title="سد كافة الفواصل بين الآيات المتتالية وجعل نهاية كل آية مطابقة لبداية الآية التالية"
               >
                 <Zap className="w-4 h-4 text-purple-400" />
-                <span>⚡ سد فواصل السورة والربط الشامل</span>
+                <span>سد فواصل السورة والربط الشامل</span>
               </button>
 
               <button
@@ -1930,7 +2020,7 @@ export default function AudioShadingSyncPage() {
                 title="يحلل تسجيل السورة ويكتشف فترات الصمت بين الآيات تلقائياً ثم يوزع بداية/نهاية كل آية على الصوت"
               >
                 <Wand2 className={`w-4 h-4 text-fuchsia-300 ${isDetecting ? "animate-pulse" : ""}`} />
-                <span>{isDetecting ? "🎧 جاري تحليل الصوت..." : "🎧 اكتشاف الصمت وربط الآيات تلقائياً"}</span>
+                <span>{isDetecting ? "جاري تحليل الصوت..." : "اكتشاف الصمت وربط الآيات تلقائياً"}</span>
               </button>
 
               <button
@@ -1940,7 +2030,7 @@ export default function AudioShadingSyncPage() {
                 title="يحلّل الصوت، يوزّع توقيتات كل آيات السورة على مربّعاتها في جميع صفحاتها، ثم يحفظ الكل فوراً بلا معاينة يدوية"
               >
                 <Zap className={`w-4 h-4 text-emerald-300 ${isAutoLinking ? "animate-pulse" : ""}`} />
-                <span>{isAutoLinking ? "🔗 جاري ربط الآيات..." : "🔗 ربط الآيات الناقصة بضغطة"}</span>
+                <span>{isAutoLinking ? "جاري ربط الآيات..." : "ربط الآيات الناقصة بضغطة"}</span>
               </button>
             </div>
 
@@ -2097,7 +2187,7 @@ export default function AudioShadingSyncPage() {
                 className="py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-900/30 active:scale-95 transition-all"
                 title="تسجيل توقيت البداية للآية عند الثانية الحالية (مفتاح B)"
               >
-                <span>📍 وسم بداية {activeSyncSpeaker === "kids" ? "الطفل" : "المعلم"} هنا</span>
+                <span>وسم بداية {activeSyncSpeaker === "kids" ? "الطفل" : "المعلم"} هنا</span>
                 <span className="text-[10px] bg-black/30 px-2 py-0.5 rounded font-mono">B</span>
               </button>
 
@@ -2110,17 +2200,17 @@ export default function AudioShadingSyncPage() {
                 }`}
                 title="تسجيل توقيت النهاية والانتقال للآية التالية والربط التلقائي (مفتاح E)"
               >
-                <span>⏹️ وسم نهاية {activeSyncSpeaker === "kids" ? "الطفل" : "المعلم"} والتالي</span>
+                <span>وسم نهاية {activeSyncSpeaker === "kids" ? "الطفل" : "المعلم"} والتالي</span>
                 <span className="text-[10px] bg-black/30 text-white px-2 py-0.5 rounded font-mono">E</span>
               </button>
 
-              {/* النهاية فقط: تُسجّل نهاية الآية الحالية وتبقى عليها (بلا انتقال ولا ربط) */}
+              {/* ✂️ القطع داخل نفس الآية: نهاية المقطع الحالي ثم بداية المقطع التالي بلا انتقال */}
               <button
-                onClick={stampCurrentBoxEndOnly}
-                className="py-3 px-4 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-100 border border-white/15 font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-black/40 active:scale-95 transition-all"
-                title="تسجيل توقيت النهاية للآية الحالية فقط، دون الانتقال للآية التالية ودون الربط المتسلسل (Shift+H — حرف H من «هنا»)"
+                onClick={stampCutInAyah}
+                className={`py-3 px-4 rounded-xl font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-all ${awaitingPartStart ? "bg-gradient-to-r from-fuchsia-600 to-pink-500 text-white shadow-fuchsia-900/30" : "bg-stone-800 hover:bg-stone-700 text-stone-100 border border-white/15 shadow-black/40"}`}
+                title="قطع داخل الآية: الضغطة الأولى نهاية المقطع الحالي، والتالية بداية المقطع التالي — دون الانتقال للآية التالية (Shift+H — حرف H من «هنا»)"
               >
-                <span>🎯 وسم نهاية {activeSyncSpeaker === "kids" ? "الطفل" : "المعلم"} هنا فقط</span>
+                <span>{awaitingPartStart ? "بداية المقطع التالي هنا" : "نهاية المقطع هنا"}</span>
                 <span className="text-[10px] bg-black/40 text-stone-200 px-2 py-0.5 rounded font-mono">Shift+H</span>
               </button>
             </div>
@@ -2138,7 +2228,7 @@ export default function AudioShadingSyncPage() {
                   </span>
                   <div>
                     <h3 className="text-xs sm:text-sm font-extrabold text-white flex items-center gap-2">
-                      <span>الضبط الدقيق لـ {selectedBox.label || (selectedBox.ayah === 0 ? "🕌 البسملة" : `الآية ${selectedBox.ayah}`)}</span>
+                      <span>الضبط الدقيق لـ {selectedBox.label || (selectedBox.ayah === 0 ? "البسملة" : `الآية ${selectedBox.ayah}`)}</span>
                       <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-stone-300">
                         {formatTimestamp(activeSyncSpeaker === "kids" ? selectedBox.kidsStart : selectedBox.audioStart)} → {formatTimestamp(activeSyncSpeaker === "kids" ? selectedBox.kidsEnd : selectedBox.audioEnd)}
                       </span>
@@ -2161,7 +2251,7 @@ export default function AudioShadingSyncPage() {
                     title="تكرار الآية بشكل حلقي مستمر لاختبار الدقة (مفتاح L)"
                   >
                     <Repeat className={`w-3.5 h-3.5 ${isLooping ? "animate-spin" : ""}`} />
-                    <span>{isLooping ? "إيقاف التكرار ⏹️" : "🔁 تكرار الآية للاختبار"}</span>
+                    <span>{isLooping ? "إيقاف التكرار" : "تكرار الآية للاختبار"}</span>
                   </button>
 
                   <button
@@ -2170,7 +2260,7 @@ export default function AudioShadingSyncPage() {
                     title="استماع لنقطة الوصل بين هذه الآية والآية التالية"
                   >
                     <Headphones className="w-3.5 h-3.5 text-purple-400" />
-                    <span>🎧 استماع لوصلة الربط</span>
+                    <span>استماع لوصلة الربط</span>
                   </button>
 
                   <button
@@ -2279,7 +2369,7 @@ export default function AudioShadingSyncPage() {
                 <span className="text-[10px] font-bold text-stone-400">صفّ واحد لكل آية</span>
               </span>
               <span className="text-[10px] text-stone-400 font-mono">
-                المتحدث النشط: {activeSyncSpeaker === "kids" ? "👶 الطفل" : "🎓 المعلم"}
+                المتحدث النشط: {activeSyncSpeaker === "kids" ? "الطفل" : "المعلم"}
               </span>
             </div>
 
@@ -2325,7 +2415,7 @@ export default function AudioShadingSyncPage() {
                         <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${isSynced ? "bg-emerald-400" : "bg-stone-500"}`} />
                         <div>
                           <div className="text-xs font-bold text-white flex items-center gap-1.5">
-                            <span>{box.label || (box.ayah === 0 ? "🕌 بسملة" : `الآية ${box.ayah}`)}</span>
+                            <span>{box.label || (box.ayah === 0 ? "بسملة" : `الآية ${box.ayah}`)}</span>
                             {(box.parts?.length ?? 0) > 1 && (
                               <span
                                 className="text-[9px] font-mono font-black px-1.5 py-0.5 rounded-full bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/30"
@@ -2360,7 +2450,7 @@ export default function AudioShadingSyncPage() {
                             ? "bg-amber-500/15 border-amber-400/50 text-amber-300"
                             : "bg-black/40 border-white/5 text-stone-400"
                         }`}>
-                          <span className="text-[10px] font-bold">🎓 المعلم:</span>
+                          <span className="text-[10px] font-bold">المعلم:</span>
                           <input
                             type="number"
                             step="0.05"
@@ -2386,7 +2476,7 @@ export default function AudioShadingSyncPage() {
                             ? "bg-sky-500/15 border-sky-400/50 text-sky-300"
                             : "bg-black/40 border-white/5 text-stone-400"
                         }`}>
-                          <span className="text-[10px] font-bold">👶 الطفل:</span>
+                          <span className="text-[10px] font-bold">الطفل:</span>
                           <input
                             type="number"
                             step="0.05"
@@ -2495,7 +2585,7 @@ export default function AudioShadingSyncPage() {
               activeSyncSpeaker === "kids" ? "text-sky-400" : "text-amber-400"
             }`}>
               <Eye className="w-4 h-4" />
-              <span>معاينة حية لتظليل {activeSyncSpeaker === "kids" ? "الطفل 👶" : "المعلم 🎓"}:</span>
+              <span>معاينة حية لتظليل {activeSyncSpeaker === "kids" ? "الطفل" : "المعلم"}:</span>
             </span>
 
             <div className="flex items-center gap-2">
@@ -2613,7 +2703,7 @@ export default function AudioShadingSyncPage() {
                           : "bg-black/80 text-white"
                       }`}
                     >
-                      {isKid ? "👶 " : "🎓 "}
+                      {isKid ? "الطفل: " : "المعلم: "}
                       {box.label || (box.ayah === 0 ? "بسملة" : `آية ${box.ayah}`)}
                     </span>
                   </div>

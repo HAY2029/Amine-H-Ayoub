@@ -15,6 +15,7 @@ import {
   CheckCircle2,
   Lock,
   Download,
+  Calendar,
   CalendarCheck,
   Library,
   Share2,
@@ -26,9 +27,8 @@ import {
   countCompleteSurahs,
   Badge,
 } from "@/data/kidsBadges";
-import { getProfile, getProgress, getCoins, getActiveId } from "@/data/kidsProfile";
+import { getProfile, getCoins, getActiveId } from "@/data/kidsProfile";
 import { summarizeWeek } from "@/data/activityLog";
-import { downloadStreakCertificate } from "@/utils/certificateGenerator";
 import { getAvatarSrc } from "@/components/Avatar";
 import { toast } from "@/hooks/use-toast";
 import ModalLayer from "@/components/ui/ModalLayer";
@@ -104,32 +104,15 @@ export default function BadgesModal({ onClose }: Props) {
     };
   };
 
-  const handleDownloadWeeklyCard = async () => {
-    if (isWeeklyBusy || !isPerfectWeek) return;
-    setIsWeeklyBusy(true);
-    try {
-      const { downloadWeeklyCertificate } = await import("@/utils/certificateGenerator");
-      await downloadWeeklyCertificate(buildWeeklyData());
-      toast({
-        title: "تم تحميل بطاقة الأسبوع المثالي!",
-        description: "تجدها في مجلد التنزيلات بجهازك",
-      });
-    } catch {
-      toast({ title: "تعذر إنشاء البطاقة حالياً", variant: "destructive" });
-    } finally {
-      setIsWeeklyBusy(false);
-    }
-  };
-
-  const handleShareWeeklyCard = async () => {
-    if (isWeeklyBusy || !isPerfectWeek) return;
+  const handleShareAchievementCard = async () => {
+    if (isWeeklyBusy) return;
     setIsWeeklyBusy(true);
     try {
       const { shareWeeklyCertificate } = await import("@/utils/certificateGenerator");
       const result = await shareWeeklyCertificate(buildWeeklyData());
       toast(
         result === "shared"
-          ? { title: "تمت مشاركة بطاقة الأسبوع", description: "بارك الله في همته القرآنية" }
+          ? { title: "تمت مشاركة بطاقة الإنجاز", description: "بارك الله في همته القرآنية" }
           : { title: "تم حفظ البطاقة للمشاركة", description: "أرسلها لأهلك وأصدقائك من مجلد التنزيلات" },
       );
     } catch {
@@ -145,27 +128,46 @@ export default function BadgesModal({ onClose }: Props) {
     setStreakInfo(calculateStreak());
   };
 
-  const handleDownloadCertificate = async () => {
+  const handleDownloadAchievementCertificate = async () => {
+    if (isDownloading) return;
     setIsDownloading(true);
     try {
-      const prog = getProgress();
-      const c = getCoins();
-      await downloadStreakCertificate({
-        studentName: profile.name || "بطل القرآن الصغير",
-        avatarName: getAvatarSrc(profile.avatar || "img-boy-1").split("/").pop()?.replace(/\.jpg$/i, "") || "img-boy-1",
-        currentStreak: streakInfo.currentStreak,
-        longestStreak: streakInfo.longestStreak,
-        minutes: prog.minutes || 0,
-        coins: c || 0,
+      const { downloadLegendaryCertificate } = await import("../utils/certificateGenerator");
+
+      let totalAyahs = 0;
+      let surahsCompleted = 0;
+      const statsHistory = (profile as unknown as { stats?: { history?: Record<string, { ayahs?: string[] }> } }).stats?.history;
+      if (statsHistory) {
+        const uniqueAyahs = new Set<string>();
+        const surahCounts: Record<number, number> = {};
+        Object.values(statsHistory).forEach((day) => {
+          day.ayahs?.forEach((a) => {
+            uniqueAyahs.add(a);
+            const surahNum = parseInt(a.split(":")[0], 10);
+            surahCounts[surahNum] = (surahCounts[surahNum] || 0) + 1;
+          });
+        });
+        totalAyahs = uniqueAyahs.size;
+        surahsCompleted = Object.values(surahCounts).filter((count) => count >= 3).length;
+      }
+
+      await downloadLegendaryCertificate({
+        studentName: profile.name,
+        avatarName: profile.avatar,
+        totalAyahs,
+        surahsCompleted,
+        coins: profile.coins || 0,
+        streakDays: Math.max(streakInfo.currentStreak, 1),
         frameName: profile.frame,
       });
       toast({
-        title: "🎉 تم تحميل شهادة الإنجاز والحماس بنجاح!",
-        description: "تم حفظ الصورة بجودة عالية في جهازك.",
+        title: "تم تحميل الشهادة بنجاح!",
+        description: "تجدها في مجلد التنزيلات بجهازك",
       });
     } catch {
       toast({
         title: "تعذر إنشاء الشهادة حالياً",
+        description: "يرجى المحاولة مرة أخرى لاحقاً",
         variant: "destructive",
       });
     } finally {
@@ -218,47 +220,86 @@ export default function BadgesModal({ onClose }: Props) {
               لوحة الأوسمة والإنجازات
             </h3>
             <p className="text-xs text-muted-foreground">
-              {profile.name ? `أوسمة البطل ${profile.name}` : "أوسمتك القرآنية والتحديات"} ({unlockedCount} / {badges.length})
+              {profile.name ? (
+                <>
+                  أوسمة البطل{" "}
+                  <span className="magical-kid-name font-black">{profile.name}</span>
+                </>
+              ) : (
+                "أوسمتك القرآنية والتحديات"
+              )}{" "}
+              ({unlockedCount} / {badges.length})
             </p>
           </div>
         </div>
 
-        {/* سلسلة الحماس (Streak) — بتصميم مستوحى من Duolingo: شعلة + رقم كبير + شريط أسبوع */}
-        <div className="shrink-0 rounded-3xl p-4 sm:p-5 bg-gradient-to-br from-stone-900 via-stone-950 to-black border border-amber-500/20 space-y-3.5 shadow-[0_0_25px_rgba(245,158,11,0.15)] relative mt-2 overflow-hidden">
-          <div className="absolute top-0 right-0 w-40 h-40 bg-amber-500/10 blur-[40px] rounded-full -mr-10 -mt-10 pointer-events-none" />
-          <div className="absolute bottom-0 left-0 w-32 h-32 bg-orange-600/10 blur-[30px] rounded-full -ml-10 -mb-10 pointer-events-none" />
+        {/* بركان الحماس (Volcano Streak) — تصميم بركاني متوهج بصهارة وحمم متصاعدة */}
+        <div className="volcano-streak-card shrink-0 rounded-3xl p-4 sm:p-5 border border-orange-500/35 space-y-3.5 relative mt-2 overflow-hidden">
+          <div className="volcano-lava-glow absolute -top-12 right-1/4 w-44 h-44 bg-orange-500/20 blur-[48px] rounded-full pointer-events-none" />
+          <div className="volcano-lava-glow absolute -bottom-12 left-1/4 w-48 h-48 bg-red-600/20 blur-[48px] rounded-full pointer-events-none" />
+          <span className="volcano-ember w-1.5 h-1.5 bg-amber-300 right-[18%]" style={{ ["--ember-dur" as string]: "2.8s", ["--ember-delay" as string]: "0s" }} aria-hidden />
+          <span className="volcano-ember w-2 h-2 bg-orange-400 right-[34%]" style={{ ["--ember-dur" as string]: "3.5s", ["--ember-delay" as string]: "0.9s" }} aria-hidden />
+          <span className="volcano-ember w-1.5 h-1.5 bg-yellow-300 right-[58%]" style={{ ["--ember-dur" as string]: "3.1s", ["--ember-delay" as string]: "1.5s" }} aria-hidden />
+          <span className="volcano-ember w-2 h-2 bg-red-400 right-[76%]" style={{ ["--ember-dur" as string]: "3.8s", ["--ember-delay" as string]: "0.5s" }} aria-hidden />
 
           <div className="relative z-10 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="relative shrink-0">
-                <Flame
-                  className={`transition-all duration-500 ease-out ${
-                    streakInfo.currentStreak >= 7
-                      ? "w-14 h-14 text-orange-500 fill-orange-500 drop-shadow-[0_0_22px_rgba(249,115,22,0.9)]"
-                      : streakInfo.currentStreak >= 3
-                        ? "w-12 h-12 text-amber-500 fill-amber-500 drop-shadow-[0_0_14px_rgba(245,158,11,0.7)]"
-                        : streakInfo.currentStreak >= 1
-                          ? "w-12 h-12 text-yellow-500 fill-yellow-500 drop-shadow-[0_0_8px_rgba(234,179,8,0.6)]"
-                          : "w-12 h-12 text-zinc-700 fill-zinc-800"
-                  }`}
-                />
+              {/* أيقونة فوهة البركان المتوهجة (SVG مخصص بدون إيموجي) */}
+              <div className="relative shrink-0 w-14 h-14 rounded-2xl bg-gradient-to-b from-orange-950/90 to-stone-950 border border-orange-500/40 flex items-center justify-center shadow-[0_0_24px_rgba(249,115,22,0.45)]">
+                <svg viewBox="0 0 64 64" className="w-11 h-11" aria-hidden>
+                  <defs>
+                    <linearGradient id="volcanoRock" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#572617" />
+                      <stop offset="100%" stopColor="#1c0b07" />
+                    </linearGradient>
+                    <linearGradient id="volcanoLava" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#fde047" />
+                      <stop offset="50%" stopColor="#f97316" />
+                      <stop offset="100%" stopColor="#dc2626" />
+                    </linearGradient>
+                  </defs>
+                  <ellipse cx="32" cy="18" rx="11" ry="5" fill="#fb923c" opacity="0.45" />
+                  <path d="M8 56 L23 22 Q32 25 41 22 L56 56 Z" fill="url(#volcanoRock)" stroke="#9a3412" strokeWidth="1.5" />
+                  <path d="M23 22 Q32 26 41 22 L38 29 Q35 27 33 41 Q31 31 28 36 Q26 27 23 22 Z" fill="url(#volcanoLava)" />
+                  <path d="M28 16 Q30 10 32 15 Q35 8 37 16" fill="none" stroke="#fde047" strokeWidth="2.5" strokeLinecap="round" />
+                  <circle cx="26" cy="12" r="2" fill="#fde047" />
+                  <circle cx="38" cy="10" r="1.6" fill="#fb923c" />
+                </svg>
               </div>
               <div className="min-w-0">
-                <span className="block text-[11px] font-bold text-amber-200/70">سلسلة الحماس</span>
-                <span className="block font-black text-2xl text-white leading-tight">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[11px] font-extrabold text-orange-300">بركان الحماس</span>
+                  <span className="text-[9px] font-black px-2 py-0.5 rounded-full bg-orange-500/20 text-amber-200 border border-orange-400/30">
+                    {streakInfo.currentStreak >= 7
+                      ? "ثوران أسطوري"
+                      : streakInfo.currentStreak >= 3
+                        ? "بركان ملتهب"
+                        : streakInfo.currentStreak >= 1
+                          ? "حمم متوهجة"
+                          : "جاهز للانطلاق"}
+                  </span>
+                </div>
+                <span className="block font-black text-2xl text-white leading-tight mt-0.5">
                   {formatDaysCount(streakInfo.currentStreak)}
                 </span>
-                <span className="block text-[11px] text-zinc-400 font-medium">
-                  أطول سلسلة: {formatDaysCount(streakInfo.longestStreak)}
+                <span className="block text-[11px] text-orange-200/70 font-medium">
+                  أعلى ثوران: {formatDaysCount(streakInfo.longestStreak)}
                 </span>
               </div>
             </div>
-            <span className="text-[11px] font-black text-amber-950 bg-gradient-to-r from-amber-400 to-orange-500 px-3 py-1.5 rounded-full shadow-[0_0_15px_rgba(245,158,11,0.35)] shrink-0">
-              {streakInfo.thisWeekDays[6] ? "أنجزت اليوم ✓" : "لم تُسجّل اليوم"}
+            <span className="text-[11px] font-black text-stone-950 bg-gradient-to-r from-amber-300 via-orange-400 to-red-500 px-3 py-1.5 rounded-full shadow-[0_0_18px_rgba(249,115,22,0.5)] shrink-0 flex items-center gap-1">
+              {streakInfo.thisWeekDays[6] ? (
+                <>
+                  <CheckCircle2 className="w-3.5 h-3.5 inline" />
+                  <span>البركان مشتعل</span>
+                </>
+              ) : (
+                "أشعل اليوم"
+              )}
             </span>
           </div>
 
-          {/* شريط أيام الأسبوع: دائرة لكل يوم، شعلة لليوم المكتمل، وحلقة بارزة لليوم */}
+          {/* شريط أيام الأسبوع: فوهات بركانية متوهجة بالحمم */}
           <div className="relative z-10 grid grid-cols-7 gap-1.5 pt-1" dir="rtl">
             {[0, 1, 2, 3, 4, 5, 6].map((idx) => {
               const active = streakInfo.thisWeekDays[idx];
@@ -268,17 +309,17 @@ export default function BadgesModal({ onClose }: Props) {
                   <div
                     className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center font-black text-[13px] transition-all duration-300 ${
                       active
-                        ? "bg-gradient-to-br from-amber-400 to-orange-600 text-white ring-4 ring-amber-500/20 shadow-[0_0_14px_rgba(245,158,11,0.55)]"
+                        ? "bg-gradient-to-b from-amber-300 via-orange-500 to-red-600 text-white ring-4 ring-orange-500/25 shadow-[0_0_16px_rgba(239,68,68,0.6)]"
                         : isToday
-                          ? "bg-zinc-900 text-amber-400 ring-2 ring-amber-500/60"
-                          : "bg-zinc-900 text-zinc-600 ring-2 ring-zinc-800"
+                          ? "bg-stone-950 text-orange-300 ring-2 ring-orange-500/70"
+                          : "bg-stone-950/90 text-stone-500 ring-2 ring-stone-800"
                     }`}
                   >
                     {active ? <Flame className="w-5 h-5 fill-white text-white" /> : (streakInfo.dayNamesArr[idx] || "").slice(0, 1)}
                   </div>
                   <span
                     className={`text-[10px] font-bold truncate w-full text-center ${
-                      isToday ? "text-amber-400" : active ? "text-amber-200/80" : "text-zinc-500"
+                      isToday ? "text-orange-300" : active ? "text-amber-200/85" : "text-stone-500"
                     }`}
                   >
                     {isToday ? "اليوم" : (streakInfo.dayNamesArr[idx] || "").replace("ال", "")}
@@ -288,151 +329,75 @@ export default function BadgesModal({ onClose }: Props) {
             })}
           </div>
 
-          {/* حماية السلسلة — تُفتح بعد 7 أيام متتالية (مثل Duolingo) */}
-          <div className="relative z-10 flex items-center justify-between gap-2 rounded-2xl bg-sky-500/10 border border-sky-500/25 px-3 py-2">
-            <span className="flex items-center gap-2 text-[11px] font-bold text-sky-200">
-              <ShieldCheck className="w-4 h-4" /> حماية السلسلة
+          {/* درع حماية البركان وإحصائية الشهر */}
+          <div className="relative z-10 flex items-center justify-between gap-2 rounded-2xl bg-orange-950/45 border border-orange-500/25 px-3 py-2">
+            <span className="flex items-center gap-2 text-[11px] font-bold text-orange-100">
+              <ShieldCheck className="w-4 h-4 text-amber-400" /> درع حماية البركان
             </span>
-            <span className="text-[10px] font-black text-sky-200/90">
-              {streakInfo.currentStreak >= 7 ? "حماية متاحة لك 🛡️" : `تُفتح عند 7 أيام (باقٍ ${Math.max(0, 7 - streakInfo.currentStreak)})`}
+            <span className="text-[10px] font-black text-amber-200/90">
+              {streakInfo.currentStreak >= 7 ? "مفعّل (لا ينطفئ)" : `يُفتح عند 7 أيام (باقٍ ${Math.max(0, 7 - streakInfo.currentStreak)})`}
             </span>
           </div>
 
-          {!streakInfo.thisWeekDays[6] && (
-            <p className="relative z-10 text-center text-[11px] font-bold text-amber-300/90">
-              اقرأ أو استمع لآية واحدة اليوم لتحافظ على سلسلتك 🔥
-            </p>
-          )}
-
-          {/* شريط إحصائية أيام الحماس في الشهر وزر تحميل الشهادة الفاخرة */}
-          <div className="pt-3 border-t border-zinc-800/80 flex flex-wrap items-center justify-between gap-2.5 relative z-10">
+          <div className="pt-2.5 border-t border-orange-500/20 flex items-center justify-between gap-2.5 relative z-10">
             <div className="flex items-center gap-2.5">
-              <span className="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center font-black text-sm border border-amber-500/30">
-                📅
+              <span className="w-8 h-8 rounded-xl bg-orange-500/20 text-orange-300 flex items-center justify-center font-black text-sm border border-orange-500/35">
+                <Calendar className="w-4 h-4 text-orange-300" />
               </span>
               <div>
                 <span className="text-xs font-black text-white block">
-                  أيام الحماس هذا الشهر: <span className="text-amber-400">{formatDaysCount(Math.max(streakInfo.monthActiveCount, streakInfo.currentStreak, 1))}</span> 🔥
+                  أيام توهج البركان هذا الشهر: <span className="text-orange-300">{formatDaysCount(Math.max(streakInfo.monthActiveCount, streakInfo.currentStreak, 1))}</span>
                 </span>
-                <span className="text-[10px] text-zinc-400 font-medium">
-                  {streakInfo.monthActiveCount >= 20 ? "همة قرآنية أسطورية متميزة! 🌟" : "واصل التلاوة لزيادة أيام همتك وحماسك"}
+                <span className="text-[10px] text-orange-100/70 font-medium">
+                  {streakInfo.thisWeekDays[6] ? "أحسنت! واصل تغذية البركان بالتلاوة يومياً" : "اقرأ أو استمع لآية اليوم ليبقى البركان مشتعلاً"}
                 </span>
               </div>
             </div>
-
-            <div className="flex flex-col gap-2">
-              <button
-                onClick={async () => {
-                  if (isDownloading) return;
-                  setIsDownloading(true);
-                  try {
-                    const { downloadLegendaryCertificate } = await import("../utils/certificateGenerator");
-                    
-                    // حساب إحصائيات القرآن مثل الموجودة في الإعدادات
-                    let totalAyahs = 0;
-                    let surahsCompleted = 0;
-                    const statsHistory = (profile as unknown as { stats?: { history?: Record<string, { ayahs?: string[] }> } }).stats?.history;
-                    if (statsHistory) {
-                      const uniqueAyahs = new Set<string>();
-                      const surahCounts: Record<number, number> = {};
-                      Object.values(statsHistory).forEach(day => {
-                        day.ayahs?.forEach(a => {
-                          uniqueAyahs.add(a);
-                          const surahNum = parseInt(a.split(':')[0]);
-                          surahCounts[surahNum] = (surahCounts[surahNum] || 0) + 1;
-                        });
-                      });
-                      totalAyahs = uniqueAyahs.size;
-                      surahsCompleted = Object.values(surahCounts).filter(count => count >= 3).length; // تقدير بسيط
-                    }
-
-                    await downloadLegendaryCertificate({
-                      studentName: profile.name,
-                      avatarName: profile.avatar,
-                      totalAyahs: totalAyahs,
-                      surahsCompleted: surahsCompleted,
-                      coins: profile.coins || 0,
-                      streakDays: Math.max(streakInfo.currentStreak, 1),
-                      frameName: profile.frame,
-                    });
-                    toast({
-                      title: "🎉 تم تحميل الشهادة الأسطورية بنجاح!",
-                      description: "تجدها في مجلد التنزيلات بجهازك",
-                    });
-                  } catch (e) {
-                    toast({
-                      title: "تعذر إنشاء الشهادة حالياً",
-                      description: "يرجى المحاولة مرة أخرى لاحقاً",
-                      variant: "destructive"
-                    });
-                  } finally {
-                    setIsDownloading(false);
-                  }
-                }}
-                disabled={isDownloading}
-                className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-stone-950 font-black text-xs flex items-center gap-1.5 shadow-lg active:scale-95 transition-all cursor-pointer shrink-0 w-full justify-center"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>{isDownloading ? "جاري التجهيز..." : "تحميل الشهادة الأسطورية 👑"}</span>
-              </button>
-            </div>
+            <span className="text-[10px] font-black px-2.5 py-1 rounded-full shrink-0 border bg-stone-950/80 border-orange-500/35 text-orange-200">
+              {weekActiveCount} / 7 هذا الأسبوع
+            </span>
           </div>
         </div>
 
-        {/* بطاقة تهنئة الأسبوع المثالي — تُحمَّل وتُشارك */}
-        <div className="shrink-0 rounded-2xl border border-amber-500/25 bg-gradient-to-l from-amber-500/10 via-card to-emerald-500/10 p-3.5 space-y-2.5">
+        {/* بطاقة موحّدة: نموذج واحد للتحميل وآخر للمشاركة */}
+        <div className="shrink-0 rounded-2xl border border-amber-500/30 bg-gradient-to-l from-amber-500/10 via-card to-emerald-500/10 p-3.5 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
+            <div className="flex items-center gap-2.5 min-w-0">
               <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center shadow-sm shrink-0">
-                <CalendarCheck className="w-5 h-5" />
+                <Award className="w-5 h-5" />
               </span>
               <div className="min-w-0">
                 <p className="text-xs font-extrabold text-foreground truncate">
-                  بطاقة تهنئة الأسبوع المثالي
+                  شهادة التميز وبطاقة المشاركة
                 </p>
                 <p className="text-[10px] text-muted-foreground font-medium">
-                  صورة أنيقة جاهزة للتحميل والمشاركة مع العائلة
+                  حفظ شهادة البطل أو مشاركة بطاقة إنجازه مباشرة
                 </p>
               </div>
             </div>
-            <span
-              className={`text-[10px] font-black px-2.5 py-1 rounded-full shrink-0 border ${
-                isPerfectWeek
-                  ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
-                  : "bg-muted text-muted-foreground border-border"
-              }`}
-            >
-              {isPerfectWeek ? (
-                <span className="inline-flex items-center gap-1">
-                  <CheckCircle2 className="w-3 h-3" /> مكتمل
-                </span>
-              ) : (
-                `${weekActiveCount} / 7`
-              )}
-            </span>
+            {isPerfectWeek && (
+              <span className="text-[10px] font-black px-2.5 py-1 rounded-full shrink-0 border bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 inline-flex items-center gap-1">
+                <CheckCircle2 className="w-3 h-3" /> أسبوع كامل
+              </span>
+            )}
           </div>
-
-          {!isPerfectWeek && (
-            <p className="text-[10px] font-bold text-amber-700 dark:text-amber-300 text-center inline-flex items-center justify-center gap-1 w-full">
-              <Lock className="w-3 h-3 shrink-0" />
-              أكمل الاستماع في الأيام السبعة لفتح البطاقة ومشاركتها
-            </p>
-          )}
 
           <div className="grid grid-cols-2 gap-2">
             <button
-              onClick={handleDownloadWeeklyCard}
-              disabled={!isPerfectWeek || isWeeklyBusy}
-              className="py-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-stone-950 font-black text-[11px] flex items-center justify-center gap-1.5 shadow-md active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+              onClick={handleDownloadAchievementCertificate}
+              disabled={isDownloading}
+              className="py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 hover:brightness-105 text-stone-950 font-black text-xs flex items-center justify-center gap-1.5 shadow-md active:scale-95 transition-all disabled:opacity-50"
             >
-              <Download className="w-3.5 h-3.5" /> تحميل البطاقة
+              <Download className="w-4 h-4 shrink-0" />
+              <span>{isDownloading ? "جاري التجهيز..." : "تحميل الشهادة"}</span>
             </button>
             <button
-              onClick={handleShareWeeklyCard}
-              disabled={!isPerfectWeek || isWeeklyBusy}
-              className="py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-[11px] flex items-center justify-center gap-1.5 shadow-md active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+              onClick={handleShareAchievementCard}
+              disabled={isWeeklyBusy}
+              className="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-md active:scale-95 transition-all disabled:opacity-50"
             >
-              <Share2 className="w-3.5 h-3.5" /> مشاركة
+              <Share2 className="w-4 h-4 shrink-0" />
+              <span>{isWeeklyBusy ? "جاري التحضير..." : "مشاركة البطاقة"}</span>
             </button>
           </div>
         </div>
@@ -457,7 +422,7 @@ export default function BadgesModal({ onClose }: Props) {
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            المكتسبة 🏆 ({unlockedCount})
+            المكتسبة ({unlockedCount})
           </button>
           <button
             onClick={() => setFilter("streak")}
@@ -467,7 +432,7 @@ export default function BadgesModal({ onClose }: Props) {
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            سلسلة الأيام 🔥
+            سلسلة الأيام
           </button>
         </div>
 

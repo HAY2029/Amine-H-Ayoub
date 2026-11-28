@@ -3,6 +3,7 @@ import { Star, RefreshCw, Trophy, Sparkles, HelpCircle, CheckCircle2, AlertCircl
 import { addCoins, formatCoins, getCoins } from "../data/kidsProfile";
 import { GameDef } from "../data/gameCatalog";
 import { playMatchSuccessSfx, playMismatchSfx, playVictoryFanfareSfx, playCardFlipSfx } from "../utils/gameSfx";
+import { GameCelebrationBurst, VictoryConfettiRain, VictoryTrophyBadge } from "../components/GameAnimations";
 
 interface OddQuranWordGameProps {
   def: GameDef;
@@ -126,6 +127,7 @@ export default function OddQuranWordGame({ def }: OddQuranWordGameProps) {
   const [coins, setCoins] = useState(getCoins);
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
   const [showFact, setShowFact] = useState(false);
+  const [burstKey, setBurstKey] = useState(0);
 
   const currentQ = shuffledList[currentIndex];
   const isFinished = currentIndex >= shuffledList.length;
@@ -139,6 +141,7 @@ export default function OddQuranWordGame({ def }: OddQuranWordGameProps) {
 
     if (chosen.isOdd) {
       playMatchSuccessSfx();
+      setBurstKey((k) => k + 1);
       const newStreak = streak + 1;
       setStreak(newStreak);
       setScore((s) => s + 1);
@@ -175,10 +178,11 @@ export default function OddQuranWordGame({ def }: OddQuranWordGameProps) {
 
   if (isFinished) {
     return (
-      <div className="space-y-5 text-center py-8 animate-fade-up max-w-xl mx-auto" dir="rtl">
-        <Trophy className="w-20 h-20 mx-auto text-amber-400 drop-shadow-xl animate-bounce" />
+      <div className="space-y-5 text-center py-8 animate-game-enter max-w-xl mx-auto" dir="rtl">
+        <VictoryConfettiRain />
+        <VictoryTrophyBadge />
         <h3 className="text-2xl sm:text-3xl font-black text-foreground">
-          ما شاء الله! عبقري الاكتشاف القرآني 🌟
+          ما شاء الله! عبقري الاكتشاف القرآني
         </h3>
         <p className="text-base text-muted-foreground font-bold">
           أحسنت يا بطل! حققت {score} إجابة صحيحة في اكتشاف الكلمات المختلفة!
@@ -197,12 +201,13 @@ export default function OddQuranWordGame({ def }: OddQuranWordGameProps) {
   const isCorrect = selectedIdx !== null && currentQ.options[selectedIdx].isOdd;
 
   return (
-    <div className="space-y-4 text-center animate-fade-up max-w-xl mx-auto" dir="rtl">
+    <div key={currentIndex} className="space-y-4 text-center animate-game-enter max-w-xl mx-auto" dir="rtl">
+      <GameCelebrationBurst triggerKey={burstKey} streak={streak} message="اكتشاف دقيق!" coins={streak >= 3 ? 3 : 2} />
       {/* شريط الإحصائيات العلوي الملكي الموحد */}
       <div className="flex items-center justify-between text-xs font-bold text-muted-foreground px-3.5 py-2.5 bg-secondary/50 backdrop-blur-sm rounded-2xl border border-border/70 shadow-sm">
         <span className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 px-3 py-1 rounded-full font-black flex items-center gap-1.5">
           <Sparkles className="w-3.5 h-3.5" />
-          <span>السلسلة: {streak} 🔥</span>
+          <span>السلسلة: {streak}</span>
         </span>
         <span className="text-amber-500 font-black text-sm flex items-center gap-1 bg-amber-500/15 px-3 py-1 rounded-full border border-amber-500/30 shadow-inner">
           <Star className="w-4 h-4 fill-amber-500" /> {formatCoins(coins)} نجمة
@@ -230,12 +235,12 @@ export default function OddQuranWordGame({ def }: OddQuranWordGameProps) {
       {/* شبكة الخيارات الأربعة */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
         {currentQ.options.map((opt, idx) => {
-          let style = "bg-card hover:border-accent/80 border-border text-foreground hover:bg-secondary/40";
+          let style = "bg-card hover:border-accent/80 border-border text-foreground hover:bg-secondary/40 hover:-translate-y-0.5";
           if (selectedIdx !== null) {
             if (opt.isOdd) {
-              style = "bg-emerald-500/20 border-emerald-500 text-emerald-600 dark:text-emerald-400 shadow-emerald-500/15 font-black";
+              style = "bg-emerald-500/20 border-emerald-500 text-emerald-600 dark:text-emerald-400 shadow-emerald-500/15 font-black animate-correct-burst";
             } else if (idx === selectedIdx) {
-              style = "bg-red-500/20 border-red-500 text-red-500";
+              style = "bg-red-500/20 border-red-500 text-red-500 animate-wrong-wobble";
             } else {
               style = "opacity-40 border-border";
             }
@@ -246,7 +251,8 @@ export default function OddQuranWordGame({ def }: OddQuranWordGameProps) {
               key={idx}
               onClick={() => handleSelect(idx)}
               disabled={selectedIdx !== null}
-              className={`p-4 rounded-2xl border-2 transition-all flex items-center justify-between gap-3 text-right cursor-pointer shadow-sm active:scale-98 ${style}`}
+              style={{ animationDelay: `${idx * 65}ms` }}
+              className={`p-4 rounded-2xl border-2 transition-all flex items-center justify-between gap-3 text-right cursor-pointer shadow-sm active:scale-98 animate-stagger-in ${style}`}
             >
               <span className="text-base sm:text-lg font-bold font-quran flex-1 leading-snug">
                 {opt.text}
@@ -265,7 +271,7 @@ export default function OddQuranWordGame({ def }: OddQuranWordGameProps) {
           <div className="flex items-center gap-2 font-black text-sm">
             {isCorrect ? (
               <span className="text-emerald-500 flex items-center gap-1.5">
-                <CheckCircle2 className="w-5 h-5" /> أحسنت يا بطل! اكتشاف دقيق وصحيح (+نجمتان ⭐)
+                <CheckCircle2 className="w-5 h-5" /> أحسنت يا بطل! اكتشاف دقيق وصحيح (+نجمتان)
               </span>
             ) : (
               <span className="text-amber-500 flex items-center gap-1.5">
@@ -275,7 +281,7 @@ export default function OddQuranWordGame({ def }: OddQuranWordGameProps) {
           </div>
           {oddOption?.explanation && (
             <p className="text-xs sm:text-sm text-foreground leading-relaxed font-bold">
-              💡 {oddOption.explanation}
+              {oddOption.explanation}
             </p>
           )}
           <button

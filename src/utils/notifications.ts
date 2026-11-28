@@ -150,7 +150,7 @@ export async function showLocalNotification(
     console.error("Tauri notification error:", err);
   }
 
-  // 2. نظام المتصفح أو ServiceWorker في بيئة الويب
+  // 2. نظام المتصفح أو ServiceWorker في بيئة الويب والهواتف المحمولة
   if (!nativeSuccess && typeof window !== "undefined" && "Notification" in window) {
     if (Notification.permission === "default") {
       await requestNotificationPermission();
@@ -159,15 +159,22 @@ export async function showLocalNotification(
     if (Notification.permission === "granted") {
       try {
         if ("serviceWorker" in navigator) {
-          const reg = await navigator.serviceWorker.ready;
-          if (reg && reg.showNotification) {
-            await reg.showNotification(title, {
-              body,
-              icon: "/pwa-192x192.png",
-              badge: "/pwa-192x192.png",
-              tag: title,
-            });
-            nativeSuccess = true;
+          try {
+            const reg = await Promise.race([
+              navigator.serviceWorker.ready,
+              new Promise<null>((r) => setTimeout(() => r(null), 1200)),
+            ]);
+            if (reg && reg.showNotification) {
+              await reg.showNotification(title, {
+                body,
+                icon: "/pwa-192x192.png",
+                badge: "/pwa-192x192.png",
+                tag: title,
+              });
+              nativeSuccess = true;
+            }
+          } catch {
+            /* fall back to standard Notification */
           }
         }
         if (!nativeSuccess) {
@@ -240,7 +247,7 @@ export function startReminderScheduler(): void {
       /* ignore */
     }
     void showLocalNotification(
-      "وقت الورد القرآني 📖",
+      "وقت الورد القرآني",
       "حان وقت الاستماع والتلاوة — دقائق قليلة مع كتاب الله تفتح الألعاب وتزيد النور.",
       { sound: true },
     );

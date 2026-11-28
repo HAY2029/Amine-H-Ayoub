@@ -1,28 +1,30 @@
 import { useState, useEffect } from "react";
-import { 
-  Trees, 
-  Sparkles, 
-  Droplets, 
-  Trophy, 
-  RefreshCw, 
-  Star, 
-  Lightbulb, 
-  CheckCircle2, 
-  Flame, 
-  ArrowLeft, 
+import {
+  Trees,
+  Sprout,
+  Sparkles,
+  Droplets,
+  Trophy,
+  RefreshCw,
+  Star,
+  Lightbulb,
+  CheckCircle2,
+  Flame,
+  ArrowLeft,
   Info
 } from "lucide-react";
 import { addCoins, formatCoins, getCoins } from "../data/kidsProfile";
 import { GameDef } from "../data/gameCatalog";
-import { 
-  playCardFlipSfx, 
-  playMatchSuccessSfx, 
-  playMismatchSfx, 
-  playStarCollectSfx, 
-  playVictoryFanfareSfx, 
+import {
+  playCardFlipSfx,
+  playMatchSuccessSfx,
+  playMismatchSfx,
+  playStarCollectSfx,
+  playVictoryFanfareSfx,
   playComboStreakSfx,
-  playWaterSplashSfx 
+  playWaterSplashSfx
 } from "../utils/gameSfx";
+import { GameCelebrationBurst, VictoryConfettiRain, VictoryTrophyBadge } from "../components/GameAnimations";
 
 interface QuranOrchardGameProps {
   def: GameDef;
@@ -234,6 +236,9 @@ export default function QuranOrchardGame({ def: _def }: QuranOrchardGameProps) {
     setShowHint(false);
   }, [currentIdx, currentItem]);
 
+  const [burstKey, setBurstKey] = useState(0);
+  const [lastBonus, setLastBonus] = useState(2);
+
   // معالجة اختيار السلة
   const handleSelectOption = (opt: string) => {
     if (answered) return;
@@ -249,6 +254,8 @@ export default function QuranOrchardGame({ def: _def }: QuranOrchardGameProps) {
       setStreak(newStreak);
       playComboStreakSfx(newStreak);
       const bonus = newStreak >= 3 ? 3 : 2;
+      setLastBonus(bonus);
+      setBurstKey((k) => k + 1);
       setScore((s) => s + bonus);
       addCoins(bonus);
       setGrowth((g) => Math.min(100, g + 8));
@@ -268,10 +275,11 @@ export default function QuranOrchardGame({ def: _def }: QuranOrchardGameProps) {
 
   if (isFinished) {
     return (
-      <div className="space-y-4 text-center py-6 animate-fade-up max-w-xl mx-auto" dir="rtl">
-        <Trophy className="w-16 h-16 mx-auto text-amber-400 drop-shadow-lg animate-bounce" />
+      <div className="space-y-4 text-center py-6 animate-game-enter max-w-xl mx-auto" dir="rtl">
+        <VictoryConfettiRain />
+        <VictoryTrophyBadge />
         <h3 className="text-xl sm:text-2xl font-black text-foreground">
-          ما شاء الله! سقيت البستان القرآني واكتمل بنجاح 🌟
+          ما شاء الله! سقيت البستان القرآني واكتمل بنجاح
         </h3>
         <p className="text-sm text-muted-foreground font-bold">
           جمعت {score} نجمة مباركة في تدبر وفهم معاني كلام الله
@@ -293,8 +301,8 @@ export default function QuranOrchardGame({ def: _def }: QuranOrchardGameProps) {
   }
 
   return (
-    <div className="space-y-4 text-center animate-fade-up max-w-xl mx-auto" dir="rtl">
-      
+    <div className="space-y-4 text-center animate-game-enter max-w-xl mx-auto" dir="rtl">
+
       {/* ── شريط الإحصائيات العلوي الملكي الموحد (نفس نمط الألعاب الحالية) ── */}
       <div className="flex items-center justify-between text-xs font-bold text-muted-foreground px-3.5 py-2 bg-secondary/50 backdrop-blur-sm rounded-2xl border border-border/70 shadow-sm">
         <span className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 px-3 py-1 rounded-full font-black flex items-center gap-1">
@@ -326,7 +334,7 @@ export default function QuranOrchardGame({ def: _def }: QuranOrchardGameProps) {
 
       {/* ── بطاقة الشجرة القرآنية وثمرة الكلمة (النمط الملكي الموحد) ── */}
       <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-br from-card via-card/95 to-secondary/30 border-2 border-accent/25 shadow-xl space-y-3 text-right relative overflow-hidden">
-        
+
         {/* خلفية الشجرة برسم ناعم */}
         <div className="flex items-center justify-between">
           <p className="text-[11px] font-black text-accent uppercase tracking-wider flex items-center gap-1.5">
@@ -340,11 +348,11 @@ export default function QuranOrchardGame({ def: _def }: QuranOrchardGameProps) {
 
         {/* عرض الكلمة في ثمرة ذهبية فاخرة متألقة في الشجرة */}
         <div className="py-5 px-3 flex flex-col items-center justify-center relative">
-          
+
           {/* تأثير قطرات ماء السقاية */}
           {isWatering && (
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
-              <span className="text-3xl animate-bounce">💧🌱</span>
+              <div className="flex items-center gap-1 text-emerald-400 justify-center"><Droplets className="w-7 h-7 text-sky-400 animate-bounce" /><Sprout className="w-7 h-7 text-emerald-400 animate-pulse" /></div>
             </div>
           )}
 
@@ -375,7 +383,7 @@ export default function QuranOrchardGame({ def: _def }: QuranOrchardGameProps) {
       <div className="space-y-2.5">
         <div className="flex items-center justify-between px-1">
           <p className="text-xs font-bold text-muted-foreground">
-            🧺 اختر السلة التي تحمل المعنى الصحيح:
+            اختر السلة التي تحمل المعنى الصحيح:
           </p>
           {!showHint && (
             <button
@@ -394,7 +402,14 @@ export default function QuranOrchardGame({ def: _def }: QuranOrchardGameProps) {
           </div>
         )}
 
-        <div className="grid grid-cols-1 gap-2.5">
+        <GameCelebrationBurst
+          triggerKey={burstKey}
+          streak={streak}
+          message={streak >= 3 ? "ازدهر البستان بنورك!" : "أحسنت في تدبّر المعنى!"}
+          coins={lastBonus}
+        />
+
+        <div key={currentIdx} className="grid grid-cols-1 gap-2.5 animate-game-enter">
           {options.map((opt, i) => {
             const isSelected = selectedOpt === opt;
             const isCorrect = opt === currentItem.meaning;
@@ -402,9 +417,9 @@ export default function QuranOrchardGame({ def: _def }: QuranOrchardGameProps) {
             let cardStyle = "bg-secondary/70 border-border hover:border-accent/60 text-foreground hover:bg-secondary";
             if (answered) {
               if (isCorrect) {
-                cardStyle = "bg-gradient-to-br from-emerald-600/30 to-emerald-800/40 border-emerald-500 text-emerald-300 font-black shadow-lg shadow-emerald-500/20 scale-[1.01]";
+                cardStyle = "bg-gradient-to-br from-emerald-600/30 to-emerald-800/40 border-emerald-500 text-emerald-300 font-black shadow-lg shadow-emerald-500/20 animate-correct-burst";
               } else if (isSelected) {
-                cardStyle = "bg-rose-500/25 border-rose-500 text-rose-300 line-through";
+                cardStyle = "bg-rose-500/25 border-rose-500 text-rose-300 line-through animate-wrong-wobble";
               } else {
                 cardStyle = "bg-secondary/30 border-border/40 text-muted-foreground opacity-50";
               }
@@ -415,7 +430,8 @@ export default function QuranOrchardGame({ def: _def }: QuranOrchardGameProps) {
                 key={i}
                 disabled={answered}
                 onClick={() => handleSelectOption(opt)}
-                className={`p-4 rounded-2xl border-2 flex items-center justify-between gap-3 text-right transition-all duration-200 active:scale-[0.99] cursor-pointer shadow-sm ${cardStyle}`}
+                style={{ animationDelay: `${i * 55}ms` }}
+                className={`animate-stagger-in p-4 rounded-2xl border-2 flex items-center justify-between gap-3 text-right transition-all duration-200 active:scale-[0.99] cursor-pointer shadow-sm ${cardStyle}`}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span className="w-8 h-8 rounded-xl bg-card border border-border/60 flex items-center justify-center shrink-0 text-xs font-black text-accent">
@@ -440,7 +456,7 @@ export default function QuranOrchardGame({ def: _def }: QuranOrchardGameProps) {
             <CheckCircle2 className="w-5 h-5 text-emerald-400 animate-bounce" />
             <span>
               {selectedOpt === currentItem.meaning
-                ? `أحسنت! سقيت الشجرة بمعرفة «${currentItem.word}» 🌟`
+                ? `أحسنت! سقيت الشجرة بمعرفة «${currentItem.word}»`
                 : `المعنى الصحيح لـ «${currentItem.word}» هو: ${currentItem.meaning}`}
             </span>
           </div>
@@ -453,7 +469,7 @@ export default function QuranOrchardGame({ def: _def }: QuranOrchardGameProps) {
             onClick={nextWord}
             className="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 text-slate-950 font-black text-sm sm:text-base shadow-lg hover:brightness-105 active:scale-95 transition-all flex items-center justify-center gap-2 mt-2"
           >
-            <span>الكلمة التالية في البستان 🌱</span>
+            <span>الكلمة التالية في البستان</span>
             <ArrowLeft className="w-5 h-5" />
           </button>
         </div>

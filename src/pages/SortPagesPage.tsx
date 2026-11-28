@@ -212,7 +212,7 @@ export default function SortPagesPage() {
     if (!hasValidSupabaseKey()) {
       setServerStatus("offline");
       toast({
-        title: "⚠️ السيرفر غير متصل",
+        title: "السيرفر غير متصل",
         description: "أضف VITE_SUPABASE_URL و VITE_SUPABASE_PUBLISHABLE_KEY في ملف .env ثم أعد المحاولة",
         variant: "destructive",
       });
@@ -261,14 +261,14 @@ export default function SortPagesPage() {
         if (audit.duplicates.length) parts.push(`${audit.duplicates.length} صفحة مكرّرة`);
         if (audit.bogus.length) parts.push(`${audit.bogus.length} صفحة خاطئة (رقم 0)`);
         toast({
-          title: `🧹 نُظّف الترتيب: ${parts.join(" و ")}`,
+          title: `نُظّف الترتيب: ${parts.join(" و ")}`,
           description: `العدد النهائي ${finalRows.length} صفحة — الفاتحة أولاً. اضغط «حفظ الترتيب» لتثبيت الإصلاح على السيرفر.`,
         });
       }
     } catch (e) {
       console.error("[sort] reload failed:", e);
       setServerStatus("offline");
-      toast({ title: "❌ فشل تحميل صور السيرفر", description: String(e), variant: "destructive" });
+      toast({ title: "فشل تحميل صور السيرفر", description: String(e), variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -383,7 +383,7 @@ export default function SortPagesPage() {
 
       if (!hasValidSupabaseKey()) {
         toast({
-          title: "⚠️ حُفظ محلياً فقط — لا يوجد اتصال بالسيرفر",
+          title: "حُفظ محلياً فقط — لا يوجد اتصال بالسيرفر",
           description: "أضف مفاتيح Supabase في ملف .env ثم أعد المحاولة",
           variant: "destructive",
         });
@@ -393,17 +393,17 @@ export default function SortPagesPage() {
       // التحقق الفعلي أن الترتيب وصل للسيرفر (مع إعادة محاولات) — نتحقق من النسخة النظيفة
       const ok = await verifyOrderOnServer(cleanRows);
       if (ok) {
-        toast({ title: "✅ تم حفظ الترتيب على السيرفر (تم التحقق)", description: "افتح المصحف لرؤية الترتيب الجديد" });
+        toast({ title: "تم حفظ الترتيب على السيرفر (تم التحقق)", description: "افتح المصحف لرؤية الترتيب الجديد" });
       } else {
         toast({
-          title: "⚠️ تعذّر التحقق من السيرفر",
+          title: "تعذّر التحقق من السيرفر",
           description: "حُفظ محلياً — أعد المحاولة أو استخدم سكربت الاستعادة",
           variant: "destructive",
         });
       }
     } catch (e) {
       console.error("فشل حفظ الترتيب:", e);
-      toast({ title: "❌ فشل حفظ الترتيب", variant: "destructive" });
+      toast({ title: "فشل حفظ الترتيب", variant: "destructive" });
     } finally {
       setIsSaving(false);
     }
@@ -476,8 +476,8 @@ export default function SortPagesPage() {
         )}
 
         <div className="flex items-center justify-between flex-wrap gap-2 text-xs text-muted-foreground">
-          <span>📄 {rows.length} صفحة</span>
-          <span>📗 {withSurahCount} معرّفة بسور</span>
+          <span>{rows.length} صفحة</span>
+          <span>{withSurahCount} معرّفة بسور</span>
           {!loading && hasValidSupabaseKey() && (
             <button
               onClick={reload}
@@ -523,7 +523,7 @@ export default function SortPagesPage() {
 
         {filterActive && (
           <p className="text-[11px] text-amber-600 dark:text-amber-400">
-            🔍 أثناء البحث يكون السحب والأسهم معطّلين — امسح البحث لإعادة الترتيب.
+            أثناء البحث يكون السحب والأسهم معطّلين — امسح البحث لإعادة الترتيب.
           </p>
         )}
 

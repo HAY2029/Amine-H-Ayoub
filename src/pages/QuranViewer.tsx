@@ -79,14 +79,14 @@ const QuranViewer = () => {
     <div className="min-h-screen page-nour text-foreground" dir="rtl">
       <header className="bg-card border-b border-border p-4 sticky top-0 z-50 shadow-soft">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <h1 className="text-2xl md:text-3xl font-bold text-gradient-gold">📖 القرآن الكريم</h1>
+          <h1 className="text-2xl md:text-3xl font-bold text-gradient-gold">القرآن الكريم</h1>
           <Link
             to="/upload"
             aria-label="الذهاب إلى صفحة رفع الملفات"
             title="رفع صوت وصور"
             className="px-4 py-2 btn-gold rounded-lg text-sm font-bold transition"
           >
-            📤 رفع
+            رفع
           </Link>
         </div>
       </header>
@@ -94,7 +94,7 @@ const QuranViewer = () => {
       <div className="max-w-7xl mx-auto p-4 grid grid-cols-1 md:grid-cols-5 gap-4">
         <div className="md:col-span-1 card-nour rounded-xl overflow-hidden flex flex-col max-h-96 md:max-h-full">
           <div className="p-4 border-b border-border">
-            <h2 className="text-lg font-bold text-foreground mb-3">📚 السور</h2>
+            <h2 className="text-lg font-bold text-foreground mb-3">السور</h2>
             <div className="relative">
               <Search className="absolute right-3 top-3 w-4 h-4 text-muted-foreground" />
               <input
@@ -253,7 +253,7 @@ const QuranViewer = () => {
             </div>
 
             <div className="mt-4 p-3 bg-muted rounded-lg text-sm text-muted-foreground">
-              <p>📖 {currentSurah?.name} • 🔢 {currentSurah?.ayahCount} آيات</p>
+              <p>{currentSurah?.name} • {currentSurah?.ayahCount} آية</p>
             </div>
           </div>
         </div>

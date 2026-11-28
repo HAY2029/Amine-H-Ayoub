@@ -8,6 +8,7 @@ import { GameDef } from '../data/gameCatalog';
 import { pullNewQuestions, addQuestions, removeQuestion, getAnsweredIds, getBank, fetchFromQuestionServer, type BankQuestion } from '../data/questionBank';
 import { createPortal } from 'react-dom';
 import { playMatchSuccessSfx, playMismatchSfx, playVictoryFanfareSfx } from '../utils/gameSfx';
+import { GameCelebrationBurst, VictoryConfettiRain, VictoryTrophyBadge } from '../components/GameAnimations';
 
 interface MissingWordGameProps {
   def: GameDef;
@@ -23,6 +24,7 @@ export default function MissingWordGame({ def, minSurah, onBack }: MissingWordGa
   const [currentIndex, setCurrentIndex] = useState(0);
   const [score, setScore] = useState(0);
   const [won, setWon] = useState(false);
+  const [burstKey, setBurstKey] = useState(0);
   const [loading, setLoading] = useState(true);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
@@ -198,6 +200,7 @@ export default function MissingWordGame({ def, minSurah, onBack }: MissingWordGa
     
     if (correct) {
       playMatchSuccessSfx();
+      setBurstKey((k) => k + 1);
       const newScore = score + 1;
       setScore(newScore);
       if (newScore >= REQUIRED_SCORE) {
@@ -227,7 +230,7 @@ export default function MissingWordGame({ def, minSurah, onBack }: MissingWordGa
     playVictoryFanfareSfx();
     addCoins(3); // مكافأة
     toast({
-      title: "🎉 بطل متميز!",
+      title: "بطل متميز!",
       description: "حصلت على نجوم تشجيعية لتركيزك العالي!",
     });
   };
@@ -245,7 +248,8 @@ export default function MissingWordGame({ def, minSurah, onBack }: MissingWordGa
 
   return createPortal(
     <div className="fixed inset-0 z-[100] bg-background/95 backdrop-blur-md flex flex-col items-center justify-center p-4 font-quran text-right" dir="rtl">
-      <div className="w-full max-w-2xl bg-card rounded-3xl shadow-2xl overflow-hidden border border-border flex flex-col h-[80vh] sm:h-auto">
+      <GameCelebrationBurst triggerKey={burstKey} streak={score} message="كلمة صحيحة!" coins={2} />
+      <div className="w-full max-w-2xl bg-card rounded-3xl shadow-2xl overflow-hidden border border-border flex flex-col h-[80vh] sm:h-auto animate-game-enter">
         {/* Header */}
         <div className="bg-accent/10 p-4 flex items-center justify-between border-b border-border shrink-0">
           <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
@@ -267,10 +271,11 @@ export default function MissingWordGame({ def, minSurah, onBack }: MissingWordGa
         {/* Game Area */}
         <div className="p-6 flex-1 flex flex-col justify-center overflow-y-auto">
           {won ? (
-            <div className="text-center py-12 space-y-6">
-              <Trophy className="w-24 h-24 text-accent mx-auto animate-bounce" />
+            <div className="text-center py-12 space-y-6 animate-game-enter">
+              <VictoryConfettiRain />
+              <VictoryTrophyBadge />
               <h3 className="text-3xl font-extrabold text-foreground">أحسنت بطل القرآن!</h3>
-              <p className="text-muted-foreground text-lg">لقد أكملت الآيات بنجاح 👏</p>
+              <p className="text-muted-foreground text-lg">لقد أكملت الآيات بنجاح</p>
               <button 
                 onClick={() => generateQuestions(corpus)}
                 className="mt-6 px-8 py-3 bg-accent text-accent-foreground font-bold rounded-xl shadow-lg hover:shadow-xl hover:bg-accent/90 transition-all active:scale-95"
@@ -294,8 +299,8 @@ export default function MissingWordGame({ def, minSurah, onBack }: MissingWordGa
                   let stateClass = "bg-card text-foreground hover:bg-accent/10 hover:border-accent border-border shadow-md";
                   if (selectedAnswer === opt) {
                     stateClass = isCorrect 
-                      ? "bg-success/20 border-success text-success scale-105 shadow-lg" 
-                      : "bg-destructive/20 border-destructive text-destructive scale-95 shadow-lg";
+                      ? "bg-success/20 border-success text-success scale-105 shadow-lg animate-correct-burst" 
+                      : "bg-destructive/20 border-destructive text-destructive scale-95 shadow-lg animate-wrong-wobble";
                   } else if (selectedAnswer !== null && opt === currentQ.missingWord) {
                     // Show correct answer if they got it wrong
                     stateClass = "bg-success/20 border-success text-success opacity-80 shadow-md";
@@ -306,7 +311,8 @@ export default function MissingWordGame({ def, minSurah, onBack }: MissingWordGa
                       key={i}
                       onClick={() => handleAnswer(opt)}
                       disabled={selectedAnswer !== null}
-                      className={`p-6 sm:p-8 rounded-2xl text-2xl sm:text-3xl font-quran font-bold border-2 transition-all duration-300 min-h-[80px] sm:min-h-[100px] flex items-center justify-center ${stateClass}`}
+                      style={{ animationDelay: `${i * 70}ms` }}
+                      className={`p-6 sm:p-8 rounded-2xl text-2xl sm:text-3xl font-quran font-bold border-2 transition-all duration-300 min-h-[80px] sm:min-h-[100px] flex items-center justify-center hover:-translate-y-0.5 active:scale-95 animate-stagger-in ${stateClass}`}
                     >
                       {opt}
                     </button>
@@ -316,7 +322,7 @@ export default function MissingWordGame({ def, minSurah, onBack }: MissingWordGa
               
               {selectedAnswer !== null && (
                 <div className={`text-lg font-bold animate-in fade-in zoom-in duration-300 ${isCorrect ? 'text-success' : 'text-destructive'}`}>
-                  {isCorrect ? "إجابة صحيحة! 👏" : "حاول بتركيز في المرة القادمة!"}
+                  {isCorrect ? "إجابة صحيحة!" : "حاول بتركيز في المرة القادمة!"}
                 </div>
               )}
             </div>

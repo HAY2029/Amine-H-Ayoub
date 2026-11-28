@@ -1,4 +1,4 @@
-import { Mic } from "lucide-react";
+import { Mic, Plus, Check } from "lucide-react";
 import { SurahItem } from "@/hooks/useSurahData";
 
 interface Props {
@@ -6,6 +6,8 @@ interface Props {
   currentPlaying: number | null;
   onSelect: (surah: SurahItem) => void;
   className?: string;
+  customQueueOrder?: number[];
+  onAddToCustomQueue?: (surah: SurahItem) => void;
 }
 
 const SurahList = ({
@@ -13,16 +15,19 @@ const SurahList = ({
   currentPlaying,
   onSelect,
   className = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5",
+  customQueueOrder,
+  onAddToCustomQueue,
 }: Props) => {
   return (
     <div className={className}>
       {surahs.map((surah) => {
         const isActive = currentPlaying === surah.number;
+        const queueIndex = customQueueOrder ? customQueueOrder.indexOf(surah.number) : -1;
 
         return (
           <button
             key={surah.number}
-            onClick={() => onSelect(surah)}
+            onClick={() => (onAddToCustomQueue ? onAddToCustomQueue(surah) : onSelect(surah))}
             className={`surah-card surface-lux lux-lift group relative flex items-center gap-2.5 sm:gap-3 p-2.5 sm:p-3 rounded-2xl border text-right min-h-[64px] w-full focus-visible:ring-4 focus-visible:ring-amber-500 focus-visible:ring-offset-2 focus-visible:outline-none ${
               isActive
                 ? "border-accent/70 bg-amber-500/20 dark:bg-amber-950/50 ring-2 ring-accent/40 shadow-[var(--shadow-lux-2)]"
@@ -88,8 +93,26 @@ const SurahList = ({
               </div>
             )}
 
-            {/* Hover play icon */}
-            {!isActive && (
+            {/* Hover play icon or custom queue status */}
+            {onAddToCustomQueue ? (
+              <div
+                className={`shrink-0 px-2 h-7 rounded-full flex items-center justify-center gap-1 text-[10px] font-black border transition-all ${
+                  queueIndex >= 0
+                    ? "bg-emerald-500 text-white border-emerald-600 shadow-xs"
+                    : "bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30"
+                }`}
+              >
+                {queueIndex >= 0 ? (
+                  <>
+                    <Check className="w-3 h-3" /> {queueIndex + 1}
+                  </>
+                ) : (
+                  <>
+                    <Plus className="w-3 h-3" /> أضف
+                  </>
+                )}
+              </div>
+            ) : !isActive && (
               <div className="hidden sm:flex shrink-0 w-8 h-8 rounded-full bg-amber-500/0 group-hover:bg-amber-500/15 items-center justify-center transition-all duration-300 opacity-0 group-hover:opacity-100 translate-x-1 group-hover:translate-x-0">
                 <svg className="w-4 h-4 text-amber-600 dark:text-amber-400 mr-[-2px]" viewBox="0 0 24 24" fill="currentColor">
                   <path d="M8 5v14l11-7z" />

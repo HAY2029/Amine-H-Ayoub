@@ -4,6 +4,7 @@ import { addCoins, formatCoins, getCoins } from "../data/kidsProfile";
 import { GameDef } from "../data/gameCatalog";
 import { playMatchSuccessSfx, playMismatchSfx, playVictoryFanfareSfx, playCardFlipSfx } from "../utils/gameSfx";
 import { playGameVoice } from "../utils/gameVoice";
+import { GameCelebrationBurst, VictoryConfettiRain, VictoryTrophyBadge } from "../components/GameAnimations";
 
 interface MakkiMadaniGameProps {
   def: GameDef;
@@ -53,6 +54,7 @@ export default function MakkiMadaniGame({ def }: MakkiMadaniGameProps) {
   const [coins, setCoins] = useState(getCoins);
   const [selectedAnswer, setSelectedAnswer] = useState<"makki" | "madani" | null>(null);
   const [showFact, setShowFact] = useState(false);
+  const [burstKey, setBurstKey] = useState(0);
 
   const currentSurah = shuffledList[currentIndex];
   const isFinished = currentIndex >= shuffledList.length;
@@ -66,6 +68,7 @@ export default function MakkiMadaniGame({ def }: MakkiMadaniGameProps) {
 
     if (isCorrect) {
       playMatchSuccessSfx();
+      setBurstKey((k) => k + 1);
       const newStreak = streak + 1;
       playGameVoice(newStreak >= 4 ? "ما شاء الله تبارك الله!" : newStreak >= 2 ? "ممتاز جداً!" : "أحسنت يا بطل!");
       setStreak(newStreak);
@@ -75,7 +78,7 @@ export default function MakkiMadaniGame({ def }: MakkiMadaniGameProps) {
       setCoins(getCoins());
     } else {
       playMismatchSfx();
-      playGameVoice("حاول ثانية يا بطل! 🌟");
+      playGameVoice("حاول ثانية يا بطل!");
       setStreak(0);
     }
 
@@ -104,10 +107,11 @@ export default function MakkiMadaniGame({ def }: MakkiMadaniGameProps) {
 
   if (isFinished) {
     return (
-      <div className="space-y-5 text-center py-8 animate-fade-up max-w-xl mx-auto" dir="rtl">
-        <Trophy className="w-20 h-20 mx-auto text-amber-400 drop-shadow-xl animate-bounce" />
+      <div className="space-y-5 text-center py-8 animate-game-enter max-w-xl mx-auto" dir="rtl">
+        <VictoryConfettiRain />
+        <VictoryTrophyBadge />
         <h3 className="text-2xl sm:text-3xl font-black text-foreground">
-          ما شاء الله! بطل عارف بالسور المكية والمدنية 🌟
+          ما شاء الله! بطل عارف بالسور المكية والمدنية
         </h3>
         <p className="text-base text-muted-foreground font-bold">
           أحسنت يا بطل! حققت {score} إجابة صحيحة من أصل {shuffledList.length}
@@ -125,12 +129,13 @@ export default function MakkiMadaniGame({ def }: MakkiMadaniGameProps) {
   const isCorrect = selectedAnswer === currentSurah.type;
 
   return (
-    <div className="space-y-4 text-center animate-fade-up max-w-xl mx-auto" dir="rtl">
+    <div key={currentIndex} className="space-y-4 text-center animate-game-enter max-w-xl mx-auto" dir="rtl">
+      <GameCelebrationBurst triggerKey={burstKey} streak={streak} message="إجابة صحيحة يا بطل!" coins={streak >= 3 ? 3 : 2} />
       {/* شريط الإحصائيات العلوي الملكي الموحد */}
       <div className="flex items-center justify-between text-xs font-bold text-muted-foreground px-3.5 py-2.5 bg-secondary/50 backdrop-blur-sm rounded-2xl border border-border/70 shadow-sm">
         <span className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 px-3 py-1 rounded-full font-black flex items-center gap-1.5">
           <Sparkles className="w-3.5 h-3.5" />
-          <span>السلسلة: {streak} 🔥</span>
+          <span>السلسلة: {streak}</span>
         </span>
         <span className="text-amber-500 font-black text-sm flex items-center gap-1 bg-amber-500/15 px-3 py-1 rounded-full border border-amber-500/30 shadow-inner">
           <Star className="w-4 h-4 fill-amber-500" /> {formatCoins(coins)} نجمة
@@ -160,12 +165,12 @@ export default function MakkiMadaniGame({ def }: MakkiMadaniGameProps) {
           onClick={() => handleChoice("makki")}
           disabled={selectedAnswer !== null}
           className={`p-4 sm:p-5 rounded-3xl border-2 transition-all flex flex-col items-center justify-center gap-2.5 cursor-pointer shadow-lg active:scale-95 ${
-            selectedAnswer === null
-              ? "bg-gradient-to-br from-amber-500/10 via-card to-amber-500/5 hover:border-amber-400/80 border-amber-500/30 text-foreground hover:shadow-amber-500/10"
+              selectedAnswer === null
+              ? "bg-gradient-to-br from-amber-500/10 via-card to-amber-500/5 hover:border-amber-400/80 hover:-translate-y-1 border-amber-500/30 text-foreground hover:shadow-amber-500/10"
               : selectedAnswer === "makki"
               ? isCorrect
-                ? "bg-emerald-500/20 border-emerald-500 text-emerald-600 dark:text-emerald-400 shadow-emerald-500/20"
-                : "bg-red-500/20 border-red-500 text-red-500"
+                ? "bg-emerald-500/20 border-emerald-500 text-emerald-600 dark:text-emerald-400 shadow-emerald-500/20 animate-correct-burst"
+                : "bg-red-500/20 border-red-500 text-red-500 animate-wrong-wobble"
               : currentSurah.type === "makki"
               ? "bg-emerald-500/15 border-emerald-500/70 text-emerald-500"
               : "opacity-40 border-border"
@@ -174,7 +179,7 @@ export default function MakkiMadaniGame({ def }: MakkiMadaniGameProps) {
           <div className="w-14 h-14 rounded-2xl bg-amber-500/15 text-amber-500 flex items-center justify-center shadow-inner">
             <Building2 className="w-8 h-8" />
           </div>
-          <span className="text-lg sm:text-xl font-black">🕋 سورة مكيّة</span>
+          <span className="text-lg sm:text-xl font-black">سورة مكيّة</span>
           <span className="text-[11px] font-medium text-muted-foreground">نزلت بمكة المكرمة</span>
         </button>
 
@@ -182,22 +187,23 @@ export default function MakkiMadaniGame({ def }: MakkiMadaniGameProps) {
         <button
           onClick={() => handleChoice("madani")}
           disabled={selectedAnswer !== null}
-          className={`p-4 sm:p-5 rounded-3xl border-2 transition-all flex flex-col items-center justify-center gap-2.5 cursor-pointer shadow-lg active:scale-95 ${
+          className={`p-4 sm:p-5 rounded-3xl border-2 transition-all flex flex-col items-center justify-center gap-2.5 cursor-pointer shadow-lg active:scale-95 animate-stagger-in ${
             selectedAnswer === null
-              ? "bg-gradient-to-br from-emerald-500/10 via-card to-emerald-500/5 hover:border-emerald-400/80 border-emerald-500/30 text-foreground hover:shadow-emerald-500/10"
+              ? "bg-gradient-to-br from-emerald-500/10 via-card to-emerald-500/5 hover:border-emerald-400/80 hover:-translate-y-1 border-emerald-500/30 text-foreground hover:shadow-emerald-500/10"
               : selectedAnswer === "madani"
               ? isCorrect
-                ? "bg-emerald-500/20 border-emerald-500 text-emerald-600 dark:text-emerald-400 shadow-emerald-500/20"
-                : "bg-red-500/20 border-red-500 text-red-500"
+                ? "bg-emerald-500/20 border-emerald-500 text-emerald-600 dark:text-emerald-400 shadow-emerald-500/20 animate-correct-burst"
+                : "bg-red-500/20 border-red-500 text-red-500 animate-wrong-wobble"
               : currentSurah.type === "madani"
               ? "bg-emerald-500/15 border-emerald-500/70 text-emerald-500"
               : "opacity-40 border-border"
           }`}
+          style={{ animationDelay: "90ms" }}
         >
           <div className="w-14 h-14 rounded-2xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center shadow-inner">
             <Landmark className="w-8 h-8" />
           </div>
-          <span className="text-lg sm:text-xl font-black">🕌 سورة مدنيّة</span>
+          <span className="text-lg sm:text-xl font-black">سورة مدنيّة</span>
           <span className="text-[11px] font-medium text-muted-foreground">نزلت بالمدينة المنورة</span>
         </button>
       </div>
@@ -208,7 +214,7 @@ export default function MakkiMadaniGame({ def }: MakkiMadaniGameProps) {
           <div className="flex items-center justify-center gap-2 font-black text-sm">
             {isCorrect ? (
               <span className="text-emerald-500 flex items-center gap-1.5">
-                <CheckCircle2 className="w-5 h-5" /> إجابة صحيحة يا بطل! (+نجمتان ⭐)
+                <CheckCircle2 className="w-5 h-5" /> إجابة صحيحة يا بطل! (+نجمتان)
               </span>
             ) : (
               <span className="text-amber-500 flex items-center gap-1.5">

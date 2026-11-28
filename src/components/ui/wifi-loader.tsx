@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 export interface WifiLoaderProps extends React.HTMLAttributes<HTMLDivElement> {
   /** Text shown below loader with sweeping animated wipe */
   text?: string;
-  /** Force original vivid blue/violet colors (default: true) */
+  /** Force vivid colors override (default: false — uses warm gold & emerald theme) */
   originalColors?: boolean;
   /** Custom color overrides */
   frontColor?: string;
@@ -21,7 +21,7 @@ export interface WifiLoaderProps extends React.HTMLAttributes<HTMLDivElement> {
  */
 export const WifiLoader: React.FC<WifiLoaderProps> = ({
   text = "جارٍ التحميل...",
-  originalColors = true,
+  originalColors = false,
   frontColor,
   backColor,
   bgColor,

@@ -85,7 +85,7 @@ export default function SupportModal({ onClose }: Props) {
     setSending(false);
     setSentSuccess(true);
     toast({
-      title: "جاري فتح واتساب 💬",
+      title: "جاري فتح واتساب",
       description: `تم تجهيز رسالتك للإرسال إلى الدعم الفني (${SUPPORT_WHATSAPP_DISPLAY}).`,
     });
   };
@@ -143,7 +143,7 @@ export default function SupportModal({ onClose }: Props) {
             </div>
           </div>
           <span className="text-xs font-bold text-[#25D366] group-hover:translate-x-[-2px] transition-transform">
-            فتح 💬
+            فتح
           </span>
         </button>
 

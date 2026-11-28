@@ -129,7 +129,7 @@ export default function AudioSplitterPage() {
 
         const msg = `سورة ${getSurahName(surahNumber)}: حفظ ${segs.length} مقطع${linked ? ` وربط ${linked} آية بالتظليل` : ""}${audioMsg}`;
         setLastSaved(msg);
-        toast({ title: "تم الحفظ بنجاح ✅", description: msg });
+        toast({ title: "تم الحفظ بنجاح", description: msg });
         ack(true, msg);
       } catch (error) {
         console.error("Error saving audio split:", error);
@@ -165,7 +165,7 @@ export default function AudioSplitterPage() {
       {(saving || lastSaved) && (
         <div className="flex-none px-4 pt-3">
           <div className="card-nour p-3 text-center text-sm">
-            {saving ? "⏳ جاري الحفظ والربط بالتظليل والرفع..." : `✅ ${lastSaved}`}
+            {saving ? "جاري الحفظ والربط بالتظليل والرفع..." : `تم الحفظ: ${lastSaved}`}
           </div>
         </div>
       )}

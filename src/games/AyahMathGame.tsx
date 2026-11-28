@@ -4,6 +4,8 @@ import { addCoins, spendCoins, getCoins, formatCoins } from "../data/kidsProfile
 import { GameDef } from "../data/gameCatalog";
 import { toast } from "../hooks/use-toast";
 import { playGameVoice } from "../utils/gameVoice";
+import { playMatchSuccessSfx, playMismatchSfx, playStarCollectSfx, playVictoryFanfareSfx } from "../utils/gameSfx";
+import { GameCelebrationBurst, VictoryConfettiRain, VictoryTrophyBadge } from "../components/GameAnimations";
 
 interface AyahMathGameProps {
   def: GameDef;
@@ -281,60 +283,14 @@ const MATH_QUESTIONS: MathQuestion[] = [
 ];
 
 function playSound(type: "correct" | "wrong" | "hint" | "win") {
-  try {
-    const ctx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
-    if (type === "correct") {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(523.25, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.14);
-      gain.gain.setValueAtTime(0.25, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.14);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.15);
-    } else if (type === "wrong") {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "sawtooth";
-      osc.frequency.setValueAtTime(220, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(130, ctx.currentTime + 0.22);
-      gain.gain.setValueAtTime(0.25, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.22);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.23);
-    } else if (type === "hint") {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(440, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(659.25, ctx.currentTime + 0.15);
-      gain.gain.setValueAtTime(0.2, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.15);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.16);
-    } else if (type === "win") {
-      [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.08);
-        gain.gain.setValueAtTime(0.25, ctx.currentTime + idx * 0.08);
-        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + idx * 0.08 + 0.25);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(ctx.currentTime + idx * 0.08);
-        osc.stop(ctx.currentTime + idx * 0.08 + 0.26);
-      });
-    }
-  } catch {
-    /* AudioContext fallback */
+  if (type === "correct") {
+    playMatchSuccessSfx();
+  } else if (type === "wrong") {
+    playMismatchSfx();
+  } else if (type === "hint") {
+    playStarCollectSfx();
+  } else if (type === "win") {
+    playVictoryFanfareSfx();
   }
 }
 
@@ -358,6 +314,8 @@ export default function AyahMathGame({ def: _def }: AyahMathGameProps) {
   const [chosenOpt, setChosenOpt] = useState<number | null>(null);
   const [showHint, setShowHint] = useState(false);
   const [eliminatedOpts, setEliminatedOpts] = useState<number[]>([]);
+  const [burstKey, setBurstKey] = useState(0);
+  const [lastBonus, setLastBonus] = useState(2);
 
   useEffect(() => {
     const handleCoins = () => setCoins(getCoins());
@@ -378,11 +336,13 @@ export default function AyahMathGame({ def: _def }: AyahMathGameProps) {
       playGameVoice(newStreak >= 4 ? "ما شاء الله تبارك الله!" : newStreak >= 2 ? "ممتاز جداً!" : "أحسنت يا بطل!");
       setStreak(newStreak);
       const bonus = newStreak >= 3 ? 3 : 2;
+      setLastBonus(bonus);
+      setBurstKey((k) => k + 1);
       setScore((s) => s + bonus);
       addCoins(bonus);
     } else {
       playSound("wrong");
-      playGameVoice("حاول ثانية يا بطل! 🌟");
+      playGameVoice("حاول ثانية يا بطل!");
       setStreak(0);
     }
   };
@@ -400,10 +360,11 @@ export default function AyahMathGame({ def: _def }: AyahMathGameProps) {
 
   if (isFinished) {
     return (
-      <div className="space-y-4 text-center py-6 animate-fade-up max-w-xl mx-auto" dir="rtl">
-        <Trophy className="w-16 h-16 mx-auto text-amber-400 drop-shadow-lg animate-bounce" />
+      <div className="space-y-4 text-center py-6 animate-game-enter max-w-xl mx-auto" dir="rtl">
+        <VictoryConfettiRain />
+        <VictoryTrophyBadge />
         <h3 className="text-xl sm:text-2xl font-black text-foreground">
-          ما شاء الله! أنهيت جولة حساب آيات القرآن بنجاح 🌟
+          ما شاء الله! أنهيت جولة حساب آيات القرآن بنجاح
         </h3>
         <p className="text-sm text-muted-foreground font-bold">
           جمعت {score} نجمة مباركة في حساب وتدبر الآيات الكريمة
@@ -476,8 +437,14 @@ export default function AyahMathGame({ def: _def }: AyahMathGameProps) {
       </div>
 
       {/* شبكة الخيارات 2×2 */}
-      <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
-        {currentQ.options.map((opt) => {
+      <GameCelebrationBurst
+        triggerKey={burstKey}
+        streak={streak}
+        message={streak >= 3 ? "عبقري الحساب القرآني!" : "إجابة دقيقة وصحيحة!"}
+        coins={lastBonus}
+      />
+      <div key={qIdx} className="grid grid-cols-2 gap-2.5 sm:gap-3 animate-game-enter">
+        {currentQ.options.map((opt, idx) => {
           const isEliminated = eliminatedOpts.includes(opt);
           let cls = "bg-secondary/80 border-border hover:border-amber-500/50 text-foreground hover:bg-secondary";
 
@@ -485,9 +452,9 @@ export default function AyahMathGame({ def: _def }: AyahMathGameProps) {
             cls = "bg-secondary/20 border-dashed border-border/30 text-muted-foreground/30 line-through opacity-30 cursor-not-allowed";
           } else if (answered) {
             if (opt === currentQ.correct) {
-              cls = "bg-gradient-to-br from-emerald-600/30 to-emerald-800/40 border-emerald-400 text-emerald-300 font-black shadow-lg shadow-emerald-500/20 scale-[1.02]";
+              cls = "bg-gradient-to-br from-emerald-600/30 to-emerald-800/40 border-emerald-400 text-emerald-300 font-black shadow-lg shadow-emerald-500/20 animate-correct-burst";
             } else if (opt === chosenOpt) {
-              cls = "bg-rose-500/25 border-rose-500 text-rose-300 line-through";
+              cls = "bg-rose-500/25 border-rose-500 text-rose-300 line-through animate-wrong-wobble";
             } else {
               cls = "bg-secondary/40 border-border/40 text-muted-foreground opacity-50";
             }
@@ -498,7 +465,8 @@ export default function AyahMathGame({ def: _def }: AyahMathGameProps) {
               key={opt}
               onClick={() => handleSelect(opt)}
               disabled={answered || isEliminated}
-              className={`p-4 sm:p-5 rounded-2xl border-2 flex flex-col items-center justify-center gap-1 min-h-[90px] sm:min-h-[105px] transition-all duration-200 active:scale-95 cursor-pointer shadow-sm ${cls}`}
+              style={{ animationDelay: `${idx * 55}ms` }}
+              className={`animate-stagger-in p-4 sm:p-5 rounded-2xl border-2 flex flex-col items-center justify-center gap-1 min-h-[90px] sm:min-h-[105px] transition-all duration-200 active:scale-95 cursor-pointer shadow-sm ${cls}`}
             >
               <span className="font-black text-3xl sm:text-4xl">{opt}</span>
               <span className="text-xs font-bold text-muted-foreground">آيات كريمة</span>
@@ -514,7 +482,7 @@ export default function AyahMathGame({ def: _def }: AyahMathGameProps) {
           <div className="flex items-center justify-center gap-2 font-black text-base">
             {chosenOpt === currentQ.correct ? (
               <span className="text-emerald-400 flex items-center gap-1.5">
-                <CheckCircle2 className="w-5 h-5 text-emerald-400" /> إجابة دقيقة وصحيحة! (+2 نجمة) 🌟
+                <CheckCircle2 className="w-5 h-5 text-emerald-400" /> إجابة دقيقة وصحيحة! (+2 نجمة)
               </span>
             ) : (
               <span className="text-rose-400 flex items-center gap-1.5">

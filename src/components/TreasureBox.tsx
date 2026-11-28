@@ -75,7 +75,7 @@ export default function TreasureBox() {
         addCoins(TREASURE_REWARD);
         setConfetti(makeConfetti());
         setState("opening");
-        toast({ title: "🎁 فتحت صندوق الكنز!", description: `حصلت على ${TREASURE_REWARD} نجمة` });
+        toast({ title: "فتحت صندوق الكنز!", description: `حصلت على ${TREASURE_REWARD} نجمة` });
         timers.current.push(window.setTimeout(() => setState("done"), 1800));
       }, 550));
       return "shaking";
@@ -120,12 +120,12 @@ export default function TreasureBox() {
 
       {!opened && (
         <button onClick={open} disabled={state !== "ready"} className="btn-gold mt-4 h-11 px-8 text-base">
-          افتح الصندوق 🎁
+          افتح الصندوق
         </button>
       )}
       {opened && (
         <div className="mt-3 inline-flex items-center gap-1 rounded-full bg-success/15 px-3 py-1 font-extrabold text-sm text-success animate-pop">
-          +{TREASURE_REWARD} ⭐
+          +{TREASURE_REWARD} نجمة
         </div>
       )}
     </section>

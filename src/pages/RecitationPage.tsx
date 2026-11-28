@@ -9,6 +9,7 @@ import {
   Loader2,
   Mic,
   RotateCcw,
+  Star,
   Trash2,
   Upload,
   XCircle,
@@ -179,7 +180,7 @@ export default function RecitationPage() {
   }, [surah, startAyah, ayahCount, toast]);
 
   /**
-   * 🎲 اختيار عشوائي: ينتقي سورة ومقطعاً عشوائياً ليتدرّب الطفل بلا تكرار معتاد.
+   * عشوائي اختيار عشوائي: ينتقي سورة ومقطعاً عشوائياً ليتدرّب الطفل بلا تكرار معتاد.
    */
   const pickRandom = useCallback(() => {
     if (surahOptions.length === 0) return;
@@ -203,7 +204,7 @@ export default function RecitationPage() {
       return null;
     });
     toast({
-      title: `🎲 ${chosen.app}. ${chosen.name}`,
+      title: `${chosen.app}. ${chosen.name}`,
       description: `الآيات ${newStart}–${Math.min(newStart + newCount - 1, chosen.ayahs.length)}`,
     });
   }, [surahOptions, syncUrl, toast]);
@@ -501,7 +502,7 @@ export default function RecitationPage() {
           <div className="rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-900 shadow-sm">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="font-bold text-lg mb-1">🚀 فعّل الرفع غير المحدود مجاناً!</p>
+                <p className="font-bold text-lg mb-1">فعّل الرفع غير المحدود مجاناً!</p>
                 <p className="leading-relaxed">
                   لرفع سور كاملة بلا حدود للوقت وبسرعة خيالية، نستخدم خدمة <strong>Groq</strong> المجانية.
                   احصل على مفتاح API مجاني من <a href="https://console.groq.com/keys" target="_blank" rel="noreferrer" className="underline text-emerald-600 font-bold hover:text-emerald-800">console.groq.com</a> والصقه هنا:
@@ -554,7 +555,7 @@ export default function RecitationPage() {
             title="تدريب آخر عشوائي"
             className="shrink-0 rounded-xl border-2 border-amber-400 bg-amber-50 px-3 py-1.5 text-xl hover:bg-amber-100 active:scale-95 transition"
           >
-            🎲
+            عشوائي
           </button>
         </div>
 
@@ -584,7 +585,7 @@ export default function RecitationPage() {
         <section className="rounded-2xl border bg-card p-4 space-y-3">
           {listening && (
             <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-center text-emerald-700 font-bold animate-pulse">
-              🎧 نسمعك الآن… اقرأ الآيات {startAyah}–{Math.min(startAyah + ayahCount - 1, surah?.ayahs.length || 0)} ثم توقف قليلاً
+              نسمعك الآن… اقرأ الآيات {startAyah}–{Math.min(startAyah + ayahCount - 1, surah?.ayahs.length || 0)} ثم توقف قليلاً
             </div>
           )}
           {processing && (
@@ -601,7 +602,7 @@ export default function RecitationPage() {
             } disabled:opacity-50`}
           >
             <Mic className={`w-5 h-5 ${listening ? "animate-pulse" : ""}`} />
-            {listening ? "⏹ أنهيتُ — ضع علامتي" : "🎧 اسمع لي وأعطني علامتي"}
+            {listening ? "أنهيتُ — ضع علامتي" : "اسمع لي وأعطني علامتي"}
           </button>
 
           {/* ===== رفع تسجيل صوتي مسجَّل مسبقاً ===== */}
@@ -681,7 +682,7 @@ export default function RecitationPage() {
           <section className="rounded-2xl border bg-card p-4 space-y-3">
             <div className="text-center space-y-1">
               <div className="text-5xl tracking-widest">
-                {"⭐".repeat(stars)}{"☆".repeat(3 - stars)}
+                {Array.from({ length: 3 }).map((_, i) => (<Star key={i} className={`w-5 h-5 inline ${i < stars ? "fill-amber-400 text-amber-400" : "text-muted-foreground/30"}`} />))}
               </div>
               <div className="text-2xl font-extrabold flex items-center justify-center gap-2">
                 <span>{fb.emoji}</span> {fb.title}
@@ -693,7 +694,7 @@ export default function RecitationPage() {
               </div>
               {engine && (
                 <div className="text-xs text-muted-foreground/70">
-                  {engine === "hf" ? "⚡ تحليل بنموذج Whisper عبر HuggingFace" : "🖥️ تحليل بتعرف المتصفح"}
+                  {engine === "hf" ? "تحليل بنموذج Whisper عبر HuggingFace" : "تحليل بتعرف المتصفح"}
                 </div>
               )}
             </div>
@@ -718,7 +719,7 @@ export default function RecitationPage() {
                       )}
                       <span>{is.message}</span>
                     </div>
-                    <div className="text-xs text-emerald-700 pr-6">💡 {is.tip}</div>
+                    <div className="text-xs text-emerald-700 pr-6">{is.tip}</div>
                   </div>
                 ))}
                 {/* زر إعادة المحاولة — مرئي فقط عند فشل التحليل */}
@@ -738,7 +739,7 @@ export default function RecitationPage() {
 
             {analysis.issues.length === 0 && (
               <div className="rounded-xl bg-emerald-50 p-4 text-center text-emerald-700 font-bold">
-                🎉 لا أخطاء — تلاوة متقنة! واصل التقدم
+                لا أخطاء — تلاوة متقنة! واصل التقدم
               </div>
             )}
           </section>

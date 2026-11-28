@@ -1899,8 +1899,8 @@ const RecitationMethods = ({ onBack }: { onBack?: () => void }) => {
                                 : q.snr >= 8 ? "bg-amber-500/10 border-amber-500/30 text-amber-700"
                                 : "bg-red-500/10 border-red-500/30 text-red-700"
                             }`}>SNR {q.snr.toFixed(0)}dB</span>
-                            {q.pitchValid && <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-violet-500/10 border border-violet-500/30 text-violet-700">F0 ✓</span>}
-                            {q.edgeClean && <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-sky-500/10 border border-sky-500/30 text-sky-700">ZC ✓</span>}
+                            {q.pitchValid && <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-violet-500/10 border border-violet-500/30 text-violet-700">F0: سليم</span>}
+                            {q.edgeClean && <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-sky-500/10 border border-sky-500/30 text-sky-700">ZC: سليم</span>}
                           </div>
                         )}
                       </div>

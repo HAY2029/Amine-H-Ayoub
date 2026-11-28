@@ -1,27 +1,58 @@
-import { getActiveId, addCoins, isGamesLocked, getRemainingStudyMinutes, updateProfile } from "./kidsProfile";
-import { logActivity } from "./activityLog";
+import {
+  getActiveId,
+  ensureDefaultProfiles,
+  getProfile,
+  addCoins,
+  isGamesLocked,
+  getRemainingStudyMinutes,
+  ownItem,
+  unlockItem,
+  SHOP_FRAMES,
+  SHOP_AVATARS,
+  type ShopItem,
+} from "./kidsProfile";
 
 export interface WheelSegment {
   id: number;
   label: string;
   sublabel: string;
   stars: number;
-  title?: string;
-  type: "stars" | "title" | "jackpot";
+  weight: number;
+  type: "stars" | "jackpot" | "frame" | "avatar";
   color: string;
   textColor: string;
 }
 
+/**
+ * فتح العجلة اليومية مؤقتاً للاختبار والتجربة المباشرة مع إضافة الجوائز الفعلية للحساب.
+ * (عند التفعيل الكامل لقفل اليوم الواحد والورد يُضبط إلى false).
+ */
+export const WHEEL_OPEN_FOR_TESTING = true;
+
+/** توزيع قطاعات العجلة اليومية (90 للنجوم و10 للإطارات والشخصيات داخلياً). */
 export const WHEEL_SEGMENTS: WheelSegment[] = [
-  { id: 1, label: "50 نجمة", sublabel: "بركة التلاوة", stars: 50, type: "stars", color: "#F59E0B", textColor: "#FFFFFF" },
-  { id: 2, label: "100 نجمة", sublabel: "همة متألقة", stars: 100, type: "stars", color: "#10B981", textColor: "#FFFFFF" },
-  { id: 3, label: "قارئ اليوم المتميز", sublabel: "لقب + 100 ⭐", title: "قارئ اليوم المتميز", stars: 100, type: "title", color: "#6366F1", textColor: "#FFFFFF" },
-  { id: 4, label: "250 نجمة", sublabel: "كنز الحفظ", stars: 250, type: "stars", color: "#EC4899", textColor: "#FFFFFF" },
-  { id: 5, label: "فارس التلاوة والهمة", sublabel: "لقب + 150 ⭐", title: "فارس التلاوة والهمة", stars: 150, type: "title", color: "#8B5CF6", textColor: "#FFFFFF" },
-  { id: 6, label: "500 نجمة ملكية", sublabel: "هدية الوقار", stars: 500, type: "stars", color: "#D97706", textColor: "#FFFFFF" },
-  { id: 7, label: "نجم القرآن الساطع", sublabel: "لقب + 200 ⭐", title: "نجم القرآن الساطع", stars: 200, type: "title", color: "#065F46", textColor: "#FFFFFF" },
-  { id: 8, label: "1000 نجمة!", sublabel: "💎 الجائزة الكبرى", stars: 1000, type: "jackpot", color: "#B45309", textColor: "#FEF08A" },
+  { id: 1, label: "50 نجمة", sublabel: "بركة التلاوة", stars: 50, weight: 22, type: "stars", color: "#F59E0B", textColor: "#FFFFFF" },
+  { id: 2, label: "100 نجمة", sublabel: "همة متألقة", stars: 100, weight: 22, type: "stars", color: "#10B981", textColor: "#FFFFFF" },
+  { id: 3, label: "إطار ملكي!", sublabel: "هدية من المتجر", stars: 250, weight: 5, type: "frame", color: "#6366F1", textColor: "#FFFFFF" },
+  { id: 4, label: "200 نجمة", sublabel: "كنز الحفظ", stars: 200, weight: 18, type: "stars", color: "#EC4899", textColor: "#FFFFFF" },
+  { id: 5, label: "350 نجمة", sublabel: "رفعة وتفوق", stars: 350, weight: 13, type: "stars", color: "#8B5CF6", textColor: "#FFFFFF" },
+  { id: 6, label: "صورة نادرة!", sublabel: "شخصية من المتجر", stars: 250, weight: 5, type: "avatar", color: "#0D9488", textColor: "#FFFFFF" },
+  { id: 7, label: "500 نجمة", sublabel: "هدية الوقار", stars: 500, weight: 10, type: "stars", color: "#D97706", textColor: "#FFFFFF" },
+  { id: 8, label: "1000 نجمة!", sublabel: "الجائزة الكبرى", stars: 1000, weight: 5, type: "jackpot", color: "#B45309", textColor: "#FEF08A" },
 ];
+
+/** اختيار قطاع العجلة حسب الأوزان المعتمدة. */
+export function pickWeightedWheelSegment(): { index: number; segment: WheelSegment } {
+  const totalWeight = WHEEL_SEGMENTS.reduce((sum, s) => sum + s.weight, 0);
+  let roll = Math.random() * totalWeight;
+  for (let i = 0; i < WHEEL_SEGMENTS.length; i++) {
+    roll -= WHEEL_SEGMENTS[i].weight;
+    if (roll <= 0) {
+      return { index: i, segment: WHEEL_SEGMENTS[i] };
+    }
+  }
+  return { index: 0, segment: WHEEL_SEGMENTS[0] };
+}
 
 export function getTodayStr(): string {
   const d = new Date();
@@ -83,7 +114,7 @@ export function getWheelStorageKey(profileId?: string): string {
 }
 
 export function hasSpunWheelToday(profileId?: string): boolean {
-  if (typeof window === "undefined") return false;
+  if (typeof window === "undefined" || WHEEL_OPEN_FOR_TESTING) return false;
   checkMidnightRollover();
   try {
     return localStorage.getItem(getWheelStorageKey(profileId)) !== null;
@@ -105,6 +136,9 @@ export function getTodayWheelPrize(profileId?: string): WheelSegment | null {
 
 export function canSpinWheelNow(): { canSpin: boolean; reason?: "locked_by_study" | "already_spun" | "ready"; remainingMinutes?: number } {
   checkMidnightRollover();
+  if (WHEEL_OPEN_FOR_TESTING) {
+    return { canSpin: true, reason: "ready" };
+  }
   if (hasSpunWheelToday()) {
     return { canSpin: false, reason: "already_spun" };
   }
@@ -114,24 +148,65 @@ export function canSpinWheelNow(): { canSpin: boolean; reason?: "locked_by_study
   return { canSpin: true, reason: "ready" };
 }
 
-export function claimWheelPrize(prize: WheelSegment): void {
-  const id = getActiveId();
-  if (!id) return;
+export interface ClaimedWheelResult {
+  rewardItem?: ShopItem;
+  bonusStars: number;
+}
+
+export function previewRewardItemForSegment(prize: WheelSegment): ShopItem | undefined {
+  const prof = getProfile();
+  if (prize.type === "frame") {
+    const unowned = SHOP_FRAMES.filter((f) => f.cost > 0 && !ownItem(f.id));
+    const pool = unowned.length > 0 ? unowned : SHOP_FRAMES.filter((f) => f.cost > 0);
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+  if (prize.type === "avatar") {
+    const genderPool = SHOP_AVATARS.filter((a) =>
+      prof.gender === "girl" ? a.value.includes("girl") : a.value.includes("boy")
+    );
+    const basePool = genderPool.length > 0 ? genderPool : SHOP_AVATARS;
+    const unowned = basePool.filter((a) => a.cost > 0 && !ownItem(a.id));
+    const pool = unowned.length > 0 ? unowned : basePool.filter((a) => a.cost > 0);
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+  return undefined;
+}
+
+export function claimWheelPrize(prize: WheelSegment): ClaimedWheelResult {
+  let id = getActiveId();
+  if (!id) {
+    ensureDefaultProfiles();
+    id = getActiveId();
+  }
+  if (!id) return { bonusStars: 0 };
+
   try {
     localStorage.setItem(getWheelStorageKey(id), JSON.stringify(prize));
   } catch {
     /* ignore storage error */
   }
 
-  // إضافة النجوم المحصودة
-  if (prize.stars > 0) {
-    addCoins(prize.stars);
-    logActivity("stars", prize.stars, id);
+  let rewardItem: ShopItem | undefined;
+  let bonusStars = prize.stars;
+
+  if (prize.type === "frame" || prize.type === "avatar") {
+    const candidate = previewRewardItemForSegment(prize);
+    if (candidate && !ownItem(candidate.id)) {
+      const unlocked = unlockItem(candidate.id, 0);
+      if (unlocked) {
+        rewardItem = candidate;
+        bonusStars = 0;
+      } else {
+        bonusStars = prize.stars || 250;
+      }
+    } else {
+      // إن كان يملك جميع العناصر المدفوعة بالفعل، تُمنح له نجوم تعويضية في حسابه
+      bonusStars = prize.stars || 250;
+    }
   }
 
-  // منح اللقب التشجيعي اليومي إن وجد
-  if (prize.title) {
-    updateProfile(id, { honoraryTitle: prize.title });
+  if (bonusStars > 0) {
+    addCoins(bonusStars);
   }
 
   if (typeof window !== "undefined") {
@@ -139,4 +214,6 @@ export function claimWheelPrize(prize: WheelSegment): void {
     window.dispatchEvent(new Event("mushaf:activeprofile"));
     window.dispatchEvent(new Event("mushaf:wheel_spun"));
   }
+
+  return { rewardItem, bonusStars };
 }

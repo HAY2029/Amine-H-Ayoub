@@ -12,6 +12,9 @@ import {
   ExternalLink,
   Bot,
   Compass,
+  Star,
+  Lightbulb,
+  CheckCircle2,
 } from "lucide-react";
 import { createMailtoSupportLink, saveSupportMessageLocally, openWhatsAppSupport, SUPPORT_WHATSAPP_DISPLAY } from "@/services/resendService";
 import { getProfile } from "@/data/kidsProfile";
@@ -52,11 +55,11 @@ const APP_GUIDES: GuideItem[] = [
 ];
 
 const COMPANION_TIPS = [
-  "قراءة صفحة واحدة بتدبر خير من قراءة جزء بلا تدبر 🌸",
-  "كرر الآية 5 مرات بصوت خاشع يثبت حفظها في قلبك بإذن الله ✨",
-  "هل صليت على النبي ﷺ اليوم؟ صلاة واحدة ترفعك عشر درجات 🌟",
-  "سورة الإخلاص تعدل ثلث القرآن في الأجر والفضل 💎",
-  "المؤمن القوي أحب إلى الله، واستعن بالله دائماً ولا تعجز 🤲",
+  "قراءة صفحة واحدة بتدبر خير من قراءة جزء بلا تدبر",
+  "كرر الآية 5 مرات بصوت خاشع يثبت حفظها في قلبك بإذن الله",
+  "هل صليت على النبي ﷺ اليوم؟ صلاة واحدة ترفعك عشر درجات",
+  "سورة الإخلاص تعدل ثلث القرآن في الأجر والفضل",
+  "المؤمن القوي أحب إلى الله، واستعن بالله دائماً ولا تعجز",
 ];
 
 export default function AlMueenAssistant() {
@@ -88,7 +91,7 @@ export default function AlMueenAssistant() {
 
     setSentSuccess(true);
     toast({
-      title: "تم استلام رسالتك في صندوق الدعم! 🌸",
+      title: "تم استلام رسالتك في صندوق الدعم بنجاح!",
       description: "شكراً لتواصلك، تم حفظ الرسالة وسيتم الرد عليها قريباً.",
     });
     setUserMsg("");
@@ -207,7 +210,7 @@ export default function AlMueenAssistant() {
             {tab === "companion" && (
               <div className="space-y-4 animate-in fade-in duration-150">
                 <div className="p-4 rounded-2xl bg-gradient-to-br from-amber-500/10 to-teal-500/10 border border-amber-500/30 text-center space-y-2">
-                  <span className="text-3xl">🌸</span>
+                  <Sparkles className="w-8 h-8 mx-auto text-amber-500" />
                   <h4 className="font-extrabold text-foreground text-sm">
                     همسة المُعِين اليومية لبطلنا {activeProfile?.name || "الحبيب"}
                   </h4>
@@ -226,7 +229,7 @@ export default function AlMueenAssistant() {
                   <h5 className="text-xs font-extrabold text-muted-foreground">نصائح سريعة للألعاب القرآنية:</h5>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                     <div className="p-2.5 rounded-xl bg-secondary/30 border border-border flex items-start gap-2">
-                      <span className="text-base">💡</span>
+                      <Lightbulb className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
                       <div>
                         <b className="text-foreground block">استعن بالمُعِين في الألعاب</b>
                         <span className="text-muted-foreground">
@@ -235,7 +238,7 @@ export default function AlMueenAssistant() {
                       </div>
                     </div>
                     <div className="p-2.5 rounded-xl bg-secondary/30 border border-border flex items-start gap-2">
-                      <span className="text-base">⭐</span>
+                      <Star className="w-4 h-4 text-amber-500 fill-amber-500 shrink-0 mt-0.5" />
                       <div>
                         <b className="text-foreground block">اجمع النجوم بالسلسلة</b>
                         <span className="text-muted-foreground">
@@ -328,8 +331,9 @@ export default function AlMueenAssistant() {
                   </button>
 
                   {sentSuccess && (
-                    <p className="text-center text-xs text-emerald-400 font-bold animate-pulse">
-                      ✓ تم تسجيل الرسالة بنجاح وحفظها في صندوق الإدارة!
+                    <p className="text-center text-xs text-emerald-400 font-bold animate-pulse flex items-center justify-center gap-1">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>تم تسجيل الرسالة بنجاح وحفظها في صندوق الإدارة!</span>
                     </p>
                   )}
                 </form>

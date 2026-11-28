@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, Play, RefreshCw, BookOpen, Lock, Settings, Bell, Headphones, ListOrdered, LayoutGrid, Scale, Trophy, Gift, Star, Hash, Grid3x3, Flame, Sparkles, Gamepad2, Puzzle, X, Crown, Brain, Camera, Award, Download, Clock, Mic, Landmark, Trees, BookMarked, Sunrise, Droplets, MapPin, Heart, BadgeCheck, HandHeart, Moon, Flower2, Compass, CircleDollarSign, Rainbow, Lightbulb, KeyRound, Feather } from "lucide-react";
+import { ArrowRight, Play, RefreshCw, BookOpen, Lock, Settings, Bell, Headphones, ListOrdered, LayoutGrid, Scale, Trophy, Gift, Star, Hash, Grid3x3, Flame, Sparkles, Gamepad2, Puzzle, X, Crown, Brain, Camera, Award, Download, Share2, Clock, Mic, Landmark, Trees, BookMarked, Sunrise, Droplets, MapPin, Heart, BadgeCheck, HandHeart, Moon, Flower2, Compass, CircleDollarSign, Rainbow, Lightbulb, KeyRound, Feather } from "lucide-react";
 import { getAllSurahs } from "../data/quranData";
 import { getSurahAudioUrl, hasCloudAudio, getFallbackAudioUrl } from "../data/audioUrls";
 import { getProfile, getProgress, getProfiles, getCoins, addCoins, kidsRouteBlocked, setCurrentSurah, addPlayMinutes, setAppMode, ownItem, unlockItem, getActiveId, getAppMode, isPureMode, formatCoins, profileAge, gamesAgeAllowed, fifthBirthdayCountdown, MIN_GAMES_AGE, isGamesLocked, getRemainingStudyMinutes } from "../data/kidsProfile";
@@ -11,7 +11,7 @@ import { ensureCorpus, type SurahText } from "../data/quranText";
 import { syncQuestionsFromServer, getLocalQuizPool, markQuestionAsAnswered, type ServerQuestion } from "../services/quizServer";
 import { isKidsMode, setKidsLocked, hasKidsPin } from "../data/kidsLock";
 import { saveImageDataUrl, shouldHideMushaf } from "../utils/tauriUtils";
-import { drawAvatarWithStarFrame, loadCanvasImage } from "../utils/certificateGenerator";
+import { drawAvatarWithStarFrame } from "../utils/certificateGenerator";
 import DailyRewardWheelModal from "../components/DailyRewardWheelModal";
 import { hasSpunWheelToday, canSpinWheelNow } from "../data/dailyWheel";
 import ParentalGateModal from "../components/ParentalGateModal";
@@ -37,14 +37,15 @@ import Avatar, { getAvatarSrc } from "../components/Avatar";
 import { drawQRCodeOnCanvas } from "../utils/qrCode";
 import BadgesModal from "../components/BadgesModal";
 import QuranLockGateModal from "../components/QuranLockGateModal";
-import DailyGateModal from "../components/DailyGateModal";
 import ExternalHtmlBlock from "../components/ExternalHtmlBlock";
 import { toast } from "../hooks/use-toast";
 import { isTimeAllowed } from "../data/kidsSchedule";
 import { calculateStreak, recordTodayActivity } from "../data/kidsBadges";
 import { showLocalNotification } from "../utils/notifications";
 import { playGameVoice, stopGameVoice, precacheGameVoice } from "../utils/gameVoice";
+import { playMatchSuccessSfx, playMismatchSfx, playVictoryFanfareSfx } from "../utils/gameSfx";
 import { focusFirst } from "../utils/controllerNavigation";
+import { GameCelebrationBurst, VictoryConfettiRain, VictoryTrophyBadge } from "../components/GameAnimations";
 
 
 async function enterKioskMode() {
@@ -231,6 +232,7 @@ function useGame() {
     const bonus = Math.max(1, 3 - mistakes);
     addCoins(bonus); setGain(bonus); setEarned(e => e + bonus);
     setScore(s => s + 1); setAnswers(a => a + 1); setStreak(ns); setFlash(f => f + 1);
+    playMatchSuccessSfx();
     // صوت تشجيع حقيقي بحسب مستوى الإجادة
     playGameVoice(pickPraise(ns, flash + 1));
     window.setTimeout(() => setGain(0), 900);
@@ -241,6 +243,7 @@ function useGame() {
     setMistakes(m => m + 1);
     setWrongFlash(w => w + 1);
     setAnswers(a => a + 1);
+    playMismatchSfx();
     // صوت تحفيزي لطيف عند الخطأ
     playGameVoice(ENCOURAGE_MISTAKE[wrongFlash % ENCOURAGE_MISTAKE.length]);
   };
@@ -303,6 +306,14 @@ const GameHud = ({ g }: { g: Game }) => {
           +{g.gain}<Star className="w-3.5 h-3.5 fill-current" />
         </span>
       )}
+      {g.flash > 0 && (
+        <GameCelebrationBurst
+          triggerKey={g.flash}
+          streak={g.streak}
+          message={getPraise()}
+          coins={g.gain || 2}
+        />
+      )}
       {showPraise && (
         <span key={`p-${g.flash}`} className="pointer-events-none fixed left-1/2 top-1/3 z-[60] -translate-x-1/2 font-extrabold text-accent drop-shadow-lg animate-celebrate"
           style={{ fontSize: g.streak >= 5 ? "2.2rem" : g.streak >= 3 ? "1.8rem" : "1.4rem" }}>
@@ -359,10 +370,20 @@ const SessionBar = ({ q }: { q: number }) => (
 );
 const ResultCard = ({ g, onReplay }: { g: Game; onReplay: () => void }) => {
   const pct = g.answers ? Math.round((g.score / g.answers) * 100) : 0;
+  useEffect(() => {
+    if (pct >= 50) playVictoryFanfareSfx();
+  }, [pct]);
   const msg = pct >= 80 ? "ما شاء الله! إتقان ممتاز يا بطل" : pct >= 50 ? "أحسنت! أداء مبارك ورائع" : "لا بأس يا بطل — التكرار يعلّم الشطار!";
   return (
-    <div className="space-y-4 text-center py-4 animate-fade-up">
-      <Trophy className="w-14 h-14 mx-auto text-accent animate-pulse" />
+    <div className="space-y-4 text-center py-4 animate-game-enter">
+      {pct >= 50 ? (
+        <>
+          <VictoryConfettiRain />
+          <VictoryTrophyBadge />
+        </>
+      ) : (
+        <Trophy className="w-14 h-14 mx-auto text-accent animate-pulse" />
+      )}
       <p className="text-xl font-extrabold text-foreground">{msg}</p>
       <div className="flex items-center justify-center gap-3 text-xs sm:text-sm font-bold">
         <span className="text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-xl">✓ {g.score} إجابات صحيحة</span>
@@ -1951,7 +1972,7 @@ function GameBootLoader() {
   );
 }
 
-const ENGINES: Record<GameEngine, (p: { def: GameDef; minSurah: number }) => JSX.Element> = {
+const ENGINES: Record<GameEngine, (p: { def: GameDef; minSurah: number; onBack?: () => void; onExit?: () => void }) => JSX.Element> = {
   order: AyahOrderEngine,
   memory: MemoryEngine,
   memory_meaning: MemoryEngine,
@@ -1985,6 +2006,55 @@ const ENGINES: Record<GameEngine, (p: { def: GameDef; minSurah: number }) => JSX
 const ICONS: Record<string, typeof Headphones> = { Headphones, ListOrdered, LayoutGrid, Scale, Trophy, Hash, Grid3x3, Gamepad2, BookOpen, Sparkles, Puzzle, Brain, Mic, Landmark, Trees, BookMarked, Sunrise, Gift, Droplets, MapPin, Heart, BadgeCheck, HandHeart, Moon, Flower2, Compass, CircleDollarSign, Rainbow, Lightbulb, Crown, KeyRound, Feather };
 const iconFor = (key: string) => ICONS[key] || Gamepad2;
 
+type GameCategoryKey = "all" | "listening" | "ayahs" | "challenge" | "numbers";
+
+const GAME_CATEGORY_MAP: Record<string, Exclude<GameCategoryKey, "all">> = {
+  surahaudio: "listening",
+  listenkids: "listening",
+  whichsurah: "listening",
+  order: "ayahs",
+  missingword: "ayahs",
+  nextayah: "ayahs",
+  prevayah: "ayahs",
+  wordbuilder: "ayahs",
+  "surah-open": "ayahs",
+  "ayah-final": "ayahs",
+  ayahsurah: "ayahs",
+  memory: "challenge",
+  quiz: "challenge",
+  server_quiz: "challenge",
+  detective: "challenge",
+  makkimadani: "challenge",
+  oddword: "challenge",
+  orchard: "challenge",
+  "quran-book": "challenge",
+  surahorder: "numbers",
+  count: "numbers",
+  which: "numbers",
+  ayahlonger: "numbers",
+  surahnum: "numbers",
+  ayahmath: "numbers",
+};
+
+const CATEGORY_TABS: { key: GameCategoryKey; label: string }[] = [
+  { key: "all", label: "الكل" },
+  { key: "listening", label: "الاستماع والحفظ" },
+  { key: "ayahs", label: "الآيات والكلمات" },
+  { key: "challenge", label: "الذكاء والمعاني" },
+  { key: "numbers", label: "الأرقام والترتيب" },
+];
+
+const categoryForGame = (g: GameDef): Exclude<GameCategoryKey, "all"> => {
+  if (GAME_CATEGORY_MAP[g.id]) return GAME_CATEGORY_MAP[g.id];
+  if (g.engine === "listenkids" || g.engine === "surahaudio" || g.engine === "whichsurah") return "listening";
+  if (g.engine === "ayahorder" || g.engine === "missingword" || g.engine === "nextayah" || g.engine === "prevayah" || g.engine === "wordbuilder" || g.engine === "surahopen" || g.engine === "ayahfinal" || g.engine === "ayahsurah") return "ayahs";
+  if (g.engine === "surahorder" || g.engine === "count" || g.engine === "which" || g.engine === "ayahlonger" || g.engine === "surahnum" || g.engine === "ayahmath") return "numbers";
+  return "challenge";
+};
+
+const categoryLabel = (key: Exclude<GameCategoryKey, "all">): string =>
+  CATEGORY_TABS.find((t) => t.key === key)?.label || "تحدي قرآني";
+
 /* ───────────────── ركن الأطفال ───────────────── */
 export default function KidsGames() {
   const navigate = useNavigate();
@@ -1996,7 +2066,8 @@ export default function KidsGames() {
   const [progress, setProgress] = useState(getProgress);
   const [coins, setCoins] = useState(getCoins);
   const [catalog, setCatalog] = useState<GameDef[]>(getGameCatalog);
-  const [pinAction, setPinAction] = useState<null | "parent" | "exit" | "setread" | "setparent" | "setsurah" | "exit_game">(null);
+  const [gameCategory, setGameCategory] = useState<GameCategoryKey>("all");
+  const [pinAction, setPinAction] = useState<null | "parent" | "exit" | "setread" | "setparent" | "setsurah">(null);
   const [showSurahSelector, setShowSurahSelector] = useState(false);
   const [isGameCompleted, setIsGameCompleted] = useState(false);
   const [showSurahConfirm, setShowSurahConfirm] = useState(() => {
@@ -2052,13 +2123,8 @@ export default function KidsGames() {
     const handlePopState = () => {
       window.history.pushState(null, "", window.location.href);
       if (active) {
-        if (isGameCompleted) {
-          setActive(null);
-          setIsGameCompleted(false);
-        } else {
-          setPinAction("exit_game");
-          toast({ title: "اللعبة مستمرة 🔒", description: "أكمل اللعبة لتحصل على النجوم، أو اطلب إذن ولي الأمر للانسحاب.", variant: "destructive" });
-        }
+        setActive(null);
+        setIsGameCompleted(false);
       } else {
         exitKidsCorner();
       }
@@ -2326,14 +2392,6 @@ export default function KidsGames() {
       setShowSurahSelector(true);
       return;
     }
-    if (pinAction === "exit_game") {
-      setKidsLocked(false);
-      setPinAction(null);
-      setActive(null);
-      setIsGameCompleted(false);
-      toast({ title: "تم الانسحاب من اللعبة بإذن ولي الأمر ✓" });
-      return;
-    }
     setPinAction(null);
   };
 
@@ -2360,19 +2418,8 @@ export default function KidsGames() {
   };
 
   const requestExitGame = () => {
-    if (isGameCompleted) {
-      // أنهى الجولة أو فاز: خروج مباشر دون رمز
-      setActive(null);
-      setIsGameCompleted(false);
-    } else {
-      // ما زال في منتصف اللعبة: منع الخروج للهروب من التحدي إلا برمز ولي الأمر
-      setPinAction("exit_game");
-      toast({
-        title: "اللعبة مستمرة 🔒",
-        description: "أكمل اللعبة أولاً لتحصل على النجوم، أو اطلب إذن ولي أمرك للانسحاب.",
-        variant: "destructive",
-      });
-    }
+    setActive(null);
+    setIsGameCompleted(false);
   };
 
   const headerBack = () => {
@@ -2403,11 +2450,11 @@ export default function KidsGames() {
       });
       return;
     }
-    // لا تُفتح أي لعبة لمن هو دون ٥ سنوات
+    // لا تُفتح أي لعبة لمن عمرهم ٥ سنوات فأقل
     if (gamesAgeLocked) {
       toast({
-        title: "الألعاب تفتح من عمر ٥ سنوات",
-        description: `عمر ${profile.name || "الطفل"} الآن ${childAge} سنوات — الاستماع والتلاوة متاحان له.`,
+        title: "الألعاب ممنوعة في هذا العمر",
+        description: `عمر ${profile.name || "الطفل"} الآن ${childAge} سنوات — الألعاب تفتح من عمر ${MIN_GAMES_AGE} سنوات، والاستماع والتلاوة متاحان له دائماً.`,
         variant: "destructive",
       });
       return;
@@ -2454,7 +2501,7 @@ export default function KidsGames() {
   const playPct = Math.min(100, (progress.played / Math.max(1, profile.playMinutes || 1)) * 100);
 
   const requestSurahChange = () => {
-    if (hasKidsPin()) setPinAction("setsurah");
+    if (isKidsMode() && hasKidsPin()) setPinAction("setsurah");
     else setShowSurahSelector(true);
   };
 
@@ -2475,8 +2522,8 @@ export default function KidsGames() {
   };
   markArrived();
 
-  // إنشاء شهادة التقدم الفاخرة كصورة إسلامية ملكية فائقة الجودة
-  const generateCertificate = async () => {
+  // إنشاء شهادة التقدم الفاخرة كصورة إسلامية ملكية فائقة الجودة (مشتركة للتحميل والمشاركة)
+  const buildProgressCertificateCanvas = async () => {
     if (typeof document !== "undefined" && document.fonts?.ready) {
       try { await document.fonts.ready; } catch { /* ignore */ }
     }
@@ -2487,7 +2534,7 @@ export default function KidsGames() {
     canvas.width = canvasW;
     canvas.height = canvasH;
     const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+    if (!ctx) return null;
 
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
@@ -2671,16 +2718,43 @@ export default function KidsGames() {
     ctx.font = "bold 16px 'Cairo', 'Tahoma', 'Arial'";
     ctx.fillText("— قال رسول الله ﷺ —", canvasW / 2, hadithY + 66);
 
-    // تحميل الشهادة
     const today = new Date();
     const safeName = displayName.replace(/\s+/g, "-");
     const filename = `شهادة-${safeName}-${today.toISOString().split("T")[0]}.png`;
-    const dataUrl = canvas.toDataURL("image/png");
+    return { canvas, filename, displayName };
+  };
 
-    await saveImageDataUrl(dataUrl, filename);
-
+  const generateCertificate = async () => {
+    const built = await buildProgressCertificateCanvas();
+    if (!built) return;
+    await saveImageDataUrl(built.canvas.toDataURL("image/png"), built.filename);
     setCertificateReady(true);
-    toast({ title: "🎉 تم حفظ الشهادة الفاخرة!", description: "تم حفظ الصورة بجودة فائقة في جهازك" });
+    toast({ title: "تم حفظ الشهادة الفاخرة!", description: "تم حفظ الصورة بجودة فائقة في جهازك" });
+  };
+
+  const shareProgressCertificate = async () => {
+    const built = await buildProgressCertificateCanvas();
+    if (!built) return;
+    const blob = await new Promise<Blob | null>((resolve) => built.canvas.toBlob(resolve, "image/png"));
+    if (blob && typeof navigator !== "undefined" && navigator.canShare) {
+      const file = new File([blob], built.filename, { type: "image/png" });
+      if (navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            title: "شهادة تميز قرآنية",
+            text: `ما شاء الله! حقق ${built.displayName} تقدماً رائعاً في حفظ وتلاوة القرآن الكريم`,
+            files: [file],
+          });
+          toast({ title: "تمت المشاركة بنجاح!", description: "بارك الله في همته القرآنية" });
+          return;
+        } catch (err) {
+          if (err instanceof DOMException && err.name === "AbortError") return;
+        }
+      }
+    }
+    await saveImageDataUrl(built.canvas.toDataURL("image/png"), built.filename);
+    setCertificateReady(true);
+    toast({ title: "تم حفظ البطاقة للمشاركة", description: "أرسلها من مجلد التنزيلات في جهازك" });
   };
 
   // مشاركة صورة الميلستون الفاخرة (مشاركة + تحميل مع رمز QR)
@@ -2986,7 +3060,7 @@ export default function KidsGames() {
       <div className={`mx-auto w-full px-3 py-3 sm:px-4 sm:py-4 space-y-3 sm:space-y-4 container-mobile transition-all duration-300 ${active ? "max-w-3xl" : ""}`}>
         <header className="flex flex-wrap items-center justify-between gap-2">
           <button onClick={headerBack} className="flex h-9 sm:h-10 shrink-0 items-center gap-1.5 rounded-full bg-secondary text-secondary-foreground px-3 sm:px-4 text-xs sm:text-sm font-extrabold hover:brightness-95 active:scale-95 border border-border shadow-sm">
-            <ArrowRight className="h-4 w-4" /> {active ? (isGameCompleted ? "إنهاء والرجوع للألعاب ✓" : "الرجوع للألعاب 🔒") : "الخروج للتلاوات 📖"}
+            <ArrowRight className="h-4 w-4" /> {active ? (isGameCompleted ? "إنهاء والرجوع للألعاب" : "الرجوع للألعاب") : "الخروج للتلاوات"}
           </button>
 
           {active && def ? (
@@ -3012,10 +3086,18 @@ export default function KidsGames() {
                   title="عجلة البركة اليومية"
                   className="relative w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full bg-gradient-to-br from-amber-400 via-amber-500 to-orange-500 text-stone-950 hover:brightness-95 flex items-center justify-center active:scale-95 border border-amber-300/80 shadow-sm"
                 >
-                  <span className="text-base sm:text-lg">🎡</span>
+                  <RefreshCw className="w-4 h-4 sm:w-5 sm:h-5" />
                   {!hasSpunWheelToday() && canSpinWheelNow().canSpin && (
                     <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-red-600 rounded-full animate-ping" />
                   )}
+                </button>
+                <button
+                  onClick={() => navigate("/profiles")}
+                  aria-label="تبديل الحساب"
+                  title="تبديل الحساب"
+                  className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:brightness-95 flex items-center justify-center active:scale-95 border border-emerald-500/30 shadow-sm"
+                >
+                  <Sparkles className="w-4 h-4" />
                 </button>
                 <button onClick={() => setShowBadges(true)} aria-label="الأوسمة والإنجازات" title="الأوسمة والإنجازات" className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full bg-amber-500/15 text-amber-500 hover:brightness-95 flex items-center justify-center active:scale-95 border border-amber-500/30 shadow-sm"><Trophy className="w-5 h-5" /></button>
                 <button onClick={openParent} aria-label="إعدادات ولي الأمر" title="إعدادات ولي الأمر" className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full bg-secondary text-secondary-foreground hover:brightness-95 flex items-center justify-center active:scale-95"><Settings className="w-5 h-5" /></button>
@@ -3030,7 +3112,28 @@ export default function KidsGames() {
         {def && (def.remote || def.engine === "remote") ? (
           <RemoteGameFrame def={def} onExit={requestExitGame} />
         ) : def && Engine ? (
-          <div data-game-panel className="card-nour p-3.5 sm:p-6 rounded-3xl border-2 border-accent/25 bg-card/95 shadow-2xl backdrop-blur-md animate-fade-up game-container space-y-3">
+          <div data-game-panel className="card-nour p-3.5 sm:p-6 rounded-3xl border-2 border-accent/25 bg-card/95 shadow-2xl backdrop-blur-md animate-game-enter game-container space-y-3">
+            {/* شريط تحدي الألعاب العلوي (HUD) */}
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-accent/25 bg-gradient-to-l from-accent/10 via-card to-emerald-500/10 px-3 py-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Avatar name={profile.avatar} frame={profile.frame} className="w-10 h-10 shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-xs font-black text-foreground truncate">{profile.name || "بطل القرآن"}</p>
+                  <p className="text-[10px] font-bold text-muted-foreground flex items-center gap-1">
+                    <BookOpen className="w-3 h-3 text-accent shrink-0" />
+                    <span>سورة {SURAHS.find(s => s.number === profile.currentSurah)?.name || "الفاتحة"}</span>
+                    <span>•</span>
+                    <span>{categoryLabel(categoryForGame(def))}</span>
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 border border-amber-400/30 px-2.5 py-1 text-[11px] font-black text-amber-700 dark:text-amber-300">
+                  <Star className="w-3.5 h-3.5 fill-current" />
+                  <span>{formatCoins(coins)}</span>
+                </span>
+              </div>
+            </div>
             {profile.playMinutes > 0 && (
               <div className="mb-2 p-2 sm:p-2.5 rounded-2xl bg-secondary/40 border border-border/60">
                 <div className="flex items-center justify-between text-[11px] font-bold text-muted-foreground mb-1">
@@ -3045,6 +3148,53 @@ export default function KidsGames() {
             <Suspense fallback={<GameBootLoader />}>
               <Engine def={def} minSurah={profile.currentSurah || 38} onBack={requestExitGame} onExit={requestExitGame} />
             </Suspense>
+          </div>
+        ) : gamesAgeLocked ? (
+          <div className="relative overflow-hidden rounded-[2rem] border-2 border-amber-500/45 bg-card/95 backdrop-blur-md p-6 sm:p-8 text-center shadow-2xl space-y-5 animate-fade-up my-4">
+            <span className="pointer-events-none absolute -top-12 -left-12 w-36 h-36 rounded-full bg-amber-400/20 blur-3xl" aria-hidden />
+            <span className="pointer-events-none absolute -bottom-12 -right-12 w-36 h-36 rounded-full bg-emerald-400/15 blur-3xl" aria-hidden />
+
+            <div className="relative mx-auto w-20 h-20 rounded-3xl bg-amber-500/15 border-2 border-amber-500/35 text-amber-600 dark:text-amber-400 flex items-center justify-center shadow-inner">
+              <Lock className="w-10 h-10" />
+            </div>
+
+            <div className="relative space-y-2 max-w-md mx-auto">
+              <span className="inline-block px-3 py-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 text-xs font-black border border-amber-500/30">
+                حماية عمرية · {childAge} سنوات
+              </span>
+              <h2 className="font-extrabold text-xl sm:text-2xl text-foreground">
+                الألعاب ممنوعة في هذا العمر
+              </h2>
+              <p className="text-xs sm:text-sm font-bold text-muted-foreground leading-relaxed">
+                قسم الألعاب غير متاح حالياً لعمر {childAge} سنوات (يُمنع الدخول في سن ٥ سنوات فأقل حفاظاً على تركيز الطفل الصغير).
+                سيُفتح ركن الألعاب تلقائياً عند بلوغ {MIN_GAMES_AGE} سنوات
+                {daysToFive != null && daysToFive > 0 ? ` — متبقي ${daysToFive} يوماً` : ""}.
+              </p>
+            </div>
+
+            <div className="relative flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-2">
+              <button
+                onClick={() => navigate("/audio")}
+                className="w-full sm:w-auto px-5 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md active:scale-95 transition-all"
+              >
+                <Headphones className="w-4 h-4" />
+                <span>الذهاب إلى تلاوات القرآن</span>
+              </button>
+              <button
+                onClick={() => navigate("/mushaf")}
+                className="w-full sm:w-auto px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md active:scale-95 transition-all"
+              >
+                <BookOpen className="w-4 h-4" />
+                <span>فتح المصحف الشريف</span>
+              </button>
+              <button
+                onClick={() => navigate("/profiles")}
+                className="w-full sm:w-auto px-5 py-3 rounded-2xl bg-secondary hover:bg-secondary/80 text-secondary-foreground border border-border font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-all"
+              >
+                <RefreshCw className="w-4 h-4" />
+                <span>تبديل الحساب</span>
+              </button>
+            </div>
           </div>
         ) : (
           <>
@@ -3062,8 +3212,11 @@ export default function KidsGames() {
                   <Avatar name={profile.avatar} frame={profile.frame} className="w-16 h-16 sm:w-20 sm:h-20 drop-shadow-md" />
                 </button>
                 <div className="flex-1 min-w-0">
-                  <p className="text-[11px] sm:text-xs font-bold text-emerald-50/80">مرحباً بعودتك 👋</p>
-                  <p className="font-extrabold text-lg sm:text-2xl leading-snug truncate">{profile.name || "بطل القرآن"}</p>
+                  <p className="text-[11px] sm:text-xs font-bold text-emerald-50/80">مرحباً بعودتك</p>
+                  <p className="font-extrabold text-lg sm:text-2xl truncate flex items-center gap-1.5">
+                    <Sparkles className="w-4 h-4 text-amber-200 shrink-0" />
+                    <span className="magical-kid-name-hero">{profile.name || "بطل القرآن"}</span>
+                  </p>
                   {profile.honoraryTitle && (
                     <div className="mt-0.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-400/25 text-amber-200 text-[11px] font-black border border-amber-300/40">
                       🏅 {profile.honoraryTitle}
@@ -3074,16 +3227,14 @@ export default function KidsGames() {
                       <Sparkles className="w-3 h-3" /> خصّص شخصيتك
                     </button>
                     <button onClick={() => setShowWheelModal(true)} className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 text-stone-950 font-black px-2.5 py-1 text-[10px] sm:text-[11px] shadow-sm active:scale-95 transition-transform">
-                      🎡 عجلة البركة
+                      <RefreshCw className="w-3 h-3" /> عجلة البركة اليومية
                       {!hasSpunWheelToday() && canSpinWheelNow().canSpin && (
                         <span className="w-2 h-2 rounded-full bg-red-600 animate-ping inline-block" />
                       )}
                     </button>
-                    {getProfiles().length > 1 && (
-                      <button onClick={() => navigate("/profiles")} className="inline-flex items-center rounded-full bg-white/20 border border-white/20 px-2.5 py-1 text-[10px] sm:text-[11px] font-bold active:scale-95 transition-transform">
-                        تبديل الطفل
-                      </button>
-                    )}
+                    <button onClick={() => navigate("/profiles")} className="inline-flex items-center gap-1 rounded-full bg-white/20 border border-white/20 px-2.5 py-1 text-[10px] sm:text-[11px] font-bold active:scale-95 transition-transform">
+                      <RefreshCw className="w-3 h-3" /> تبديل الحساب
+                    </button>
                   </div>
                 </div>
               </div>
@@ -3143,7 +3294,7 @@ export default function KidsGames() {
                   </div>
                   <div>
                     <h4 className="text-sm font-black text-amber-800 dark:text-amber-200">
-                      الألعاب مقفلة حتى تكمل ورد دراستك وتلاوتك 📖
+                      الألعاب مقفلة حتى تكمل ورد دراستك وتلاوتك
                     </h4>
                     <p className="text-xs font-bold text-amber-700/80 dark:text-amber-300/80">
                       المتبقي: {getRemainingStudyMinutes()} دقيقة قراءة لفتح كل الألعاب
@@ -3154,66 +3305,166 @@ export default function KidsGames() {
                   onClick={() => navigate("/audio")}
                   className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 text-white font-extrabold text-xs shadow-md hover:scale-105 active:scale-95 transition-all shrink-0"
                 >
-                  <Headphones className="w-4 h-4" /> إلى الدرس والتلاوة 🎧
+                  <Headphones className="w-4 h-4" /> إلى الدرس والتلاوة
                 </button>
               </div>
             ) : !gamesAgeLocked ? (
               <div className="flex items-center gap-2 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 animate-fade-in">
                 <Sparkles className="w-4 h-4 text-amber-400 animate-bounce shrink-0" />
-                <span className="text-xs font-black text-emerald-600 dark:text-emerald-300 flex-1">أحسنت! أكملت دراستك وجميع الألعاب مفتوحة لك 🎉</span>
+                <span className="text-xs font-black text-emerald-600 dark:text-emerald-300 flex-1">أحسنت! أكملت دراستك وجميع الألعاب مفتوحة لك الآن</span>
                 <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-600 dark:text-emerald-300 shrink-0">مفتوحة الآن</span>
               </div>
             ) : null}
 
-            {/* ── عنوان قسم الألعاب ── */}
-            <div className="flex items-center justify-between mt-5 mb-1 px-1">
-              <h3 className="font-extrabold text-xl text-foreground flex items-center gap-2">
-                <span className="w-9 h-9 rounded-xl bg-accent/15 text-accent flex items-center justify-center"><Gamepad2 className="w-5 h-5" /></span>
-                حديقة الألعاب
-              </h3>
-              <button onClick={requestSurahChange} className="text-[11px] font-bold text-accent bg-accent/15 px-3 py-1.5 rounded-full hover:bg-accent/25 transition-colors shrink-0" title="تغيير سورة التحدي">
-                سورة {SURAHS.find(s => s.number === profile.currentSurah)?.name}
-              </button>
-            </div>
-
-            {/* ── شبكة الألعاب: بلاطات ملونة كبيرة ── */}
-            <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5">
-              {myGames.map((g, gi) => {
-                const I = iconFor(g.icon);
-                return (
-                  <button key={g.id} onClick={() => tapGame(g.id)} {...(gi === 0 ? { "data-game-entry": "" } : {})}
-                    className={`group relative overflow-hidden rounded-[1.4rem] sm:rounded-[1.6rem] border-2 bg-card p-3 sm:p-4 text-right transition-all duration-200 animate-fade-up ${tilesLocked ? "opacity-60 border-border" : "border-border hover:border-accent/50 hover:-translate-y-1 hover:shadow-xl hover:shadow-accent/15 active:scale-95"}`}
-                    style={{ animationDelay: `${Math.min(gi, 10) * 60}ms` }}>
-                    <div className={`absolute inset-0 opacity-[0.08] ${g.tint}`} />
-                    <div className="relative flex flex-col items-center text-center gap-2 sm:gap-2.5">
-                      <span className={`w-14 h-14 sm:w-[4.4rem] sm:h-[4.4rem] rounded-2xl sm:rounded-[1.4rem] flex items-center justify-center shadow-lg transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3 ${g.tint}`}>
-                        <I className="w-7 h-7 sm:w-9 sm:h-9" />
-                      </span>
-                      <span className="block w-full font-extrabold text-foreground text-sm sm:text-base leading-snug line-clamp-2 min-h-[2.4em]">{g.title}</span>
-                      {tilesLocked ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-extrabold text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/25 rounded-full px-2 py-0.5">
-                          <Lock className="w-3 h-3 fill-current" /> مقفل
+            {/* ── ساحة تحديات القرآن الكبرى + اختيار الفئة + إطلاق تحدي عشوائي ── */}
+            {(() => {
+              const filteredGames = gameCategory === "all"
+                ? myGames
+                : myGames.filter((g) => categoryForGame(g) === gameCategory);
+              const pickRandomGame = () => {
+                if (tilesLocked || filteredGames.length === 0) return;
+                const randomGame = filteredGames[Math.floor(Math.random() * filteredGames.length)];
+                if (randomGame) tapGame(randomGame.id);
+              };
+              const tabIcon = (k: GameCategoryKey) => {
+                if (k === "listening") return Headphones;
+                if (k === "ayahs") return BookOpen;
+                if (k === "challenge") return Brain;
+                if (k === "numbers") return Hash;
+                return Gamepad2;
+              };
+              return (
+                <>
+                  <div className="mt-4 relative overflow-hidden rounded-[1.8rem] border-2 border-accent/35 bg-gradient-to-l from-accent/15 via-card to-emerald-500/10 p-3.5 sm:p-4 shadow-lg">
+                    <span className="pointer-events-none absolute -top-10 -left-10 w-32 h-32 rounded-full bg-accent/15 blur-2xl" aria-hidden />
+                    <div className="relative flex flex-wrap items-center justify-between gap-2.5">
+                      <div className="flex items-center gap-2.5">
+                        <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-stone-950 flex items-center justify-center shadow-md shrink-0">
+                          <Crown className="w-6 h-6" />
                         </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-extrabold text-success bg-success/10 border border-success/25 rounded-full px-2 py-0.5">
-                          <Play className="w-3 h-3 fill-current" /> العب الآن
-                        </span>
-                      )}
-                    </div>
-                    {tilesLocked && (
-                      <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-background/70 backdrop-blur-sm rounded-[1.4rem] sm:rounded-[1.6rem] p-2">
-                        <Lock className="w-8 h-8 text-amber-500 dark:text-amber-400 animate-pulse" />
-                        {studyLocked ? (
-                          <span className="text-[11px] font-black text-amber-800 dark:text-amber-200 text-center">أكمل دراستك أولاً 📖</span>
-                        ) : gamesAgeLocked ? (
-                          <span className="text-[10px] font-black text-muted-foreground">من {MIN_GAMES_AGE} سنوات</span>
-                        ) : null}
+                        <div>
+                          <h3 className="font-black text-base sm:text-xl text-foreground flex items-center gap-2">
+                            <span>ساحة تحديات القرآن الكبرى</span>
+                            <span className="rounded-full bg-accent/15 border border-accent/30 px-2 py-0.5 text-[10px] sm:text-xs font-extrabold text-accent">
+                              {myGames.length} لعبة قرآنية
+                            </span>
+                          </h3>
+                          <p className="text-[11px] font-bold text-muted-foreground">
+                            جميع الألعاب مخصصة لكتاب الله وحفظ السور — بلا ألعاب جانبية
+                          </p>
+                        </div>
                       </div>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <button
+                          onClick={requestSurahChange}
+                          className="text-[11px] font-extrabold text-accent bg-accent/15 border border-accent/30 px-3 py-1.5 rounded-full hover:bg-accent/25 transition-colors shrink-0"
+                          title="تغيير سورة التحدي"
+                        >
+                          سورة {SURAHS.find(s => s.number === profile.currentSurah)?.name}
+                        </button>
+                        {!tilesLocked && filteredGames.length > 0 && (
+                          <button
+                            onClick={pickRandomGame}
+                            className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-600 text-white px-3.5 py-1.5 text-[11px] sm:text-xs font-black shadow-md hover:brightness-105 active:scale-95 transition-all shrink-0"
+                          >
+                            <Sparkles className="w-3.5 h-3.5" />
+                            <span>تحدٍّ عشوائي الآن</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* تبويبات فئات التحدي القرآنية */}
+                    <div className="relative mt-3 flex flex-wrap gap-1.5">
+                      {CATEGORY_TABS.map((tab) => {
+                        const TabIcon = tabIcon(tab.key);
+                        const count = tab.key === "all"
+                          ? myGames.length
+                          : myGames.filter((g) => categoryForGame(g) === tab.key).length;
+                        const activeTab = gameCategory === tab.key;
+                        return (
+                          <button
+                            key={tab.key}
+                            onClick={() => setGameCategory(tab.key)}
+                            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] sm:text-xs font-extrabold transition-all active:scale-95 ${activeTab
+                              ? "bg-accent text-accent-foreground shadow-md ring-2 ring-accent/30"
+                              : "bg-card/80 text-muted-foreground border border-border hover:border-accent/40 hover:text-foreground"
+                              }`}
+                          >
+                            <TabIcon className="w-3.5 h-3.5 shrink-0" />
+                            <span>{tab.label}</span>
+                            <span className={`rounded-full px-1.5 py-0.5 text-[10px] ${activeTab ? "bg-black/15" : "bg-secondary"}`}>
+                              {count}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* ── شبكة الألعاب القرآنية: بطاقات أركيد مطورة ── */}
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 mt-3">
+                    {filteredGames.map((g, gi) => {
+                      const I = iconFor(g.icon);
+                      const cat = categoryForGame(g);
+                      return (
+                        <button
+                          key={g.id}
+                          onClick={() => tapGame(g.id)}
+                          {...(gi === 0 ? { "data-game-entry": "" } : {})}
+                          className={`group relative overflow-hidden rounded-[1.5rem] sm:rounded-[1.75rem] border-2 bg-card p-3 sm:p-4 text-right transition-all duration-200 animate-fade-up ${tilesLocked
+                            ? "opacity-65 border-border"
+                            : "border-border hover:border-accent/60 hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-accent/20 active:scale-95"
+                            }`}
+                          style={{ animationDelay: `${Math.min(gi, 10) * 50}ms` }}
+                        >
+                          <div className={`absolute inset-0 opacity-[0.11] group-hover:opacity-[0.18] transition-opacity ${g.tint}`} />
+                          <div className="relative flex flex-col items-center text-center gap-2">
+                            <div className="w-full flex items-center justify-between gap-1 text-[9px] sm:text-[10px] font-black">
+                              <span className="rounded-full bg-secondary/90 text-muted-foreground px-2 py-0.5 truncate max-w-[65%]">
+                                {categoryLabel(cat)}
+                              </span>
+                              <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-400/30 px-1.5 py-0.5 shrink-0">
+                                <Star className="w-2.5 h-2.5 fill-current" />
+                                <span>1-3</span>
+                              </span>
+                            </div>
+
+                            <span className={`mt-0.5 w-14 h-14 sm:w-[4.5rem] sm:h-[4.5rem] rounded-2xl sm:rounded-[1.4rem] flex items-center justify-center shadow-lg ring-2 ring-white/25 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3 ${g.tint}`}>
+                              <I className="w-7 h-7 sm:w-9 sm:h-9" />
+                            </span>
+
+                            <span className="block w-full font-black text-foreground text-sm sm:text-base leading-snug line-clamp-2 min-h-[2.4em]">
+                              {g.title}
+                            </span>
+
+                            {tilesLocked ? (
+                              <span className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-extrabold text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/25 rounded-full px-2.5 py-0.5">
+                                <Lock className="w-3 h-3 fill-current" /> مقفل
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-extrabold text-emerald-600 dark:text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 group-hover:bg-emerald-500 group-hover:text-white rounded-full px-3 py-0.5 transition-colors">
+                                <Play className="w-3 h-3 fill-current" /> العب الآن
+                              </span>
+                            )}
+                          </div>
+                          {tilesLocked && (
+                            <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-background/70 backdrop-blur-sm rounded-[1.5rem] sm:rounded-[1.75rem] p-2">
+                              <Lock className="w-8 h-8 text-amber-500 dark:text-amber-400 animate-pulse" />
+                              {studyLocked ? (
+                                <span className="text-[11px] font-black text-amber-800 dark:text-amber-200 text-center">أكمل دراستك أولاً</span>
+                              ) : gamesAgeLocked ? (
+                                <span className="text-[10px] font-black text-muted-foreground">من {MIN_GAMES_AGE} سنوات</span>
+                              ) : null}
+                            </div>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              );
+            })()}
 
             {/* ── بطاقة الخروج للتلاوات ── */}
             <button onClick={() => navigate("/audio")} className="mt-3.5 relative overflow-hidden rounded-[1.6rem] p-[2px] active:scale-[0.98] transition-transform hover:shadow-xl hover:shadow-accent/30">
@@ -3263,9 +3514,7 @@ export default function KidsGames() {
                 ? "الدخول لمنطقة الوالدين"
                 : pinAction === "setsurah"
                   ? "تغيير السورة — أدخل رمز ولي الأمر"
-                  : pinAction === "exit_game"
-                    ? "الانسحاب من اللعبة — يلزم تأكيد ولي الأمر"
-                    : "الخروج من ركن الأطفال"
+                  : "الخروج من ركن الأطفال"
           }
           onSuccess={onPinSuccess}
           onCancel={() => setPinAction(null)}
@@ -3311,7 +3560,9 @@ export default function KidsGames() {
 
               <div className="space-y-1">
                 <p className="text-muted-foreground text-sm">تُمنح هذه الشهادة إلى</p>
-                <p className="text-2xl font-extrabold text-gradient-gold">{profile.name || "بطل القرآن"}</p>
+                <p className="text-2xl font-extrabold">
+                  <span className="magical-kid-name">{profile.name || "بطل القرآن"}</span>
+                </p>
                 <p className="text-muted-foreground text-sm">لمشاركته في تعلم القرآن الكريم</p>
               </div>
 
@@ -3335,9 +3586,14 @@ export default function KidsGames() {
               </div>
 
               <div className="flex flex-col gap-2">
-                <button onClick={generateCertificate} className="w-full p-3 rounded-xl bg-gradient-to-l from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-bold flex items-center justify-center gap-2 active:scale-95 transition-all shadow-lg">
-                  <Download className="w-5 h-5" /> تحميل الشهادة كصورة
-                </button>
+                <div className="grid grid-cols-2 gap-2">
+                  <button onClick={generateCertificate} className="p-3 rounded-xl bg-gradient-to-l from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 active:scale-95 transition-all shadow-lg">
+                    <Download className="w-4 h-4 shrink-0" /> تحميل الشهادة
+                  </button>
+                  <button onClick={shareProgressCertificate} className="p-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 active:scale-95 transition-all shadow-lg">
+                    <Share2 className="w-4 h-4 shrink-0" /> مشاركة البطاقة
+                  </button>
+                </div>
                 <button onClick={() => setShowCertificate(false)} className="w-full p-2.5 rounded-xl bg-secondary text-secondary-foreground font-bold active:scale-95 transition-all">
                   إغلاق
                 </button>
@@ -3510,9 +3766,6 @@ export default function KidsGames() {
         onClose={() => setShowLockGateModal(false)}
         targetName="الألعاب"
       />
-
-      {/* بوابة السؤال اليومي (سؤال صعب → السورة التالية + لقب كل 5 أجزاء + شهادة + كود نقاط مجانية) */}
-      <DailyGateModal />
 
       {/* عجلة البركة اليومية */}
       <DailyRewardWheelModal

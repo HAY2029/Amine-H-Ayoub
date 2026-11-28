@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef, startTransition } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Headphones, BookOpen, Gamepad2, Settings, User, Lock, ShoppingBag, Sparkles, ChevronDown, ChevronUp } from "lucide-react";
+import { Headphones, BookOpen, Gamepad2, Settings, User, Lock, ShoppingBag, Sparkles, ChevronDown, ChevronUp, Star } from "lucide-react";
 import { isKidsMode, setKidsLocked, hasKidsPin, unlockParentSession } from "../data/kidsLock";
 import { isPureMode, isPureModePermanent, setPureMode, setKidsHidden, getAppMode, setAppMode, getCoins, getProfile, getProgress, isGamesLocked } from "../data/kidsProfile";
 import ParentalGateModal from "./ParentalGateModal";
@@ -139,12 +139,12 @@ export default function AppNav({
       return;
     }
     setPureMode(false); setKidsHidden(false); setAppMode("parent"); refreshState();
-    toast({ title: "🌟 تم تفعيل ركن الأطفال!", description: "تم الانتقال إلى وضع التنقل المرن" });
+    toast({ title: "تم تفعيل ركن الأطفال بنجاح", description: "تم الانتقال إلى وضع التنقل المرن" });
     safeNavigate("/games");
   };
 
   const onPinSuccess = () => {
-    if (pinAction === "unlock") { setKidsLocked(false); refreshState(); toast({ title: "تم فك قفل الأطفال بنجاح ✓" }); }
+    if (pinAction === "unlock") { setKidsLocked(false); refreshState(); toast({ title: "تم فك قفل الأطفال بنجاح" }); }
     else if (pinAction === "parent") { setKidsLocked(false); refreshState(); safeNavigate("/parent"); }
     else if (pinAction === "settings") { unlockParentSession(); safeNavigate("/settings"); }
     setPinAction(null);
@@ -160,6 +160,7 @@ export default function AppNav({
         { path: "/mushaf", icon: BookOpen, label: "المصحف", onClick: () => safeNavigate("/mushaf") },
         { path: "/games", icon: Gamepad2, label: "الألعاب", onClick: () => handleGamesClick(), locked: isGamesLocked() },
         { path: "/shop", icon: ShoppingBag, label: "المتجر", onClick: () => handleShopClick(), locked: isGamesLocked() },
+        { path: "/profiles", icon: User, label: "الحساب", onClick: () => safeNavigate("/profiles") },
       ];
     }
     if (pureMode) {
@@ -229,7 +230,7 @@ export default function AppNav({
           {renderNavTab("/shop", "المتجر", ShoppingBag, handleShopClick, isGamesLocked() ? (
             <Lock className={`w-3 h-3 ${isActive("/shop") ? "text-amber-200" : "text-amber-600 dark:text-amber-400"} animate-pulse shrink-0`} />
           ) : (
-            <span className="text-[10px] text-amber-500 font-black">⭐</span>
+            <Star className="w-2.5 h-2.5 text-amber-500 fill-amber-500 shrink-0" />
           ))}
         </div>
       );
@@ -301,9 +302,17 @@ export default function AppNav({
             {/* أزرار التنقل الدائرية الرئيسية (المصحف، التلاوات، الألعاب، الإعدادات...) */}
             {renderTabs()}
 
-            {/* عناصر التحكم الجانبية الدائرية: قفل الأطفال وتبديل الموضع */}
+            {/* عناصر التحكم الجانبية الدائرية: تبديل الحساب وقفل الأطفال */}
             {kidsMode && (
               <div className="flex items-center gap-1.5 shrink-0 pl-1 relative z-10">
+                <button
+                  onClick={() => safeNavigate("/profiles")}
+                  className="h-8 sm:h-9 px-2.5 sm:px-3 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-700 dark:text-emerald-300 text-[11px] sm:text-xs font-extrabold flex items-center gap-1.5 active:scale-95 transition-all duration-300 shrink-0 shadow-xs"
+                  title="تبديل حساب الطفل أو الانتقال لحساب ولي الأمر"
+                >
+                  <User className="w-3.5 h-3.5 shrink-0" />
+                  <span className="hidden sm:inline">تبديل الحساب</span>
+                </button>
                 <button
                   onClick={handleUnlockClick}
                   className="h-8 sm:h-9 px-2.5 sm:px-3 rounded-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-700 dark:text-amber-300 text-[11px] sm:text-xs font-mono font-extrabold flex items-center gap-1.5 active:scale-95 transition-all duration-300 shrink-0 shadow-xs"

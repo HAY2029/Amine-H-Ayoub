@@ -7,6 +7,7 @@ import { ensureCorpus, SurahText } from '../data/quranText';
 import { GameDef } from '../data/gameCatalog';
 import { createPortal } from 'react-dom';
 import { playCardFlipSfx, playMatchSuccessSfx, playMismatchSfx, playVictoryFanfareSfx } from '../utils/gameSfx';
+import { GameCelebrationBurst, VictoryConfettiRain, VictoryTrophyBadge } from '../components/GameAnimations';
 
 interface AyahOrderGameProps {
   def: GameDef;
@@ -38,6 +39,7 @@ export default function AyahOrderGame({ def, minSurah, onBack }: AyahOrderGamePr
   const [selectedOrder, setSelectedOrder] = useState<string[]>([]);
   // Is the current selection being evaluated?
   const [evaluating, setEvaluating] = useState(false);
+  const [burstKey, setBurstKey] = useState(0);
 
   const REQUIRED_SCORE = 3;
 
@@ -130,6 +132,7 @@ export default function AyahOrderGame({ def, minSurah, onBack }: AyahOrderGamePr
         if (parsed) recordAyahResult(parsed.surah, parsed.ayah, true);
       }
       playMatchSuccessSfx();
+      setBurstKey((k) => k + 1);
       setEvaluating(true);
       setTimeout(() => {
         const newScore = score + 1;
@@ -167,7 +170,7 @@ export default function AyahOrderGame({ def, minSurah, onBack }: AyahOrderGamePr
     playVictoryFanfareSfx();
     addCoins(3); 
     toast({
-      title: "🎉 ترتيب ممتاز!",
+      title: "ترتيب ممتاز!",
       description: "حصلت على نجوم تشجيعية!",
     });
   };
@@ -187,7 +190,8 @@ export default function AyahOrderGame({ def, minSurah, onBack }: AyahOrderGamePr
 
   return createPortal(
     <div className="fixed inset-0 z-[100] bg-background/95 backdrop-blur-md flex flex-col items-center justify-center p-4 font-quran text-right" dir="rtl">
-      <div className="w-full max-w-3xl bg-card rounded-3xl shadow-2xl overflow-hidden border border-border flex flex-col h-[90vh] sm:h-[80vh]">
+      <GameCelebrationBurst triggerKey={burstKey} streak={score + 1} message="ترتيب صحيح!" coins={3} />
+      <div className="w-full max-w-3xl bg-card rounded-3xl shadow-2xl overflow-hidden border border-border flex flex-col h-[90vh] sm:h-[80vh] animate-game-enter">
         {/* Header */}
         <div className="bg-accent/10 p-4 flex items-center justify-between border-b border-border shrink-0">
           <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
@@ -209,10 +213,11 @@ export default function AyahOrderGame({ def, minSurah, onBack }: AyahOrderGamePr
         {/* Game Area */}
         <div className="p-6 flex-1 flex flex-col overflow-y-auto">
           {won ? (
-            <div className="text-center py-12 space-y-6 m-auto">
-              <Trophy className="w-24 h-24 text-accent mx-auto animate-bounce" />
+            <div className="text-center py-12 space-y-6 m-auto animate-game-enter">
+              <VictoryConfettiRain />
+              <VictoryTrophyBadge />
               <h3 className="text-3xl font-extrabold text-foreground">أحسنت بطل القرآن!</h3>
-              <p className="text-muted-foreground text-lg">لقد رتبت الآيات بنجاح 👏</p>
+              <p className="text-muted-foreground text-lg">لقد رتبت الآيات بنجاح</p>
               <button 
                 onClick={() => generateRounds(corpus)}
                 className="mt-6 px-8 py-3 bg-accent text-accent-foreground font-bold rounded-xl shadow-lg hover:shadow-xl hover:bg-accent/90 transition-all active:scale-95"
@@ -234,24 +239,20 @@ export default function AyahOrderGame({ def, minSurah, onBack }: AyahOrderGamePr
                 {selectedOrder.map((id, index) => {
                   const ayah = currentRound.shuffled.find(a => a.id === id)!;
                   let stateClass = "bg-card text-foreground border-border";
-                  
-                  if (evaluating && index === selectedOrder.length - 1) {
-                    // It's the last one we just clicked, let's see if it's right or wrong
+                  if (evaluating) {
                     if (currentRound.ayahs[index].id !== id) {
-                      stateClass = "bg-destructive/20 border-destructive text-destructive animate-shake";
+                      stateClass = "bg-destructive/20 border-destructive text-destructive animate-wrong-wobble";
                     } else if (selectedOrder.length === currentRound.ayahs.length) {
-                      stateClass = "bg-success/20 border-success text-success";
+                      stateClass = "bg-success/20 border-success text-success animate-correct-burst";
                     }
-                  } else if (evaluating && selectedOrder.length === currentRound.ayahs.length) {
-                    stateClass = "bg-success/20 border-success text-success";
                   }
-                  
-                  return (
-                    <button
-                      key={id}
-                      onClick={() => handleAyahDeselect(id)}
-                      className={`p-4 rounded-xl text-lg sm:text-xl font-quran font-bold border-2 transition-all duration-300 text-right w-full shadow-sm ${stateClass}`}
-                    >
+
+                    return (
+                      <button
+                        key={id}
+                        onClick={() => handleAyahDeselect(id)}
+                        className={`p-4 rounded-xl text-lg sm:text-xl font-quran font-bold border-2 transition-all duration-300 text-right w-full shadow-sm animate-stagger-in ${stateClass}`}
+                      >
                       <span className="inline-block bg-accent/20 text-accent rounded-full w-6 h-6 text-center text-sm ml-2 leading-6">{index + 1}</span>
                       {ayah.text}
                     </button>
@@ -267,12 +268,13 @@ export default function AyahOrderGame({ def, minSurah, onBack }: AyahOrderGamePr
 
               {/* Pool Area */}
               <div className="shrink-0 space-y-3">
-                {poolAyahs.map((ayah) => (
+                {poolAyahs.map((ayah, pIdx) => (
                   <button
                     key={ayah.id}
                     onClick={() => handleAyahTap(ayah.id)}
                     disabled={evaluating}
-                    className="p-4 w-full rounded-xl text-lg sm:text-xl font-quran font-bold bg-accent/10 border-2 border-accent/20 hover:border-accent hover:bg-accent/20 text-foreground transition-all duration-300 text-right shadow-sm active:scale-[0.98]"
+                    style={{ animationDelay: `${pIdx * 65}ms` }}
+                    className="p-4 w-full rounded-xl text-lg sm:text-xl font-quran font-bold bg-accent/10 border-2 border-accent/20 hover:border-accent hover:bg-accent/20 hover:-translate-y-0.5 text-foreground transition-all duration-300 text-right shadow-sm active:scale-[0.98] animate-stagger-in"
                   >
                     {ayah.text}
                   </button>

@@ -75,8 +75,8 @@ export default function NetworkStatusBar() {
         <div className="flex flex-col">
           <span>
             {justReconnected
-              ? "عادت الشبكة بحمد الله! 🌐"
-              : "انقطاع مؤقت في الاتصال بالإنترنت 📡"}
+              ? "عادت الشبكة بحمد الله!"
+              : "انقطاع مؤقت في الاتصال بالإنترنت"}
           </span>
           <span className="text-[11px] font-normal opacity-80">
             {justReconnected

@@ -41,7 +41,18 @@ export const normalizeImageKey = (raw: string): string | null => {
 
 const upsert = (key: string, value: unknown) => {
   if (!hasValidSupabaseKey()) return;
-  supabase.from("store").upsert({ key, value }).then(() => {}, () => {});
+  supabase.from("store").upsert({ key, value }).then(() => { }, () => { });
+};
+
+const upsertAsync = async (key: string, value: unknown): Promise<boolean> => {
+  if (!hasValidSupabaseKey()) return false;
+  if (typeof navigator !== "undefined" && !navigator.onLine) return false;
+  try {
+    const { error } = await supabase.from("store").upsert({ key, value });
+    return !error;
+  } catch {
+    return false;
+  }
 };
 
 // ─────────────── بيانات الصفحات ───────────────
@@ -74,14 +85,17 @@ export const saveCustomPages = (pages: CustomPage[]) => {
 
 export const addCustomPage = (page: CustomPage): CustomPage[] => {
   const all = getCustomPages();
-  if (!all.some(p => p.src === page.src)) all.push(page);
+  const key = normalizeImageKey(page.src) || page.src;
+  if (!all.some(p => p.src === key)) all.push({ ...page, src: key });
   saveCustomPages(all);
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("mushaf:sync_complete"));
   return all;
 };
 
 export const removeCustomPage = (src: string): CustomPage[] => {
   const all = getCustomPages().filter(p => p.src !== src);
   saveCustomPages(all);
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("mushaf:sync_complete"));
   return all;
 };
 
@@ -165,7 +179,7 @@ export function sanitizePageOrder(srcs: string[], opts?: { numericSort?: boolean
   (srcs || []).forEach(raw => {
     const key = normalizeImageKey(String(raw || ""));
     if (!key || isBogusSrc(key) || seen.has(key)) return;
-    
+
     // Aggressive deduplication by actual page number
     const num = pageNumForKey(key);
     // Don't deduplicate unnumbered pages
@@ -173,7 +187,7 @@ export function sanitizePageOrder(srcs: string[], opts?: { numericSort?: boolean
       if (seenNums.has(num)) return; // skip this duplicate!
       seenNums.add(num);
     }
-    
+
     seen.add(key);
     out.push(key);
   });
@@ -336,7 +350,8 @@ const idbPut = async (id: string, dataUrl: string) => {
 
 export async function savePageImage(id: string, dataUrl: string): Promise<void> {
   await idbPut(id, dataUrl);
-  upsert(imgKey(id), { d: dataUrl }); // حفظ على السيرفر أيضاً
+  await upsertAsync(imgKey(id), { d: dataUrl }); // انتظار حفظ السيرفر قبل إكمال التحقق
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("mushaf:sync_complete"));
 }
 
 // ─────────────── ضغط الصور قبل الرفع للسيرفر ───────────────
@@ -501,7 +516,7 @@ export const syncAllPageImagesFromServer = async (): Promise<Record<string, stri
   if (typeof window === "undefined") return {};
   const localImgs = await getAllPageImages().catch(() => ({}) as Record<string, string>);
   if (!hasValidSupabaseKey()) return localImgs;
-  
+
   try {
     // الطريقة 1: جلب من جدول store (base64)
     const { data: storeData } = await supabase.from("store").select("key, value").like("key", "mushaf:pageImg:%");
@@ -512,13 +527,13 @@ export const syncAllPageImagesFromServer = async (): Promise<Record<string, stri
         if (row.value && typeof row.value === "object" && "d" in (row.value as Record<string, unknown>)) {
           const dataUrl = (row.value as { d: string }).d;
           if (dataUrl && typeof dataUrl === "string") {
-            await idbPut(id, dataUrl).catch(() => {});
+            await idbPut(id, dataUrl).catch(() => { });
             localImgs[id] = dataUrl;
           }
         }
       }
     }
-    
+
     // الطريقة 2: جلب من Supabase Storage bucket (mushaf-images) — جذر + مجلدات فرعية
     try {
       for (const file of await listMushafImages()) {
@@ -532,7 +547,7 @@ export const syncAllPageImagesFromServer = async (): Promise<Record<string, stri
     } catch (e) {
       console.debug("Supabase storage fetch info:", e);
     }
-    
+
     return localImgs;
   } catch (e) {
     console.debug("Supabase all images sync info:", e);
@@ -701,7 +716,7 @@ export const syncCustomPagesFromServer = async () => {
         if (imgs[p.src]) continue;
         const { data: img } = await supabase.from("store").select("value").eq("key", imgKey(p.src)).maybeSingle();
         const d = (img?.value as { d?: string } | null)?.d;
-        if (d) await idbPut(p.src, d).catch(() => {});
+        if (d) await idbPut(p.src, d).catch(() => { });
       }
     }
     // لا نُطلق حدث mushaf:sync_complete هنا — هذه الدالة تُستدعى من داخل دورة

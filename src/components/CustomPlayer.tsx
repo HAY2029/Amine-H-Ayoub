@@ -2,7 +2,7 @@ import { useEffect, useImperativeHandle, useRef, useState, forwardRef, useCallba
 import {
   X, Play, Pause, Repeat, SkipForward, SkipBack, Volume2, VolumeX,
   RotateCcw, RotateCw, Gauge, Loader2, ChevronDown, ChevronUp, Moon, Sparkles,
-  Download, Check, AlertCircle
+  Download, Check, AlertCircle, Mic
 } from "lucide-react";
 import { isAudioCachedOffline, resolvePlayableAudioUrl } from "@/data/offlineAudioCache";
 import { downloadSurahOffline, type SurahDownloadProgress } from "@/data/offlineDownload";
@@ -62,7 +62,19 @@ const CustomPlayer = forwardRef<CustomPlayerHandle, Props>(
     },
     ref
   ) => {
-    const { globalAudioRef, requestPlay, notifyStop, registerAudio, unregisterAudio } = useAudioContext();
+    const {
+      globalAudioRef,
+      requestPlay,
+      notifyStop,
+      registerAudio,
+      unregisterAudio,
+      surahRepeat,
+      setSurahRepeat,
+      surahRepeatCount,
+      setSurahRepeatCount,
+      sectionRepeat,
+      sectionRepeatCount,
+    } = useAudioContext();
     const localAudioRef = useRef<HTMLAudioElement>(null);
     const audioRef = (globalAudioRef?.current !== undefined ? globalAudioRef : localAudioRef) as React.MutableRefObject<HTMLAudioElement | null>;
 
@@ -119,6 +131,10 @@ const CustomPlayer = forwardRef<CustomPlayerHandle, Props>(
     }, [verifyOfflineCopy]);
 
     useEffect(() => {
+      setSurahRepeatCount(1);
+    }, [surahNumber, setSurahRepeatCount]);
+
+    useEffect(() => {
       if (!isTauri() || isCustom) return;
       return listenToDownloadProgress((payload) => {
         if (payload.surah_number !== surahNumber) return;
@@ -161,12 +177,14 @@ const CustomPlayer = forwardRef<CustomPlayerHandle, Props>(
       setDownloadError("");
       setDownloadProgressData({ progress: 0, status: "downloading" });
       downloadAbortRef.current = new AbortController();
+      const { signal } = downloadAbortRef.current;
 
       try {
         await downloadSurahOffline(
           surahNumber,
           audioSrc,
           (progressInfo) => {
+            if (signal.aborted) return;
             setDownloadProgress(progressInfo.progress);
             setDownloadProgressData(progressInfo);
             if (progressInfo.status === "completed") {
@@ -186,10 +204,18 @@ const CustomPlayer = forwardRef<CustomPlayerHandle, Props>(
               });
             }
           },
-          downloadAbortRef.current.signal
+          signal
         );
-        await verifyOfflineCopy();
+        if (!signal.aborted) {
+          await verifyOfflineCopy();
+        }
       } catch (error) {
+        if (signal.aborted || (error instanceof DOMException && error.name === "AbortError")) {
+          setDownloadProgress(0);
+          setDownloadError(null);
+          setDownloadModalOpen(false);
+          return;
+        }
         const msg = error instanceof Error ? error.message : "تعذّر حفظ الصوت دون اتصال";
         setDownloadError(msg);
         setDownloadProgressData({ progress: 0, status: "error", error: msg });
@@ -612,7 +638,22 @@ const CustomPlayer = forwardRef<CustomPlayerHandle, Props>(
             setIsPlaying(false);
             setMediaPlaybackState("none");
             onTimeUpdateProp?.(0);
-            if (!loop && autoNext && onPlayNext) {
+            if (loop) return;
+            if (mode === "audio-list" && (surahRepeat === 0 || surahRepeatCount < surahRepeat)) {
+              if (surahRepeat > 1) {
+                setSurahRepeatCount((c) => c + 1);
+              }
+              const a = audioRef.current;
+              if (a) {
+                a.currentTime = 0;
+                a.play().catch(() => {});
+                return;
+              }
+            }
+            if (mode === "audio-list") {
+              setSurahRepeatCount(1);
+            }
+            if (autoNext && onPlayNext) {
               onPlayNext();
             }
           }}
@@ -651,7 +692,7 @@ const CustomPlayer = forwardRef<CustomPlayerHandle, Props>(
                   isPlaying ? "animate-pulse" : ""
                 }`}
               >
-                {isCustom ? "🎤" : surahNumber}
+                {isCustom ? <Mic className="w-4 h-4" /> : surahNumber}
               </div>
               <div className="flex flex-col min-w-0 text-right">
                 <span className="font-amiri font-bold text-base text-stone-900 dark:text-amber-100 truncate leading-tight">
@@ -769,7 +810,7 @@ const CustomPlayer = forwardRef<CustomPlayerHandle, Props>(
                     isPlaying ? "shadow-amber-500/50" : ""
                   }`}
                 >
-                  <span className="relative z-10">{isCustom ? "🎤" : surahNumber}</span>
+                  <span className="relative z-10 flex items-center justify-center">{isCustom ? <Mic className="w-6 h-6" /> : surahNumber}</span>
                   {isPlaying && (
                     <div className="absolute inset-0 rounded-2xl border-2 border-white/40 animate-ping opacity-25 pointer-events-none" />
                   )}
@@ -804,7 +845,7 @@ const CustomPlayer = forwardRef<CustomPlayerHandle, Props>(
                       <>
                         {surahInfo && (
                           <span className="inline-flex items-center gap-1 bg-amber-500/10 dark:bg-amber-400/10 text-amber-700 dark:text-amber-300 px-2 py-0.5 rounded-full text-[11px] font-semibold border border-amber-500/20">
-                            {surahInfo.type === "مكية" ? "🕋 مكية" : "🕌 مدنية"}
+                            {surahInfo.type === "مكية" ? "مكية" : "مدنية"}
                           </span>
                         )}
                         {surahInfo?.ayahCount && (
@@ -871,6 +912,21 @@ const CustomPlayer = forwardRef<CustomPlayerHandle, Props>(
                     <Sparkles className="w-3.5 h-3.5" />
                     <span className="hidden sm:inline">تلقائي</span>
                   </button>
+                )}
+
+                {mode === "audio-list" && (surahRepeat !== 1 || sectionRepeat !== 1) && (
+                  <span
+                    className="h-9 px-2.5 text-[11px] font-black rounded-xl bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30 hidden sm:inline-flex items-center gap-1"
+                    title="حالة التكرار الحالية"
+                  >
+                    {surahRepeat !== 1 && (
+                      <span>سورة: {surahRepeat === 0 ? "∞" : `${surahRepeatCount}/${surahRepeat}`}</span>
+                    )}
+                    {surahRepeat !== 1 && sectionRepeat !== 1 && <span>•</span>}
+                    {sectionRepeat !== 1 && (
+                      <span>جزء: {sectionRepeat === 0 ? "∞" : `${sectionRepeatCount}/${sectionRepeat}`}</span>
+                    )}
+                  </span>
                 )}
 
                 {/* Minimize Button */}
@@ -948,18 +1004,38 @@ const CustomPlayer = forwardRef<CustomPlayerHandle, Props>(
                   <span>{playbackRate}x</span>
                 </button>
 
-                {/* Repeat Loop */}
-                <button
-                  onClick={() => setLoop(!loop)}
-                  className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all border ${
-                    loop
-                      ? "bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-900/40 dark:text-amber-300 dark:border-amber-700 shadow-sm"
-                      : "bg-stone-100/80 text-stone-700 border-transparent dark:bg-stone-800/50 dark:text-stone-300 hover:bg-stone-200/80 dark:hover:bg-stone-700/60"
-                  }`}
-                  title={loop ? "التكرار مفعّل للسورة" : "تكرار السورة"}
-                >
-                  <Repeat className="w-4 h-4 text-amber-600" />
-                </button>
+                {/* Repeat Loop & Count Cycle */}
+                {mode === "audio-list" ? (
+                  <button
+                    onClick={() => {
+                      const opts = [1, 2, 3, 5, 7, 0];
+                      const next = opts[(opts.indexOf(surahRepeat) + 1) % opts.length];
+                      setSurahRepeat(next);
+                      setLoop(false);
+                    }}
+                    className={`h-10 px-2.5 rounded-xl flex items-center justify-center gap-1 text-xs font-black transition-all border ${
+                      surahRepeat !== 1 || loop
+                        ? "bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-900/40 dark:text-amber-300 dark:border-amber-700 shadow-sm"
+                        : "bg-stone-100/80 text-stone-700 border-transparent dark:bg-stone-800/50 dark:text-stone-300 hover:bg-stone-200/80 dark:hover:bg-stone-700/60"
+                    }`}
+                    title="عدد مرات تكرار السورة"
+                  >
+                    <Repeat className="w-4 h-4 text-amber-600" />
+                    <span>{loop || surahRepeat === 0 ? "∞" : `${surahRepeat}×`}</span>
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => setLoop(!loop)}
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all border ${
+                      loop
+                        ? "bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-900/40 dark:text-amber-300 dark:border-amber-700 shadow-sm"
+                        : "bg-stone-100/80 text-stone-700 border-transparent dark:bg-stone-800/50 dark:text-stone-300 hover:bg-stone-200/80 dark:hover:bg-stone-700/60"
+                    }`}
+                    title={loop ? "التكرار مفعّل للسورة" : "تكرار السورة"}
+                  >
+                    <Repeat className="w-4 h-4 text-amber-600" />
+                  </button>
+                )}
 
                 {/* Volume Button with Popout/Slider */}
                 <div
@@ -1102,6 +1178,8 @@ const CustomPlayer = forwardRef<CustomPlayerHandle, Props>(
           onCancel={() => {
             downloadAbortRef.current?.abort();
             setIsDownloading(false);
+            setDownloadProgress(0);
+            setDownloadError(null);
             setDownloadModalOpen(false);
           }}
           onRetry={() => {

@@ -55,6 +55,7 @@ export async function downloadSurahOffline(
     try {
       if (isTauri()) {
         const unsub = listenToDownloadProgress((p) => {
+          if (signal?.aborted) return;
           if (p.surah_number === surahNumber) {
             onProgress?.({
               progress: Math.round(p.progress),
@@ -66,7 +67,9 @@ export async function downloadSurahOffline(
           }
         });
         try {
+          if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
           const path = await downloadTauriSurah(url, surahNumber);
+          if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
           if (path) {
             onProgress?.({ progress: 100, status: "completed", serverName });
             return;
@@ -78,6 +81,7 @@ export async function downloadSurahOffline(
         }
       }
 
+      if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
       let resolvedUrl = url;
       let response: Response;
       if (url === candidates[0] && (url.includes("huggingface.co/datasets/hammoualiyoucef20/quran-audio") || url.includes("ia803201.us.archive.org"))) {
@@ -87,6 +91,7 @@ export async function downloadSurahOffline(
       } else {
         response = await fetchAudioWithRetry(url, signal, 2);
       }
+      if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
       if (!response.ok) {
         if (response.status === 404 || response.status === 429 || response.status >= 500) {
           lastError = new Error(`Audio server returned HTTP ${response.status}`);
@@ -103,45 +108,61 @@ export async function downloadSurahOffline(
 
       if (response.body) {
         const reader = response.body.getReader();
-        while (true) {
-          if (signal?.aborted) {
-            await reader.cancel();
-            throw new DOMException("Aborted", "AbortError");
-          }
-          const { done, value } = await reader.read();
-          if (done) break;
-          if (value) {
-            chunks.push(value);
-            received += value.byteLength;
-            const now = performance.now();
-            if (now - lastReportTime > 50 || (total > 0 && received >= total)) {
-              lastReportTime = now;
-              const elapsedSec = (now - startTime) / 1000;
-              const speed = elapsedSec > 0 ? received / elapsedSec : 0;
-              const progressVal = total > 0
-                ? Math.min(99, Math.round((received / total) * 100))
-                : Math.min(95, Math.round((received / (3.5 * 1024 * 1024)) * 100));
+        const cancelReader = () => { reader.cancel().catch(() => {}); };
+        signal?.addEventListener("abort", cancelReader, { once: true });
+        try {
+          while (true) {
+            if (signal?.aborted) {
+              await reader.cancel().catch(() => {});
+              throw new DOMException("Aborted", "AbortError");
+            }
+            const { done, value } = await reader.read();
+            if (signal?.aborted) {
+              await reader.cancel().catch(() => {});
+              throw new DOMException("Aborted", "AbortError");
+            }
+            if (done) break;
+            if (value) {
+              chunks.push(value);
+              received += value.byteLength;
+              const now = performance.now();
+              if (now - lastReportTime > 50 || (total > 0 && received >= total)) {
+                lastReportTime = now;
+                const elapsedSec = (now - startTime) / 1000;
+                const speed = elapsedSec > 0 ? received / elapsedSec : 0;
+                const progressVal = total > 0
+                  ? Math.min(99, Math.round((received / total) * 100))
+                  : Math.min(95, Math.round((received / (3.5 * 1024 * 1024)) * 100));
 
-              onProgress?.({
-                progress: progressVal,
-                status: "downloading",
-                receivedBytes: received,
-                totalBytes: total > 0 ? total : undefined,
-                speed,
-                serverName,
-              });
+                if (!signal?.aborted) {
+                  onProgress?.({
+                    progress: progressVal,
+                    status: "downloading",
+                    receivedBytes: received,
+                    totalBytes: total > 0 ? total : undefined,
+                    speed,
+                    serverName,
+                  });
+                }
+              }
             }
           }
+        } finally {
+          signal?.removeEventListener("abort", cancelReader);
         }
       } else {
         const buf = await response.arrayBuffer();
+        if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
         chunks.push(new Uint8Array(buf));
         received = buf.byteLength;
       }
+      if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
       const blobParts = chunks.map(chunk => chunk.buffer.slice(chunk.byteOffset, chunk.byteOffset + chunk.byteLength) as ArrayBuffer);
       const blob = new Blob(blobParts, { type: "audio/mpeg" });
       if (!blob.size) throw new Error("Downloaded audio file is empty");
+      if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
       await saveAudioToCache(resolvedUrl, surahNumber, blob);
+      if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
       onProgress?.({
         progress: 100,
         status: "completed",

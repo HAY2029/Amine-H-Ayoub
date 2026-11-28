@@ -4,6 +4,7 @@ import { addCoins, formatCoins, getCoins } from "../data/kidsProfile";
 import type { GameDef } from "../data/gameCatalog";
 import { ensureCorpus, normalizeArabic, type SurahText } from "../data/quranText";
 import { playCardFlipSfx, playMatchSuccessSfx, playMismatchSfx, playVictoryFanfareSfx, playStarCollectSfx } from "../utils/gameSfx";
+import { GameCelebrationBurst, VictoryConfettiRain, VictoryTrophyBadge } from "../components/GameAnimations";
 
 /**
  * «مفتاح السورة» — الآية الأولى
@@ -124,6 +125,8 @@ export default function SurahOpeningGame({ def, minSurah = 1 }: SurahOpeningGame
   const [streak, setStreak] = useState(0);
   const [coins, setCoins] = useState(getCoins);
   const [loading, setLoading] = useState(true);
+  const [burstKey, setBurstKey] = useState(0);
+  const [lastBonus, setLastBonus] = useState(2);
   const finishedAudio = useRef(false);
 
   const finished = rounds.length > 0 && index >= rounds.length;
@@ -159,6 +162,8 @@ export default function SurahOpeningGame({ def, minSurah = 1 }: SurahOpeningGame
       playStarCollectSfx();
       const nextStreak = streak + 1;
       const bonus = nextStreak >= 3 ? 3 : 2;
+      setLastBonus(bonus);
+      setBurstKey((k) => k + 1);
       addCoins(bonus);
       setCoins(getCoins());
       setScore((s) => s + 1);
@@ -198,11 +203,9 @@ export default function SurahOpeningGame({ def, minSurah = 1 }: SurahOpeningGame
 
   if (finished) {
     return (
-      <div className="space-y-5 text-center py-6 max-w-xl mx-auto animate-fade-up" dir="rtl">
-        <div className="relative mx-auto w-24 h-24">
-          <KeyRound className="w-24 h-24 mx-auto text-accent drop-shadow-xl" />
-          <Sparkles className="absolute -top-1 -left-2 w-7 h-7 text-amber-400 animate-bounce" />
-        </div>
+      <div className="space-y-5 text-center py-6 max-w-xl mx-auto animate-game-enter" dir="rtl">
+        <VictoryConfettiRain />
+        <VictoryTrophyBadge />
         <h3 className="text-2xl sm:text-3xl font-black text-foreground">صار عندك مفاتيح السور</h3>
         <p className="text-sm sm:text-base text-muted-foreground font-bold">
           أصبت {score} من {rounds.length} مفاتيح — وآية كل سورة صارت مألوفة في قلبك.
@@ -234,7 +237,13 @@ export default function SurahOpeningGame({ def, minSurah = 1 }: SurahOpeningGame
   }
 
   return (
-    <div className="space-y-3.5 max-w-xl mx-auto animate-fade-up" dir="rtl">
+    <div className="space-y-3.5 max-w-xl mx-auto animate-game-enter" dir="rtl">
+      <GameCelebrationBurst
+        triggerKey={burstKey}
+        streak={streak}
+        message="مفتاح صحيح!"
+        coins={lastBonus}
+      />
       <div className="flex items-center justify-between text-xs font-black text-muted-foreground px-3.5 py-2.5 bg-secondary/50 rounded-2xl border border-border/70">
         <span className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-3 py-1 rounded-full">
           <CheckCircle2 className="w-3.5 h-3.5" /> السلسلة: {streak}
@@ -260,15 +269,15 @@ export default function SurahOpeningGame({ def, minSurah = 1 }: SurahOpeningGame
         </div>
       </div>
 
-      <div className="space-y-2.5">
-        {current.options.map((option) => {
+      <div key={index} className="space-y-2.5 animate-game-enter">
+        {current.options.map((option, optIdx) => {
           const wasPicked = picked === option;
           const isRight = option === current.target.first;
           const state = answered
             ? isRight
-              ? "bg-emerald-500/15 border-emerald-500 text-emerald-700 dark:text-emerald-300"
+              ? "bg-emerald-500/15 border-emerald-500 text-emerald-700 dark:text-emerald-300 animate-correct-burst"
               : wasPicked
-                ? "bg-rose-500/15 border-rose-400 text-rose-600 dark:text-rose-300"
+                ? "bg-rose-500/15 border-rose-400 text-rose-600 dark:text-rose-300 animate-wrong-wobble"
                 : "bg-secondary/40 border-border text-muted-foreground opacity-70"
             : "bg-card border-border text-foreground hover:border-accent/70 hover:bg-secondary/50";
           return (
@@ -276,7 +285,8 @@ export default function SurahOpeningGame({ def, minSurah = 1 }: SurahOpeningGame
               key={option}
               onClick={() => choose(option)}
               disabled={answered}
-              className={`w-full p-3.5 sm:p-4 rounded-2xl border-2 text-right font-quran font-bold text-base sm:text-lg leading-loose transition-all flex items-center gap-2.5 shadow-sm active:scale-[0.99] ${state}`}
+              style={{ animationDelay: `${optIdx * 55}ms` }}
+              className={`animate-stagger-in w-full p-3.5 sm:p-4 rounded-2xl border-2 text-right font-quran font-bold text-base sm:text-lg leading-loose transition-all flex items-center gap-2.5 shadow-sm active:scale-[0.99] ${state}`}
             >
               <span className="flex-1">{option}</span>
               {answered && isRight && <CheckCircle2 className="w-5 h-5 shrink-0" />}

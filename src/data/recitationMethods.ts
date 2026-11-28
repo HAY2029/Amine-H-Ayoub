@@ -28,7 +28,7 @@ export const RECITATION_METHODS: RecitationMethod[] = [
     category: "سبع",
     popular: true,
     color: "from-emerald-500 to-teal-600",
-    icon: "🌟",
+    icon: "BookOpen",
   },
   {
     id: "shuaba",
@@ -40,7 +40,7 @@ export const RECITATION_METHODS: RecitationMethod[] = [
     category: "سبع",
     popular: false,
     color: "from-emerald-600 to-green-700",
-    icon: "📗",
+    icon: "BookOpen",
   },
   {
     id: "qalun",
@@ -52,7 +52,7 @@ export const RECITATION_METHODS: RecitationMethod[] = [
     category: "سبع",
     popular: true,
     color: "from-blue-500 to-indigo-600",
-    icon: "📘",
+    icon: "BookOpen",
   },
   {
     id: "warsh",
@@ -64,7 +64,7 @@ export const RECITATION_METHODS: RecitationMethod[] = [
     category: "سبع",
     popular: true,
     color: "from-amber-500 to-orange-600",
-    icon: "📙",
+    icon: "BookOpen",
   },
   {
     id: "bazzi",
@@ -76,7 +76,7 @@ export const RECITATION_METHODS: RecitationMethod[] = [
     category: "سبع",
     popular: false,
     color: "from-purple-500 to-violet-600",
-    icon: "📕",
+    icon: "BookOpen",
   },
   {
     id: "qunbul",
@@ -88,7 +88,7 @@ export const RECITATION_METHODS: RecitationMethod[] = [
     category: "سبع",
     popular: false,
     color: "from-purple-600 to-fuchsia-700",
-    icon: "📓",
+    icon: "BookOpen",
   },
   {
     id: "duri-abu-amr",
@@ -100,7 +100,7 @@ export const RECITATION_METHODS: RecitationMethod[] = [
     category: "سبع",
     popular: true,
     color: "from-cyan-500 to-blue-600",
-    icon: "📒",
+    icon: "BookOpen",
   },
   {
     id: "susi",
@@ -112,7 +112,7 @@ export const RECITATION_METHODS: RecitationMethod[] = [
     category: "سبع",
     popular: false,
     color: "from-cyan-600 to-teal-700",
-    icon: "📔",
+    icon: "BookOpen",
   },
   {
     id: "hisham",
@@ -124,7 +124,7 @@ export const RECITATION_METHODS: RecitationMethod[] = [
     category: "سبع",
     popular: false,
     color: "from-rose-500 to-pink-600",
-    icon: "📖",
+    icon: "BookOpen",
   },
   {
     id: "ibn-dhakwan",
@@ -136,7 +136,7 @@ export const RECITATION_METHODS: RecitationMethod[] = [
     category: "سبع",
     popular: false,
     color: "from-rose-600 to-red-700",
-    icon: "📚",
+    icon: "BookOpen",
   },
   {
     id: "khalaf-hamza",
@@ -148,7 +148,7 @@ export const RECITATION_METHODS: RecitationMethod[] = [
     category: "سبع",
     popular: false,
     color: "from-yellow-500 to-amber-600",
-    icon: "📜",
+    icon: "BookOpen",
   },
   {
     id: "khallad",
@@ -160,7 +160,7 @@ export const RECITATION_METHODS: RecitationMethod[] = [
     category: "سبع",
     popular: false,
     color: "from-yellow-600 to-orange-700",
-    icon: "📋",
+    icon: "BookOpen",
   },
   {
     id: "layth",
@@ -172,7 +172,7 @@ export const RECITATION_METHODS: RecitationMethod[] = [
     category: "سبع",
     popular: false,
     color: "from-lime-500 to-green-600",
-    icon: "🕮",
+    icon: "BookOpen",
   },
   {
     id: "duri-kisai",
@@ -184,7 +184,7 @@ export const RECITATION_METHODS: RecitationMethod[] = [
     category: "سبع",
     popular: false,
     color: "from-lime-600 to-emerald-700",
-    icon: "📃",
+    icon: "BookOpen",
   },
 
   // === القراءات الثلاث المكملة للعشر ===
@@ -198,7 +198,7 @@ export const RECITATION_METHODS: RecitationMethod[] = [
     category: "عشر",
     popular: false,
     color: "from-slate-500 to-gray-600",
-    icon: "🕋",
+    icon: "BookOpen",
   },
   {
     id: "ibn-wardan",
@@ -210,7 +210,7 @@ export const RECITATION_METHODS: RecitationMethod[] = [
     category: "عشر",
     popular: false,
     color: "from-slate-600 to-zinc-700",
-    icon: "🏛️",
+    icon: "BookOpen",
   },
   {
     id: "ruways",
@@ -222,7 +222,7 @@ export const RECITATION_METHODS: RecitationMethod[] = [
     category: "عشر",
     popular: false,
     color: "from-teal-500 to-cyan-600",
-    icon: "🌊",
+    icon: "BookOpen",
   },
   {
     id: "rawh",
@@ -234,7 +234,7 @@ export const RECITATION_METHODS: RecitationMethod[] = [
     category: "عشر",
     popular: false,
     color: "from-teal-600 to-emerald-700",
-    icon: "🌿",
+    icon: "BookOpen",
   },
   {
     id: "ishaq",
@@ -246,7 +246,7 @@ export const RECITATION_METHODS: RecitationMethod[] = [
     category: "عشر",
     popular: false,
     color: "from-indigo-500 to-purple-600",
-    icon: "✨",
+    icon: "BookOpen",
   },
   {
     id: "idris",
@@ -258,7 +258,7 @@ export const RECITATION_METHODS: RecitationMethod[] = [
     category: "عشر",
     popular: false,
     color: "from-indigo-600 to-blue-700",
-    icon: "🌙",
+    icon: "BookOpen",
   },
 ];
 

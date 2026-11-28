@@ -3,9 +3,10 @@ import { Heart, RefreshCw, Star, Sparkles, CheckCircle2, Info, BookOpen, Volume2
 import { addCoins, formatCoins, getCoins } from "../data/kidsProfile";
 import type { GameDef } from "../data/gameCatalog";
 import { playCardFlipSfx, playMatchSuccessSfx, playMismatchSfx, playVictoryFanfareSfx, playStarCollectSfx } from "../utils/gameSfx";
+import { GameCelebrationBurst, VictoryConfettiRain, VictoryTrophyBadge } from "../components/GameAnimations";
 
 /**
- * 💛 لعبة «قلبٌ يحبّ الخير»
+ * لعبة «قلبٌ يحبّ الخير»
  *
  * فكرة اللعبة: موقف من حياة الطفل اليومية، وثلاثة اختيارات، واختيار واحد يرضي الله
  * ويفرّح القلب. الهدف ليس الحفظ بل **المعنى في قلب الطفل**: يكتشف أن الخير قرار
@@ -292,6 +293,9 @@ export default function KindHeartGame({ def }: { def?: GameDef }) {
   const chosen = answered && current ? current.choices[picked] : null;
   const isCorrect = !!chosen?.good;
 
+  const [burstKey, setBurstKey] = useState(0);
+  const [lastBonus, setLastBonus] = useState(3);
+
   const choose = (choiceIndex: number) => {
     if (!current || answered) return;
     playCardFlipSfx();
@@ -300,6 +304,8 @@ export default function KindHeartGame({ def }: { def?: GameDef }) {
     if (choice.good) {
       const nextStreak = streak + 1;
       const bonus = nextStreak >= 3 ? 4 : 3;
+      setLastBonus(bonus);
+      setBurstKey((k) => k + 1);
       addCoins(bonus);
       setCoins(getCoins());
       setEarned((v) => v + bonus);
@@ -339,11 +345,9 @@ export default function KindHeartGame({ def }: { def?: GameDef }) {
 
   if (finished) {
     return (
-      <div className="space-y-5 text-center py-6 animate-fade-up max-w-xl mx-auto" dir="rtl">
-        <div className="relative mx-auto w-24 h-24">
-          <Heart className="w-24 h-24 mx-auto text-rose-500 fill-rose-500/80 animate-pulse drop-shadow-xl" />
-          <Sparkles className="absolute -top-1 -left-2 w-7 h-7 text-amber-400 animate-bounce" />
-        </div>
+      <div className="space-y-5 text-center py-6 animate-game-enter max-w-xl mx-auto" dir="rtl">
+        <VictoryConfettiRain />
+        <VictoryTrophyBadge />
         <h3 className="text-2xl sm:text-3xl font-black text-foreground">قلبك صار أجمل يا بطل</h3>
         <p className="text-sm sm:text-base text-muted-foreground font-bold">
           عشت {score} قيمة من {round.length} — وربحت {earned} نجمة
@@ -395,7 +399,13 @@ export default function KindHeartGame({ def }: { def?: GameDef }) {
   }
 
   return (
-    <div className="space-y-4 max-w-xl mx-auto animate-fade-up" dir="rtl">
+    <div className="space-y-4 max-w-xl mx-auto animate-game-enter" dir="rtl">
+      <GameCelebrationBurst
+        triggerKey={burstKey}
+        streak={streak}
+        message="اختيار يرضي الله!"
+        coins={lastBonus}
+      />
       {/* شريط الحالة: القلب الممتلئ + السلسلة + النجوم */}
       <div className="p-3.5 rounded-2xl bg-secondary/50 backdrop-blur-sm border border-border/70 shadow-sm space-y-2.5">
         <div className="flex items-center justify-between text-xs font-black">
@@ -439,7 +449,7 @@ export default function KindHeartGame({ def }: { def?: GameDef }) {
       </div>
 
       {/* الاختيارات */}
-      <div className="space-y-2.5">
+      <div key={index} className="space-y-2.5 animate-game-enter">
         {current.choices.map((choice, i) => {
           const isPicked = picked === i;
           const isGood = !!choice.good;
@@ -450,11 +460,12 @@ export default function KindHeartGame({ def }: { def?: GameDef }) {
               key={choice.text}
               onClick={() => choose(i)}
               disabled={answered}
-              className={`w-full p-3.5 rounded-2xl border-2 text-right font-bold text-sm sm:text-base transition-all flex items-center gap-3 shadow-sm active:scale-[0.99] ${
+              style={{ animationDelay: `${i * 55}ms` }}
+              className={`animate-stagger-in w-full p-3.5 rounded-2xl border-2 text-right font-bold text-sm sm:text-base transition-all flex items-center gap-3 shadow-sm active:scale-[0.99] ${
                 highlightGood
-                  ? "bg-emerald-500/15 border-emerald-500 text-emerald-600 dark:text-emerald-400"
+                  ? "bg-emerald-500/15 border-emerald-500 text-emerald-600 dark:text-emerald-400 animate-correct-burst"
                   : highlightWrong
-                    ? "bg-rose-500/15 border-rose-400 text-rose-500"
+                    ? "bg-rose-500/15 border-rose-400 text-rose-500 animate-wrong-wobble"
                     : answered
                       ? "bg-secondary/40 border-border text-muted-foreground opacity-70"
                       : "bg-card border-border text-foreground hover:border-accent/70 hover:bg-secondary/60"
@@ -465,7 +476,7 @@ export default function KindHeartGame({ def }: { def?: GameDef }) {
                   highlightGood ? "bg-emerald-500 text-emerald-950" : highlightWrong ? "bg-rose-500 text-white" : "bg-secondary text-muted-foreground"
                 }`}
               >
-                {answered ? (isGood ? "✓" : isPicked ? "✕" : i + 1) : i + 1}
+                {answered ? (isGood ? "صحيح" : isPicked ? "خاطئ" : i + 1) : i + 1}
               </span>
               <span className="flex-1 leading-relaxed">{choice.text}</span>
             </button>

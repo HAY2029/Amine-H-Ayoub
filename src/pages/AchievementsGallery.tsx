@@ -70,7 +70,7 @@ export default function AchievementsGallery() {
       const newAchievement: Achievement = {
         id,
         date: new Date().toISOString(),
-        title: "إنجاز جديد 🌟",
+        title: "إنجاز جديد",
       };
 
       // 3. الحفظ المحلي فوراً
@@ -80,7 +80,7 @@ export default function AchievementsGallery() {
       setAchievements(updatedMeta);
       setImagesMap(prev => ({ ...prev, [id]: base64 }));
       
-      toast({ title: "رائع!", description: "تم حفظ الإنجاز بنجاح 🏆" });
+      toast({ title: "رائع!", description: "تم حفظ الإنجاز بنجاح" });
 
       // 4. الرفع إلى السحابة في الخلفية
       uploadAchievementToCloud(file, id).then((res) => {
@@ -162,7 +162,7 @@ export default function AchievementsGallery() {
             )}
             <div className="text-center">
               <span className="block text-2xl font-black drop-shadow-sm">التقط صورة لإنجازك!</span>
-              <span className="text-white/80 font-bold text-sm">احفظ لحظاتك الرائعة هنا 🌟</span>
+              <span className="text-white/80 font-bold text-sm">احفظ لحظاتك الرائعة هنا</span>
             </div>
           </button>
         </div>

@@ -1,7 +1,6 @@
 import { useState } from "react";
 import {
   AlertCircle,
-  CheckCircle2,
   LogIn,
   Loader2,
   Mail,
@@ -23,7 +22,7 @@ type Mode = "in" | "up";
  */
 export default function CloudAuthCard({
   onSignedIn,
-  note = "سجّل بحسابك ليُحفظ تقدّم الأطفال في السحابة ويُستعاد على أي جهاز.",
+  note = "سجّل ليُحفظ تقدّمك في السحابة ويُستعاد على أي جهاز.",
 }: {
   onSignedIn?: (email: string) => void;
   note?: string;
@@ -82,9 +81,7 @@ export default function CloudAuthCard({
         await finish("up", mail);
         return;
       }
-      setError(
-        "أُنشئ الحساب، لكن خادم Supabase يطلب تأكيد البريد قبل السماح بالدخول. أوقف «Confirm email» في Authentication ← Sign In / Providers ← Email، يصبح الدخول مباشراً بلا أي رمز.",
-      );
+      setError("أُنشئ الحساب، لكن خادم Supabase يطلب تأكيد البريد. أوقف «Confirm email» ثم أعد المحاولة.");
       return;
     }
 
@@ -128,8 +125,10 @@ export default function CloudAuthCard({
   );
 
   return (
-    <div className="space-y-3 rounded-2xl border border-accent/30 bg-gradient-to-b from-accent/10 via-card to-card p-3.5 shadow-soft">
-      <p className="text-[11px] leading-relaxed text-muted-foreground">{note}</p>
+    <div className="space-y-2.5 rounded-2xl border border-border bg-background/60 p-3">
+      {note ? (
+        <p className="px-0.5 text-[11px] leading-relaxed text-muted-foreground">{note}</p>
+      ) : null}
 
       <div className="flex gap-1 rounded-2xl bg-secondary/70 p-1">
         {tab("up", "إنشاء حساب", UserPlus)}
@@ -141,9 +140,9 @@ export default function CloudAuthCard({
           event.preventDefault();
           submit(mode);
         }}
-        className="space-y-2.5"
+        className="space-y-2"
       >
-        <label className="flex items-center gap-2 rounded-xl border border-border bg-background px-3 py-2.5 focus-within:border-accent focus-within:ring-1 focus-within:ring-accent/40">
+        <label className="flex items-center gap-2.5 rounded-2xl border border-border bg-card px-3.5 py-3 transition-colors focus-within:border-accent focus-within:ring-1 focus-within:ring-accent/40">
           <Mail className="h-4 w-4 shrink-0 text-accent" />
           <input
             type="email"
@@ -160,7 +159,7 @@ export default function CloudAuthCard({
           />
         </label>
 
-        <label className="flex items-center gap-2 rounded-xl border border-border bg-background px-3 py-2.5 focus-within:border-accent focus-within:ring-1 focus-within:ring-accent/40">
+        <label className="flex items-center gap-2.5 rounded-2xl border border-border bg-card px-3.5 py-3 transition-colors focus-within:border-accent focus-within:ring-1 focus-within:ring-accent/40">
           <ShieldCheck className="h-4 w-4 shrink-0 text-accent" />
           <input
             type="password"
@@ -169,15 +168,15 @@ export default function CloudAuthCard({
               setPassword(event.target.value);
               setError(null);
             }}
-            placeholder="كلمة السر (٦ أحرف على الأقل)"
+            placeholder="كلمة السر"
             autoComplete={mode === "in" ? "current-password" : "new-password"}
             className="w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
           />
         </label>
 
         {error && (
-          <div className="flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/10 p-2.5">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+          <div className="flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2">
+            <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-destructive" />
             <p className="text-[11px] font-bold leading-relaxed text-destructive">{error}</p>
           </div>
         )}
@@ -185,7 +184,7 @@ export default function CloudAuthCard({
         <button
           type="submit"
           disabled={busy !== null}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-3.5 text-sm font-extrabold text-accent-foreground shadow-sm disabled:opacity-50 active:scale-[0.99]"
+          className="btn-gold w-full py-3.5 text-sm disabled:opacity-50 disabled:active:scale-100"
         >
           {busy ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -197,14 +196,6 @@ export default function CloudAuthCard({
           {busy === "in" ? "جارٍ الدخول…" : busy === "up" ? "جارٍ إنشاء الحساب…" : mode === "in" ? "دخول" : "إنشاء الحساب"}
         </button>
       </form>
-
-      <div className="flex items-start gap-1.5 rounded-xl bg-secondary/60 p-2">
-        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
-        <p className="text-[10px] leading-relaxed text-muted-foreground">
-          دخول مباشر بلا رمز بريد: البريد وكلمة السر فقط
-          {pinRequired ? "، ويُطلب رمز وليّ الأمر أولاً" : ""}.
-        </p>
-      </div>
 
       {askPin && (
         <PinModal

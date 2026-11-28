@@ -368,7 +368,7 @@ export function drawAvatarWithStarFrame(
   // 6. توزيع النجوم المحيطية (أكبر قليلاً من جهة العرض لتواكب التمدد العريض)
   const starRadius = Math.max(5.5, Math.min(10.5, radius * 0.115));
   const orbitRadiusY = radius + starRadius + 4;
-  const orbitRadiusX = orbitRadius * 1.10;
+  const orbitRadiusX = orbitRadiusY * 1.10;
   for (let i = 0; i < starsCount; i++) {
     const angle = -Math.PI / 2 + (i * 2 * Math.PI) / starsCount;
     if ((hasCrown || hasCrescent) && Math.abs(angle - -Math.PI / 2) < 0.42) {
@@ -613,10 +613,10 @@ export async function downloadStreakCertificate({
 
   // 7. شبكة بطاقات الإحصائيات (2 × 2)
   const statCards = [
-    { title: "أيام الحماس المتتالية", value: `${currentStreak || 0} يوم 🔥`, color: "#EA580C" },
-    { title: "أطول سلسلة التزام", value: `${longestStreak || 0} يوم 🏆`, color: "#D97706" },
-    { title: "مجموع دقائق التلاوة", value: `${minutes || 0} دقيقة ⏱️`, color: "#059669" },
-    { title: "النجوم المكتسبة", value: `${coins.toLocaleString("en-US")} نجمة ⭐`, color: "#CA8A04" },
+    { title: "أيام الحماس المتتالية", value: `${currentStreak || 0} يوم`, color: "#EA580C" },
+    { title: "أطول سلسلة التزام", value: `${longestStreak || 0} يوم`, color: "#D97706" },
+    { title: "مجموع دقائق التلاوة", value: `${minutes || 0} دقيقة`, color: "#059669" },
+    { title: "النجوم المكتسبة", value: `${coins.toLocaleString("en-US")} نجمة`, color: "#CA8A04" },
   ];
 
   const cardW = 430;
@@ -820,7 +820,7 @@ export async function downloadLegendaryCertificate({
   ctx.textAlign = "center";
   ctx.fillStyle = INK;
   ctx.font = "44px 'Segoe UI Emoji', 'Tahoma', sans-serif";
-  ctx.fillText("👑", canvasW / 2, 168);
+  // crown icon omitted
 
   ctx.fillStyle = BROWN;
   ctx.font = "bold 30px 'Traditional Arabic', 'Amiri', 'Cairo', serif";
@@ -913,7 +913,7 @@ export async function downloadLegendaryCertificate({
   const statCards = [
     { title: "الآيات المنجزة", value: `${totalAyahs} آية` },
     { title: "السور المتقنة", value: `${surahsCompleted} سورة` },
-    { title: "النجوم المكتسبة", value: `${(coins || 0).toLocaleString("en-US")} ⭐` },
+    { title: "النجوم المكتسبة", value: `${(coins || 0).toLocaleString("en-US")} نجمة` },
     { title: "الالتزام المتواصل", value: `${streakDays || 1} أيام` },
   ];
   const cardW = 212;
@@ -982,7 +982,7 @@ export async function downloadLegendaryCertificate({
   ctx.fillStyle = EMERALD;
   ctx.font = "bold 34px 'Tahoma', 'Arial'";
   ctx.textAlign = "center";
-  ctx.fillText("✓", 170, 1059);
+  ctx.fillText("[V]", 170, 1059);
 
   ctx.textAlign = "left";
   ctx.fillStyle = STONE_LIGHT;
@@ -1197,13 +1197,13 @@ export async function downloadLevelCertificate({
 
   ctx.fillStyle = "#FFFBEB";
   ctx.font = "bold 42px 'Traditional Arabic', 'Amiri', 'Cairo', serif";
-  ctx.fillText(`🏅 ${title}`, canvasW / 2, badgeY + 60);
+  ctx.fillText(title, canvasW / 2, badgeY + 60);
 
   // 8. شبكة بطاقات الإنجاز (3 بطاقات أنيقة)
   const stats = [
-    { label: "السور والأجزاء المنجزة", val: `${surahsCount} سورة / جزءاً`, icon: "📖", col: "#047857" },
-    { label: "المستوى القرآني", val: `المستوى ${level}`, icon: "👑", col: "#B45309" },
-    { label: "تاريخ المنح والاعتماد", val: new Date().toLocaleDateString("ar-EG", { year: "numeric", month: "long", day: "numeric" }), icon: "📅", col: "#1D4ED8" },
+    { label: "السور والأجزاء المنجزة", val: `${surahsCount} سورة / جزءاً`, icon: "BookOpen", col: "#047857" },
+    { label: "المستوى القرآني", val: `المستوى ${level}`, icon: "Crown", col: "#B45309" },
+    { label: "تاريخ المنح والاعتماد", val: new Date().toLocaleDateString("ar-EG", { year: "numeric", month: "long", day: "numeric" }), icon: "", col: "#1D4ED8" },
   ];
 
   const colW = 280;
@@ -1382,7 +1382,7 @@ async function buildWeeklyCertificate(data: WeeklyCertificateData): Promise<HTML
   ctx.fillText("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ", W / 2, 120);
 
   ctx.font = "44px 'Segoe UI Emoji', 'Tahoma', sans-serif";
-  ctx.fillText("🌟", W / 2, 178);
+  // star omitted
 
   // 4. شريط العنوان
   const ribbonW = 860;
@@ -1411,7 +1411,7 @@ async function buildWeeklyCertificate(data: WeeklyCertificateData): Promise<HTML
   // 5. عبارة التهنئة
   ctx.fillStyle = WEEK_MUTED;
   ctx.font = "bold 24px 'Cairo', 'Tahoma', 'Arial'";
-  ctx.fillText("أسبوعٌ كاملٌ من الورد القرآني دون انقطاع — ما شاء الله! 🎉", W / 2, 345);
+  ctx.fillText("أسبوعٌ كاملٌ من الورد القرآني دون انقطاع — ما شاء الله!", W / 2, 345);
 
   // 6. ميدالية الأفاتار
   const avatarX = W / 2;
@@ -1473,7 +1473,7 @@ async function buildWeeklyCertificate(data: WeeklyCertificateData): Promise<HTML
 
     ctx.font = day.active ? "34px 'Segoe UI Emoji', 'Tahoma', sans-serif" : "bold 22px 'Cairo', 'Tahoma'";
     ctx.fillStyle = day.active ? WEEK_GOLD : "rgba(191, 216, 207, 0.45)";
-    ctx.fillText(day.active ? "✓" : "•", x + chipW / 2, chipY + 82);
+    ctx.fillText(day.active ? "•" : "○", x + chipW / 2, chipY + 82);
 
     ctx.fillStyle = day.active ? WEEK_MUTED : "rgba(191, 216, 207, 0.45)";
     ctx.font = "bold 15px 'Cairo', 'Tahoma', 'Arial'";
@@ -1485,7 +1485,7 @@ async function buildWeeklyCertificate(data: WeeklyCertificateData): Promise<HTML
     { title: "أيام الالتزام", value: `${data.activeDays} / 7` },
     { title: "دقائق التلاوة", value: `${Math.round(data.minutes)} دقيقة` },
     { title: "الآيات المسموعة", value: `${Math.round(data.ayahs)} آية` },
-    { title: "النجوم المكتسبة", value: `${(data.coins || 0).toLocaleString("en-US")} ⭐` },
+    { title: "النجوم المكتسبة", value: `${(data.coins || 0).toLocaleString("en-US")} نجمة` },
   ];
   const cardW = 430;
   const cardH = 92;
@@ -1532,7 +1532,7 @@ async function buildWeeklyCertificate(data: WeeklyCertificateData): Promise<HTML
   ctx.fillStyle = WEEK_GOLD_LIGHT;
   ctx.font = "bold 26px 'Cairo', 'Tahoma', 'Arial'";
   ctx.fillText(
-    `📖 السور المحفوظة كاملةً: ${data.memorizedSurahs} سورة`,
+    `السور المحفوظة كاملةً: ${data.memorizedSurahs} سورة`,
     W / 2,
     sfatY + 47,
   );
@@ -1570,7 +1570,7 @@ async function buildWeeklyCertificate(data: WeeklyCertificateData): Promise<HTML
   ctx.fillText(`تاريخ المنح: ${dateText}`, W - 110, 1300);
 
   ctx.textAlign = "left";
-  ctx.fillText("اعتماد وليّ الأمر: معتمد ✓", 110, 1300);
+  ctx.fillText("اعتماد وليّ الأمر: معتمد", 110, 1300);
 
   // ختم الاعتماد الملكي للأسبوع المثالي
   drawRoyalIslamicSeal(ctx, 160, 1260, 44, WEEK_GOLD, WEEK_GOLD_DARK);
@@ -1609,7 +1609,7 @@ export async function shareWeeklyCertificate(
       ? "بطل القرآن الكريم"
       : data.studentName;
   const filename = weeklyFileName(displayName);
-  const shareText = `أتمّ ${displayName} أسبوعاً كاملاً من الورد القرآني دون انقطاع 🌟 — ${data.activeDays}/7 أيام، ${Math.round(data.minutes)} دقيقة تلاوة. بارك الله في همته!`;
+  const shareText = `أتمّ ${displayName} أسبوعاً كاملاً من الورد القرآني دون انقطاع  — ${data.activeDays}/7 أيام، ${Math.round(data.minutes)} دقيقة تلاوة. بارك الله في همته!`;
 
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
 
@@ -1617,7 +1617,7 @@ export async function shareWeeklyCertificate(
     const file = new File([blob], filename, { type: "image/png" });
     if (navigator.canShare({ files: [file] })) {
       try {
-        await navigator.share({ title: "بطاقة الأسبوع المثالي 🌟", text: shareText, files: [file] });
+        await navigator.share({ title: "بطاقة الأسبوع المثالي", text: shareText, files: [file] });
         return "shared";
       } catch (err) {
         // إلغاء المستخدم للمشاركة ليس خطأً يُوجب التحميل

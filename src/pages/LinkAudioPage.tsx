@@ -89,16 +89,16 @@ export default function LinkAudioPage() {
       const snapshot = await saveCalibrationCjsSnapshot();
       if (snapshot) {
         downloadCalibrationCjsSnapshot(snapshot);
-        toast({ title: "✅ نسخة .cjs محفوظة", description: "تم حفظ نسخة التظليل/الصوت على السيرفر وبدأ تنزيل الملف .cjs" });
+        toast({ title: "نسخة .cjs محفوظة", description: "تم حفظ نسخة التظليل/الصوت على السيرفر وبدأ تنزيل الملف .cjs" });
       }
     } catch (e) {
-      toast({ title: "⚠️ لم يتم حفظ النسخة", description: e instanceof Error ? e.message : "خطأ", variant: "destructive" });
+      toast({ title: "لم يتم حفظ النسخة", description: e instanceof Error ? e.message : "خطأ", variant: "destructive" });
     }
   };
 
   const run = async () => {
     if (!file) {
-      toast({ title: "⚠️ ارفع ملف الصوت أولاً", variant: "destructive" });
+      toast({ title: "ارفع ملف الصوت أولاً", variant: "destructive" });
       return;
     }
 
@@ -155,12 +155,12 @@ export default function LinkAudioPage() {
       setLinkedCount(linked);
 
       if (linked === 0) {
-        toast({ title: "✅ تم التقسيم", description: `قُسّم ${segs.length} مقطع، لكن لا توجد مربعات تظليل لهذه السورة — أنشئها أولاً في المعايرة.`, variant: "default" });
+        toast({ title: "تم التقسيم", description: `قُسّم ${segs.length} مقطع، لكن لا توجد مربعات تظليل لهذه السورة — أنشئها أولاً في المعايرة.`, variant: "default" });
       } else {
-        toast({ title: "✅ تم الربط والحفظ", description: `${segs.length} مقطع · ${linked} آية رُبطت بالتظليل وحُفظت على السيرفر.` });
+        toast({ title: "تم الربط والحفظ", description: `${segs.length} مقطع · ${linked} آية رُبطت بالتظليل وحُفظت على السيرفر.` });
       }
     } catch (e) {
-      toast({ title: "❌ فشل", description: e instanceof Error ? e.message : "خطأ", variant: "destructive" });
+      toast({ title: "فشل", description: e instanceof Error ? e.message : "خطأ", variant: "destructive" });
     } finally {
       setBusy(false);
       setStatus("");

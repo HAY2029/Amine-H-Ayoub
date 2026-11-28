@@ -46,7 +46,7 @@ const AudioShadingSyncPage = lazy(() => import("./pages/AudioShadingSyncPage.tsx
 const ShadingToolsPage = lazy(() => import("./pages/ShadingToolsPage.tsx"));
 import { getProfile, getAppMode, getProfiles, kidsEnabled, isGamesLocked } from "./data/kidsProfile";
 import { toast } from "./hooks/use-toast";
-// ⚡ شاشات ثقيلة لا تظهر إلا عند الحاجة: تُحمَّل في حزمة مستقلة بعد أول رسم
+//  شاشات ثقيلة لا تظهر إلا عند الحاجة: تُحمَّل في حزمة مستقلة بعد أول رسم
 const WelcomeOverlay = lazy(() => import("./components/WelcomeOverlay.tsx"));
 const ProfilePicker = lazy(() => import("./components/ProfilePicker.tsx"));
 const CloudLoginPrompt = lazy(() => import("./components/CloudLoginPrompt.tsx"));
@@ -63,7 +63,7 @@ import NetworkStatusBar from "./components/NetworkStatusBar";
 
 const queryClient = new QueryClient();
 
-// 🎞️ غلاف انتقال موحّد: كل صفحة تدخل بحركة ظهور واحدة مع حماية Suspense ثابتة لكل مسار
+//  غلاف انتقال موحّد: كل صفحة تدخل بحركة ظهور واحدة مع حماية Suspense ثابتة لكل مسار
 // (بلا شاشة تحميل: الصفحة تظهر مباشرة بدل تغطية الشاشة بمؤشّر دوّار)
 const PageTransition = ({ children }: { children: ReactNode }) => {
   const location = useLocation();
@@ -76,7 +76,7 @@ const PageTransition = ({ children }: { children: ReactNode }) => {
   );
 };
 
-// 🔇 عند الانتقال بين الصفحات: يوقف أي صوت يعمل (المصحف/التلاوات/الألعاب)
+//  عند الانتقال بين الصفحات: يوقف أي صوت يعمل (المصحف/التلاوات/الألعاب)
 // حتى لا يستمرّ التشغيل في الخلفية عند مغادرة الصفحة، ويستثني الصفحات
 // التي يُفترض أن يستمرّ فيها الصوت (المصحف والتلاوات) عند التنقل بينهما.
 const AUDIO_PERSIST_ROUTES = ["/", "/audio", "/mushaf", "/sync-audio", "/surah-shading", "/timings", "/link-audio"];
@@ -137,11 +137,11 @@ const HomeRoute = () => {
 // ولوحة وليّ الأمر مفتوحتين مباشرة): الوصول إليها يتطلّب رمز وليّ الأمر أولاً،
 // حتى لو وصل الطفل إلى الرابط مباشرة أو بإعادة التوجيه من صفحة أخرى.
 const KID_SAFE_ROUTES = new Set([
-  "/", "/audio", "/mushaf", "/games", "/shop", "/support", "/download", "/releases", "/error",
+  "/", "/audio", "/mushaf", "/games", "/shop", "/profiles", "/support", "/download", "/releases", "/error",
 ]);
 
 const PARENT_ROUTES = new Set([
-  "/settings", "/parent", "/profiles", "/manage-audio", "/custom-audio", "/upload", "/upload-desk",
+  "/settings", "/parent", "/manage-audio", "/custom-audio", "/upload", "/upload-desk",
   "/teacher-tools", "/student", "/quiz", "/exam", "/ayah-calibrate", "/calibrate", "/timings",
   "/shading", "/shading-tools", "/tadleel", "/link", "/recitation-methods", "/audio-splitter",
   "/image-manager", "/mushaf-upload", "/sort", "/recitation", "/surah-shading", "/shading-settings",
@@ -325,7 +325,7 @@ const App = () => {
   useEffect(() => {
     applyTheme(getTheme());
     // مزامنة البيانات في الخلفية دون أن توقف إكمال بقية المهام عند فشل طلب واحد.
-    // ⚡ الأداء: كل وحدة مزامنة تُستورد عند الحاجة فقط (بعد الإقلاع).
+    //  الأداء: كل وحدة مزامنة تُستورد عند الحاجة فقط (بعد الإقلاع).
     // قبل ذلك كانت هذه الوحدات — ومعها حزمة Supabase كاملة — تُحمَّل مع الشاشة الأولى
     // رغم أن عملها يبدأ بعد 1.5 ثانية أصلاً، فكانت تُبطئ فتح التطبيق على الهواتف.
     const syncTimer = setTimeout(() => {
@@ -371,7 +371,7 @@ const App = () => {
 
     // تم إزالة فحص التحديثات التلقائي
 
-    // 🎮 ربط لوحة المفاتيح وأذرع التحكم بالتطبيق بالكامل (بدون وضع التلفاز)
+    //  ربط لوحة المفاتيح وأذرع التحكم بالتطبيق بالكامل (بدون وضع التلفاز)
     const cleanupRemote = setupRemoteControlListeners();
 
     return () => {
@@ -414,9 +414,9 @@ const App = () => {
         <TooltipProvider>
           <Toaster />
           <Sonner />
-          {/* 📡 شريط تنبيه الانقطاع المؤقت وعودة الاتصال بالإنترنت */}
+          {/*  شريط تنبيه الانقطاع المؤقت وعودة الاتصال بالإنترنت */}
           <NetworkStatusBar />
-          {/* 🌟 شاشة الدخول ثلاثية الأبعاد الدوارة لمدة 5 ثوانٍ عند فتح التطبيق */}
+          {/*  شاشة الدخول ثلاثية الأبعاد الدوارة لمدة 5 ثوانٍ عند فتح التطبيق */}
           <Suspense fallback={null}>
             <Intro3DCarousel />
           </Suspense>

@@ -90,12 +90,12 @@ function alignWords(exp: string[], got: string[]): Op[] {
 
 /** ملامح تجويدية من الكلمة المشكولة لتحديد النصيحة الأنسب */
 function tajweedHint(word: string): { rule: string; tip: string } | null {
-  if (/نّ|مّ/.test(word)) return { rule: "ghunnah", tip: "الغنة: رخّم الصوت من الأنف عند النون/الميم المشددة 🐝" };
-  if (/[قطبجد][\u0652]/.test(word)) return { rule: "qalqalah", tip: "القلقلة: اضرب الحرف الساكن (ق ط ب ج د) بارتجاج واضح 💥" };
-  if (/[اوى][\u064E\u064F\u0650]/.test(word)) return { rule: "madd", tip: "المد: مدّ صوت حرف المد (ا/و/ي) حركتين على الأقل 🌊" };
-  if (/[\u0651]/.test(word)) return { rule: "tashdid", tip: "التشديد: شدّ الحرف وكرّره كحرفين مدموجين 🔁" };
-  if (/[خصضطظغق]/.test(word)) return { rule: "tafkheem", tip: "التفخيم: أثقِل الحروف القاطعة (خ ص ض ط ظ غ ق) من عمق الفم 🎯" };
-  if (/[ءأإؤئ]/.test(word)) return { rule: "hamz", tip: "الهمزة: انطقها بوضوح من أقصى الحلق دون تحويلها 🗣️" };
+  if (/نّ|مّ/.test(word)) return { rule: "ghunnah", tip: "الغنة: رخّم الصوت من الأنف عند النون/الميم المشددة " };
+  if (/[قطبجد][\u0652]/.test(word)) return { rule: "qalqalah", tip: "القلقلة: اضرب الحرف الساكن (ق ط ب ج د) بارتجاج واضح " };
+  if (/[اوى][\u064E\u064F\u0650]/.test(word)) return { rule: "madd", tip: "المد: مدّ صوت حرف المد (ا/و/ي) حركتين على الأقل " };
+  if (/[\u0651]/.test(word)) return { rule: "tashdid", tip: "التشديد: شدّ الحرف وكرّره كحرفين مدموجين " };
+  if (/[خصضطظغق]/.test(word)) return { rule: "tafkheem", tip: "التفخيم: أثقِل الحروف القاطعة (خ ص ض ط ظ غ ق) من عمق الفم " };
+  if (/[ءأإؤئ]/.test(word)) return { rule: "hamz", tip: "الهمزة: انطقها بوضوح من أقصى الحلق دون تحويلها ️" };
   return null;
 }
 
@@ -165,8 +165,8 @@ export function analyzeAyah(expected: string, spoken: string): AyahAnalysis {
 
 /** نصيب تشجيعي حسب الدرجة */
 export function feedbackFor(score: number): { title: string; emoji: string } {
-  if (score >= 95) return { title: "ما شاء الله! تلاوة متقنة", emoji: "🏆" };
-  if (score >= 80) return { title: "رائع جداً! قريب من الإتقان", emoji: "🌟" };
-  if (score >= 60) return { title: "جيد! واصل المحاولة", emoji: "💪" };
-  return { title: "لا بأس، التدريب يجعلنا أقوى", emoji: "🌱" };
+  if (score >= 95) return { title: "ما شاء الله! تلاوة متقنة", emoji: "" };
+  if (score >= 80) return { title: "رائع جداً! قريب من الإتقان", emoji: "" };
+  if (score >= 60) return { title: "جيد! واصل المحاولة", emoji: "" };
+  return { title: "لا بأس، التدريب يجعلنا أقوى", emoji: "" };
 }

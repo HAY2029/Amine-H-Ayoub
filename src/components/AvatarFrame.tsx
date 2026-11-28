@@ -677,6 +677,75 @@ export default function AvatarFrame({ frame, className, children }: AvatarFrameP
           </svg>
         );
 
+      // 21. إطار النور المكي الذهبي (أسود + ذهب + 14 نجمة)
+      case "frame-stars-kaaba":
+        return (
+          <svg viewBox="0 0 120 120" className="absolute inset-0 w-full h-full pointer-events-none overflow-visible z-20">
+            <defs>
+              <linearGradient id="kaabaGold" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#FEF08A" />
+                <stop offset="50%" stopColor="#F59E0B" />
+                <stop offset="100%" stopColor="#B45309" />
+              </linearGradient>
+            </defs>
+            <circle cx="60" cy="60" r="51" fill="none" stroke="#18181B" strokeWidth="6" />
+            <circle cx="60" cy="60" r="53.5" fill="none" stroke="url(#kaabaGold)" strokeWidth="2" />
+            <circle cx="60" cy="60" r="48" fill="none" stroke="url(#kaabaGold)" strokeWidth="1.6" strokeDasharray="4 2" />
+            {renderStarRing(14, 51, 5.2, 2.3, "#FDE047", "#78350F", 0.7)}
+          </svg>
+        );
+
+      // 22. إطار بحر اللؤلؤ والمرجان (فيروز + لؤلؤ + 16 نجمة)
+      case "frame-stars-aqua":
+        return (
+          <svg viewBox="0 0 120 120" className="absolute inset-0 w-full h-full pointer-events-none overflow-visible z-20">
+            <defs>
+              <linearGradient id="aquaGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#5EEAD4" />
+                <stop offset="50%" stopColor="#06B6D4" />
+                <stop offset="100%" stopColor="#0E7490" />
+              </linearGradient>
+            </defs>
+            <circle cx="60" cy="60" r="51" fill="none" stroke="url(#aquaGrad)" strokeWidth="4.5" />
+            <circle cx="60" cy="60" r="47" fill="none" stroke="#ECFDF5" strokeWidth="1.3" strokeDasharray="3 3" />
+            {renderStarRing(16, 51.5, 4.8, 2.1, "#F0FDFA", "#0E7490", 0.7)}
+          </svg>
+        );
+
+      // 23. إطار الياقوت الأندلسي الملكي (ياقوت + ذهب + 18 نجمة)
+      case "frame-stars-andalus-rose":
+        return (
+          <svg viewBox="0 0 120 120" className="absolute inset-0 w-full h-full pointer-events-none overflow-visible z-20">
+            <defs>
+              <linearGradient id="rubyGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#FB7185" />
+                <stop offset="50%" stopColor="#E11D48" />
+                <stop offset="100%" stopColor="#9F1239" />
+              </linearGradient>
+            </defs>
+            <circle cx="60" cy="60" r="51.5" fill="none" stroke="url(#rubyGrad)" strokeWidth="4.5" />
+            <circle cx="60" cy="60" r="48" fill="none" stroke="#FDE047" strokeWidth="1.5" />
+            {renderStarRing(18, 52, 4.7, 2.1, "#FDE047", "#9F1239", 0.7)}
+          </svg>
+        );
+
+      // 24. إطار لهيب الهمة والعنقاء (هالة نارية ذهبية + 22 نجمة)
+      case "frame-stars-phoenix":
+        return (
+          <svg viewBox="0 0 120 120" className="absolute inset-0 w-full h-full pointer-events-none overflow-visible z-20">
+            <defs>
+              <linearGradient id="phoenixGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#FEF08A" />
+                <stop offset="45%" stopColor="#F97316" />
+                <stop offset="100%" stopColor="#DC2626" />
+              </linearGradient>
+            </defs>
+            <circle cx="60" cy="60" r="52" fill="none" stroke="url(#phoenixGrad)" strokeWidth="5" />
+            <circle cx="60" cy="60" r="47.5" fill="none" stroke="#FEF08A" strokeWidth="1.4" strokeDasharray="5 2" />
+            {renderStarRing(22, 52.5, 4.5, 2.0, "#FEF08A", "#C2410C", 0.65)}
+          </svg>
+        );
+
       default:
         return null;
     }

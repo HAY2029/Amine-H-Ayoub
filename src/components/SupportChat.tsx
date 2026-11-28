@@ -245,7 +245,7 @@ export default function SupportChat({
         if (messageError) throw messageError;
         const { error: conversationError } = await supabase
           .from("support_conversations")
-          .update({ last_message: "📷 صورة مرفقة", last_message_at: new Date().toISOString() })
+          .update({ last_message: "صورة مرفقة", last_message_at: new Date().toISOString() })
           .eq("id", convId);
         if (conversationError) throw conversationError;
         setConnectionError(null);
@@ -254,7 +254,7 @@ export default function SupportChat({
       }
 
       setConnectionError(null);
-      toast({ title: "تم إرسال الصورة بنجاح ✅", description: "وصلت لقطة الشاشة إلى المشرف." });
+      toast({ title: "تم إرسال الصورة بنجاح", description: "وصلت لقطة الشاشة إلى المشرف." });
     } catch (err) {
       console.debug("Upload note:", err);
       setMessages((prev) => prev.filter((message) => message.id !== tempId));
@@ -425,7 +425,7 @@ export default function SupportChat({
           onClick={() => void openWhatsAppSupport()}
           className="text-xs font-bold px-2.5 py-1 bg-[#25D366] hover:bg-[#20bd5a] text-white rounded-lg active:scale-95 transition-all shrink-0 cursor-pointer shadow-sm"
         >
-          مراسلة 💬
+          مراسلة
         </button>
       </div>
 

@@ -116,7 +116,7 @@ export default function ShadingSettingsPage() {
           </div>
           <button
             type="button"
-            onClick={() => update({ hidden: !settings.hidden }, settings.hidden ? "تم تفعيل التظليل ✅" : "تم إخفاء التظليل ❌")}
+            onClick={() => update({ hidden: !settings.hidden }, settings.hidden ? "تم تفعيل التظليل" : "تم إخفاء التظليل")}
             className={`px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition-all active:scale-95 shadow-sm ${
               !settings.hidden
                 ? "bg-emerald-600 text-white shadow-emerald-600/20"
@@ -184,7 +184,7 @@ export default function ShadingSettingsPage() {
               <span className="flex items-center gap-1.5">
                 <span>المتحدث:</span>
                 <span className="font-extrabold text-foreground">
-                  {previewSpeaker === "teacher" ? "🎓 قراءة المعلّم" : "👶 ترديد الطفل"}
+                  {previewSpeaker === "teacher" ? "قراءة المعلّم" : "ترديد الطفل"}
                 </span>
               </span>
               <span className="font-mono bg-secondary px-2 py-0.5 rounded-md text-foreground">
@@ -370,7 +370,7 @@ export default function ShadingSettingsPage() {
                 kidsColor: DEFAULT_SETTINGS.kidsColor,
                 opacity: DEFAULT_SETTINGS.opacity,
                 hidden: false,
-              }, "تمت استعادة الألوان الافتراضية بنجاح 🔄");
+              }, "تمت استعادة الألوان الافتراضية بنجاح");
             }}
             className="flex-1 py-3 px-4 rounded-xl text-xs font-bold text-muted-foreground hover:text-foreground bg-secondary hover:bg-secondary/80 flex items-center justify-center gap-2 transition-all active:scale-95 shadow-sm"
           >

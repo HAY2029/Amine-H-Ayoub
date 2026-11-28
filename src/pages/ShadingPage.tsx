@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Upload, Play, Pause, Save, Trash2, GraduationCap, Baby, Loader2, CheckCircle2, RotateCcw, SkipBack, SkipForward, Link2 } from "lucide-react";
+import { Upload, Play, Pause, Save, Trash2, GraduationCap, Baby, Loader2, CheckCircle2, RotateCcw, SkipBack, SkipForward, Link2, Clock } from "lucide-react";
 import { ensureCorpus, type SurahText } from "@/data/quranText";
 import { getSurahTimings, saveSurahTimings, AYAH_COUNTS, type SurahTimings, type AudioSegment } from "@/data/ayahTimings";
 import { getPageAyahBoxes, savePageAyahBoxes, getAllPageSources } from "@/data/ayahCoordinates";
@@ -56,6 +56,7 @@ export default function ShadingPage() {
 
   const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(true);
+  const dirtyRef = useRef(false);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -91,6 +92,7 @@ export default function ShadingPage() {
   // عند تغيير السورة: أعد تحميل توقيتاتها
   useEffect(() => {
     if (loading) return;
+    dirtyRef.current = false;
     const t = getSurahTimings(surah);
     setTeacher([...(t?.teacher || [])]);
     setKids(t?.kids ? [...t.kids] : []);
@@ -171,10 +173,14 @@ export default function ShadingPage() {
 
   // ─── تسجيل التوقيتات أثناء التشغيل ───────────────────────────
   /** يضبط بداية قسم الطفل في اللحظة الحالية */
-  const markKidsStart = () => setKidsStart(curTime);
+  const markKidsStart = () => {
+    dirtyRef.current = true;
+    setKidsStart(curTime);
+  };
 
   /** يسجّل توقيت بداية آية معيّنة للمتحدّث الحالي (دقة عُشر الثانية) */
   const markAyah = (n: number) => {
+    dirtyRef.current = true;
     const t = Math.round(curTime * 10) / 10;
     const inKids = kidsStart !== null && curTime >= kidsStart;
     if (inKids) {
@@ -188,6 +194,7 @@ export default function ShadingPage() {
   const setAyahTime = (n: number, value: string, speaker: "teacher" | "kids") => {
     const t = parseFloat(value);
     if (!isFinite(t)) return;
+    dirtyRef.current = true;
     if (speaker === "kids") {
       setKids((prev) => { const next = [...prev]; next[n - 1] = t; return next; });
     } else {
@@ -196,7 +203,7 @@ export default function ShadingPage() {
   };
 
   // ─── الحفظ ─────────────────────────────────────────────────
-  const doSave = async () => {
+  const doSave = useCallback(async () => {
     const clean = (arr: number[]) => arr.filter((t) => typeof t === "number" && isFinite(t));
     const payload: SurahTimings = {
       teacher: clean(teacher),
@@ -205,11 +212,22 @@ export default function ShadingPage() {
       segments: segments.length ? segments : undefined,
     };
     await saveSurahTimings(surah, payload);
+    dirtyRef.current = false;
     setSaved(true);
     setTimeout(() => setSaved(false), 2500);
-  };
+  }, [teacher, kids, kidsStart, segments, surah]);
+
+  // حفظ تلقائي مباشر في الحاسوب والسيرفر بدون ضغط زر الحفظ
+  useEffect(() => {
+    if (loading || !dirtyRef.current) return;
+    const timer = window.setTimeout(() => {
+      void doSave();
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [teacher, kids, kidsStart, loading, doSave]);
 
   const resetAll = () => {
+    dirtyRef.current = true;
     setTeacher([]);
     setKids([]);
     setKidsStart(null);
@@ -272,7 +290,7 @@ export default function ShadingPage() {
         if (changed) await savePageAyahBoxes(src, next);
       }
       toast({
-        title: linked > 0 ? `تم ربط ${linked} آية بالتظليل ✅` : "لم تُربط آيات",
+        title: linked > 0 ? `تم ربط ${linked} آية بالتظليل` : "لم تُربط آيات",
         description: linked > 0 ? `سورة ${SURAH_NAMES[surah] || surah} — التظليل سيظهر في /calibrate والمصحف` : "لا توجد مربعات تظليل لهذه السورة بعد — ظلّلها في /calibrate أولاً.",
         variant: linked > 0 ? "default" : "destructive",
       });
@@ -315,10 +333,10 @@ export default function ShadingPage() {
         {/* الرأس: السورة + الحفظ */}
         <div className="flex items-center gap-2 flex-wrap">
           <div className="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl px-3 py-2">
-            <span className="text-emerald-400 text-2xl">🖍️</span>
+            <span className="text-emerald-400 text-2xl font-bold">[T]</span>
             <div>
               <div className="font-black text-foreground text-sm">التظليل المزدوج</div>
-              <div className="text-[11px] text-muted-foreground">معلم 🧑‍🏫 أخضر · طفل 🧒 أصفر</div>
+              <div className="text-[11px] text-muted-foreground">معلم: أخضر · طفل: أصفر</div>
             </div>
           </div>
 
@@ -377,7 +395,7 @@ export default function ShadingPage() {
             className="w-full py-3 rounded-2xl font-black text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-50 bg-sky-600 text-white shadow-lg shadow-sky-600/30 hover:bg-sky-500"
           >
             {linking ? <Loader2 className="w-5 h-5 animate-spin" /> : <Link2 className="w-5 h-5" />}
-            {linking ? "جارٍ الربط..." : "🔗 اربط التوقيتات بالتظليل (/calibrate)"}
+            {linking ? "جارٍ الربط..." : "اربط التوقيتات بالتظليل (/calibrate)"}
           </button>
         )}
         {/* رفع الصوت أو المشغّل */}
@@ -459,7 +477,7 @@ export default function ShadingPage() {
                 }`}
               >
                 <Baby className="w-4 h-4" />
-                {kidsStart !== null ? `يبدأ الطفل عند ${fmt(kidsStart)} — اضغط للتعديل` : "🧒 اضغط هنا عندما يبدأ صوت الطفل"}
+                {kidsStart !== null ? `يبدأ الطفل عند ${fmt(kidsStart)} — اضغط للتعديل` : "اضغط هنا عندما يبدأ صوت الطفل"}
               </button>
             </div>
 
@@ -522,7 +540,7 @@ export default function ShadingPage() {
                               onChange={(e) => setAyahTime(n, e.target.value, "teacher")}
                               className="w-14 bg-transparent text-xs font-mono outline-none placeholder:text-muted-foreground/50"
                             />
-                            <button onClick={() => markAyah(n)} title="اضبط للتوقيت الحالي" className="text-emerald-500 hover:text-emerald-300 text-xs">⏱</button>
+                            <button onClick={() => markAyah(n)} title="اضبط للتوقيت الحالي" className="text-emerald-500 hover:text-emerald-300 text-xs"><Clock className="w-3.5 h-3.5 inline" /></button>
                             {tStart !== undefined && tNext !== undefined && <span className="text-[9px] text-muted-foreground">→{fmt(tNext)}</span>}
                           </div>
 
@@ -537,7 +555,7 @@ export default function ShadingPage() {
                                 onChange={(e) => setAyahTime(n, e.target.value, "kids")}
                                 className="w-14 bg-transparent text-xs font-mono outline-none placeholder:text-muted-foreground/50"
                               />
-                              <button onClick={() => markAyah(n)} title="اضبط للتوقيت الحالي" className="text-amber-500 hover:text-amber-300 text-xs">⏱</button>
+                              <button onClick={() => markAyah(n)} title="اضبط للتوقيت الحالي" className="text-amber-500 hover:text-amber-300 text-xs"><Clock className="w-3.5 h-3.5 inline" /></button>
                               {kStart !== undefined && kNext !== undefined && <span className="text-[9px] text-muted-foreground">→{fmt(kNext)}</span>}
                             </div>
                           )}
@@ -569,9 +587,9 @@ export default function ShadingPage() {
             <div className="rounded-2xl bg-card border border-border p-4 text-xs text-muted-foreground space-y-1.5 leading-relaxed">
               <div className="font-black text-foreground text-sm mb-1">طريقة الاستخدام السريعة:</div>
               <div>1️⃣ ارفع الملف واضغط تشغيل ▶</div>
-              <div>2️⃣ عندما يبدأ <b className="text-emerald-500">المعلم</b> بالآية، اضغط ⏱ بجانبها</div>
+              <div>2️⃣ عندما يبدأ <b className="text-emerald-500">المعلم</b> بالآية، اضغط زر التوقيت بجانبها</div>
               <div>3️⃣ كرّر لكل آية… أو أدخل التوقيت يدوياً في المربعات</div>
-              <div>4️⃣ عندما يبدأ <b className="text-amber-500">الطفل</b>، اضغط زر «يبدأ الطفل» 🧒 ثم علّم آياته</div>
+              <div>4️⃣ عندما يبدأ <b className="text-amber-500">الطفل</b>، اضغط زر «يبدأ الطفل» ثم علّم آياته</div>
               <div>5️⃣ اضغط <b className="text-emerald-400">حفظ التوقيت</b> — تظهر التظلال في المصحف أيضاً</div>
             </div>
           </>

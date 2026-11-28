@@ -56,7 +56,7 @@ export default function ErrorPage() {
 
         <div className="space-y-2">
           <h1 className="text-2xl sm:text-3xl font-black text-slate-800">
-            {errorKind === "offline" ? "لا يوجد اتصال بالإنترنت 📡" : errorKind === "service" ? "تعذّر الوصول إلى الخدمة" : "حدث خطأ داخل التطبيق"}
+            {errorKind === "offline" ? "لا يوجد اتصال بالإنترنت" : errorKind === "service" ? "تعذّر الوصول إلى الخدمة" : "حدث خطأ داخل التطبيق"}
           </h1>
           <p className="text-sm text-slate-600 leading-relaxed font-medium max-w-sm mx-auto">
             {errorKind === "offline"

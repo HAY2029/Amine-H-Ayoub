@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { User, Plus, Settings, Sparkles, ShieldAlert } from "lucide-react";
+import { User, Plus, Settings, Sparkles, ShieldAlert, ArrowRight } from "lucide-react";
 import { getProfiles, getAppMode, setAppMode, setActiveProfile, kidsRouteBlocked, getProgress, getActiveId, setKidsHidden, setPureMode, isPureMode, type KidsProfile } from "../data/kidsProfile";
 import { hasKidsPin, setKidsLocked } from "../data/kidsLock";
 import PinModal from "./PinModal";
@@ -138,9 +138,16 @@ export default function ProfilePicker({ onPicked }: { onPicked?: () => void }) {
           )}
         </div>
 
-        <button onClick={goSettings} className="animate-fade-up mt-12 inline-flex items-center gap-2 rounded-full bg-secondary border border-border px-5 py-2.5 text-sm font-bold text-secondary-foreground hover:brightness-95 shadow-soft active:scale-95 transition-all">
-          <Settings className="w-4 h-4 text-accent" /> الإعدادات
-        </button>
+        <div className="animate-fade-up mt-12 flex flex-wrap items-center justify-center gap-3">
+          {!onPicked && (
+            <button onClick={() => navigate("/audio")} className="inline-flex items-center gap-2 rounded-full bg-accent text-accent-foreground px-5 py-2.5 text-sm font-black hover:brightness-105 shadow-soft active:scale-95 transition-all">
+              <ArrowRight className="w-4 h-4" /> العودة للتطبيق
+            </button>
+          )}
+          <button onClick={goSettings} className="inline-flex items-center gap-2 rounded-full bg-secondary border border-border px-5 py-2.5 text-sm font-bold text-secondary-foreground hover:brightness-95 shadow-soft active:scale-95 transition-all">
+            <Settings className="w-4 h-4 text-accent" /> الإعدادات
+          </button>
+        </div>
       </div>
 
       {pinIntent && (

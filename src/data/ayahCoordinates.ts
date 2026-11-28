@@ -317,13 +317,23 @@ export const syncCoordinatesFromServer = async () => {
     const hasCloud = !!cloud && Object.keys(cloud).length > 0;
 
     if (hasCloud || serverDump) {
-      await applyMerged({ ...(cloud || {}), ...(serverDump || {}) });
+      const combined = { ...AYAH_COORDINATES, ...(cloud || {}), ...(serverDump || {}) };
+      await applyMerged(combined);
+
+      // إذا كانت السحابة ناقصة مقارنةً بملف المشروع أو المدمج محلياً، نرفع النواقص تلقائياً
+      const cleanedMerged = cleanAll(combined);
+      const needsCloudPush = !hasCloud || Object.keys(cleanedMerged).some(
+        (k) => !cloud?.[k] || (serverDump?.[k] && JSON.stringify(cleanedMerged[k]) !== JSON.stringify(cloud?.[k])),
+      );
+      if (needsCloudPush) {
+        await supabase.from("store").upsert({ key: CALIBRATION_STORAGE_KEY, value: cleanedMerged });
+      }
     } else {
-      // السحابة فارغة → ارفع النسخة المحلية بعد تنظيفها
+      // السحابة فارغة → ارفع النسخة المحلية (بما فيها المدمجة) بعد تنظيفها
       const validSources = await getExistingPageSources();
       const local = cleanAll(
         Object.fromEntries(
-          Object.entries(getSavedAyahCoordinates()).filter(
+          Object.entries({ ...AYAH_COORDINATES, ...getSavedAyahCoordinates() }).filter(
             ([src]) => src.startsWith("custom:") || !isMissingQuranPage(src, validSources),
           ),
         ),
@@ -542,8 +552,8 @@ export const saveAllAyahBoxesToServer = async (): Promise<{
     console.debug("Project boxes read skipped:", err);
   }
 
-  // 2. تعديلات المتصفح لها الأولوية (أحدث ما ظلّله المستخدم)
-  const merged: Record<string, AyahBox[]> = { ...projectDump, ...getSavedAyahCoordinates() };
+  // 2. تعديلات المتصفح لها الأولوية (أحدث ما ظلّله المستخدم)، مع تضمين الافتراضي المدمج
+  const merged: Record<string, AyahBox[]> = { ...AYAH_COORDINATES, ...projectDump, ...getSavedAyahCoordinates() };
 
   // 3. تنقية كل صفحة: لا مربع لسورة ليست عليها، ولا صفحة بلا صورة
   const validSources = await getExistingPageSources();

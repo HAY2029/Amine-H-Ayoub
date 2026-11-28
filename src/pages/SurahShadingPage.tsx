@@ -233,6 +233,26 @@ export default function SurahShadingPage() {
   const dirtyRef = useRef(false);
   useEffect(() => { dirtyRef.current = !serverSavedStatus; }, [serverSavedStatus]);
 
+  // حفظ تلقائي مباشر في الحاسوب والسيرفر بدون حاجة للضغط على زر الحفظ
+  useEffect(() => {
+    if (serverSavedStatus || boxes.length === 0) return;
+    const targetSrc = activePageSrc;
+    const snapshot = boxes;
+    const timer = window.setTimeout(async () => {
+      try {
+        await savePageAyahBoxes(targetSrc, snapshot);
+        if (activePageRef.current === targetSrc) {
+          setServerSavedStatus(true);
+        }
+        computeSurahBoxCounts();
+        setPagesVersion((v) => v + 1);
+      } catch (err) {
+        console.debug("Auto-save shading failed:", err);
+      }
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [boxes, serverSavedStatus, activePageSrc]);
+
   // 1. الرسم الأول بالمصادر المحلية ثم مزامنة السيرفر في الخلفية (أسرع فتح للصفحة)
   useEffect(() => {
     let alive = true;
@@ -370,7 +390,7 @@ export default function SurahShadingPage() {
     const safe = isPageAvailable(mapped) ? mapped : nearestAvailablePage(mapped);
     if (safe !== mapped) {
       toast({
-        title: "⚠️ صورة هذه الصفحة غير متوفرة",
+        title: "صورة هذه الصفحة غير متوفرة",
         description: `${pageLabel(mapped)} ليست في مجلد الصفحات — عُرضت ${pageLabel(safe)} بدلاً منها.`,
         variant: "destructive"
       });
@@ -399,7 +419,7 @@ export default function SurahShadingPage() {
     const safePage = isPageAvailable(mappedPage) ? mappedPage : nearestAvailablePage(mappedPage);
     if (safePage !== mappedPage) {
       toast({
-        title: "⚠️ صورة هذه الصفحة غير متوفرة",
+        title: "صورة هذه الصفحة غير متوفرة",
         description: `${pageLabel(mappedPage)} ليست في مجلد الصفحات — عُرضت ${pageLabel(safePage)} بدلاً منها.`,
         variant: "destructive"
       });
@@ -581,7 +601,7 @@ export default function SurahShadingPage() {
     triggerSurahFlash(num, pageToUse);
 
     toast({
-      title: `✅ عُرّفت سورة ${name}`,
+      title: `عُرّفت سورة ${name}`,
       description: pagesToUse.length > 1
         ? `حُفظت على ${pagesToUse.length} صفحات (${pagesToUse.map(pageLabel).join(" · ")})${extraPageBoxes ? " — أضفت مربع تكملة على الصفحة الأخيرة" : ""}.`
         : `حُفظ التعريف في السجل المركزي بالسيرفر (${count || "?"} آيات · ${pageToUse.replace("/pages/", "")}) ومربع السورة ظهر فوق الصفحة ثم يذهب.`
@@ -608,11 +628,11 @@ export default function SurahShadingPage() {
         y: existingBismillah.y,
         width: existingBismillah.width,
         height: existingBismillah.height,
-        text: "🕌 بسملة",
+        text: "بسملة",
         id: Date.now(),
       });
       setTimeout(() => {
-        setTempSurahHighlight((prev) => (prev?.text === "🕌 بسملة" ? null : prev));
+        setTempSurahHighlight((prev) => (prev?.text === "بسملة" ? null : prev));
       }, 2000);
       toast({
         title: "مربع البسملة موجود بالفعل",
@@ -641,7 +661,7 @@ export default function SurahShadingPage() {
     setShowBoxes(true);
 
     // وميض المربع فوق الصفحة ثم يذهب
-    const flashText = "🕌 بسملة";
+    const flashText = "بسملة";
     setTempSurahHighlight({
       x: newBox.x,
       y: newBox.y,
@@ -658,7 +678,7 @@ export default function SurahShadingPage() {
     setSingleAyahHighlight(null);
 
     toast({
-      title: "🕌 أُنشئ مربع البسملة",
+      title: "أُنشئ مربع البسملة",
       description: "البسملة خارج عدّ الآيات (رقم 0) — اسحبه لموضعه فوق البسملة ثم اضغط «حفظ التظليل بالسيرفر»."
     });
   };
@@ -711,7 +731,7 @@ export default function SurahShadingPage() {
     }, 2000);
 
     toast({
-      title: `✨ أُنشئ مربع تظليل للسورة ${currentSurah.name}`,
+      title: `أُنشئ مربع تظليل للسورة ${currentSurah.name}`,
       description: `مربع الآية ${nextAyah} ظهر فوق الصفحة الآن — اسحبه/حجّمه ثم اضغط «حفظ في السيرفر».`
     });
   };
@@ -834,7 +854,7 @@ export default function SurahShadingPage() {
     setSurahPages(merged);
     setPagesVersion((v) => v + 1);
     toast({
-      title: `🔗 رُبطت الصفحة بسورة ${base.name}`,
+      title: `رُبطت الصفحة بسورة ${base.name}`,
       description: `صفحات السورة الآن: ${merged.map(pageLabel).join(" · ")} — ترقيم الآيات مستمر بينها.`
     });
   };
@@ -956,7 +976,7 @@ export default function SurahShadingPage() {
     setSelectedIndex(nextList.length - 1);
     markUnsaved();
     setShowBoxes(true);
-    toast({ title: `✨ تم إضافة مربع تظليل للآية ${nextAyah}` });
+    toast({ title: `تم إضافة مربع تظليل للآية ${nextAyah}` });
   };
 
   // ⚡ تظليل السورة كاملة بضغطة واحدة: يضيف مربعاً لكل آية ناقصة في الصفحة الحالية
@@ -983,7 +1003,7 @@ export default function SurahShadingPage() {
     );
 
     if (generated.length === 0) {
-      toast({ title: "✅ السورة مظللة بالكامل في هذه الصفحة" });
+      toast({ title: "السورة مظللة بالكامل في هذه الصفحة" });
       return;
     }
 
@@ -994,7 +1014,7 @@ export default function SurahShadingPage() {
     setShowBoxes(true);
     markUnsaved();
     toast({
-      title: `✨ أضفنا ${generated.length} مربعاً لسورة ${currentSurah?.name}`,
+      title: `أضفنا ${generated.length} مربعاً لسورة ${currentSurah?.name}`,
       description: "المواضع تقديرية: اسحب أي مربع ليغطي سطره تماماً ثم اضغط حفظ.",
     });
   };
@@ -1016,7 +1036,7 @@ export default function SurahShadingPage() {
     setSelectedIndex(selectedIndex + 1);
     markUnsaved();
     setShowBoxes(true);
-    toast({ title: `📋 تم نسخ المربع للآية ${nextAyah}` });
+    toast({ title: `تم نسخ المربع للآية ${nextAyah}` });
   };
 
   // استكمال الآية في سطر جديد (نفس رقم الآية)
@@ -1033,7 +1053,7 @@ export default function SurahShadingPage() {
     setSelectedIndex(selectedIndex + 1);
     markUnsaved();
     setShowBoxes(true);
-    toast({ title: `🔗 تم إضافة شطر جديد للآية ${sameAyah === 0 ? "البسملة" : sameAyah}` });
+    toast({ title: `تم إضافة شطر جديد للآية ${sameAyah === 0 ? "البسملة" : sameAyah}` });
   };
 
   // حذف المربع الحالي
@@ -1206,7 +1226,7 @@ export default function SurahShadingPage() {
         // اكتملت آيات السورة في هذه الصفحة؟
         if (section && nextAyah > section.endAyah) {
           toast({
-            title: `✅ اكتمل تظليل ${currentSurah?.name} في هذه الصفحة`,
+            title: `اكتمل تظليل ${currentSurah?.name} في هذه الصفحة`,
             description: "انتقل إلى الصفحة التالية للسورة من قائمة الصفحات إن كانت ممتدة.",
           });
           return;
@@ -1228,7 +1248,7 @@ export default function SurahShadingPage() {
         setShowBoxes(true);
         markUnsaved();
         toast({
-          title: `✨ ظُلِّلت الآية ${nextAyah}`,
+          title: `ظُلِّلت الآية ${nextAyah}`,
           description: "اسحب السطر التالي مباشرة — اخترنا الآية التالية تلقائياً.",
         });
       } else {
@@ -1260,7 +1280,7 @@ export default function SurahShadingPage() {
       setPagesVersion((v) => v + 1);
 
       toast({
-        title: "✅ تم الحفظ في السيرفر بنجاح",
+        title: "تم الحفظ في السيرفر بنجاح",
         description: `تم حفظ ${boxes.length} مربع تظليل في السيرفر المحلي (boxes-dump.json) والمزامنة بنجاح.`
       });
     } catch (err: any) {
@@ -1291,10 +1311,10 @@ export default function SurahShadingPage() {
       computeSurahBoxCounts();
       setPagesVersion((v) => v + 1);
       toast({
-        title: "☁️ تم رفع كل التظليل إلى السيرفر",
+        title: "تم رفع كل التظليل إلى السيرفر",
         description: `${res.pages} صفحة و ${res.boxes} مربع تظليل — ${
-          res.localOk ? "ملفات المشروع ✓" : "ملفات المشروع ✗"
-        } · ${res.cloudOk ? "السحابة ✓" : "السحابة ✗ (المفتاح غير مفعّل)"}`,
+          res.localOk ? "ملفات المشروع: نجاح" : "ملفات المشروع: فشل"
+        } · ${res.cloudOk ? "السحابة: نجاح" : "السحابة: فشل (المفتاح غير مفعّل)"}`,
       });
     } catch (err: any) {
       toast({
@@ -1388,22 +1408,22 @@ export default function SurahShadingPage() {
                   
                   for (const src of allPages) {
                     let label = "";
-                    if (isFatihaSrc(src)) label = "📖 الفاتحة (صفحة 0)";
+                    if (isFatihaSrc(src)) label = "الفاتحة (صفحة 0)";
                     else if (src.startsWith("custom:")) {
                       const cp = getCustomPages().find((p) => p.src === src);
                       if (cp && cp.name) {
-                        label = `🖼️ ${cp.name}`;
+                        label = `${cp.name}`;
                       } else {
                         customCount++;
-                        label = `🖼️ صورة مخصصة ${customCount}`;
+                        label = `صورة مخصصة ${customCount}`;
                       }
                     }
                     else if (src.startsWith("http") || src.startsWith("data:")) {
                       extCount++;
-                      label = `🖼️ صورة خارجية ${extCount}`;
+                      label = `صورة خارجية ${extCount}`;
                     }
-                    else label = `📄 صفحة ${src.replace("/pages/", "").replace(".jpg", "")}`;
-                    if (!isPageAvailable(src)) label = `⛔ ${label}`;
+                    else label = `صفحة ${src.replace("/pages/", "").replace(".jpg", "")}`;
+                    if (!isPageAvailable(src)) label = `[غير متوفر] ${label}`;
                     
                     let coreName = "";
                     if (isFatihaSrc(src)) coreName = "fatiha";
@@ -1461,10 +1481,10 @@ export default function SurahShadingPage() {
               </p>
               <div className="flex gap-1.5 pt-1">
                 <button onClick={() => setShowGuide(true)} className="flex-1 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/5 text-[10px] font-bold text-stone-300 transition-colors">
-                  ❓ دليل التظليل
+                  دليل التظليل
                 </button>
                 <button onClick={() => navigate(`/sync-audio?surah=${selectedSurahNum}`)} className="px-2.5 py-1.5 rounded-lg bg-purple-500/15 hover:bg-purple-500/25 text-[10px] font-bold text-purple-300 border border-purple-500/30 transition-colors" title="استوديو ضبط توقيت الصوت (الصوت يُدار هناك فقط)">
-                  استوديو الصوت ⏱️
+                  استوديو الصوت
                 </button>
               </div>
             </div>
@@ -1532,7 +1552,7 @@ export default function SurahShadingPage() {
                    <span className="font-mono">X: {Math.round(selectedBox.x)} | Y: {Math.round(selectedBox.y)}</span>
                 </div>
                 <p className="text-[9px] leading-relaxed text-stone-500 bg-black/20 p-1.5 rounded-lg border border-white/5">
-                   🖱️ اسحب المربع من أي مكان داخله لتحريكه، أو استخدم الأسهم (1 بكسل) و <span className="font-mono">Shift + الأسهم</span> (10 بكسل). المقابض الأربعة لتغيير الحجم.
+                   اسحب المربع من أي مكان داخله لتحريكه، أو استخدم الأسهم (1 بكسل) و <span className="font-mono">Shift + الأسهم</span> (10 بكسل). المقابض الأربعة لتغيير الحجم.
                 </p>
               </div>
             ) : (
@@ -1601,9 +1621,13 @@ export default function SurahShadingPage() {
 
         {/* Footer Actions */}
         <div className="p-4 border-t border-white/5 bg-black/40 space-y-2.5 shrink-0">
-          <button onClick={handleSaveShading} disabled={isSaving} className="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold text-sm flex items-center justify-center gap-2 transition-all disabled:opacity-50 shadow-[0_0_20px_rgba(245,158,11,0.25)] active:scale-95">
+          <button onClick={handleSaveShading} disabled={isSaving} className={`w-full py-3.5 rounded-xl font-extrabold text-sm flex items-center justify-center gap-2 transition-all disabled:opacity-50 active:scale-95 ${
+            serverSavedStatus
+              ? "bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300"
+              : "bg-amber-500 hover:bg-amber-400 text-black shadow-[0_0_20px_rgba(245,158,11,0.25)]"
+          }`}>
             <Save className="w-4 h-4" />
-            {isSaving ? "جاري مزامنة التظليل..." : "حفظ التظليل بالسيرفر"}
+            {isSaving ? "جاري المزامنة..." : serverSavedStatus ? "محفوظ تلقائياً (حاسوب + سيرفر)" : "جاري الحفظ التلقائي..."}
           </button>
           <button
             onClick={handleUploadAllShading}
@@ -1612,14 +1636,14 @@ export default function SurahShadingPage() {
             title="يرفع كل الصفحات المظللة المحفوظة في المتصفح وملف المشروع إلى السيرفر والسحابة مرة واحدة"
           >
             <Upload className="w-3.5 h-3.5 text-sky-400" />
-            {isUploadingAll ? "جاري رفع كل التظليل..." : "☁️ رفع كل التظليل إلى السيرفر"}
+            {isUploadingAll ? "جاري رفع كل التظليل..." : "رفع كل التظليل إلى السيرفر"}
           </button>
           <button 
             onClick={() => navigate(`/sync-audio?surah=${selectedSurahNum}`)}
             className="w-full py-2.5 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/30 text-purple-300 text-xs font-bold flex items-center justify-center gap-2 transition-all hover:text-white shadow-sm"
             title="الانتقال إلى استوديو ضبط توقيت الصوت ومواقع التظليل بالثواني"
           >
-            <Volume2 className="w-3.5 h-3.5 text-purple-400" /> استوديو ربط التظليل بالصوت 🎧
+            <Volume2 className="w-3.5 h-3.5 text-purple-400" /> استوديو ربط التظليل بالصوت
           </button>
           <button onClick={() => openDefineSurah()} className="w-full py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 text-stone-400 text-xs font-medium flex items-center justify-center gap-2 transition-all hover:text-stone-200">
             <Server className="w-3.5 h-3.5" /> تعريف السورة في السجل
@@ -1680,7 +1704,7 @@ export default function SurahShadingPage() {
           
           {showBoxes && boxes.length === 0 && !imgFailed && (
             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-30 pointer-events-none px-5 py-4 rounded-2xl bg-black/70 backdrop-blur-md border border-amber-500/30 text-center shadow-2xl max-w-[320px]">
-              <div className="text-2xl mb-1">✏️</div>
+              <div className="text-xl mb-1 font-bold">[T]</div>
               <p className="text-sm font-extrabold text-amber-300">اسحب على أول سطر لتظليل الآية {nextAyahPreview}</p>
               <p className="text-[11px] text-stone-400 mt-1 leading-relaxed">لا يوجد تظليل محفوظ لهذه الصفحة — كل سحب يظلل الآية التالية تلقائياً.</p>
             </div>
@@ -1728,7 +1752,7 @@ export default function SurahShadingPage() {
                 className={`absolute z-20 rounded-lg border-2 cursor-move touch-none select-none transition-shadow ${isSingleHighlight ? "border-solid ring-2 ring-white/50" : (isSelected ? "border-solid ring-1 ring-white/30" : "border-dashed hover:border-white/40 hover:bg-white/5")}`}
               >
                 <span style={{ backgroundColor: isSingleHighlight ? "#fff" : (isSelected ? boxColorHex : "rgba(0, 0, 0, 0.75)") }} className={`absolute -top-3.5 right-2 px-2.5 py-0.5 rounded-full text-[10px] font-bold shadow-md flex items-center gap-1 backdrop-blur-sm ${isSingleHighlight ? 'text-black font-extrabold' : (isSelected ? 'text-black' : 'text-stone-200')}`}>
-                  {box.ayah === 0 ? "🕌 بسملة" : `آية ${box.ayah}`}
+                  {box.ayah === 0 ? "بسملة" : `آية ${box.ayah}`}
                 </span>
 
                 {isSingleHighlight && (
@@ -1737,7 +1761,7 @@ export default function SurahShadingPage() {
                     className="absolute -top-8 right-2 w-6 h-6 rounded-full bg-red-500 text-white text-xs font-bold flex items-center justify-center shadow-lg hover:bg-red-600 transition-colors"
                     title="إلغاء تظليل الآية"
                   >
-                    ✕
+                    إغلاق
                   </button>
                 )}
 
@@ -1807,7 +1831,7 @@ export default function SurahShadingPage() {
               </div>
 
               <div className="rounded-xl bg-secondary/60 border border-border p-3 text-[11px] leading-relaxed text-muted-foreground">
-                🎧 التلاوة والتحكم بالصوت في صفحة «استوديو ربط التظليل بالصوت» فقط — محرر التظليل لا يشغّل صوتاً حتى يبقى سريعاً ومركّزاً على الإحداثيات.
+                التلاوة والتحكم بالصوت في صفحة «استوديو ربط التظليل بالصوت» فقط — محرر التظليل لا يشغّل صوتاً حتى يبقى سريعاً ومركّزاً على الإحداثيات.
               </div>
             </div>
 
@@ -1892,7 +1916,7 @@ export default function SurahShadingPage() {
                   <option value="">— اختر الصفحة —</option>
                   {Array.from(new Set(allPages.map((s) => (isFatihaSrc(s) ? "/pages/0.jpg" : s)))).map((src) => (
                     <option key={src} value={src} disabled={!isPageAvailable(src)}>
-                      {(isFatihaSrc(src) ? "📖 الفاتحة (صفحة 0)" : pageLabel(src))}
+                      {(isFatihaSrc(src) ? "الفاتحة (صفحة 0)" : pageLabel(src))}
                       {isPageAvailable(src) ? "" : " — بلا صورة"}
                     </option>
                   ))}
@@ -1901,7 +1925,7 @@ export default function SurahShadingPage() {
 
               {defPage && !isPageAvailable(defPage) && (
                 <div className="rounded-xl bg-red-500/10 border border-red-500/30 p-3 text-[11px] text-red-300 leading-relaxed">
-                  ⛔ لا توجد صورة لـ{pageLabel(defPage)} في مجلد الصفحات.{" "}
+                  لا توجد صورة لـ{pageLabel(defPage)} في مجلد الصفحات.{" "}
                   <button
                     onClick={() => setDefPage(nearestAvailablePage(defPage))}
                     className="underline font-extrabold"
@@ -1917,7 +1941,7 @@ export default function SurahShadingPage() {
                   onClick={() => setShowAdvanced((v) => !v)}
                   className="w-full px-3 py-2.5 flex items-center justify-between text-xs font-bold text-muted-foreground hover:text-foreground transition-colors"
                 >
-                  <span>خيارات إضافية{defPageEnd ? " · سورة على صفحتين ✓" : ""}</span>
+                  <span>خيارات إضافية{defPageEnd ? " · سورة على صفحتين" : ""}</span>
                   <ChevronRight className={`w-4 h-4 transition-transform ${showAdvanced ? "rotate-90" : ""}`} />
                 </button>
                 {showAdvanced && (

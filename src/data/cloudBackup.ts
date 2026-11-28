@@ -161,7 +161,7 @@ export async function loadCloudBackup(): Promise<CloudResult<{ file: KidsBackupF
 
     // نفس مدقّق ملف النسخة يُستخدم هنا أيضاً قبل لمس أي بيانات محلية.
     const parsed = parseKidsBackup(JSON.stringify(raw));
-    if (!parsed.ok) return { ok: false, error: parsed.error };
+    if (!parsed.ok) return { ok: false, error: "error" in parsed ? parsed.error : "ملف غير صالح." };
     return { ok: true, value: { file: parsed.file, meta: (data?.value as { meta?: CloudBackupMeta }).meta ?? null } };
   } catch (error) {
     return { ok: false, error: arabicAuthError(error instanceof Error ? error.message : String(error)) };

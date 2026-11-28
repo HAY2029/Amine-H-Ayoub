@@ -19,6 +19,7 @@ import {
 import PinModal from "../components/PinModal";
 import AdminGamesModal from "../components/AdminGamesModal";
 import SupportModal from "../components/SupportModal";
+import TermsPrivacyModal from "../components/TermsPrivacyModal";
 import WhatsAppIcon from "../components/WhatsAppIcon";
 import { openWhatsAppSupport, SUPPORT_WHATSAPP_DISPLAY } from "../services/resendService";
 import { toast } from "../hooks/use-toast";
@@ -210,6 +211,7 @@ export default function SettingsPage() {
   const [pendingMode, setPendingMode] = useState<AppMode | null>(null);
   const [bgAudio, setBgAudio] = useState(isBackgroundAudioEnabled);
   const [analyticsOn, setAnalyticsOn] = useState(hasAnalyticsConsent);
+  const [showTerms, setShowTerms] = useState(false);
   const [coins, setCoins] = useState(getCoins);
   const [rewardCode, setRewardCode] = useState("");
   const [rewardCodeMessage, setRewardCodeMessage] = useState("");
@@ -358,7 +360,7 @@ export default function SettingsPage() {
 
         {/* بطاقة العنوان — تدرّج هادئ بلونين فقط */}
         <div className="relative isolate overflow-hidden rounded-[1.8rem] border-2 border-violet-400/30 bg-gradient-to-l from-indigo-600 to-violet-700 p-4 sm:p-7 animate-fade-up lg:col-span-2 text-white">
-          <span className="pointer-events-none absolute -top-6 right-16 text-3xl opacity-20 animate-float" aria-hidden>✨</span>
+          
           <span className="pointer-events-none absolute -bottom-16 -left-16 h-52 w-52 rounded-full bg-white/10 blur-3xl" aria-hidden />
           <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3 sm:gap-4">
@@ -1103,15 +1105,23 @@ export default function SettingsPage() {
               });
             }}
           />
+          <Item
+            icon={<ShieldCheck className="w-5 h-5 text-emerald-500" />}
+            title="بنود الموافقة وسياسة الخصوصية والاستخدام"
+            desc="لا مشاركة مع جهات ثالثة • صور الأطفال لا تُرفع للسيرفر لحماية الطفل"
+            onClick={() => setShowTerms(true)}
+          />
           <Item icon={<Power className="w-5 h-5 text-destructive" />} title="إغلاق التطبيق والخروج" desc="إغلاق نافذة التطبيق بالكامل وحفظ الجلسة" onClick={() => closeTauriApp()} />
         </Section>
 
-        {/* ===== أدوات المعلّم والمصحف (ظاهرة دائماً — بلا رمز) ===== */}
-        <Section id="sec-teacher" label="أدوات المعلّم (إعداد المحتوى)" icon={<Wrench className="w-4 h-4" />}>
-          <Item icon={<Wrench className="w-5 h-5" />} title="أدوات المعلّم" desc="المعايرة والتظليل وتقسيم الصوت وربطه بالآيات" onClick={() => navigate("/teacher-tools")} />
-          <Item icon={<Pencil className="w-5 h-5" />} title="معايرة التظليل مباشرة" desc="ضبط مواضع الآيات والسور — ورفع صفحات المصحف إلى السيرفر" onClick={() => navigate("/calibrate")} />
-          <Item icon={<Clock className="w-5 h-5" />} title="توقيت الآيات" desc="تسجيل بداية كل آية في الصوت (معايرة التوقيت)" onClick={() => navigate("/timings")} />
-        </Section>
+        {/* ===== أدوات المعلّم والمصحف (تظهر فقط في وضع المالك والمطور لحماية واجهة التطبيق العامة) ===== */}
+        {owner && (
+          <Section id="sec-teacher" label="أدوات المعلّم (إعداد المحتوى)" icon={<Wrench className="w-4 h-4" />}>
+            <Item icon={<Wrench className="w-5 h-5" />} title="أدوات المعلّم" desc="المعايرة والتظليل وتقسيم الصوت وربطه بالآيات" onClick={() => navigate("/teacher-tools")} />
+            <Item icon={<Pencil className="w-5 h-5" />} title="معايرة التظليل مباشرة" desc="ضبط مواضع الآيات والسور — ورفع صفحات المصحف إلى السيرفر" onClick={() => navigate("/calibrate")} />
+            <Item icon={<Clock className="w-5 h-5" />} title="توقيت الآيات" desc="تسجيل بداية كل آية في الصوت (معايرة التوقيت)" onClick={() => navigate("/timings")} />
+          </Section>
+        )}
 
         {/* ===== أدوات المالك (تظهر فقط في وضع المالك) ===== */}
         {owner && (
@@ -1146,6 +1156,7 @@ export default function SettingsPage() {
 
       {showSupport && <SupportModal onClose={() => setShowSupport(false)} />}
       {showAdmin && <AdminGamesModal onClose={() => setShowAdmin(false)} />}
+      <TermsPrivacyModal isOpen={showTerms} onClose={() => setShowTerms(false)} />
       {showIntroPreview && <Intro3DCarousel forceShow onFinish={() => setShowIntroPreview(false)} />}
       <AppFooter />
     </div>

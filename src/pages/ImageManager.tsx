@@ -198,7 +198,7 @@ export default function ImageManager() {
                 <div className="flex flex-col gap-1">
                   <span className="text-lg font-medium" dir="ltr">{img.name}</span>
                   <span className={`text-[11px] font-bold w-fit px-2 py-0.5 rounded-full ${img.source === "huggingface" ? "bg-amber-500/15 text-amber-300" : img.source === "supabase" ? "bg-emerald-500/15 text-emerald-300" : "bg-sky-500/15 text-sky-300"}`}>
-                    {img.source === "huggingface" ? "☁️ سيرفر HuggingFace" : img.source === "supabase" ? "🗄️ سيرفر التطبيق" : "📁 محلي"}
+                    {img.source === "huggingface" ? "سيرفر HuggingFace" : img.source === "supabase" ? "سيرفر التطبيق" : "محلي"}
                   </span>
                 </div>
               </div>

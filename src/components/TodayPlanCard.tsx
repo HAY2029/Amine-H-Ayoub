@@ -72,7 +72,7 @@ export default function TodayPlanCard() {
     if (task.kind === "game") {
       if (isGamesLocked()) {
         toast({
-          title: "الألعاب مقفلة 🔒",
+          title: "الألعاب مقفلة",
           description: "أكمل ورد تلاوتك ودراستك أولاً لتفتح مهمة الألعاب يا بطل!",
           variant: "destructive",
         });
@@ -224,7 +224,7 @@ export default function TodayPlanCard() {
           onClick={() => {
             if (isGamesLocked()) {
               toast({
-                title: "الألعاب مقفلة 🔒",
+                title: "الألعاب مقفلة",
                 description: "أكمل ورد دراستك وتلاوتك أولاً لتفتح الألعاب يا بطل!",
                 variant: "destructive",
               });

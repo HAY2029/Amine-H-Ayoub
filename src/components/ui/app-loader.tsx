@@ -34,7 +34,7 @@ export const StepLoader: React.FC<{
 
 export const AppLoader: React.FC<AppLoaderProps> = ({
   size = "md",
-  variant = "wifi",
+  variant = "theme",
   label = "جارٍ التحميل...",
   fullScreen = false,
   className,

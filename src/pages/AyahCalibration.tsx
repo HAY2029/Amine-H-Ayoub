@@ -97,7 +97,7 @@ const AyahCalibration = () => {
   const imgSrcFor = (src: string) => customImages[src] || hfImagesMap[src] || src;
   const pageLabel = (src: string) => {
     const cp = customPages.find(p => p.src === src);
-    return cp ? `🟢 ${cp.name}` : src.replace("/pages/", "");
+    return cp ? `${cp.name}` : src.replace("/pages/", "");
   };
 
   const saveHistory = useCallback((current: AyahBox[]) => {
@@ -105,7 +105,7 @@ const AyahCalibration = () => {
   }, []);
 
   const undo = () => {
-    if (history.length === 0) { toast({ title: "⚠️ لا يوجد تراجع" }); return; }
+    if (history.length === 0) { toast({ title: "لا يوجد تراجع" }); return; }
     const previous = history[history.length - 1];
     setHistory(prev => prev.slice(0, -1));
     setBoxes(previous);
@@ -113,9 +113,12 @@ const AyahCalibration = () => {
   };
 
   const loadPage = (src: string) => {
+    const nextBoxes = getPageAyahBoxes(src);
+    const nextRegions = getPageSurahRegions(src);
+    lastSnapshotRef.current = JSON.stringify({ src, boxes: nextBoxes, regions: nextRegions });
     setPageSrc(src);
-    setBoxes(getPageAyahBoxes(src));
-    setRegions(getPageSurahRegions(src));
+    setBoxes(nextBoxes);
+    setRegions(nextRegions);
     setSelectedRegion(0);
     setSelectedIndex(0);
     setHistory([]);
@@ -171,7 +174,7 @@ const AyahCalibration = () => {
     saveHistory(boxes);
     const part: AyahBox = { ...selected, y: clamp(selected.y + selected.height + 8, 0, PAGE_IMAGE_SIZE.height - selected.height) };
     setBoxes(current => { const next = [...current.slice(0, selectedIndex + 1), part, ...current.slice(selectedIndex + 1)]; setSelectedIndex(selectedIndex + 1); return next; });
-    toast({ title: "✅ جزء مرتبط", description: "نفس الآية — حرّكه للسطر الثاني." });
+    toast({ title: "جزء مرتبط", description: "نفس الآية — حرّكه للسطر الثاني." });
   };
 
   const deleteSelected = () => {
@@ -185,20 +188,20 @@ const AyahCalibration = () => {
     if (!selected) return;
     saveHistory(boxes);
     setBoxes(current => current.map(b => ({ ...b, height: selected.height })));
-    toast({ title: "✅ توحيد الارتفاع" });
+    toast({ title: "توحيد الارتفاع" });
   };
 
   const applyWidthAndXToAll = () => {
     if (!selected) return;
     saveHistory(boxes);
     setBoxes(current => current.map(b => ({ ...b, x: selected.x, width: selected.width })));
-    toast({ title: "✅ محاذاة العرض والمكان" });
+    toast({ title: "محاذاة العرض والمكان" });
   };
 
   // توحيد بالموقع: يُسنِد كل مربّع آية إلى السورة التي يقع مركزه داخل منطقتها (بلا نقل يدوي)
   const unifyBySurahLocation = () => {
     const withSurah = regions.filter(r => r.surah);
-    if (withSurah.length === 0) { toast({ title: "⚠️ أضف «منطقة سورة» باسم ورقم أولاً" }); return; }
+    if (withSurah.length === 0) { toast({ title: "أضف «منطقة سورة» باسم ورقم أولاً" }); return; }
     saveHistory(boxes);
     let changed = 0;
     setBoxes(cur => cur.map(b => {
@@ -207,7 +210,7 @@ const AyahCalibration = () => {
       if (reg && reg.surah !== b.surah) { changed++; return { ...b, surah: reg.surah as number }; }
       return b;
     }));
-    toast({ title: "✅ وُحّدت السور بالموقع", description: changed > 0 ? `${changed} مربّع أُسنِد للسورة التي يقع داخل منطقتها` : "كل المربّعات مطابقة لمناطقها" });
+    toast({ title: "وُحّدت السور بالموقع", description: changed > 0 ? `${changed} مربّع أُسنِد للسورة التي يقع داخل منطقتها` : "كل المربّعات مطابقة لمناطقها" });
   };
 
   // نقل (نسخ) تظليل الصفحة الحالية إلى صفحة أخرى — مفيد لصورة فيها صفحتان أو لصفحات متشابهة
@@ -215,7 +218,7 @@ const AyahCalibration = () => {
     if (!targetSrc || targetSrc === pageSrc) return;
     await savePageAyahBoxes(targetSrc, boxes.map(b => ({ ...b })));
     await savePageSurahRegions(targetSrc, regions.map(r => ({ ...r })));
-    toast({ title: "✅ نُقل التظليل", description: `${boxes.length} مربع + ${regions.length} منطقة → ${pageLabel(targetSrc)}` });
+    toast({ title: "نُقل التظليل", description: `${boxes.length} مربع + ${regions.length} منطقة → ${pageLabel(targetSrc)}` });
   };
 
   // تعديل رقم السورة يغيّر رقم كل مربعات نفس السورة على الصفحة
@@ -297,7 +300,7 @@ const AyahCalibration = () => {
     setBoxes(getPageAyahBoxes(pageSrc).filter(b => b.surah !== num));
     setRegions(getPageSurahRegions(pageSrc).filter(r => r.surah !== num));
     setSelectedRegion(0); setSelectedIndex(0); setHistory([]);
-    toast({ title: "🗑️ حُذفت بيانات السورة نهائياً", description: `سورة ${num} — يمكنك إعادة بنائها من الصفر.` });
+    toast({ title: "حُذفت بيانات السورة نهائياً", description: `سورة ${num} — يمكنك إعادة بنائها من الصفر.` });
   };
 
   const regionMove = (dx: number, dy: number) => {
@@ -340,8 +343,8 @@ const AyahCalibration = () => {
     });
 
   const createPage = async () => {
-    if (!newFile) { toast({ title: "⚠️ اختر صورة الصفحة أولاً", variant: "destructive" }); return; }
-    if (!newName.trim()) { toast({ title: "⚠️ اكتب اسم/رقم الصفحة", variant: "destructive" }); return; }
+    if (!newFile) { toast({ title: "اختر صورة الصفحة أولاً", variant: "destructive" }); return; }
+    if (!newName.trim()) { toast({ title: "اكتب اسم/رقم الصفحة", variant: "destructive" }); return; }
     setCreating(true);
     try {
       const dataUrl = await compressImageFile(newFile);
@@ -352,9 +355,9 @@ const AyahCalibration = () => {
       setPageSrc(uniqueSrc); setBoxes([]); setRegions(getPageSurahRegions(uniqueSrc));
       setSelectedIndex(0); setSelectedRegion(0); setHistory([]); setShowRegions(true);
       setNewSurahOpen(false); setNewName(""); setNewFile(null);
-      toast({ title: "✅ أُضيفت الصفحة", description: `${newName.trim()} — أضف منطقة لكل سورة (اسم + رقم).` });
+      toast({ title: "أُضيفت الصفحة", description: `${newName.trim()} — أضف منطقة لكل سورة (اسم + رقم).` });
     } catch (e) {
-      toast({ title: "❌ فشل رفع الصورة", description: e instanceof Error ? e.message : "خطأ", variant: "destructive" });
+      toast({ title: "فشل رفع الصورة", description: e instanceof Error ? e.message : "خطأ", variant: "destructive" });
     } finally { setCreating(false); }
   };
 
@@ -364,14 +367,14 @@ const AyahCalibration = () => {
     setCustomImages(prev => { const n = { ...prev }; delete n[src]; return n; });
     await resetPageAyahBoxes(src);
     loadPage(getAllPageSources()[0]);
-    toast({ title: "🗑️ حُذفت الصفحة المرفوعة" });
+    toast({ title: "حُذفت الصفحة المرفوعة" });
   };
 
   // إنشاء تظليل سورة جديدة: يسجّل اسمها ورقمها (منطقة) ويولّد مربعات آياتها للتظليل
   const createSurahCalibration = () => {
     const num = parseInt(csNumber, 10);
-    if (!csName.trim()) { toast({ title: "⚠️ اكتب اسم السورة", variant: "destructive" }); return; }
-    if (!num || num < 1) { toast({ title: "⚠️ اكتب رقم السورة", variant: "destructive" }); return; }
+    if (!csName.trim()) { toast({ title: "اكتب اسم السورة", variant: "destructive" }); return; }
+    if (!num || num < 1) { toast({ title: "اكتب رقم السورة", variant: "destructive" }); return; }
     const count = parseInt(csCount, 10) || 0;
     // ① منطقة سورة تحمل الاسم والرقم
     setRegions(cur => { const next = [...cur, { name: csName.trim(), surah: num, x: 160, y: 200, width: 940, height: 340 }]; setSelectedRegion(next.length - 1); return next; });
@@ -387,7 +390,7 @@ const AyahCalibration = () => {
       setBoxes(cur => { const next = [...cur, ...generated]; setSelectedIndex(cur.length); return next; });
     }
     setCsOpen(false); setCsName(""); setCsNumber(""); setCsCount("");
-    toast({ title: "✅ أُنشئ تظليل السورة", description: `${csName.trim()} (${num})${count ? ` · ${count} آية` : ""} — حرّك المربعات/المنطقة فوق السورة ثم احفظ.` });
+    toast({ title: "أُنشئ تظليل السورة", description: `${csName.trim()} (${num})${count ? ` · ${count} آية` : ""} — حرّك المربعات/المنطقة فوق السورة ثم احفظ.` });
   };
 
   // ─────────── ترتيب الصفحات ───────────
@@ -428,7 +431,7 @@ const AyahCalibration = () => {
     if (!silent) {
       setIsSaving(true);
       toast({
-        title: ok ? "✅ حُفظت الصفحة ومزامَنت مع السيرفر" : "⚠️ حُفظت محلياً — تعذّر الوصول للسيرفر",
+        title: ok ? "حُفظت الصفحة ومزامَنت مع السيرفر" : "حُفظت محلياً — تعذّر الوصول للسيرفر",
         description: `${boxes.length} مربع · ${regions.length} منطقة سورة`,
         variant: ok ? "default" : "destructive",
       });
@@ -437,9 +440,19 @@ const AyahCalibration = () => {
     return ok;
   }, [pageSrc, boxes, regions, serverState]);
 
-  // حفظ تلقائي عند الخروج
+  // حفظ تلقائي فوري في الحاسوب والسيرفر عند أي تعديل، وعند الخروج
   const stateRef = useRef({ pageSrc, boxes, regions });
+  const lastSnapshotRef = useRef(JSON.stringify({ src: pageSrc, boxes, regions }));
   useEffect(() => { stateRef.current = { pageSrc, boxes, regions }; }, [pageSrc, boxes, regions]);
+  useEffect(() => {
+    const snap = JSON.stringify({ src: pageSrc, boxes, regions });
+    if (snap === lastSnapshotRef.current) return;
+    const timer = window.setTimeout(() => {
+      lastSnapshotRef.current = snap;
+      void saveAll(true);
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [pageSrc, boxes, regions, saveAll]);
   useEffect(() => () => {
     const s = stateRef.current;
     savePageAyahBoxes(s.pageSrc, s.boxes);
@@ -459,7 +472,7 @@ const AyahCalibration = () => {
           <Link to="/" className="flex h-10 items-center gap-1 rounded-full bg-secondary text-secondary-foreground px-4 text-sm font-bold hover:brightness-95 active:scale-95 transition-all">
             <ArrowRight className="h-4 w-4" /> رجوع
           </Link>
-          <h1 className="font-extrabold text-base sm:text-lg text-gradient-gold">📐 معايرة المصحف</h1>
+          <h1 className="font-extrabold text-base sm:text-lg text-gradient-gold">معايرة المصحف</h1>
           <div className="flex items-center gap-2">
             {/* شارة مزامنة السيرفر */}
             <span
@@ -468,7 +481,7 @@ const AyahCalibration = () => {
               style={{ background: serverState === "syncing" ? "rgba(250,204,21,0.18)" : serverState === "error" ? "rgba(239,68,68,0.16)" : "rgba(16,185,129,0.14)", border: `1px solid ${serverState === "syncing" ? "rgba(250,204,21,0.45)" : serverState === "error" ? "rgba(239,68,68,0.45)" : "rgba(16,185,129,0.4)"}`, color: serverState === "syncing" ? "#b45309" : serverState === "error" ? "#b91c1c" : "#047857" }}
             >
               {serverState === "syncing" ? <span className="w-2.5 h-2.5 rounded-full border border-current border-t-transparent animate-spin" /> : <Check className="h-3 w-3" />}
-              {serverState === "syncing" ? "يرفع..." : serverState === "error" ? "السيرفر؟" : "السيرفر ✓"}
+              {serverState === "syncing" ? "يرفع..." : serverState === "error" ? "السيرفر؟" : "السيرفر: متصل"}
             </span>
             <button onClick={undo} disabled={history.length === 0}
               className={`flex h-10 items-center gap-1 rounded-full px-3 text-sm font-bold active:scale-95 transition-all ${history.length === 0 ? "bg-secondary/50 text-muted-foreground" : "bg-secondary text-secondary-foreground hover:brightness-95"}`}>
@@ -476,7 +489,7 @@ const AyahCalibration = () => {
             </button>
             <button onClick={() => saveAll(false)}
               className={`flex h-10 items-center gap-1 rounded-full px-5 text-sm font-extrabold active:scale-95 transition-all ${isSaving ? "btn-emerald" : "btn-gold"}`}>
-              <Save className="h-4 w-4" /> {isSaving ? "✅" : "حفظ"}
+              <Save className="h-4 w-4" /> {isSaving ? "تم" : "حفظ"}
             </button>
           </div>
         </header>
@@ -528,7 +541,7 @@ const AyahCalibration = () => {
                       borderColor: isSel ? "rgba(34,197,94,0.95)" : "rgba(34,197,94,0.6)", borderStyle: "dashed",
                     }}>
                     <span className="absolute right-1 top-1 rounded-full bg-emerald-900/85 px-2 py-0.5 text-[11px] font-bold text-emerald-100">
-                      🟩 {r.name || "سورة"}{r.surah ? ` (${r.surah})` : ""}
+                      {r.name || "سورة"}{r.surah ? ` (${r.surah})` : ""}
                     </span>
                   </div>
                 );
@@ -556,7 +569,7 @@ const AyahCalibration = () => {
               {pageSources.length > 1 && (
                 <div className="flex items-center gap-1">
                   <select value={copyTarget} onChange={(e) => setCopyTarget(e.target.value)} className="flex-1 min-w-0 rounded-lg bg-secondary border-border p-1.5 text-xs text-secondary-foreground">
-                    <option value="">📋 نقل التظليل إلى…</option>
+                    <option value="">نقل التظليل إلى…</option>
                     {pageSources.filter(s => s !== pageSrc).map(s => <option key={s} value={s}>{pageLabel(s)}</option>)}
                   </select>
                   <button onClick={() => { if (copyTarget) { copyShadingTo(copyTarget); setCopyTarget(""); } }} disabled={!copyTarget}
@@ -768,7 +781,7 @@ const AyahCalibration = () => {
             <div className="grid grid-cols-2 gap-2 pt-1">
               <button onClick={() => { clearPageOrder(); setArrangeOpen(false); toast({ title: "↩️ أُعيد الترتيب الأصلي" }); }}
                 className="p-2 rounded-lg bg-secondary text-secondary-foreground font-bold text-sm active:scale-95">إعادة الأصل</button>
-              <button onClick={() => { savePageOrder(draftSrcOrder); setArrangeOpen(false); toast({ title: "✅ تم حفظ الترتيب على السيرفر", description: "افتح القارئ لرؤيته" }); }}
+              <button onClick={() => { savePageOrder(draftSrcOrder); setArrangeOpen(false); toast({ title: "تم حفظ الترتيب على السيرفر", description: "افتح القارئ لرؤيته" }); }}
                 className="p-2 rounded-lg btn-emerald font-bold text-sm flex items-center justify-center gap-1 active:scale-95"><Check className="h-4 w-4" /> حفظ الترتيب</button>
             </div>
           </div>

@@ -3,6 +3,7 @@ import { Lightbulb, CheckCircle2, Star, ArrowLeft, Trophy, RefreshCw } from "luc
 import { addCoins, spendCoins, getCoins, formatCoins } from "../data/kidsProfile";
 import { GameDef } from "../data/gameCatalog";
 import { toast } from "../hooks/use-toast";
+import { GameCelebrationBurst, VictoryConfettiRain, VictoryTrophyBadge } from "../components/GameAnimations";
 
 interface WordBuilderGameProps {
   def: GameDef;
@@ -140,6 +141,7 @@ export default function WordBuilderGame({ def: _def }: WordBuilderGameProps) {
   const [placedIndices, setPlacedIndices] = useState<number[]>([]);
   const [mistakeAnim, setMistakeAnim] = useState<number | null>(null);
   const [mistakes, setMistakes] = useState(0);
+  const [burstKey, setBurstKey] = useState(0);
 
   useEffect(() => {
     const handleCoins = () => setCoins(getCoins());
@@ -175,6 +177,7 @@ export default function WordBuilderGame({ def: _def }: WordBuilderGameProps) {
       if (newPlaced.length === letters.length) {
         // اكتملت الكلمة القرآنية بنجاح!
         playSound("win");
+        setBurstKey((k) => k + 1);
         const bonus = Math.max(1, 3 - Math.floor(mistakes / 2));
         setScore((s) => s + bonus);
         addCoins(bonus);
@@ -197,10 +200,11 @@ export default function WordBuilderGame({ def: _def }: WordBuilderGameProps) {
 
   if (isFinished) {
     return (
-      <div className="space-y-4 text-center py-6 animate-fade-up max-w-xl mx-auto" dir="rtl">
-        <Trophy className="w-16 h-16 mx-auto text-emerald-400 drop-shadow-lg animate-bounce" />
+      <div className="space-y-4 text-center py-6 animate-game-enter max-w-xl mx-auto" dir="rtl">
+        <VictoryConfettiRain />
+        <VictoryTrophyBadge />
         <h3 className="text-xl sm:text-2xl font-black text-foreground">
-          ما شاء الله! أنهيت جميع الكلمات بنجاح 🌟
+          ما شاء الله! أنهيت جميع الكلمات بنجاح
         </h3>
         <p className="text-sm text-muted-foreground font-bold">
           جمعت {score} نجمة مباركة في ترتيب كلمات القرآن
@@ -223,7 +227,8 @@ export default function WordBuilderGame({ def: _def }: WordBuilderGameProps) {
   const isWordDone = placedIndices.length === letters.length;
 
   return (
-    <div className="space-y-4 text-center animate-fade-up max-w-xl mx-auto" dir="rtl">
+    <div key={wordIdx} className="space-y-4 text-center animate-game-enter max-w-xl mx-auto" dir="rtl">
+      <GameCelebrationBurst triggerKey={burstKey} message="رتبت الكلمة بنجاح!" coins={2} />
       {/* شريط الإحصائيات العلوي الملكي الموحد */}
       <div className="flex items-center justify-between text-xs font-bold text-muted-foreground px-3.5 py-2 bg-secondary/50 backdrop-blur-sm rounded-2xl border border-border/70 shadow-sm">
         <span className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 px-3 py-1 rounded-full font-black">
@@ -261,7 +266,7 @@ export default function WordBuilderGame({ def: _def }: WordBuilderGameProps) {
               key={idx}
               className={`w-11 h-13 sm:w-14 sm:h-16 rounded-2xl flex items-center justify-center font-black text-2xl sm:text-3xl border-2 transition-all duration-300 ${
                 isFilled
-                  ? "bg-gradient-to-b from-emerald-600/30 to-emerald-800/40 border-emerald-400 text-emerald-300 shadow-lg shadow-emerald-500/20 scale-105"
+                  ? "bg-gradient-to-b from-emerald-600/30 to-emerald-800/40 border-emerald-400 text-emerald-300 shadow-lg shadow-emerald-500/20 scale-105 animate-correct-burst"
                   : "bg-card/70 border-dashed border-border/80 text-muted-foreground/50 shadow-inner"
               }`}
             >
@@ -284,11 +289,12 @@ export default function WordBuilderGame({ def: _def }: WordBuilderGameProps) {
                 key={idx}
                 onClick={() => handleLetterClick(item, idx)}
                 disabled={isUsed || isWordDone}
-                className={`w-12 h-14 sm:w-15 sm:h-17 rounded-2xl font-black text-2xl sm:text-3xl border-2 flex items-center justify-center transition-all duration-150 active:scale-90 ${
+                style={{ animationDelay: `${idx * 45}ms` }}
+                className={`w-12 h-14 sm:w-15 sm:h-17 rounded-2xl font-black text-2xl sm:text-3xl border-2 flex items-center justify-center transition-all duration-150 active:scale-90 animate-stagger-in ${
                   isUsed
                     ? "opacity-15 border-transparent bg-muted/40 cursor-not-allowed scale-90"
                     : isMistake
-                    ? "bg-rose-500/30 border-rose-500 text-rose-300 animate-shake scale-105"
+                    ? "bg-rose-500/30 border-rose-500 text-rose-300 animate-wrong-wobble scale-105"
                     : "bg-gradient-to-br from-amber-400 via-amber-500 to-amber-600 border-amber-300/80 text-slate-950 shadow-md hover:brightness-110 hover:scale-105 cursor-pointer ring-2 ring-amber-500/20"
                 }`}
               >
@@ -305,9 +311,9 @@ export default function WordBuilderGame({ def: _def }: WordBuilderGameProps) {
         <div className="p-5 rounded-3xl bg-gradient-to-br from-emerald-950/80 via-emerald-900/60 to-card border-2 border-emerald-500/50 shadow-2xl space-y-3 animate-fade-up">
           <div className="flex items-center justify-center gap-2 font-black text-emerald-400 text-lg sm:text-xl">
             <CheckCircle2 className="w-6 h-6 text-emerald-400 animate-bounce" />
-            <span>أحسنت! رتّبت كلمة «{currentWord.displayWord}» بنجاح! 🌟</span>
+            <span>أحسنت! رتّبت كلمة «{currentWord.displayWord}» بنجاح!</span>
           </div>
-          <p className="text-xs text-emerald-200/80 font-bold">ربحت +2 نجمة قرآنية أضيفت إلى رصيدك ⭐</p>
+          <p className="text-xs text-emerald-200/80 font-bold">ربحت +2 نجمة قرآنية أضيفت إلى رصيدك</p>
           <button
             onClick={nextWord}
             className="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 text-slate-950 font-black text-base shadow-lg hover:brightness-105 active:scale-95 transition-all flex items-center justify-center gap-2"

@@ -31,7 +31,6 @@ import {
   HelpCircle,
   RefreshCw,
   Gamepad2,
-  MessageSquare,
   Scale,
   Eye,
   EyeOff,
@@ -91,6 +90,7 @@ import {
   isPureModePermanent,
   setPureMode,
   setKidsHidden,
+  MIN_GAMES_AGE,
   AppMode,
 } from "../data/kidsProfile";
 import { getKidsSchedule, saveKidsSchedule, KidsSchedule } from "../data/kidsSchedule";
@@ -121,15 +121,11 @@ import SupportModal from "../components/SupportModal";
 import WhatsAppIcon from "../components/WhatsAppIcon";
 import AppNav from "../components/AppNav";
 import {
-  getLocalSupportMessages,
-  deleteLocalSupportMessage,
-  clearLocalSupportMessages,
-  SupportReportData,
   openWhatsAppSupport,
   SUPPORT_WHATSAPP_DISPLAY,
 } from "../services/resendService";
 
-type DashboardTab = "overview" | "certificate" | "rewards" | "goals" | "games_safety";
+type DashboardTab = "overview" | "goals" | "games_safety" | "rewards";
 
 interface FamilyReward {
   id: string;
@@ -188,8 +184,10 @@ export default function ParentDashboard() {
 
   // التبويب النشط في اللوحة
   const [activeTab, setActiveTab] = useState<DashboardTab>("overview");
+  // التبويب الفرعي لقسم التكريم والجوائز
+  const [rewardsSubTab, setRewardsSubTab] = useState<"all" | "certificate" | "family">("all");
   // قسم الإعدادات الفرعي للتنظيم السريع والتركيز
-  const [settingsFilter, setSettingsFilter] = useState<"all" | "profile" | "quran" | "screen" | "security" | "alerts">("all");
+  const [settingsFilter, setSettingsFilter] = useState<"all" | "profile" | "quran" | "screen" | "alerts">("all");
   const [avatarGenderTab, setAvatarGenderTab] = useState<"all" | "boy" | "girl">("all");
 
   // النوافذ المنبثقة
@@ -200,7 +198,6 @@ export default function ParentDashboard() {
   const [showGateCheck, setShowGateCheck] = useState(
     () => isKidsMode() && hasKidsPin() && !isParentSessionUnlocked()
   );
-  const [inboxMessages, setInboxMessages] = useState<SupportReportData[]>(getLocalSupportMessages);
 
   // ميثاق المكافآت العائلية (ميزة جديدة حصرية)
   const [familyRewards, setFamilyRewards] = useState<FamilyReward[]>(() => {
@@ -222,12 +219,6 @@ export default function ParentDashboard() {
       localStorage.setItem(`kids_family_rewards_${profile.id}`, JSON.stringify(familyRewards));
     } catch { }
   }, [familyRewards, profile.id]);
-
-  useEffect(() => {
-    const handleInboxUpdate = () => setInboxMessages(getLocalSupportMessages());
-    window.addEventListener("mushaf:support_inbox_updated", handleInboxUpdate);
-    return () => window.removeEventListener("mushaf:support_inbox_updated", handleInboxUpdate);
-  }, []);
 
   // بيانات طفل جديد
   const [newKid, setNewKid] = useState({
@@ -771,12 +762,15 @@ export default function ParentDashboard() {
 
             <div className="flex items-center gap-2">
               <button
-                onClick={() => setActiveTab("certificate")}
+                onClick={() => {
+                  setActiveTab("rewards");
+                  setRewardsSubTab("certificate");
+                }}
                 className="px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-black flex items-center gap-1.5 active:scale-95 transition-all"
                 title="عرض شهادة التقدير الملكية للطفل"
               >
                 <Award className="w-3.5 h-3.5 text-white" />
-                <span>الشهادة التقديرية</span>
+                <span>الشهادة والجوائز</span>
               </button>
 
               <button
@@ -959,8 +953,8 @@ export default function ParentDashboard() {
           </div>
         </div>
 
-        {/* ── التبويبات الخمسة كبلاطات أيقونية — شريط ثابت للتنقل السريع ── */}
-        <nav className="sticky top-2 z-30 grid grid-cols-2 sm:grid-cols-5 gap-1.5 rounded-2xl border border-border/70 bg-card/90 backdrop-blur-md p-1.5 shadow-soft">
+        {/* ── التبويبات الأربعة المرتبة — شريط ثابت للتنقل السريع ── */}
+        <nav className="sticky top-2 z-30 grid grid-cols-2 sm:grid-cols-4 gap-1.5 rounded-2xl border border-border/70 bg-card/90 backdrop-blur-md p-1.5 shadow-soft">
           <button
             onClick={() => setActiveTab("overview")}
             className={`flex flex-col items-center gap-1 rounded-2xl border-2 px-2 py-2.5 text-xs font-extrabold transition-all active:scale-95 ${activeTab === "overview"
@@ -970,28 +964,6 @@ export default function ParentDashboard() {
           >
             <BarChart3 className="w-5 h-5" />
             <span>نظرة عامة</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab("certificate")}
-            className={`flex flex-col items-center gap-1 rounded-2xl border-2 px-2 py-2.5 text-xs font-extrabold transition-all active:scale-95 ${activeTab === "certificate"
-              ? "border-indigo-500 bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 shadow-md shadow-indigo-500/20"
-              : "border-transparent text-muted-foreground hover:border-indigo-400/50 hover:text-foreground"
-              }`}
-          >
-            <Award className="w-5 h-5" />
-            <span>الشهادة والتكريم</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab("rewards")}
-            className={`flex flex-col items-center gap-1 rounded-2xl border-2 px-2 py-2.5 text-xs font-extrabold transition-all active:scale-95 ${activeTab === "rewards"
-              ? "border-indigo-500 bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 shadow-md shadow-indigo-500/20"
-              : "border-transparent text-muted-foreground hover:border-indigo-400/50 hover:text-foreground"
-              }`}
-          >
-            <HeartHandshake className="w-5 h-5" />
-            <span>جوائز العائلة</span>
           </button>
 
           <button
@@ -1014,6 +986,17 @@ export default function ParentDashboard() {
           >
             <Shield className="w-5 h-5" />
             <span>الألعاب والأمان</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab("rewards")}
+            className={`flex flex-col items-center gap-1 rounded-2xl border-2 px-2 py-2.5 text-xs font-extrabold transition-all active:scale-95 ${activeTab === "rewards"
+              ? "border-indigo-500 bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 shadow-md shadow-indigo-500/20"
+              : "border-transparent text-muted-foreground hover:border-indigo-400/50 hover:text-foreground"
+              }`}
+          >
+            <Award className="w-5 h-5" />
+            <span>التكريم والجوائز</span>
           </button>
         </nav>
 
@@ -1442,10 +1425,34 @@ export default function ParentDashboard() {
         )}
 
       {/* ═══════════════════════════════════════════════════════════════
-            التبويب 2: الشهادة الملكية الفاخرة والتكريم (ميزة جديدة اسطورية)
+            التبويب 4: التكريم والجوائز (الشهادة الملكية + ميثاق الجوائز العائلية)
             ═══════════════════════════════════════════════════════════════ */}
-      {activeTab === "certificate" && (
+      {activeTab === "rewards" && (
         <div className="space-y-5 animate-fade-in">
+          {/* مبدّل فرعي منظم بين الشهادة وميثاق الجوائز */}
+          <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-stone-100 dark:bg-stone-900 border border-stone-200 dark:border-stone-800 w-fit">
+            {[
+              { id: "all", label: "الكل" },
+              { id: "certificate", label: "الشهادة والتكريم" },
+              { id: "family", label: "جوائز العائلة" },
+            ].map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setRewardsSubTab(item.id as "all" | "certificate" | "family")}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
+                  rewardsSubTab === item.id
+                    ? "bg-indigo-500 text-white shadow-sm"
+                    : "text-stone-600 dark:text-stone-300 hover:bg-stone-200/70 dark:hover:bg-stone-800"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          {(rewardsSubTab === "all" || rewardsSubTab === "certificate") && (
+            <div className="space-y-5">
           {/* الشهادة التقديرية الفاخرة بطابع إسلامي ملكي */}
           <div className="relative rounded-3xl border-4 border-double border-amber-500/60 bg-gradient-to-b from-amber-50/95 via-white to-amber-50/90 dark:from-stone-900 dark:via-stone-900/90 dark:to-stone-950 p-6 sm:p-10 shadow-2xl text-center space-y-6 overflow-hidden">
             {/* زخارف أركان إسلامية دائرية */}
@@ -1548,14 +1555,11 @@ export default function ParentDashboard() {
               <span>طباعة أو حفظ الشهادة كـ PDF</span>
             </button>
           </div>
-        </div>
-      )}
+            </div>
+          )}
 
-      {/* ═══════════════════════════════════════════════════════════════
-            التبويب 3: ميثاق الجوائز والتحديات العائلية (ميزة جديدة اسطورية)
-            ═══════════════════════════════════════════════════════════════ */}
-      {activeTab === "rewards" && (
-        <div className="space-y-5 animate-fade-in">
+          {(rewardsSubTab === "all" || rewardsSubTab === "family") && (
+            <div className="space-y-5">
           {/* بطاقة شرح الميثاق */}
           <div className="card-nour p-5 rounded-3xl space-y-3 shadow-md border border-border/70">
             <div className="flex items-center gap-3">
@@ -1710,6 +1714,8 @@ export default function ParentDashboard() {
               );
             })}
           </div>
+          </div>
+          )}
         </div>
       )}
 
@@ -1859,7 +1865,6 @@ export default function ParentDashboard() {
               { id: "profile", label: "هوية بطل القرآن", icon: Baby },
               { id: "quran", label: "الورد القرآني والسورة", icon: BookOpen },
               { id: "screen", label: "وقت الشاشة واللعب", icon: Clock },
-              { id: "security", label: "الأمان ونمط التطبيق", icon: Shield },
               { id: "alerts", label: "إدارة جلسة اليوم", icon: Bell },
             ].map(({ id, label, icon: Icon }) => {
               const isActive = settingsFilter === id;
@@ -1932,11 +1937,13 @@ export default function ParentDashboard() {
                         {draft.age} سنوات
                       </span>
                       <span className="text-[10px] text-stone-500 font-bold">
-                        {draft.age <= 6
-                          ? "مرحلة التأسيس والتحبيب (٣-٦)"
-                          : draft.age <= 10
-                            ? "مرحلة الترتيل والإتقان (٧-١٠)"
-                            : "مرحلة التدبر والحفظ المتقدم (١١+)"}
+                        {draft.age < MIN_GAMES_AGE
+                          ? `الألعاب ممنوعة في هذا العمر (تُفتح من ${MIN_GAMES_AGE} سنوات)`
+                          : draft.age <= 6
+                            ? "مرحلة التأسيس والتحبيب (٣-٦)"
+                            : draft.age <= 10
+                              ? "مرحلة الترتيل والإتقان (٧-١٠)"
+                              : "مرحلة التدبر والحفظ المتقدم (١١+)"}
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5">
@@ -2126,7 +2133,7 @@ export default function ParentDashboard() {
                   </div>
                   <div>
                     <h3 className="font-extrabold text-base text-stone-900 dark:text-stone-100 font-amiri">
-                      خطة الورد القرآني وسورة الحفظ والتسميع
+                      خطة الورد القرآني وسورة الحفظ
                     </h3>
                     <p className="text-[11px] text-stone-500 dark:text-stone-400">
                       تحديد الهدف اليومي من القراءة والاستماع لفتح الألعاب ومتابعة سورة التحدي
@@ -2418,165 +2425,7 @@ export default function ParentDashboard() {
             </div>
           )}
 
-          {/* ── 4. منظومة الأمان ونمط التطبيق ── */}
-          {(settingsFilter === "all" || settingsFilter === "security") && (
-            <div className="card-nour p-5 sm:p-7 rounded-3xl space-y-5 shadow-lg border border-border/70">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                    <Shield className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="font-extrabold text-base text-stone-900 dark:text-stone-100 font-amiri">
-                      منظومة الأمان ونمط التطبيق
-                    </h3>
-                    <p className="text-[11px] text-stone-500 dark:text-stone-400">
-                      قفل التطبيق برمز ولي الأمر (PIN) واختيار الوضع التشغيلي المناسب للأسرة
-                    </p>
-                  </div>
-                </div>
-                <span
-                  className={`text-xs font-black px-3.5 py-1 rounded-full flex items-center gap-1.5 bg-indigo-500/15 text-indigo-500 border border-indigo-500/30`}
-                >
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  {pureMode ? "وضع تلاوات فقط" : kidsLocked ? "أطفال مقفل" : "تنقل مرن"}
-                </span>
-              </div>
-
-              {/* بطاقات اختيار وضع التطبيق الثلاثية */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <button
-                  type="button"
-                  onClick={() => handleModeChange("flexible")}
-                  className={`p-4 rounded-2xl border-2 text-right transition-all flex flex-col justify-between gap-3 cursor-pointer ${!kidsLocked && !pureMode
-                    ? "border-indigo-500 bg-indigo-500/10 shadow-md ring-2 ring-indigo-400/30"
-                    : "border-stone-200 dark:border-stone-700/80 bg-white/70 dark:bg-stone-800/40 hover:border-indigo-400/60"
-                    }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="w-10 h-10 rounded-full flex items-center justify-center bg-indigo-500/20 text-indigo-600 dark:text-indigo-400">
-                      <RefreshCw className="w-5 h-5" />
-                    </div>
-                    {!kidsLocked && !pureMode && (
-                      <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-indigo-500 text-white">
-                        النشط الآن
-                      </span>
-                    )}
-                  </div>
-                  <div>
-                    <p className="text-xs font-black text-foreground">وضع التنقل المرن</p>
-                    <p className="text-[10px] text-muted-foreground mt-1">
-                      كل الميزات متاحة للجميع: المصحف، التلاوات، وركن الأطفال بلا قيود.
-                    </p>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleModeChange("kids")}
-                  className={`p-4 rounded-2xl border-2 text-right transition-all flex flex-col justify-between gap-3 cursor-pointer ${kidsLocked
-                    ? "border-indigo-500 bg-indigo-500/10 shadow-md ring-2 ring-indigo-400/30"
-                    : "border-stone-200 dark:border-stone-700/80 bg-white/70 dark:bg-stone-800/40 hover:border-indigo-400/50"
-                    }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="w-10 h-10 rounded-full flex items-center justify-center bg-indigo-500/20 text-indigo-500 dark:text-indigo-400">
-                      <Baby className="w-5 h-5" />
-                    </div>
-                    {kidsLocked && (
-                      <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-indigo-500 text-white">
-                        النشط الآن
-                      </span>
-                    )}
-                  </div>
-                  <div>
-                    <p className="text-xs font-black text-foreground">وضع الأطفال المقفل</p>
-                    <p className="text-[10px] text-muted-foreground mt-1">
-                      التطبيق مقفل داخل ركن الأطفال، والخروج برمز ولي الأمر فقط.
-                    </p>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleModeChange("pure")}
-                  className={`p-4 rounded-2xl border-2 text-right transition-all flex flex-col justify-between gap-3 cursor-pointer ${pureMode
-                    ? "border-indigo-500 bg-indigo-500/10 shadow-md ring-2 ring-indigo-400/30"
-                    : "border-stone-200 dark:border-stone-700/80 bg-white/70 dark:bg-stone-800/40 hover:border-indigo-400/50"
-                    }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="w-10 h-10 rounded-full flex items-center justify-center bg-indigo-500/20 text-indigo-500">
-                      <Headphones className="w-5 h-5" />
-                    </div>
-                    {pureMode && (
-                      <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-indigo-500 text-white">
-                        النشط الآن
-                      </span>
-                    )}
-                  </div>
-                  <div>
-                    <p className="text-xs font-black text-foreground">الوضع الصارم (تلاوات)</p>
-                    <p className="text-[10px] text-muted-foreground mt-1">
-                      مخصص للبالغين: إخفاء تام لركن الأطفال، تلاوات واستماع ومصحف فقط.
-                    </p>
-                  </div>
-                </button>
-              </div>
-
-              {/* بطاقة قفل ولي الأمر (PIN) */}
-              <div className="p-4 rounded-2xl bg-secondary/40 border border-border/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-indigo-500/20 text-indigo-500 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                    <KeyRound className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <p className="text-xs font-black text-foreground flex items-center gap-1.5">
-                      {hasKidsPin() ? (
-                        <>
-                          <span>رمز مرور ولي الأمر مفعّل ومحمي</span>
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 inline shrink-0" />
-                        </>
-                      ) : (
-                        "لا يوجد رمز مرور مُعيّن بعد"
-                      )}
-                    </p>
-                    <p className="text-[10px] text-muted-foreground mt-0.5">
-                      {hasKidsPin()
-                        ? "مطلوب للخروج من وضع الأطفال والدخول للوحة ولي الأمر"
-                        : "عيّن رمزاً مكوناً من 4 أرقام لمنع الطفل من مغادرة ركنه"}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setShowPinDialog(true)}
-                    className="px-4 py-2 rounded-full bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-600 hover:to-violet-700 text-white font-black text-xs active:scale-95 shadow-sm cursor-pointer"
-                  >
-                    {hasKidsPin() ? "تغيير رمز المرور" : "تعيين رمز المرور"}
-                  </button>
-                  {hasKidsPin() && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (window.confirm("هل أنت متأكد من إزالة رمز الحماية؟ سيصبح التطبيق مفتوحاً للجميع.")) {
-                          removeKidsPin();
-                          refresh();
-                          toast({ title: "تم إزالة رمز الحماية" });
-                        }
-                      }}
-                      className="px-3.5 py-2 rounded-full bg-destructive/15 text-destructive font-black text-xs hover:bg-destructive/25 transition-all cursor-pointer"
-                    >
-                      إزالة الرمز
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ── 5. التنبيهات الذكية وإدارة جلسة اليوم ── */}
+          {/* ── 4. التنبيهات الذكية وإدارة جلسة اليوم ── */}
           {(settingsFilter === "all" || settingsFilter === "alerts") && (
             <div className="card-nour p-5 sm:p-7 rounded-3xl space-y-5 shadow-lg border border-border/70">
               <div className="flex items-center gap-2.5">
@@ -2928,56 +2777,6 @@ export default function ParentDashboard() {
               })}
             </div>
           </div>
-
-          {/* صندوق رسائل الدعم الفني الواردة */}
-          {inboxMessages.length > 0 && (
-            <div className="card-nour p-4 rounded-3xl space-y-2.5 shadow-md border border-border/70">
-              <p className="font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2 text-xs sm:text-sm">
-                <MessageSquare className="w-4 h-4 text-indigo-500 dark:text-indigo-400" /> رسائل الدعم الفني
-                <span className="text-[10px] font-black text-white bg-indigo-500 px-2 py-0.5 rounded-full">
-                  {inboxMessages.length}
-                </span>
-              </p>
-              <div className="space-y-2 max-h-48 overflow-y-auto no-scrollbar">
-                {inboxMessages.map((m, i) => (
-                  <div
-                    key={m.id || i}
-                    className="p-3 rounded-2xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-xs space-y-1"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-black text-foreground truncate">
-                        {m.typeLabel || "رسالة دعم"}
-                      </span>
-                      <button
-                        onClick={() => {
-                          deleteLocalSupportMessage(m.id || "");
-                          setInboxMessages(getLocalSupportMessages());
-                        }}
-                        className="w-6 h-6 rounded-full bg-destructive/15 text-destructive flex items-center justify-center shrink-0"
-                        title="حذف الرسالة"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    </div>
-                    <p className="text-[11px] text-muted-foreground line-clamp-2">{m.description}</p>
-                    <span className="text-[9px] text-muted-foreground/70">{m.timestamp}</span>
-                  </div>
-                ))}
-              </div>
-              <button
-                onClick={() => {
-                  if (window.confirm("هل أنت متأكد من مسح كل رسائل الدعم؟")) {
-                    clearLocalSupportMessages();
-                    setInboxMessages(getLocalSupportMessages());
-                    toast({ title: "تم مسح كل الرسائل" });
-                  }
-                }}
-                className="w-full p-2.5 rounded-full bg-destructive/10 hover:bg-destructive/20 text-destructive font-bold text-[11px] active:scale-95 transition-all"
-              >
-                مسح كل الرسائل
-              </button>
-            </div>
-          )}
         </div>
       )}
     </div>
