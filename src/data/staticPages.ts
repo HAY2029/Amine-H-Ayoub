@@ -42,7 +42,9 @@ function buildSurahs(pageSrc: string, surahNumbers: number[]): SurahAudioInfo[] 
       if (r.surah && !seenSurahs.has(r.surah)) {
         seenSurahs.add(r.surah);
         const sMeta = surahs.find((s) => s.number === r.surah);
-        const count = boxes.filter((b) => b.surah === r.surah).length || sMeta?.ayahCount || 0;
+        // عدد الآيات = أرقام الآيات المختلفة (الآية الطويلة قد يكون لها مربع لكل سطر)
+        const count = new Set(boxes.filter((b) => b.surah === r.surah && b.ayah > 0).map((b) => b.ayah)).size
+          || sMeta?.ayahCount || 0;
         list.push({
           name: r.name || sMeta?.name || `سورة ${r.surah}`,
           number: r.surah,
@@ -63,7 +65,8 @@ function buildSurahs(pageSrc: string, surahNumbers: number[]): SurahAudioInfo[] 
 
   return allSurahNums.map((num) => {
     const sMeta = surahs.find((s) => s.number === num);
-    const count = boxes.filter((b) => b.surah === num).length || sMeta?.ayahCount || 0;
+    const count = new Set(boxes.filter((b) => b.surah === num && b.ayah > 0).map((b) => b.ayah)).size
+      || sMeta?.ayahCount || 0;
     return {
       name: sMeta ? sMeta.name : `سورة ${num}`,
       number: num,

@@ -3,7 +3,9 @@ import { useSearchParams } from "react-router-dom";
 import { Upload, Play, Pause, Save, Trash2, GraduationCap, Baby, Loader2, CheckCircle2, RotateCcw, SkipBack, SkipForward, Link2, Clock } from "lucide-react";
 import { ensureCorpus, type SurahText } from "@/data/quranText";
 import { getSurahTimings, saveSurahTimings, AYAH_COUNTS, type SurahTimings, type AudioSegment } from "@/data/ayahTimings";
-import { getPageAyahBoxes, savePageAyahBoxes, getAllPageSources } from "@/data/ayahCoordinates";
+import { getSurahAudioUrl } from "@/data/audioUrls";
+import { saveAudioToCache } from "@/data/offlineAudioCache";
+import { getPageAyahBoxes, savePagesAyahBoxes, getAllPageSources } from "@/data/ayahCoordinates";
 import { getCustomPages } from "@/data/customPages";
 import { useToast } from "@/hooks/use-toast";
 import AppLoader from "@/components/ui/app-loader";
@@ -18,12 +20,6 @@ import AppLoader from "@/components/ui/app-loader";
  *
  * NOTE: النسخة 2 — تم تجميعها مرة أخرى لضمان تضمين رفع الملف.
  */
-
-const SURAH_NAMES: Record<number, string> = {
-  1: "الفاتحة", 2: "الناس", 3: "الفلق", 4: "الإخلاص", 5: "المسد",
-  6: "النصر", 7: "الكافرون", 8: "الكوثر", 9: "الماعون", 10: "قريش",
-  11: "الفيل", 12: "الهمزة", 13: "العصر", 14: "التكاثر",
-};
 
 const fmt = (s: number) => {
   if (!isFinite(s) || s < 0) s = 0;
@@ -41,6 +37,7 @@ export default function ShadingPage() {
   const [corpus, setCorpus] = useState<SurahText[]>([]);
   const [surah, setSurah] = useState<number>(initialSurah);
   const [audioUrl, setAudioUrl] = useState<string>("");
+  const [audioFile, setAudioFile] = useState<File | null>(null);
   const [audioName, setAudioName] = useState<string>("");
   const [duration, setDuration] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -61,7 +58,18 @@ export default function ShadingPage() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  // قائمة السور بالترقيم القياسي للمصحف (نفس ترقيم النص والتوقيتات ومربعات
+  // التظليل وملفات الصوت) — لا ترقيم معكوس يدوي حتى لا يختلط الناس بالبقرة.
+  const surahOptions = useMemo(
+    () => corpus
+      .filter((s) => s.ayahs.length > 0)
+      .map((s) => ({ number: s.app, name: s.name }))
+      .sort((a, b) => a.number - b.number),
+    [corpus],
+  );
+
   const surahText = useMemo(() => corpus.find((s) => s.app === surah), [corpus, surah]);
+  const surahName = surahText?.name || `سورة ${surah}`;
   const ayahCount = AYAH_COUNTS[surah] || surahText?.ayahs.length || 0;
 
   // تحميل النص + التوقيتات المحفوظة
@@ -88,6 +96,12 @@ export default function ShadingPage() {
     })();
     return () => { alive = false; };
   }, [initialSurah]);
+
+  // إن كان رقم السورة في الرابط غير موجود في النص، انتقل لأول سورة متاحة
+  useEffect(() => {
+    if (!corpus.length) return;
+    if (!corpus.some((s) => s.app === surah)) setSurah(corpus[0].app);
+  }, [corpus, surah]);
 
   // عند تغيير السورة: أعد تحميل توقيتاتها
   useEffect(() => {
@@ -148,6 +162,7 @@ export default function ShadingPage() {
     if (!f) return;
     if (audioUrl.startsWith("blob:")) URL.revokeObjectURL(audioUrl);
     const url = URL.createObjectURL(f);
+    setAudioFile(f);
     setAudioUrl(url);
     setAudioName(f.name);
     setPlaying(false);
@@ -211,11 +226,14 @@ export default function ShadingPage() {
       kidsStart: kidsStart ?? undefined,
       segments: segments.length ? segments : undefined,
     };
+    if (audioFile) {
+      await saveAudioToCache(getSurahAudioUrl(surah), surah, audioFile, "teacher").catch(() => {});
+    }
     await saveSurahTimings(surah, payload);
     dirtyRef.current = false;
     setSaved(true);
     setTimeout(() => setSaved(false), 2500);
-  }, [teacher, kids, kidsStart, segments, surah]);
+  }, [teacher, kids, kidsStart, segments, surah, audioFile]);
 
   // حفظ تلقائي مباشر في الحاسوب والسيرفر بدون ضغط زر الحفظ
   useEffect(() => {
@@ -246,11 +264,14 @@ export default function ShadingPage() {
       // بناء مقاطع من teacher/kids إذا لم توجد segments من المقسّم
       let segs: AudioSegment[] = segments.filter((s) => typeof s.start === "number");
       if (segs.length === 0) {
+        // نهاية آخر آية مسجّلة: نهاية الملف الصوتي إن كانت معروفة (وإلا ٨ ثوانٍ تقديراً)
+        const fileDuration = audioRef.current?.duration;
+        const lastEnd = fileDuration && isFinite(fileDuration) && fileDuration > 0 ? fileDuration : undefined;
         const mk = (arr: number[], speaker: "teacher" | "kids") =>
           arr.map((start, i) => ({
             id: `${speaker}-${i}`,
             start,
-            end: arr[i + 1] ?? start + 8,
+            end: arr[i + 1] ?? lastEnd ?? start + 8,
             speaker,
             ayah: i + 1,
             label: `آية ${i + 1}`,
@@ -269,6 +290,7 @@ export default function ShadingPage() {
         return;
       }
       const allSrcs = [...getAllPageSources(), ...getCustomPages().map((p) => p.src)];
+      const updates: Array<{ src: string; boxes: ReturnType<typeof getPageAyahBoxes> }> = [];
       let linked = 0;
       for (const src of allSrcs) {
         const boxes = getPageAyahBoxes(src);
@@ -278,26 +300,38 @@ export default function ShadingPage() {
           if (b.surah !== surah) return b;
           const t = tByAyah.get(b.ayah), k = kByAyah.get(b.ayah);
           if (!t && !k) return b;
-          changed = true; linked++;
-          return {
+          const merged = {
             ...b,
             audioStart: t ? t.start : b.audioStart,
             audioEnd: t ? t.end : b.audioEnd,
             kidsStart: k ? k.start : b.kidsStart,
             kidsEnd: k ? k.end : b.kidsEnd,
           };
+          // لا نعدّ المربع «مربوطاً» ولا نعيد حفظ صفحته إن كانت القيم نفسها
+          if (
+            merged.audioStart !== b.audioStart ||
+            merged.audioEnd !== b.audioEnd ||
+            merged.kidsStart !== b.kidsStart ||
+            merged.kidsEnd !== b.kidsEnd
+          ) {
+            changed = true;
+            linked++;
+          }
+          return merged;
         });
-        if (changed) await savePageAyahBoxes(src, next);
+        if (changed) updates.push({ src, boxes: next });
       }
+      // حفظ واحد لكل الصفحات المتغيّرة (بدل طلب شبكة لكل صفحة على حدة)
+      if (updates.length > 0) await savePagesAyahBoxes(updates);
       toast({
         title: linked > 0 ? `تم ربط ${linked} آية بالتظليل` : "لم تُربط آيات",
-        description: linked > 0 ? `سورة ${SURAH_NAMES[surah] || surah} — التظليل سيظهر في /calibrate والمصحف` : "لا توجد مربعات تظليل لهذه السورة بعد — ظلّلها في /calibrate أولاً.",
+        description: linked > 0 ? `سورة ${surahName} — التظليل سيظهر في /calibrate والمصحف` : "لا توجد مربعات تظليل لهذه السورة بعد — ظلّلها في /calibrate أولاً.",
         variant: linked > 0 ? "default" : "destructive",
       });
     } finally {
       setLinking(false);
     }
-  }, [segments, teacher, kids, surah]);
+  }, [segments, teacher, kids, surah, surahName]);
 
   if (loading) {
     return (
@@ -318,16 +352,7 @@ export default function ShadingPage() {
         className="hidden"
         onChange={(e) => { onFile(e.target.files?.[0] || null); e.target.value = ""; }}
       />
-            <audio ref={audioRef} src={audioUrl || undefined} preload="metadata" className="hidden" />
-
-      {/* ملف الصوت المخفّي — هذا العنصر كان مفقوداً */}
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="audio/*"
-        className="hidden"
-        onChange={(e) => { onFile(e.target.files?.[0] || null); e.target.value = ""; }}
-      />
+      <audio ref={audioRef} src={audioUrl || undefined} preload="metadata" className="hidden" />
 
       <div className="max-w-3xl mx-auto p-4 space-y-4">
         {/* الرأس: السورة + الحفظ */}
@@ -345,8 +370,8 @@ export default function ShadingPage() {
             onChange={(e) => setSurah(Number(e.target.value))}
             className="rounded-xl bg-card border border-border px-3 py-2 text-sm font-bold"
           >
-            {Object.entries(SURAH_NAMES).map(([n, name]) => (
-              <option key={n} value={n}>{name}</option>
+            {surahOptions.map((s) => (
+              <option key={s.number} value={s.number}>{s.name}</option>
             ))}
           </select>
 

@@ -39,7 +39,7 @@ export default function AppNav({
   const [coins, setCoins] = useState(getCoins);
   const [pinAction, setPinAction] = useState<null | "unlock" | "parent" | "settings">(null);
   const [showLockGate, setShowLockGate] = useState(false);
-  const [lockGateTarget, setLockGateTarget] = useState("الألعاب");
+  const [lockGateTarget, setLockGateTarget] = useState("المملكة");
   const [isMobile, setIsMobile] = useState(() => typeof window !== "undefined" ? window.innerWidth < 768 : false);
   const [isNavCollapsed, setIsNavCollapsed] = useState(false);
 
@@ -77,7 +77,7 @@ export default function AppNav({
 
   const handleGamesClick = (e?: React.MouseEvent) => {
     if (e) { e.preventDefault(); e.stopPropagation(); }
-    if (isGamesLocked()) { setLockGateTarget("الألعاب"); setShowLockGate(true); return; }
+    if (isGamesLocked()) { setLockGateTarget("المملكة"); setShowLockGate(true); return; }
     safeNavigate("/games");
   };
 
@@ -158,7 +158,7 @@ export default function AppNav({
       return [
         { path: "/audio", icon: Headphones, label: "التلاوات", onClick: () => safeNavigate("/audio") },
         { path: "/mushaf", icon: BookOpen, label: "المصحف", onClick: () => safeNavigate("/mushaf") },
-        { path: "/games", icon: Gamepad2, label: "الألعاب", onClick: () => handleGamesClick(), locked: isGamesLocked() },
+        { path: "/games", icon: Gamepad2, label: "المملكة", onClick: () => handleGamesClick(), locked: isGamesLocked() },
         { path: "/shop", icon: ShoppingBag, label: "المتجر", onClick: () => handleShopClick(), locked: isGamesLocked() },
         { path: "/profiles", icon: User, label: "الحساب", onClick: () => safeNavigate("/profiles") },
       ];
@@ -173,7 +173,7 @@ export default function AppNav({
     return [
       { path: "/audio", icon: Headphones, label: "التلاوات", onClick: () => safeNavigate("/audio") },
       { path: "/mushaf", icon: BookOpen, label: "المصحف", onClick: () => safeNavigate("/mushaf") },
-      { path: "/games", icon: Gamepad2, label: "الألعاب", onClick: () => handleGamesClick(), locked: isGamesLocked() },
+      { path: "/games", icon: Gamepad2, label: "المملكة", onClick: () => handleGamesClick(), locked: isGamesLocked() },
       { path: "/settings", icon: Settings, label: "الإعدادات", onClick: handleSettingsClick },
     ];
   };
@@ -222,7 +222,7 @@ export default function AppNav({
     if (kidsMode) {
       return (
         <div className="flex items-center justify-center gap-0.5 sm:gap-1 md:gap-1.5 flex-1 py-0.5 relative z-10 w-full">
-          {renderNavTab("/games", "الألعاب", Gamepad2, handleGamesClick, isGamesLocked() && (
+          {renderNavTab("/games", "المملكة", Gamepad2, handleGamesClick, isGamesLocked() && (
             <Lock className={`w-3 h-3 ${isActive("/games") ? "text-amber-200" : "text-amber-600 dark:text-amber-400"} animate-pulse shrink-0`} />
           ))}
           {renderNavTab("/audio", "التلاوات", Headphones, () => safeNavigate("/audio"))}
@@ -257,7 +257,7 @@ export default function AppNav({
       <div className="flex items-center justify-center gap-0.5 sm:gap-1 md:gap-1.5 flex-1 py-0.5 relative z-10 w-full">
         {renderNavTab("/audio", "التلاوات", Headphones, () => safeNavigate("/audio"))}
         {renderNavTab("/mushaf", "المصحف", BookOpen, () => safeNavigate("/mushaf"))}
-        {renderNavTab("/games", "الألعاب", Gamepad2, handleGamesClick, isGamesLocked() && (
+        {renderNavTab("/games", "المملكة", Gamepad2, handleGamesClick, isGamesLocked() && (
           <Lock className="w-3 h-3 text-amber-600 dark:text-amber-400 animate-pulse shrink-0" />
         ))}
         {renderNavTab(

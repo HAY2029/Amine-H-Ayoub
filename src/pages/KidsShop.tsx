@@ -333,7 +333,7 @@ export default function KidsShop() {
             }} 
             className="flex h-11 items-center gap-1.5 rounded-2xl bg-secondary text-secondary-foreground px-4 text-sm font-bold hover:brightness-95 active:scale-95 transition-all"
           >
-            <ArrowRight className="h-4 w-4" /> {isGamesLocked() ? "إلى التلاوة والدراسة" : "الألعاب"}
+            <ArrowRight className="h-4 w-4" /> {isGamesLocked() ? "إلى التلاوة والدراسة" : "المملكة"}
           </button>
           
           <h1 className="font-extrabold text-xl sm:text-2xl text-gradient-gold flex items-center gap-2">

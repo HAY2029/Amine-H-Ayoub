@@ -1,4 +1,6 @@
 import { supabase, hasValidSupabaseKey } from "../lib/supabase";
+import timingsDump from "./shading/timings-dump.json";
+import localCorpus from "./localQuranCorpus.json";
 
 /**
  * توقيتات الآيات اليدوية لكل سورة (بالثواني).
@@ -45,17 +47,29 @@ export interface SurahTimings {
   kidsAudioUrl?: string;      // uploaded kids recording
 }
 
+const dumpTimings = Object.fromEntries(
+  Object.entries(timingsDump as Record<string, SurahTimings>).map(([k, v]) => [Number(k), v]),
+);
+
 export const AYAH_TIMINGS: Record<number, SurahTimings | number[]> = {
   1: {
     teacher: [0, 5.5, 12.0, 18.0, 24.5, 31.0, 37.0],
     kidsStart: 43.0,
     kids: [43.0, 48.5, 55.0, 61.0, 67.5, 74.0, 80.0],
-  }
+  },
+  ...dumpTimings,
 };
 
 
 // === LocalStorage overrides (saved from /timings tool) ===
 const TIMINGS_STORAGE_KEY = "mushaf:ayahTimings:v1";
+
+const stripTransientBlobUrls = (entry: Partial<SurahTimings>): Partial<SurahTimings> => {
+  const clean = { ...entry };
+  if (clean.teacherAudioUrl?.startsWith("blob:")) delete clean.teacherAudioUrl;
+  if (clean.kidsAudioUrl?.startsWith("blob:")) delete clean.kidsAudioUrl;
+  return clean;
+};
 
 export const syncTimingsFromServer = async () => {
   if (typeof window === "undefined") return;
@@ -63,7 +77,8 @@ export const syncTimingsFromServer = async () => {
   // 1. مزامنة من ملفات السيرفر المحلي أولاً (الحاسوب)
   try {
     const res = await fetch("/api/save-timings", { cache: "no-store" });
-    if (res.ok) {
+    const ct = res.headers.get("content-type") || "";
+    if (res.ok && ct.includes("application/json")) {
       const localData = await res.json();
       if (localData && Object.keys(localData).length > 0) {
         const cur = getSavedTimings();
@@ -102,10 +117,13 @@ export function getSavedTimings(): Record<number, SurahTimings> {
 
 export async function saveSurahTimings(surahNumber: number, timings: Partial<SurahTimings>) {
   if (typeof window === "undefined") return;
+  const sanitized = stripTransientBlobUrls(timings);
   const all = getSavedTimings();
+  const prev = stripTransientBlobUrls(all[surahNumber] || { teacher: [] });
   all[surahNumber] = {
-    ...(all[surahNumber] || { teacher: [] }),
-    ...timings,
+    teacher: [],
+    ...prev,
+    ...sanitized,
   };
   localStorage.setItem(TIMINGS_STORAGE_KEY, JSON.stringify(all));
   
@@ -148,23 +166,21 @@ export function getSurahAyahTotal(surahNumber: number): number {
   return s?.ayahCount || AYAH_COUNTS[surahNumber] || 7;
 }
 
-/** Approximate ayah counts for surahs in this app (legacy fallback). */
-export const AYAH_COUNTS: Record<number, number> = {
-  1: 7,    // الفاتحة
-  2: 6,    // الناس
-  3: 5,    // الفلق
-  4: 4,    // الإخلاص
-  5: 5,    // المسد
-  6: 3,    // النصر
-  7: 6,    // الكافرون
-  8: 3,    // الكوثر
-  9: 7,    // الماعون
-  10: 4,   // قريش
-  11: 5,   // الفيل
-  12: 9,   // الهمزة
-  13: 3,   // العصر
-  14: 8,   // التكاثر
-};
+/**
+ * عدد آيات كل سورة بالترقيم القياسي للمصحف (1 = الفاتحة، 114 = الناس).
+ * يُشتق من النص المخزَّن نفسه حتى لا ينحرف عن الترقيم القياسي الذي تستخدمه
+ * التوقيتات ومربعات التظليل وروابط الصوت.
+ */
+export const AYAH_COUNTS: Record<number, number> = (() => {
+  const map: Record<number, number> = {};
+  for (const surah of localCorpus as Array<{ std?: number; ayahs?: unknown[] }>) {
+    if (surah?.std && Array.isArray(surah.ayahs) && surah.ayahs.length > 0) {
+      map[surah.std] = surah.ayahs.length;
+    }
+  }
+  if (!map[1]) map[1] = 7; // الفاتحة
+  return map;
+})();
 
 /** Normalize stored timings to the full SurahTimings shape. */
 function normalize(entry: SurahTimings | number[] | undefined): SurahTimings | null {
@@ -178,6 +194,47 @@ function resolveTimings(surahNumber: number): SurahTimings | null {
   const saved = getSavedTimings()[surahNumber];
   if (saved && ((saved.teacher && saved.teacher.length > 0) || (saved.kids && saved.kids.length > 0) || (saved.segments && saved.segments.length > 0))) return saved;
   return normalize(AYAH_TIMINGS[surahNumber]);
+}
+
+/**
+ * أوزان أطوال آيات السورة (رواية حفص) لتحسين التقدير الزمني عند غياب توقيتات يدوية.
+ * الآية الطويلة تُعطى زمناً أكبر من القصيرة بدل القسمة المتساوية.
+ */
+const AYAH_LENGTHS: Record<number, number[]> = (() => {
+  const map: Record<number, number[]> = {};
+  for (const surah of localCorpus as Array<{ std?: number; ayahs?: Array<{ text?: string }> }>) {
+    if (!surah?.std || !Array.isArray(surah.ayahs)) continue;
+    map[surah.std] = surah.ayahs.map((a) => {
+      const clean = (a?.text || "").replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u08F0-\u08FF]/g, "");
+      return Math.max(8, clean.length);
+    });
+  }
+  return map;
+})();
+
+/**
+ * حدود زمنية تراكمية لكل آية داخل ملف السورة (0 → duration).
+ * تُستخدم كتقدير ذكي عندما لا توجد توقيتات مسجّلة، فيبقى التظليل ملاصقاً للآية المسموعة.
+ */
+export function getAyahTimeBounds(
+  surahNumber: number,
+  duration: number,
+  ayahCount?: number,
+): number[] {
+  const total = Math.max(1, ayahCount || AYAH_COUNTS[surahNumber] || 1);
+  const lengths = AYAH_LENGTHS[surahNumber];
+  const weights = Array.from({ length: total }, (_, i) => {
+    const len = lengths?.[i];
+    return len && Number.isFinite(len) ? len : 1;
+  });
+  const sum = weights.reduce((a, b) => a + b, 0) || total;
+  const bounds = [0];
+  let acc = 0;
+  for (const w of weights) {
+    acc += w;
+    bounds.push((acc / sum) * duration);
+  }
+  return bounds;
 }
 
 export function getSurahTimings(surahNumber: number): SurahTimings | null {

@@ -3069,7 +3069,10 @@ export default function KidsGames() {
               <span className="font-extrabold text-xs sm:text-sm text-foreground">{def.title}</span>
             </div>
           ) : (
-            <h1 className="font-extrabold text-base sm:text-lg text-gradient-gold order-first w-full text-center sm:w-auto sm:order-none">ركن الأطفال</h1>
+            <h1 className="font-extrabold text-base sm:text-lg text-gradient-gold order-first w-full text-center sm:w-auto sm:order-none inline-flex items-center justify-center gap-1.5">
+              <Crown className="w-4 h-4 text-amber-500 arena-crown-bob" />
+              <span>مملكة الأبطال</span>
+            </h1>
           )}
 
           <div className="flex items-center gap-1.5 shrink-0">
@@ -3112,7 +3115,7 @@ export default function KidsGames() {
         {def && (def.remote || def.engine === "remote") ? (
           <RemoteGameFrame def={def} onExit={requestExitGame} />
         ) : def && Engine ? (
-          <div data-game-panel className="card-nour p-3.5 sm:p-6 rounded-3xl border-2 border-accent/25 bg-card/95 shadow-2xl backdrop-blur-md animate-game-enter game-container space-y-3">
+          <div data-game-panel className="arena-portal-open card-nour p-3.5 sm:p-6 rounded-3xl border-2 border-accent/25 bg-card/95 shadow-2xl backdrop-blur-md game-container space-y-3">
             {/* شريط تحدي الألعاب العلوي (HUD) */}
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-accent/25 bg-gradient-to-l from-accent/10 via-card to-emerald-500/10 px-3 py-2">
               <div className="flex items-center gap-2.5 min-w-0">
@@ -3335,22 +3338,29 @@ export default function KidsGames() {
               };
               return (
                 <>
-                  <div className="mt-4 relative overflow-hidden rounded-[1.8rem] border-2 border-accent/35 bg-gradient-to-l from-accent/15 via-card to-emerald-500/10 p-3.5 sm:p-4 shadow-lg">
-                    <span className="pointer-events-none absolute -top-10 -left-10 w-32 h-32 rounded-full bg-accent/15 blur-2xl" aria-hidden />
+                  <div className="arena-rise mt-4 relative overflow-hidden rounded-[1.8rem] border-2 border-accent/35 bg-gradient-to-l from-accent/15 via-card to-emerald-500/10 p-3.5 sm:p-4 shadow-lg">
+                    {/* شفق سحري متحرك خلف الساحة */}
+                    <span className="arena-aurora pointer-events-none absolute inset-0 opacity-[0.14] dark:opacity-[0.22]" aria-hidden />
+                    <span className="pointer-events-none absolute -top-10 -left-10 w-32 h-32 rounded-full bg-accent/20 blur-2xl" aria-hidden />
+                    <span className="pointer-events-none absolute -bottom-12 -right-8 w-36 h-36 rounded-full bg-emerald-400/20 blur-2xl" aria-hidden />
+                    {/* نجوم تتلألأ */}
+                    <Sparkles className="arena-twinkle pointer-events-none absolute top-3 left-6 w-3.5 h-3.5 text-amber-400" style={{ animationDelay: "0.4s" }} aria-hidden />
+                    <Sparkles className="arena-twinkle pointer-events-none absolute top-11 left-24 w-2.5 h-2.5 text-emerald-400" style={{ animationDelay: "1.4s" }} aria-hidden />
+                    <Sparkles className="arena-twinkle pointer-events-none absolute bottom-4 left-14 w-3 h-3 text-sky-400" style={{ animationDelay: "2.2s" }} aria-hidden />
                     <div className="relative flex flex-wrap items-center justify-between gap-2.5">
                       <div className="flex items-center gap-2.5">
-                        <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-stone-950 flex items-center justify-center shadow-md shrink-0">
-                          <Crown className="w-6 h-6" />
+                        <span className="arena-badge-glow w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-stone-950 flex items-center justify-center shrink-0">
+                          <Crown className="arena-crown-bob w-6 h-6" />
                         </span>
                         <div>
-                          <h3 className="font-black text-base sm:text-xl text-foreground flex items-center gap-2">
-                            <span>ساحة تحديات القرآن الكبرى</span>
+                          <h3 className="font-black text-base sm:text-xl text-foreground flex flex-wrap items-center gap-2">
+                            <span className="arena-title-glow">مملكة تحديات القرآن الأسطورية</span>
                             <span className="rounded-full bg-accent/15 border border-accent/30 px-2 py-0.5 text-[10px] sm:text-xs font-extrabold text-accent">
-                              {myGames.length} لعبة قرآنية
+                              {myGames.length} لعبة سحرية
                             </span>
                           </h3>
                           <p className="text-[11px] font-bold text-muted-foreground">
-                            جميع الألعاب مخصصة لكتاب الله وحفظ السور — بلا ألعاب جانبية
+                            اختر تحدّيك، اجمع النجوم، وتوّج نفسك بلقب بطل القرآن
                           </p>
                         </div>
                       </div>
@@ -3367,7 +3377,7 @@ export default function KidsGames() {
                             onClick={pickRandomGame}
                             className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-600 text-white px-3.5 py-1.5 text-[11px] sm:text-xs font-black shadow-md hover:brightness-105 active:scale-95 transition-all shrink-0"
                           >
-                            <Sparkles className="w-3.5 h-3.5" />
+                            <Sparkles className="arena-twinkle w-3.5 h-3.5" />
                             <span>تحدٍّ عشوائي الآن</span>
                           </button>
                         )}
@@ -3412,13 +3422,18 @@ export default function KidsGames() {
                           key={g.id}
                           onClick={() => tapGame(g.id)}
                           {...(gi === 0 ? { "data-game-entry": "" } : {})}
-                          className={`group relative overflow-hidden rounded-[1.5rem] sm:rounded-[1.75rem] border-2 bg-card p-3 sm:p-4 text-right transition-all duration-200 animate-fade-up ${tilesLocked
+                          className={`arena-card group relative overflow-hidden rounded-[1.5rem] sm:rounded-[1.75rem] border-2 bg-card p-3 sm:p-4 text-right transition-all duration-200 animate-fade-up ${tilesLocked
                             ? "opacity-65 border-border"
                             : "border-border hover:border-accent/60 hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-accent/20 active:scale-95"
                             }`}
                           style={{ animationDelay: `${Math.min(gi, 10) * 50}ms` }}
                         >
                           <div className={`absolute inset-0 opacity-[0.11] group-hover:opacity-[0.18] transition-opacity ${g.tint}`} />
+                          <Sparkles
+                            className={`pointer-events-none absolute bottom-2 left-2 w-3 h-3 arena-twinkle ${tilesLocked ? "text-muted-foreground" : "text-amber-400"}`}
+                            style={{ animationDelay: `${(gi % 6) * 0.45}s` }}
+                            aria-hidden
+                          />
                           <div className="relative flex flex-col items-center text-center gap-2">
                             <div className="w-full flex items-center justify-between gap-1 text-[9px] sm:text-[10px] font-black">
                               <span className="rounded-full bg-secondary/90 text-muted-foreground px-2 py-0.5 truncate max-w-[65%]">
@@ -3764,7 +3779,7 @@ export default function KidsGames() {
       <QuranLockGateModal
         isOpen={showLockGateModal}
         onClose={() => setShowLockGateModal(false)}
-        targetName="الألعاب"
+        targetName="المملكة"
       />
 
       {/* عجلة البركة اليومية */}

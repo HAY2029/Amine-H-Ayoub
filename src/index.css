@@ -2832,6 +2832,117 @@ html[data-theme="dark"],
   animation-delay: var(--ember-delay, 0s);
 }
 
+/* ============================================================
+   مملكة أبطال القرآن — ساحة الألعاب الأسطورية
+   أنميشن ساحر للأطفال، CSS خالص (بلا JS) فلا يؤثّر على الأداء.
+   ============================================================ */
+
+/* 1) شفق قطبي متحرك خلف الساحة */
+@keyframes arena-aurora-drift {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+.arena-aurora {
+  background-image: linear-gradient(
+    115deg,
+    rgba(251, 191, 36, 0.42) 0%,
+    rgba(16, 185, 129, 0.34) 25%,
+    rgba(56, 189, 248, 0.36) 50%,
+    rgba(236, 72, 153, 0.32) 75%,
+    rgba(251, 191, 36, 0.42) 100%
+  );
+  background-size: 400% 400%;
+  animation: arena-aurora-drift 16s ease-in-out infinite;
+}
+
+/* 2) نجوم تتلألأ */
+@keyframes arena-twinkle {
+  0%, 100% { opacity: 0.12; transform: scale(0.65) rotate(0deg); }
+  50%      { opacity: 0.95; transform: scale(1.25) rotate(12deg); }
+}
+.arena-twinkle {
+  animation: arena-twinkle var(--tw-dur, 3.2s) ease-in-out infinite;
+  animation-delay: var(--tw-delay, 0s);
+}
+
+/* 3) لمعة تمرّ على بطاقة اللعبة عند المرور عليها */
+.arena-card {
+  position: relative;
+  overflow: hidden;
+}
+.arena-card::after {
+  content: "";
+  position: absolute;
+  top: -40%;
+  bottom: -40%;
+  width: 45%;
+  left: -60%;
+  background: linear-gradient(100deg, transparent 0%, rgba(255, 255, 255, 0.45) 50%, transparent 100%);
+  transform: skewX(-18deg);
+  opacity: 0;
+  pointer-events: none;
+}
+@keyframes arena-sheen {
+  0%   { left: -60%; opacity: 0; }
+  25%  { opacity: 1; }
+  100% { left: 120%; opacity: 0; }
+}
+.arena-card:hover::after,
+.arena-card:focus-visible::after {
+  animation: arena-sheen 0.85s ease-out;
+}
+
+/* 4) هالة ذهبية نابضة حول شارة المملكة */
+@keyframes arena-badge-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.45), 0 6px 16px -4px rgba(251, 191, 36, 0.55); }
+  50%      { box-shadow: 0 0 0 9px rgba(251, 191, 36, 0), 0 12px 26px -6px rgba(251, 191, 36, 0.85); }
+}
+.arena-badge-glow { animation: arena-badge-glow 2.6s ease-in-out infinite; }
+
+/* 5) عنوان الساحة: توهّج ذهبي نابض */
+@keyframes arena-title-glow {
+  0%, 100% { filter: drop-shadow(0 1px 6px rgba(251, 191, 36, 0.35)); }
+  50%      { filter: drop-shadow(0 2px 16px rgba(251, 191, 36, 0.75)); }
+}
+.arena-title-glow { animation: arena-title-glow 3.6s ease-in-out infinite; }
+
+/* 6) صعود ناعم لعناصر الساحة */
+@keyframes arena-rise {
+  from { opacity: 0; transform: translateY(16px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+.arena-rise { animation: arena-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* 7) بوابة دخول اللعبة: توهّج يُفتح ثم يستقر */
+@keyframes arena-portal-open {
+  0%   { opacity: 0; transform: scale(0.93) translateY(10px); filter: blur(6px) brightness(1.6); }
+  60%  { opacity: 1; transform: scale(1.01) translateY(0); filter: blur(0) brightness(1.12); }
+  100% { opacity: 1; transform: scale(1) translateY(0); filter: none; }
+}
+.arena-portal-open { animation: arena-portal-open 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* 8) تاج يطفو فوق البطاقات */
+@keyframes arena-crown-bob {
+  0%, 100% { transform: translateY(0) rotate(-4deg); }
+  50%      { transform: translateY(-3px) rotate(4deg); }
+}
+.arena-crown-bob { animation: arena-crown-bob 3.4s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .arena-aurora,
+  .arena-twinkle,
+  .arena-badge-glow,
+  .arena-title-glow,
+  .arena-rise,
+  .arena-portal-open,
+  .arena-crown-bob,
+  .arena-card:hover::after,
+  .arena-card:focus-visible::after {
+    animation: none !important;
+  }
+}
+
 /* توفير الطاقة والموارد: إيقاف كل الحركات والرسوميات تلقائياً فقط عندما تكون الشاشة مخفية أو التطبيق في الخلفية */
 html[data-page-hidden="true"] *,
 html[data-page-hidden="true"] *::before,

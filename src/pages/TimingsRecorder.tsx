@@ -3,6 +3,7 @@ import { Play, Pause, RotateCcw, Save, Check, Trash2, Wand2, Volume2, StopCircle
 import { Link } from "react-router-dom";
 import { getSavedTimings, saveSurahTimings, clearSavedSurahTimings, getSurahAyahTotal, SurahTimings, AudioSegment } from "@/data/ayahTimings";
 import { getAudioPath as audioPath } from "@/data/audioUrls";
+import { resolvePlayableAudioUrl } from "@/data/offlineAudioCache";
 import { detectSpeechSegments, alignSegmentsToCount, scoreSegments } from "@/data/audioSilence";
 import { surahs } from "@/data/surahs";
 
@@ -75,6 +76,7 @@ const fmt = (s: number) => {
 
 const TimingsRecorder = () => {
   const [surahNum, setSurahNum] = useState(1);
+  const [audioUrl, setAudioUrl] = useState<string>(() => audioPath(1));
   const [segments, setSegments] = useState<AudioSegment[]>([]);
   const [isPlaying, setIsPlaying] = useState(false);
   const [current, setCurrent] = useState(0);
@@ -105,6 +107,13 @@ const TimingsRecorder = () => {
     } else {
       setSegments([]);
     }
+    let alive = true;
+    const raw = audioPath(surahNum);
+    setAudioUrl(raw);
+    resolvePlayableAudioUrl(surahNum, raw, "teacher").then((playable) => {
+      if (alive && playable) setAudioUrl(playable);
+    }).catch(() => {});
+    return () => { alive = false; };
   }, [surahNum]);
 
   const togglePlay = () => {
@@ -172,8 +181,9 @@ const TimingsRecorder = () => {
 
       try {
         const name = SURAH_NAMES[num] || `سورة ${num}`;
+        const playable = await resolvePlayableAudioUrl(num, audioPath(num), "teacher").catch(() => audioPath(num));
         const { segments: detected } = await detectViaSilenceModule(
-          audioPath(num),
+          playable || audioPath(num),
           getSurahAyahTotal(num),
           minSilenceMs,
           silenceThreshold,
@@ -321,7 +331,7 @@ const TimingsRecorder = () => {
         <div className="card-nour backdrop-blur p-4 space-y-4">
           <audio
             ref={audioRef}
-            src={audioPath(surahNum)}
+            src={audioUrl}
             crossOrigin="anonymous"
             onPlay={() => setIsPlaying(true)}
             onPause={() => setIsPlaying(false)}

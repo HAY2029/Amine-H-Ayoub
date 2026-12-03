@@ -29,12 +29,13 @@ const isDiacritic = (cp: number): boolean =>
   (cp >= 0x06D6 && cp <= 0x06DC) ||  // علامات قرآنية
   (cp >= 0x06DF && cp <= 0x06E8) ||
   (cp >= 0x06EA && cp <= 0x06ED) ||
+  (cp >= 0x08D3 && cp <= 0x08FF) ||  // علامات وتنوين ورش (ࣰ ࣱ ࣲ...)
   cp === 0x0640;                     // تطويل
 
 /** يوحّد صور الألف/الياء/الواو/التاء المربوطة لمطابقة بحثية متساهلة. */
 const unifyCp = (cp: number): number => {
   if (cp === 0x0622 || cp === 0x0623 || cp === 0x0625 || cp === 0x0671 || cp === 0x0670) return 0x0627; // آ أ إ ٱ وألف خنجرية → ا
-  if (cp === 0x0649 || cp === 0x0626 || cp === 0x06CC) return 0x064A; // ى ئ ياء فارسية → ي
+  if (cp === 0x0649 || cp === 0x0626 || cp === 0x06CC || cp === 0x06D2 || cp === 0x06D3) return 0x064A; // ى ئ ی ے ۓ → ي
   if (cp === 0x06A9) return 0x0643;                  // كاف فارسية → ك
   if (cp === 0x0624) return 0x0648;                  // ؤ → و
   if (cp === 0x0629) return 0x0647;                  // ة → ه
@@ -98,15 +99,43 @@ export const isCorpusReady = (): boolean => true;
 
 export interface SearchHit { app: number; name: string; ayah: number; text: string; count: number }
 
-/** يبحث عن كلمة في كل سور التطبيق ويُرجع كل المواضع (مع عدد التكرار في الآية). */
-export function searchWord(query: string, corpus: SurahText[]): SearchHit[] {
+export interface SearchOptions {
+  /** عند التفعيل يطابق أجزاء الكلمات أيضاً؛ افتراضياً يطابق كلمةً كاملة أو عبارةً متصلة. */
+  partial?: boolean;
+}
+
+const countWordOrPhraseMatches = (normalizedText: string, normalizedQuery: string, partial: boolean): number => {
+  if (!normalizedQuery || !normalizedText) return 0;
+  const qTokens = normalizedQuery.split(" ").filter(Boolean);
+  const tTokens = normalizedText.split(" ").filter(Boolean);
+  if (qTokens.length === 0 || tTokens.length === 0) return 0;
+
+  if (qTokens.length === 1) {
+    const token = qTokens[0];
+    return tTokens.filter((w) => (partial ? w.includes(token) : w === token)).length;
+  }
+
+  let count = 0;
+  for (let i = 0; i <= tTokens.length - qTokens.length; i++) {
+    let ok = true;
+    for (let j = 0; j < qTokens.length; j++) {
+      const match = partial ? tTokens[i + j].includes(qTokens[j]) : tTokens[i + j] === qTokens[j];
+      if (!match) { ok = false; break; }
+    }
+    if (ok) count++;
+  }
+  return count;
+};
+
+/** يبحث عن كلمة أو عبارة في كل سور التطبيق ويُرجع كل المواضع (مع عدد التكرار في الآية). */
+export function searchWord(query: string, corpus: SurahText[], options?: SearchOptions): SearchHit[] {
   const q = normalizeArabic(query);
   if (!q) return [];
+  const partial = options?.partial ?? false;
   const hits: SearchHit[] = [];
   for (const s of corpus) {
     for (const a of s.ayahs) {
-      const words = normalizeArabic(a.text).split(" ");
-      const count = words.filter(w => w.includes(q)).length;
+      const count = countWordOrPhraseMatches(normalizeArabic(a.text), q, partial);
       if (count > 0) hits.push({ app: s.app, name: s.name, ayah: a.n, text: a.text, count });
     }
   }
@@ -114,10 +143,32 @@ export function searchWord(query: string, corpus: SurahText[]): SearchHit[] {
 }
 
 /** يُحدّد الكلمات المطابِقة داخل آية لإبرازها عند العرض. */
-export function matchedWordIndices(text: string, query: string): Set<number> {
+export function matchedWordIndices(text: string, query: string, options?: SearchOptions): Set<number> {
   const q = normalizeArabic(query);
   const out = new Set<number>();
   if (!q) return out;
-  text.split(/\s+/).forEach((w, i) => { if (normalizeArabic(w).includes(q)) out.add(i); });
+  const partial = options?.partial ?? false;
+  const qTokens = q.split(" ").filter(Boolean);
+  const rawWords = text.split(/\s+/);
+  const normWords = rawWords.map((w) => normalizeArabic(w));
+
+  if (qTokens.length === 1) {
+    const token = qTokens[0];
+    normWords.forEach((w, i) => {
+      if (partial ? w.includes(token) : w === token) out.add(i);
+    });
+    return out;
+  }
+
+  for (let i = 0; i <= normWords.length - qTokens.length; i++) {
+    let ok = true;
+    for (let j = 0; j < qTokens.length; j++) {
+      const match = partial ? normWords[i + j].includes(qTokens[j]) : normWords[i + j] === qTokens[j];
+      if (!match) { ok = false; break; }
+    }
+    if (ok) {
+      for (let j = 0; j < qTokens.length; j++) out.add(i + j);
+    }
+  }
   return out;
 }

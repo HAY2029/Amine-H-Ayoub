@@ -5,7 +5,7 @@ import {
 import { getPageAyahBoxes } from "@/data/ayahCoordinates";
 import { getSavedTimings, getSurahTimings, type SurahTimings } from "@/data/ayahTimings";
 import { getAudioPath } from "@/data/audioUrls";
-import { resolvePlayableAudioUrl } from "@/data/offlineAudioCache";
+import { resolveMushafAudioUrl, resolvePlayableAudioUrl } from "@/data/offlineAudioCache";
 import { getAudioRouteEpoch, isAudioRouteEpochCurrent } from "@/contexts/audioContext";
 import { getAllSurahs } from "@/data/quranData";
 import { toast } from "@/hooks/use-toast";
@@ -375,7 +375,7 @@ export default function AyahRangePlayer({
         const remote = getAudioPath(n, sp);
         let resolved = remote;
         try {
-          resolved = (await resolvePlayableAudioUrl(n, remote, sp)) || remote;
+          resolved = (await resolveMushafAudioUrl(n, sp, remote)) || remote;
         } catch {
           resolved = remote;
         }

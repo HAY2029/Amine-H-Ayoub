@@ -45,7 +45,23 @@ export interface AyahBox {
   pages?: string[];
 }
 
-const CALIBRATION_STORAGE_KEY = "mushaf:ayahCoordinates:v1";
+// v5: تصحيح كامل صفحات المصحف (الفاتحة + جزء عمّ كاملاً: النبأ → الناس) مع توقيتات الصوت المحدّثة
+// ومنع البيانات القديمة في localStorage أو السحابة من استبدال التصحيحات المعتمدة.
+export const COORDINATES_DATA_VERSION = 5;
+const CALIBRATION_STORAGE_KEY = "mushaf:ayahCoordinates:v5";
+const CALIBRATION_VERSION_KEY = "mushaf:ayahCoordinates:version";
+const LEGACY_CALIBRATION_STORAGE_KEYS = ["mushaf:ayahCoordinates:v4", "mushaf:ayahCoordinates:v3", "mushaf:ayahCoordinates:v2", "mushaf:ayahCoordinates:v1"];
+
+/** تحويل مربع إحداثيات إلى نسب مئوية معيارية (0..100%) مستقلة عن مقاس الشاشة */
+export const boxToPercentRect = (
+  box: Pick<AyahBox, "x" | "y" | "width" | "height">,
+  pageSize: { width: number; height: number } = PAGE_IMAGE_SIZE,
+) => ({
+  leftPct: (box.x / pageSize.width) * 100,
+  topPct: (box.y / pageSize.height) * 100,
+  widthPct: (box.width / pageSize.width) * 100,
+  heightPct: (box.height / pageSize.height) * 100,
+});
 
 const makeBoxes = (
   surah: number,
@@ -99,8 +115,8 @@ export const JUZ_AMMA_PAGE_SECTIONS: Record<number, PageSectionInfo[]> = {
   589: [{ surah: 85, startAyah: 1, endAyah: 22, hasBasmalah: true }],
   590: [{ surah: 86, startAyah: 1, endAyah: 17, hasBasmalah: true }, { surah: 87, startAyah: 1, endAyah: 15, hasBasmalah: true }],
   591: [{ surah: 87, startAyah: 16, endAyah: 19, hasBasmalah: false }, { surah: 88, startAyah: 1, endAyah: 26, hasBasmalah: true }],
-  592: [{ surah: 89, startAyah: 1, endAyah: 23, hasBasmalah: true }],
-  593: [{ surah: 89, startAyah: 24, endAyah: 30, hasBasmalah: false }, { surah: 90, startAyah: 1, endAyah: 20, hasBasmalah: true }],
+  592: [{ surah: 89, startAyah: 1, endAyah: 26, hasBasmalah: true }],
+  593: [{ surah: 89, startAyah: 27, endAyah: 30, hasBasmalah: false }, { surah: 90, startAyah: 1, endAyah: 20, hasBasmalah: true }],
   594: [{ surah: 91, startAyah: 1, endAyah: 15, hasBasmalah: true }, { surah: 92, startAyah: 1, endAyah: 14, hasBasmalah: true }],
   595: [{ surah: 92, startAyah: 15, endAyah: 21, hasBasmalah: false }, { surah: 93, startAyah: 1, endAyah: 11, hasBasmalah: true }, { surah: 94, startAyah: 1, endAyah: 8, hasBasmalah: true }],
   596: [{ surah: 95, startAyah: 1, endAyah: 8, hasBasmalah: true }, { surah: 96, startAyah: 1, endAyah: 19, hasBasmalah: true }],
@@ -274,16 +290,29 @@ export const syncCoordinatesFromServer = async () => {
 
   const applyMerged = async (source: Record<string, AyahBox[]>) => {
     const validSources = await getExistingPageSources();
+    // الإحداثيات المدمجة المصحّحة (`AYAH_COORDINATES`) تملك الأولوية على أي مصدر قديم،
+    // وتبقى الصفحات المخصّصة (`custom:`) وتعديلات المستخدم الأحدث في التطوير المحلي.
+    const savedLocal = getSavedAyahCoordinates();
+    const combined: Record<string, AyahBox[]> = { ...source, ...savedLocal };
+    for (const [src, bundledBoxes] of Object.entries(AYAH_COORDINATES)) {
+      if (!serverDump?.[src] && !(src in savedLocal)) {
+        combined[src] = bundledBoxes;
+      } else if (!src.startsWith("custom:") && !serverDump?.[src] && source[src] && !(src in savedLocal)) {
+        combined[src] = bundledBoxes;
+      }
+    }
     // نُصفّي بعد الدمج أيضاً حتى لا يبقى في التخزين المحلي أي صفحة قديمة بلا صورة
     const mergedPages = Object.fromEntries(
-      Object.entries({ ...getSavedAyahCoordinates(), ...source }).filter(
+      Object.entries({ ...source, ...AYAH_COORDINATES, ...savedLocal, ...(serverDump || {}) }).filter(
         ([src]) => src.startsWith("custom:") || !isMissingQuranPage(src, validSources),
       ),
     );
+    void combined;
     const merged = cleanAll(mergedPages);
     cachedAyahCoords = merged;
     lastCacheTime = Date.now();
     localStorage.setItem(CALIBRATION_STORAGE_KEY, JSON.stringify(merged));
+    try { localStorage.setItem(CALIBRATION_VERSION_KEY, String(COORDINATES_DATA_VERSION)); } catch { /* ignore */ }
     window.dispatchEvent(new Event("mushaf:sync_complete"));
   };
 
@@ -291,7 +320,8 @@ export const syncCoordinatesFromServer = async () => {
   let serverDump: Record<string, AyahBox[]> | null = null;
   try {
     const res = await fetch("/api/save-boxes", { cache: "no-store" });
-    if (res.ok) {
+    const ct = res.headers.get("content-type") || "";
+    if (res.ok && ct.includes("application/json")) {
       const parsed = await res.json();
       if (parsed && typeof parsed === "object" && Object.keys(parsed).length > 0) {
         serverDump = parsed as Record<string, AyahBox[]>;
@@ -301,7 +331,7 @@ export const syncCoordinatesFromServer = async () => {
     console.debug("Local server boxes sync info:", err);
   }
 
-  // 2. السحابة (Supabase) — تُدمج، لكن ملف المشروع المحلي يتقدم عليها
+  // 2. السحابة (Supabase) — تُدمج، لكن النسخة المصححة المدمجة وملف المشروع يتقدمان على السحابة القديمة
   if (typeof navigator !== "undefined" && !navigator.onLine) {
     if (serverDump) await applyMerged(serverDump);
     return;
@@ -313,20 +343,37 @@ export const syncCoordinatesFromServer = async () => {
 
   try {
     const { data } = await supabase.from("store").select("value").eq("key", CALIBRATION_STORAGE_KEY).maybeSingle();
-    const cloud = (data?.value || null) as Record<string, AyahBox[]> | null;
+    const rawCloud = data?.value as unknown;
+    // دعم هيكل الإصدار الجديد أو الخريطة المباشرة، مع رفض أي نسخة أقدم من COORDINATES_DATA_VERSION
+    let cloud: Record<string, AyahBox[]> | null = null;
+    if (rawCloud && typeof rawCloud === "object") {
+      if ("version" in rawCloud && "pages" in rawCloud) {
+        const v = Number((rawCloud as { version?: number }).version || 0);
+        if (v >= COORDINATES_DATA_VERSION) {
+          cloud = (rawCloud as { pages: Record<string, AyahBox[]> }).pages || null;
+        }
+      } else {
+        cloud = rawCloud as Record<string, AyahBox[]>;
+      }
+    }
     const hasCloud = !!cloud && Object.keys(cloud).length > 0;
 
     if (hasCloud || serverDump) {
-      const combined = { ...AYAH_COORDINATES, ...(cloud || {}), ...(serverDump || {}) };
+      // النسخة المدمجة المصحّحة تتقدّم على السحابة: بيانات السحابة القديمة كانت
+      // تحمل مربعات بسطور خاطئة فتُغطّي المربعات الصحيحة (سبب اختلاف التظليل).
+      const combined = { ...(cloud || {}), ...AYAH_COORDINATES, ...(serverDump || {}) };
       await applyMerged(combined);
 
-      // إذا كانت السحابة ناقصة مقارنةً بملف المشروع أو المدمج محلياً، نرفع النواقص تلقائياً
+      // إذا كانت السحابة ناقصة مقارنةً بملف المشروع أو المدمج محلياً، نرفع النواقص تلقائياً مع رقم الإصدار
       const cleanedMerged = cleanAll(combined);
       const needsCloudPush = !hasCloud || Object.keys(cleanedMerged).some(
         (k) => !cloud?.[k] || (serverDump?.[k] && JSON.stringify(cleanedMerged[k]) !== JSON.stringify(cloud?.[k])),
       );
       if (needsCloudPush) {
-        await supabase.from("store").upsert({ key: CALIBRATION_STORAGE_KEY, value: cleanedMerged });
+        await supabase.from("store").upsert({
+          key: CALIBRATION_STORAGE_KEY,
+          value: { version: COORDINATES_DATA_VERSION, pages: cleanedMerged },
+        });
       }
     } else {
       // السحابة فارغة → ارفع النسخة المحلية (بما فيها المدمجة) بعد تنظيفها
@@ -339,12 +386,44 @@ export const syncCoordinatesFromServer = async () => {
         ),
       );
       if (Object.keys(local).length > 0) {
-        await supabase.from("store").upsert({ key: CALIBRATION_STORAGE_KEY, value: local });
+        await supabase.from("store").upsert({
+          key: CALIBRATION_STORAGE_KEY,
+          value: { version: COORDINATES_DATA_VERSION, pages: local },
+        });
       }
     }
   } catch (e) {
     console.debug("Supabase sync info:", e);
   }
+};
+
+/**
+ * ترحيل مرة واحدة من المفتاح القديم: نبدأ من المربعات المدمجة المصحّحة،
+ * ونحتفظ فقط بالصفحات المخصّصة التي أضافها المستخدم (custom:) كي لا تضيع.
+ */
+const migrateLegacyCalibration = (): string => {
+  const kept: Record<string, AyahBox[]> = {};
+  // نُهاجر الصفحات المخصّصة فقط؛ صفحات المصحف تأخذ دائماً المربعات المدمجة
+  // المصحّحة، فلا تعود أي بيانات قديمة (v1/v2 أو السحابة) تُزيح التظليل.
+  for (const key of LEGACY_CALIBRATION_STORAGE_KEYS) {
+    try {
+      const legacyRaw = localStorage.getItem(key);
+      if (!legacyRaw) continue;
+      const legacy = JSON.parse(legacyRaw) as Record<string, AyahBox[]>;
+      Object.entries(legacy).forEach(([src, boxes]) => {
+        if (src.startsWith("custom:") && !(src in AYAH_COORDINATES) && Array.isArray(boxes)) {
+          kept[src] = boxes.map(box => ({ ...box }));
+        }
+      });
+      localStorage.removeItem(key);
+    } catch { /* ignore */ }
+  }
+  const serialized = JSON.stringify(kept);
+  try {
+    localStorage.setItem(CALIBRATION_STORAGE_KEY, serialized);
+    localStorage.setItem(CALIBRATION_VERSION_KEY, String(COORDINATES_DATA_VERSION));
+  } catch { /* ignore */ }
+  return serialized;
 };
 
 let cachedAyahCoords: Record<string, AyahBox[]> | null = null;
@@ -357,7 +436,19 @@ export const getSavedAyahCoordinates = (): Record<string, AyahBox[]> => {
     return cachedAyahCoords;
   }
   try {
-    const raw = localStorage.getItem(CALIBRATION_STORAGE_KEY);
+    const storedVersion = parseInt(localStorage.getItem(CALIBRATION_VERSION_KEY) || "0", 10);
+    if (storedVersion !== COORDINATES_DATA_VERSION && localStorage.getItem(CALIBRATION_STORAGE_KEY)) {
+      // إصدار قديم من نفس المفتاح: نحافظ على الصفحات المخصّصة فقط ونُبطل إحداثيات المصحف القديمة
+      const prevRaw = localStorage.getItem(CALIBRATION_STORAGE_KEY);
+      const prevObj = prevRaw ? (JSON.parse(prevRaw) as Record<string, AyahBox[]>) : {};
+      const customOnly: Record<string, AyahBox[]> = {};
+      for (const [k, v] of Object.entries(prevObj)) {
+        if (k.startsWith("custom:") && Array.isArray(v)) customOnly[k] = v;
+      }
+      localStorage.setItem(CALIBRATION_STORAGE_KEY, JSON.stringify(customOnly));
+      localStorage.setItem(CALIBRATION_VERSION_KEY, String(COORDINATES_DATA_VERSION));
+    }
+    const raw = localStorage.getItem(CALIBRATION_STORAGE_KEY) ?? migrateLegacyCalibration();
     cachedAyahCoords = raw ? JSON.parse(raw) : {};
     lastCacheTime = now;
     return cachedAyahCoords!;
@@ -431,6 +522,26 @@ export const getSavedPageBoxes = (rawPageSrc: string): AyahBox[] => {
   return sanitizePageBoxes(pageSrc, collectSavedPageBoxes(pageSrc));
 };
 
+/**
+ * توسيع مربع التظليل قليلاً عند العرض حتى يغطّي الآية كاملة
+ * (التشكيل وأعالي الحروف وأطرافها) — التظليل يصبح أوضح وأكبر دون تجاوز السطر.
+ */
+const expandHighlightBox = (box: AyahBox): AyahBox => {
+  // المربعات الآن مطابقة لسطر الآية المطبوع (تُبنى من حبر الصورة)، فالهامش
+  // الكبير كان يمدّ التظليل على السطر المجاور. هامش صغير للتنفّس فقط.
+  const padX = 4;
+  const padY = 2;
+  const x = Math.max(0, box.x - padX);
+  const y = Math.max(0, box.y - padY);
+  return {
+    ...box,
+    x,
+    y,
+    width: Math.min(PAGE_IMAGE_SIZE.width - x, box.width + padX * 2),
+    height: Math.min(PAGE_IMAGE_SIZE.height - y, box.height + padY * 2),
+  };
+};
+
 export const getPageAyahBoxes = (rawPageSrc: string) => {
   const pageSrc = (rawPageSrc && rawPageSrc.includes("fatiha")) ? "/pages/0.jpg" : rawPageSrc;
 
@@ -440,10 +551,10 @@ export const getPageAyahBoxes = (rawPageSrc: string) => {
 
   // إن لم يبق مربع صحيح (أو كانت الصفحة بلا بيانات) نولّد مربعات تلقائية لسور الصفحة الحقيقية.
   if (clean.length === 0) {
-    return generateDefaultBoxesForPage(pageSrc);
+    return generateDefaultBoxesForPage(pageSrc).map(expandHighlightBox);
   }
 
-  return clean;
+  return clean.map(expandHighlightBox);
 };
 
 /**
@@ -495,6 +606,42 @@ export const savePageAyahBoxes = async (rawPageSrc: string, boxes: AyahBox[]) =>
   }
 
   // 2. الحفظ في Supabase السحابي
+  try {
+    await supabase.from("store").upsert({ key: CALIBRATION_STORAGE_KEY, value: saved });
+  } catch (e) {
+    console.error("Supabase save error:", e);
+  }
+};
+
+/**
+ * حفظ مربعات عدة صفحات دفعة واحدة (كتابة واحدة للتخزين + طلب واحد للسيرفر والسحابة).
+ * يُستخدم في ربط التوقيتات بالتظليل بدل استدعاء savePageAyahBoxes لكل صفحة على حدة.
+ */
+export const savePagesAyahBoxes = async (updates: Array<{ src: string; boxes: AyahBox[] }>) => {
+  if (typeof window === "undefined" || updates.length === 0) return;
+  const saved = getSavedAyahCoordinates();
+  delete saved["/pages/fatiha.jpg"];
+  delete saved["fatiha.jpg"];
+
+  for (const { src, boxes } of updates) {
+    const pageSrc = src.includes("fatiha") ? "/pages/0.jpg" : src;
+    saved[pageSrc] = cloneBoxes(sanitizePageBoxes(pageSrc, boxes));
+  }
+  cachedAyahCoords = saved;
+  lastCacheTime = Date.now();
+  localStorage.setItem(CALIBRATION_STORAGE_KEY, JSON.stringify(saved));
+  window.dispatchEvent(new Event("mushaf:sync_complete"));
+
+  try {
+    await fetch("/api/save-boxes", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(saved),
+    });
+  } catch (err) {
+    console.debug("Local server save error:", err);
+  }
+
   try {
     await supabase.from("store").upsert({ key: CALIBRATION_STORAGE_KEY, value: saved });
   } catch (e) {

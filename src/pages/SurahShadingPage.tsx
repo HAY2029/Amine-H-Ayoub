@@ -233,12 +233,25 @@ export default function SurahShadingPage() {
   const dirtyRef = useRef(false);
   useEffect(() => { dirtyRef.current = !serverSavedStatus; }, [serverSavedStatus]);
 
-  // حفظ تلقائي مباشر في الحاسوب والسيرفر بدون حاجة للضغط على زر الحفظ
+  // 💾 حفظ تلقائي في الخلفية (حاسوب + سيرفر + سحابة) دون أي تغيير في العرض:
+  //    (١) تُقرأ أحدث نسخة من المربعات لحظة الحفظ لا لحظة الجدولة، فلا يُكتب موضع قديم للمربع.
+  //    (٢) لا نحفظ في منتصف سحب/تحجيم مربع؛ نعيد الجدولة بعد انتهاء التفاعل.
+  //    (٣) لا نلمس التحديد ولا نُعيد تحميل الصفحة — لا قفز إلى الآية الأولى.
+  const boxesRef = useRef<AyahBox[]>([]);
+  useEffect(() => { boxesRef.current = boxes; }, [boxes]);
+  const [autosaveTick, setAutosaveTick] = useState(0);
+
   useEffect(() => {
     if (serverSavedStatus || boxes.length === 0) return;
     const targetSrc = activePageSrc;
-    const snapshot = boxes;
     const timer = window.setTimeout(async () => {
+      if (isDraggingRef.current || isResizingRef.current) {
+        // المستخدم لا يزال يسحب/يُحجّم: أعِد الجدولة بدل الحفظ في منتصف التفاعل
+        setAutosaveTick((t) => t + 1);
+        return;
+      }
+      const snapshot = boxesRef.current;
+      if (snapshot.length === 0) return;
       try {
         await savePageAyahBoxes(targetSrc, snapshot);
         if (activePageRef.current === targetSrc) {
@@ -249,9 +262,28 @@ export default function SurahShadingPage() {
       } catch (err) {
         console.debug("Auto-save shading failed:", err);
       }
-    }, 500);
+    }, 600);
     return () => window.clearTimeout(timer);
-  }, [boxes, serverSavedStatus, activePageSrc]);
+  }, [boxes, serverSavedStatus, activePageSrc, autosaveTick]);
+
+  // 🔒 الحفاظ على المربع المحدد عند أي تحديث خلفي للمربعات:
+  //    إن فَقَد التحديد هدفه (تغيّر ترتيب/محتوى المربعات) نُعيد إيجاده بالمطابقة،
+  //    ولا نعود أبداً إلى المربع الأول (الآية ١) من تلقاء أنفسنا.
+  const selectedSigRef = useRef("");
+  useEffect(() => {
+    const sig = (b?: AyahBox) =>
+      b ? `${b.surah}-${b.ayah}-${Math.round(b.x)}-${Math.round(b.y)}` : "";
+    const cur = boxes[selectedIndex];
+    if (cur) {
+      selectedSigRef.current = sig(cur);
+      return;
+    }
+    if (boxes.length === 0) return;
+    const want = selectedSigRef.current;
+    const match = want ? boxes.findIndex((b) => sig(b) === want) : -1;
+    const next = match >= 0 ? match : Math.min(selectedIndex, boxes.length - 1);
+    if (next !== selectedIndex) setSelectedIndex(Math.max(0, next));
+  }, [boxes, selectedIndex]);
 
   // 1. الرسم الأول بالمصادر المحلية ثم مزامنة السيرفر في الخلفية (أسرع فتح للصفحة)
   useEffect(() => {

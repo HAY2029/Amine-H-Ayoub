@@ -222,8 +222,14 @@ export default function AudioShadingSyncPage() {
     }
   }, [selectedSurahNum]);
 
+  const cleanPersistentUrl = (u?: string | null): string | undefined => {
+    if (!u || u.startsWith("blob:") || u.includes("your-server.com")) return undefined;
+    return u;
+  };
+
   // جلب روابط الصوت ومعلومات السورة المسجلة سابقاً للسورة الحالية
   useEffect(() => {
+    let alive = true;
     // 1. جلب معلومات السورة المحفوظة
     const info = getSavedSurahInfo(selectedSurahNum);
     setSavedMeta(info);
@@ -231,16 +237,15 @@ export default function AudioShadingSyncPage() {
     const timings = getSavedTimings()[selectedSurahNum];
     const link = getSurahLink(selectedSurahNum);
 
-    // 2. استرجاع صوت المعلم
-    if (timings?.teacherAudioUrl) {
-      setTeacherCustomUrl(timings.teacherAudioUrl);
-      setTeacherSourceType("custom");
-    } else if (link?.teacherUrl && !link.teacherUrl.includes("your-server.com")) {
-      setTeacherCustomUrl(link.teacherUrl);
+    // 2. استرجاع صوت المعلم (نُعطي الأولوية للكاش المحلي بدل روابط blob المنتهية)
+    const persistentTeacher = cleanPersistentUrl(timings?.teacherAudioUrl) || cleanPersistentUrl(link?.teacherUrl);
+    if (persistentTeacher) {
+      setTeacherCustomUrl(persistentTeacher);
       setTeacherSourceType("custom");
     } else {
       resolvePlayableAudioUrl(selectedSurahNum, "", "teacher").then((resolved) => {
-        if (resolved && resolved.startsWith("blob:")) {
+        if (!alive) return;
+        if (resolved && (resolved.startsWith("blob:") || resolved.startsWith("/local-disk-audio/"))) {
           setTeacherCustomUrl(resolved);
           setTeacherSourceType("custom");
         }
@@ -248,21 +253,32 @@ export default function AudioShadingSyncPage() {
     }
 
     // 3. استرجاع صوت الطفل
-    if (timings?.kidsAudioUrl) {
-      setKidsCustomUrl(timings.kidsAudioUrl);
-      setKidsSourceType("custom");
-    } else if (link?.kidsUrl && !link.kidsUrl.includes("your-server.com")) {
-      setKidsCustomUrl(link.kidsUrl);
+    const persistentKids = cleanPersistentUrl(timings?.kidsAudioUrl) || cleanPersistentUrl(link?.kidsUrl);
+    if (persistentKids) {
+      setKidsCustomUrl(persistentKids);
       setKidsSourceType("custom");
     } else {
       resolvePlayableAudioUrl(selectedSurahNum, "", "kids").then((resolved) => {
-        if (resolved && resolved.startsWith("blob:")) {
+        if (!alive) return;
+        if (resolved && (resolved.startsWith("blob:") || resolved.startsWith("/local-disk-audio/"))) {
           setKidsCustomUrl(resolved);
           setKidsSourceType("custom");
         }
       }).catch(() => {});
     }
+    return () => { alive = false; };
   }, [selectedSurahNum]);
+
+  const [resolvedAppAudioUrl, setResolvedAppAudioUrl] = useState<string>("");
+  useEffect(() => {
+    let alive = true;
+    const remote = getSurahAudioUrl(selectedSurahNum);
+    setResolvedAppAudioUrl(remote);
+    resolvePlayableAudioUrl(selectedSurahNum, remote, activeSyncSpeaker).then((resolved) => {
+      if (alive && resolved) setResolvedAppAudioUrl(resolved);
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, [selectedSurahNum, activeSyncSpeaker]);
 
   // تحديث مربعات الصفحة عند تبديل الصفحة
   const handlePageChange = (src: string) => {
@@ -277,18 +293,19 @@ export default function AudioShadingSyncPage() {
 
   // رابط الصوت الفعال حالياً حسب وضع المتحدث النشط - إلزام تشغيل الملف المختار فقط عند وضع ملف مخصص
   const activeAudioUrl = useMemo(() => {
+    const appFallback = resolvedAppAudioUrl || getSurahAudioUrl(selectedSurahNum);
     if (activeSyncSpeaker === "kids") {
       if (kidsSourceType === "custom") {
         return kidsCustomUrl || "";
       }
-      return getSurahAudioUrl(selectedSurahNum);
+      return appFallback;
     } else {
       if (teacherSourceType === "custom") {
         return teacherCustomUrl || "";
       }
-      return getSurahAudioUrl(selectedSurahNum);
+      return appFallback;
     }
-  }, [activeSyncSpeaker, teacherSourceType, teacherCustomUrl, kidsSourceType, kidsCustomUrl, selectedSurahNum]);
+  }, [activeSyncSpeaker, teacherSourceType, teacherCustomUrl, kidsSourceType, kidsCustomUrl, selectedSurahNum, resolvedAppAudioUrl]);
 
   // تبديل المتحدث النشط للمزامنة مع التبديل الفوري للملف المخصص
   const handleSwitchSpeaker = (speaker: "teacher" | "kids") => {
@@ -979,22 +996,30 @@ export default function AudioShadingSyncPage() {
       const activeUpdated = updated.find((u) => u.page === activePageSrc);
       if (activeUpdated) setPageBoxes(activeUpdated.boxes);
 
-      // 3) حفظ التوقيتات (من كل الصفحات) والرابط ومعلومات السورة
+      // 3) حفظ الصوت المرفوع محلياً + التوقيتات والرابط ومعلومات السورة
+      if (teacherCustomFile) {
+        await saveAudioToCache(cleanPersistentUrl(teacherCustomUrl) || getSurahAudioUrl(selectedSurahNum), selectedSurahNum, teacherCustomFile, "teacher");
+      }
+      if (kidsCustomFile) {
+        await saveAudioToCache(cleanPersistentUrl(kidsCustomUrl) || getSurahAudioUrl(selectedSurahNum), selectedSurahNum, kidsCustomFile, "kids");
+      }
       const allBoxes = updated.flatMap((u) => u.boxes).filter((b) => b.surah === selectedSurahNum);
       const payload = buildSurahTimingPayload(allBoxes, selectedSurahNum);
-      const teacherUrl = teacherCustomUrl || getSurahAudioUrl(selectedSurahNum);
+      const persistedTeacherUrl = teacherSourceType === "custom" ? cleanPersistentUrl(teacherCustomUrl) : undefined;
+      const persistedKidsUrl = kidsSourceType === "custom" ? cleanPersistentUrl(kidsCustomUrl) : undefined;
+      const teacherUrl = persistedTeacherUrl || getSurahAudioUrl(selectedSurahNum);
       await saveSurahTimings(selectedSurahNum, {
         teacher: payload.teacher,
         kids: payload.kids,
         segments: payload.segments,
-        teacherAudioUrl: teacherSourceType === "custom" ? (teacherCustomUrl || undefined) : undefined,
-        kidsAudioUrl: kidsSourceType === "custom" ? (kidsCustomUrl || undefined) : undefined,
+        teacherAudioUrl: persistedTeacherUrl,
+        kidsAudioUrl: persistedKidsUrl,
       });
       saveSurahLink({
         surah: selectedSurahNum,
         audioUrl: teacherUrl,
         teacherUrl,
-        kidsUrl: kidsCustomUrl || undefined,
+        kidsUrl: persistedKidsUrl,
         timings: payload.teacher,
         kidsTimings: payload.kids,
         updatedAt: Date.now(),
@@ -1004,8 +1029,8 @@ export default function AudioShadingSyncPage() {
         surahName: selectedSurah?.name || `سورة ${selectedSurahNum}`,
         ayahCount: selectedSurah?.ayahCount || 7,
         revelationType: selectedSurah?.type || "مكية",
-        teacherAudioUrl: teacherSourceType === "custom" ? teacherCustomUrl : undefined,
-        kidsAudioUrl: kidsSourceType === "custom" ? kidsCustomUrl : undefined,
+        teacherAudioUrl: persistedTeacherUrl,
+        kidsAudioUrl: persistedKidsUrl,
         teacherSyncedAyahs: uniqueAyahsWithField(allBoxes, selectedSurahNum, "teacher"),
         kidsSyncedAyahs: uniqueAyahsWithField(allBoxes, selectedSurahNum, "kids"),
         pageSrc: activePageSrc,
@@ -1260,10 +1285,10 @@ export default function AudioShadingSyncPage() {
 
       // 2. تخزين الملفات المرفوعة في كاش IndexedDB لتعمل على الحاسوب دون إنترنت
       if (teacherCustomFile) {
-        await saveAudioToCache(activeAudioUrl, selectedSurahNum, teacherCustomFile, "teacher");
+        await saveAudioToCache(cleanPersistentUrl(teacherCustomUrl) || getSurahAudioUrl(selectedSurahNum), selectedSurahNum, teacherCustomFile, "teacher");
       }
       if (kidsCustomFile) {
-        await saveAudioToCache(activeAudioUrl, selectedSurahNum, kidsCustomFile, "kids");
+        await saveAudioToCache(cleanPersistentUrl(kidsCustomUrl) || getSurahAudioUrl(selectedSurahNum), selectedSurahNum, kidsCustomFile, "kids");
       }
 
       // 3. تجميع توقيتات المعلم والطفل كلّ على حدة حسب الآية
@@ -1315,20 +1340,22 @@ export default function AudioShadingSyncPage() {
       });
 
       // 4. حفظ التوقيتات في الحاسوب (ملف_التظليل) وسيرفر Supabase
+      const persistedTeacherUrl = teacherSourceType === "custom" ? cleanPersistentUrl(teacherCustomUrl) : undefined;
+      const persistedKidsUrl = kidsSourceType === "custom" ? cleanPersistentUrl(kidsCustomUrl) : undefined;
       await saveSurahTimings(selectedSurahNum, {
         teacher: teacherTimes,
         kids: kidsTimes,
         segments,
-        teacherAudioUrl: teacherSourceType === "custom" ? (teacherCustomUrl || undefined) : undefined,
-        kidsAudioUrl: kidsSourceType === "custom" ? (kidsCustomUrl || undefined) : undefined,
+        teacherAudioUrl: persistedTeacherUrl,
+        kidsAudioUrl: persistedKidsUrl,
       });
 
       // 5. حفظ رابط السورة
       saveSurahLink({
         surah: selectedSurahNum,
-        audioUrl: teacherCustomUrl || getSurahAudioUrl(selectedSurahNum),
-        teacherUrl: teacherCustomUrl || getSurahAudioUrl(selectedSurahNum),
-        kidsUrl: kidsCustomUrl || undefined,
+        audioUrl: persistedTeacherUrl || getSurahAudioUrl(selectedSurahNum),
+        teacherUrl: persistedTeacherUrl || getSurahAudioUrl(selectedSurahNum),
+        kidsUrl: persistedKidsUrl,
         timings: teacherTimes,
         kidsTimings: kidsTimes,
         updatedAt: Date.now(),
@@ -1340,8 +1367,8 @@ export default function AudioShadingSyncPage() {
         surahName: selectedSurah?.name || `سورة ${selectedSurahNum}`,
         ayahCount: selectedSurah?.ayahCount || 7,
         revelationType: selectedSurah?.type || "مكية",
-        teacherAudioUrl: teacherSourceType === "custom" ? teacherCustomUrl : undefined,
-        kidsAudioUrl: kidsSourceType === "custom" ? kidsCustomUrl : undefined,
+        teacherAudioUrl: persistedTeacherUrl,
+        kidsAudioUrl: persistedKidsUrl,
         teacherSyncedAyahs,
         kidsSyncedAyahs,
         pageSrc: activePageSrc,

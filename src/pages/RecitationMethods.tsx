@@ -10,6 +10,7 @@ import { AYAH_COUNTS, getSavedTimings, saveSurahTimings, clearSavedSurahTimings,
 import { getPageAyahBoxes, savePageAyahBoxes, getAllPageSources } from "../data/ayahCoordinates";
 import { getCustomPages } from "../data/customPages";
 import { getSurahAudioUrl, hasCloudAudio, getFallbackAudioUrl } from "../data/audioUrls";
+import { resolvePlayableAudioUrl } from "../data/offlineAudioCache";
 import { getSurahName, getSurahAyahCount, getAllSurahs } from "../data/quranData";
 import { toast } from "../hooks/use-toast";
 import { loadProfiles, diarize, decodeAudioFromUrl, type SpeakerProfile } from "../ai/speakerRecognition";
@@ -1144,11 +1145,22 @@ const RecitationMethods = ({ onBack }: { onBack?: () => void }) => {
     // Default Surah 1 (Al-Fatiha) to consecutive, others to interleaved
     setRecitationStyle(surahNum === 1 ? "consecutive" : "interleaved");
 
-    // Automatically load real waveform on surah change
-    const url = audioPath(surahNum);
-    extractWaveformOnly(url).then(wf => {
-      if (wf.length > 0) setWaveform(wf);
-    });
+    // Automatically load real waveform on surah change (من الكاش/المحلي أولاً ثم الشبكة)
+    let alive = true;
+    const rawUrl = audioPath(surahNum);
+    setAudioUrl(rawUrl);
+    resolvePlayableAudioUrl(surahNum, rawUrl, "teacher")
+      .then((playable) => {
+        if (!alive) return;
+        const target = playable || rawUrl;
+        setAudioUrl(target);
+        return extractWaveformOnly(target);
+      })
+      .then((wf) => {
+        if (alive && wf && wf.length > 0) setWaveform(wf);
+      })
+      .catch(() => {});
+    return () => { alive = false; };
   }, [surahNum]);
 
   const persistSegments = useCallback((sNum: number, segs: AudioSegment[]) => {
@@ -1609,7 +1621,7 @@ const RecitationMethods = ({ onBack }: { onBack?: () => void }) => {
 
         {/* مشغل الصوت */}
         <div className="card-nour backdrop-blur p-4 space-y-3">
-          <audio ref={audioRef} src={audioPath(surahNum)} crossOrigin="anonymous"
+          <audio ref={audioRef} src={audioUrl || audioPath(surahNum)} crossOrigin="anonymous"
             onPlay={() => setIsPlaying(true)} onPause={() => setIsPlaying(false)}
             onTimeUpdate={onTimeUpdate}
             onSeeked={() => { isSeekingRef.current = false; }}

@@ -21,7 +21,7 @@ export interface ReaderPrefs {
 const KEY = "mushaf:readerPrefs:v1";
 
 export const DEFAULT_READER_PREFS: ReaderPrefs = {
-  immersive: true, // يبدأ المصحف على شاشة قراءة نظيفة بلا أشرطة مشتتة
+  immersive: false, // يبدأ المصحف بإطار منظّم لا يغطّي أعلى أو أسفل الصفحة، مع زر ملء الشاشة للعرض الأكبر
   autoPlay: true,
   speed: 1,
   range: null,

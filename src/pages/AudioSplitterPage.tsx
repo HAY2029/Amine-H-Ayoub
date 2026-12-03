@@ -7,6 +7,9 @@ import { getPageAyahBoxes, savePageAyahBoxes, getAllPageSources } from "../data/
 import { getCustomPages } from "../data/customPages";
 import { supabase } from "../lib/supabase";
 import { getSurahName } from "../data/quranData";
+import { getSurahAudioUrl } from "../data/audioUrls";
+import { saveAudioToCache } from "../data/offlineAudioCache";
+import { saveSurahLink } from "../data/surahLink";
 
 function normSeg(s: any): AudioSegment | null {
   if (!s || typeof s.start !== "number" || typeof s.end !== "number") return null;
@@ -113,17 +116,34 @@ export default function AudioSplitterPage() {
         // 2) ربط تلقائي بالتظليل (يكتب audioStart/End داخل مربعات الآيات)
         const linked = await linkToShading(surahNumber, segs).catch(() => 0);
 
-        // 3) رفع مباشر للصوت المرفق (إن أُرسل base64) إلى Supabase Storage
+        // 3) حفظ محلي في كاش الجهاز + رفع مباشر للصوت المرفق إلى Supabase Storage
         let audioMsg = "";
         if (payload.audioBase64 && typeof payload.audioBase64 === "string") {
           try {
             const blob = b64ToBlob(payload.audioBase64, payload.audioMime || "audio/mpeg");
+            const fallbackUrl = getSurahAudioUrl(surahNumber);
+            await saveAudioToCache(fallbackUrl, surahNumber, blob, "teacher").catch(() => {});
             const ext = (payload.audioMime || "").includes("wav") ? "wav" : "mp3";
             const path = `surahs/${surahNumber}.${ext}`;
             const { error } = await supabase.storage.from("quran-audio").upload(path, blob, { upsert: true, contentType: payload.audioMime || "audio/mpeg" });
-            audioMsg = error ? " (تعذّر رفع الصوت: " + error.message + ")" : " + رُفع الصوت";
+            if (!error) {
+              const { data: pub } = supabase.storage.from("quran-audio").getPublicUrl(path);
+              const publicUrl = pub?.publicUrl;
+              if (publicUrl) {
+                await saveSurahTimings(surahNumber, { teacherAudioUrl: publicUrl });
+                saveSurahLink({
+                  surah: surahNumber,
+                  audioUrl: publicUrl,
+                  teacherUrl: publicUrl,
+                  timings: timings.teacher,
+                  kidsTimings: timings.kids,
+                  updatedAt: Date.now(),
+                });
+              }
+            }
+            audioMsg = error ? " (حُفظ محلياً؛ تعذّر الرفع للسحابة: " + error.message + ")" : " + رُفع وحُفظ الصوت";
           } catch (err: any) {
-            audioMsg = " (تعذّر رفع الصوت)";
+            audioMsg = " (حُفظ محلياً؛ تعذّر الرفع للسحابة)";
           }
         }
 

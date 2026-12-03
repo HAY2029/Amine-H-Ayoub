@@ -27,15 +27,13 @@ import {
   Search,
   LogOut,
 } from "lucide-react";
-import { getSavedTimings, getSurahTimings, getAyahStartTime, hasKidsSection } from "@/data/ayahTimings";
-import { getSurahAudioUrl, hasCloudAudio, getFallbackAudioUrl } from "@/data/audioUrls";
+import { getSavedTimings, getSurahTimings, getAyahTimeBounds, getAyahStartTime, hasKidsSection } from "@/data/ayahTimings";
 import { getPageAyahBoxes, PAGE_IMAGE_SIZE, AyahBox, getSavedAyahCoordinates } from "@/data/ayahCoordinates";
+import { CODE_QURAN_PAGES } from "@/data/staticPages";
 import { supabase } from "@/lib/supabase";
 import { useToast } from "@/hooks/use-toast";
 import { getLocalShadingSettings, getAyahShadingStyle, hexToRgba, PRESET_SHADING_COLORS, DEFAULT_SETTINGS, type ShadingSettings } from "@/services/shadingSyncService";
 import { useLocation, useNavigate, Navigate } from "react-router-dom";
-
-const audioPath = (n: number) => (hasCloudAudio(n) ? getSurahAudioUrl(n) : getFallbackAudioUrl(n));
 
 // === Page naming from settings ===
 const PAGE_NAMES_KEY = "mushaf:pageNames:v1";
@@ -77,34 +75,17 @@ const MUSHAF_LAST_TIME = "mushaf:lastTime";
 interface SurahAudio { name: string; number: number; src: string; ayahCount: number; }
 interface PageInfo { name: string; src: string; surahs: SurahAudio[]; }
 
-const pages: PageInfo[] = [
-  { name: "الفاتحة", src: "/pages/0.jpg", surahs: [
-    { name: "الفاتحة", number: 1, src: audioPath(1), ayahCount: 7 },
-  ]},
-  { name: "القارعة - التكاثر", src: "/pages/600.jpg", surahs: [
-    { name: "التكاثر", number: 14, src: audioPath(14), ayahCount: 8 },
-  ]},
-  { name: "العصر - الهمزة - الفيل", src: "/pages/601.jpg", surahs: [
-    { name: "العصر", number: 13, src: audioPath(13), ayahCount: 3 },
-    { name: "الهمزة", number: 12, src: audioPath(12), ayahCount: 9 },
-    { name: "الفيل", number: 11, src: audioPath(11), ayahCount: 5 },
-  ]},
-  { name: "قريش - الماعون - الكوثر", src: "/pages/602.jpg", surahs: [
-    { name: "قريش", number: 10, src: audioPath(10), ayahCount: 4 },
-    { name: "الماعون", number: 9, src: audioPath(9), ayahCount: 7 },
-    { name: "الكوثر", number: 8, src: audioPath(8), ayahCount: 3 },
-  ]},
-  { name: "الكافرون - النصر - المسد", src: "/pages/603.jpg", surahs: [
-    { name: "الكافرون", number: 7, src: audioPath(7), ayahCount: 6 },
-    { name: "النصر", number: 6, src: audioPath(6), ayahCount: 3 },
-    { name: "المسد", number: 5, src: audioPath(5), ayahCount: 5 },
-  ]},
-  { name: "الإخلاص - الفلق - الناس", src: "/pages/604.jpg", surahs: [
-    { name: "الإخلاص", number: 4, src: audioPath(4), ayahCount: 4 },
-    { name: "الفلق", number: 3, src: audioPath(3), ayahCount: 5 },
-    { name: "الناس", number: 2, src: audioPath(2), ayahCount: 6 },
-  ]},
-];
+/**
+ * صفحات المصحف وسور كل صفحة مبنية من المصدر الواحد الموثوق
+ * (الصور الفعلية + جدول أقسام الصفحات + الترقيم القياسي للسور)،
+ * فلا تُفتح صفحة لا تحتوي السورة ويظهر التظليل في مكانه الصحيح،
+ * ويُختار ملف الصوت الصحيح لكل سورة.
+ */
+const pages: PageInfo[] = CODE_QURAN_PAGES.map((p) => ({
+  name: p.name,
+  src: p.src,
+  surahs: p.surahs,
+}));
 
 const speakerColors: Record<Speaker, { bg: string; glow: string; text: string }> = {
   teacher: { bg: "rgba(250,204,21,0.30)", glow: "rgba(250,204,21,0.55)", text: "#b45309" },
@@ -476,6 +457,21 @@ const MushafPage = ({ onBack }: Props) => {
             }
           }
         }
+      }
+
+      // التقدير بالتساوي يُعاد توزيعه بأوزان أطوال الآيات (تظليل أدق مع الصوت)
+      if (!foundTimingInBox && !segments.length && !(timings?.teacher?.length) &&
+          a.duration > 0 && isFinite(a.duration)) {
+        const total = surah.ayahCount || 1;
+        const bounds = getAyahTimeBounds(surah.number, a.duration, total);
+        const i0 = Math.max(0, Math.min(ayahNum > 0 ? ayahNum - 1 : 0, bounds.length - 2));
+        const u0 = (a.duration * i0) / total;
+        const u1 = (a.duration * (i0 + 1)) / total;
+        const span = Math.max(0.001, u1 - u0);
+        const remap = (t: number) =>
+          bounds[i0] + ((Math.min(Math.max(t, u0), u1) - u0) / span) * (bounds[i0 + 1] - bounds[i0]);
+        startT = remap(startT);
+        nextT = remap(nextT);
       }
 
       stopAtRef.current = Math.max(nextT, startT + 0.1);
@@ -864,7 +860,7 @@ const MushafPage = ({ onBack }: Props) => {
                   <svg
                     className="absolute inset-0 h-full w-full"
                     viewBox={`0 0 ${PAGE_IMAGE_SIZE.width} ${PAGE_IMAGE_SIZE.height}`}
-                    preserveAspectRatio="none"
+                    preserveAspectRatio="xMidYMid meet"
                     aria-hidden="true"
                   >
                     {pageBoxes.map((box, i) => {

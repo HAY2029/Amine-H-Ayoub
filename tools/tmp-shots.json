@@ -1,0 +1,325 @@
+{
+ "out": [
+  {
+   "mode": "spread",
+   "page": "602",
+   "ayah": 5,
+   "clicked": true,
+   "labels": 46,
+   "file": "tools/shot-602-masad-spread.png",
+   "geom": {
+    "natural": [
+     1260,
+     1929
+    ],
+    "img": [
+     615.3,
+     942,
+     756,
+     4
+    ],
+    "wrap": [
+     615.3,
+     942,
+     756,
+     4
+    ],
+    "viewBox": "0 0 1260 1929",
+    "rects": [
+     [
+      53,
+      1707,
+      686,
+      118
+     ]
+    ]
+   }
+  },
+  {
+   "mode": "spread",
+   "page": "603",
+   "ayah": 3,
+   "clicked": true,
+   "labels": 46,
+   "file": "tools/shot-603-nas-spread.png",
+   "geom": {
+    "natural": [
+     1260,
+     1929
+    ],
+    "img": [
+     615.3,
+     942,
+     128.7,
+     4
+    ],
+    "wrap": [
+     615.3,
+     942,
+     128.7,
+     4
+    ],
+    "viewBox": "0 0 1260 1929",
+    "rects": [
+     [
+      55,
+      1380,
+      234,
+      107
+     ],
+     [
+      926,
+      1497,
+      279,
+      111
+     ]
+    ]
+   }
+  },
+  {
+   "mode": "spread",
+   "page": "600",
+   "ayah": 4,
+   "clicked": true,
+   "labels": 47,
+   "file": "tools/shot-600-humaza-spread.png",
+   "geom": {
+    "natural": [
+     1260,
+     1929
+    ],
+    "img": [
+     615.3,
+     942,
+     756,
+     4
+    ],
+    "wrap": [
+     615.3,
+     942,
+     756,
+     4
+    ],
+    "viewBox": "0 0 1260 1929",
+    "rects": [
+     [
+      55,
+      890,
+      604,
+      108
+     ]
+    ]
+   }
+  },
+  {
+   "mode": "spread",
+   "page": "581",
+   "ayah": 6,
+   "clicked": true,
+   "labels": 44,
+   "file": "tools/shot-581-naba-spread.png",
+   "geom": {
+    "natural": [
+     1260,
+     1929
+    ],
+    "img": [
+     615.3,
+     942,
+     442.36,
+     4
+    ],
+    "wrap": [
+     615.3,
+     942,
+     442.36,
+     4
+    ],
+    "viewBox": "0 0 1260 1929",
+    "rects": [
+     [
+      54,
+      428,
+      447,
+      106
+     ]
+    ]
+   }
+  },
+  {
+   "mode": "single",
+   "page": "602",
+   "ayah": 5,
+   "clicked": true,
+   "labels": 24,
+   "file": "tools/shot-602-masad-single.png",
+   "geom": {
+    "natural": [
+     1260,
+     1929
+    ],
+    "img": [
+     430,
+     658.3,
+     0,
+     120.84
+    ],
+    "wrap": [
+     430,
+     658.3,
+     0,
+     120.84
+    ],
+    "viewBox": "0 0 1260 1929",
+    "rects": [
+     [
+      53,
+      1707,
+      686,
+      118
+     ]
+    ]
+   }
+  },
+  {
+   "mode": "single",
+   "page": "603",
+   "ayah": 3,
+   "clicked": true,
+   "labels": 25,
+   "file": "tools/shot-603-nas-single.png",
+   "geom": {
+    "natural": [
+     1260,
+     1929
+    ],
+    "img": [
+     430,
+     658.3,
+     0,
+     120.84
+    ],
+    "wrap": [
+     430,
+     658.3,
+     0,
+     120.84
+    ],
+    "viewBox": "0 0 1260 1929",
+    "rects": [
+     [
+      55,
+      1380,
+      234,
+      107
+     ],
+     [
+      926,
+      1497,
+      279,
+      111
+     ]
+    ]
+   }
+  },
+  {
+   "mode": "single",
+   "page": "600",
+   "ayah": 4,
+   "clicked": true,
+   "labels": 26,
+   "file": "tools/shot-600-humaza-single.png",
+   "geom": {
+    "natural": [
+     1260,
+     1929
+    ],
+    "img": [
+     430,
+     658.3,
+     0,
+     120.84
+    ],
+    "wrap": [
+     430,
+     658.3,
+     0,
+     120.84
+    ],
+    "viewBox": "0 0 1260 1929",
+    "rects": [
+     [
+      55,
+      890,
+      604,
+      108
+     ]
+    ]
+   }
+  },
+  {
+   "mode": "single",
+   "page": "581",
+   "ayah": 6,
+   "clicked": true,
+   "labels": 44,
+   "file": "tools/shot-581-naba-single.png",
+   "geom": {
+    "natural": [
+     1260,
+     1929
+    ],
+    "img": [
+     430,
+     658.3,
+     0,
+     120.84
+    ],
+    "wrap": [
+     430,
+     658.3,
+     0,
+     120.84
+    ],
+    "viewBox": "0 0 1260 1929",
+    "rects": [
+     [
+      54,
+      428,
+      447,
+      106
+     ]
+    ]
+   }
+  },
+  {
+   "search": {
+    "searchFlow": false,
+    "typed": false,
+    "hitClicked": false
+   },
+   "file": "tools/shot-search-masad.png",
+   "geom": {
+    "natural": [
+     1260,
+     1929
+    ],
+    "img": [
+     615.3,
+     942,
+     756,
+     4
+    ],
+    "wrap": [
+     615.3,
+     942,
+     756,
+     4
+    ],
+    "viewBox": "0 0 1260 1929",
+    "rects": []
+   }
+  }
+ ],
+ "errors": []
+}

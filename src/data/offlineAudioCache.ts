@@ -1,5 +1,7 @@
 import { isTauri, checkOfflineStatus as checkTauriOffline, getOfflineAudioUrl as getTauriOfflineUrl } from "@/utils/tauriUtils";
-import { getSurahAudioUrl, getSurahAudioCandidates } from "./audioUrls";
+import { getSurahAudioUrl, getSurahAudioCandidates, getAudioPath, getCustomAudioUrl } from "./audioUrls";
+import { getSavedTimings } from "./ayahTimings";
+import { getSurahLink } from "./surahLink";
 
 let localDiskSurahsPromise: Promise<Set<number>> | null = null;
 async function getLocalDiskSurahs(): Promise<Set<number>> {
@@ -300,6 +302,65 @@ export async function resolvePlayableAudioUrl(surahNumber: number, remoteUrl: st
 
   // 6. إذا لم يكن محملاً محلياً: الرجوع لرابط البث الخارجي
   return remoteUrl;
+}
+
+const isLocalOrCachedAudioUrl = (u?: string | null): boolean =>
+  !!u &&
+  (u.startsWith("blob:") ||
+    u.startsWith("data:") ||
+    u.startsWith("/local-disk-audio/") ||
+    u.startsWith("asset:") ||
+    u.startsWith("http://asset.") ||
+    u.startsWith("tauri:"));
+
+const cleanPersistentAudioUrl = (u?: string | null): string => {
+  if (!u || u.startsWith("blob:") || u.includes("your-server.com")) return "";
+  return u;
+};
+
+/**
+ * حلّ رابط التشغيل النهائي للمصحف ومشغّل المقطع، مع دعم:
+ * - الملفات المربوطة/المرفوعة في أدوات المعلم (سواء مستقلة أو مشتركة المعلم+الطفل)
+ * - الملفات المحمّلة أوفلاين (IndexedDB / Cache / Tauri) والملفات المحلية على القرص
+ */
+export async function resolveMushafAudioUrl(
+  surahNumber: number,
+  speaker: "teacher" | "kids" = "teacher",
+  fallbackSrc?: string,
+): Promise<string> {
+  const savedTimings = getSavedTimings()[surahNumber];
+  const link = getSurahLink(surahNumber);
+
+  const teacherSyncUrl =
+    cleanPersistentAudioUrl(savedTimings?.teacherAudioUrl) ||
+    cleanPersistentAudioUrl(link?.teacherUrl) ||
+    cleanPersistentAudioUrl(link?.audioUrl) ||
+    cleanPersistentAudioUrl(getCustomAudioUrl(surahNumber, "teacher"));
+  const kidsSyncUrl =
+    cleanPersistentAudioUrl(savedTimings?.kidsAudioUrl) ||
+    cleanPersistentAudioUrl(link?.kidsUrl) ||
+    cleanPersistentAudioUrl(getCustomAudioUrl(surahNumber, "kids"));
+
+  const defaultUrl = getAudioPath(surahNumber, speaker) || fallbackSrc || getSurahAudioUrl(surahNumber);
+
+  if (speaker === "kids") {
+    const kidsCandidate = kidsSyncUrl || defaultUrl;
+    const resolvedKids = await resolvePlayableAudioUrl(surahNumber, kidsCandidate, "kids");
+    if (kidsSyncUrl || isLocalOrCachedAudioUrl(resolvedKids)) {
+      return resolvedKids || kidsCandidate;
+    }
+    const teacherCandidate =
+      teacherSyncUrl || getAudioPath(surahNumber, "teacher") || fallbackSrc || getSurahAudioUrl(surahNumber);
+    const resolvedTeacher = await resolvePlayableAudioUrl(surahNumber, teacherCandidate, "teacher");
+    if (teacherSyncUrl || isLocalOrCachedAudioUrl(resolvedTeacher)) {
+      return resolvedTeacher || teacherCandidate;
+    }
+    return resolvedKids || defaultUrl;
+  }
+
+  const teacherCandidate = teacherSyncUrl || defaultUrl;
+  const resolved = await resolvePlayableAudioUrl(surahNumber, teacherCandidate, "teacher");
+  return resolved || teacherCandidate;
 }
 
 /**

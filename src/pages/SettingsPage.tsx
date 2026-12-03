@@ -1114,14 +1114,12 @@ export default function SettingsPage() {
           <Item icon={<Power className="w-5 h-5 text-destructive" />} title="إغلاق التطبيق والخروج" desc="إغلاق نافذة التطبيق بالكامل وحفظ الجلسة" onClick={() => closeTauriApp()} />
         </Section>
 
-        {/* ===== أدوات المعلّم والمصحف (تظهر فقط في وضع المالك والمطور لحماية واجهة التطبيق العامة) ===== */}
-        {owner && (
-          <Section id="sec-teacher" label="أدوات المعلّم (إعداد المحتوى)" icon={<Wrench className="w-4 h-4" />}>
-            <Item icon={<Wrench className="w-5 h-5" />} title="أدوات المعلّم" desc="المعايرة والتظليل وتقسيم الصوت وربطه بالآيات" onClick={() => navigate("/teacher-tools")} />
-            <Item icon={<Pencil className="w-5 h-5" />} title="معايرة التظليل مباشرة" desc="ضبط مواضع الآيات والسور — ورفع صفحات المصحف إلى السيرفر" onClick={() => navigate("/calibrate")} />
-            <Item icon={<Clock className="w-5 h-5" />} title="توقيت الآيات" desc="تسجيل بداية كل آية في الصوت (معايرة التوقيت)" onClick={() => navigate("/timings")} />
-          </Section>
-        )}
+        {/* ===== أدوات المعلّم والمصحف (ظاهرة دائماً للمعلّم ووليّ الأمر)
+        <Section id="sec-teacher" label="أدوات المعلّم (إعداد المحتوى)" icon={<Wrench className="w-4 h-4" />}>
+          <Item icon={<Wrench className="w-5 h-5" />} title="أدوات المعلّم" desc="المعايرة والتظليل وتقسيم الصوت وربطه بالآيات" onClick={() => navigate("/teacher-tools")} />
+          <Item icon={<Pencil className="w-5 h-5" />} title="معايرة التظليل مباشرة" desc="ضبط مواضع الآيات والسور — ورفع صفحات المصحف إلى السيرفر" onClick={() => navigate("/calibrate")} />
+          <Item icon={<Clock className="w-5 h-5" />} title="توقيت الآيات" desc="تسجيل بداية كل آية في الصوت (معايرة التوقيت)" onClick={() => navigate("/timings")} />
+        </Section>
 
         {/* ===== أدوات المالك (تظهر فقط في وضع المالك) ===== */}
         {owner && (

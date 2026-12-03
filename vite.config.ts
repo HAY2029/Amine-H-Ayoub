@@ -45,7 +45,6 @@ export default defineConfig(({ mode }) => ({
     strictPort: true,
     hmr: {
       overlay: false,
-      clientPort: 5173,
     },
     warmup: {
       clientFiles: ['./src/main.tsx', './src/App.tsx']
@@ -106,21 +105,6 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     {
       name: 'save-boxes-plugin',
-      buildStart() {
-        try {
-          const srcDir = path.resolve(__dirname, 'صفحة قران');
-          const destDir = path.resolve(__dirname, 'public/pages');
-          if (fs.existsSync(srcDir)) {
-            if (!fs.existsSync(destDir)) fs.mkdirSync(destDir, { recursive: true });
-            const files = fs.readdirSync(srcDir);
-            for (const file of files) {
-              fs.copyFileSync(path.join(srcDir, file), path.join(destDir, file));
-            }
-          }
-        } catch (e) {
-          console.debug('Quran pages copy hook:', e);
-        }
-      },
       // أسماء صور صفحات المصحف عبر وحدة افتراضية (بلا نسخ الصور داخل الحزمة)
       resolveId(id: string) {
         if (id === QURAN_PAGES_ID) return RESOLVED_QURAN_PAGES_ID;
@@ -178,6 +162,53 @@ export default defineConfig(({ mode }) => ({
         });
 
         // خدمة ملفات الصوت المحلية مؤقتاً أثناء التطوير مباشرة من H:\Amine_Audio (دون اللجوء للإنترنت)
+        const serveLocalDiskMp3 = (req: any, res: any, fileName: string): boolean => {
+          try {
+            const diskAudioDir = 'H:\\Amine_Audio';
+            if (!fs.existsSync(diskAudioDir)) return false;
+            const targetPath = path.join(diskAudioDir, fileName);
+            if (!fs.existsSync(targetPath) || !fs.statSync(targetPath).isFile()) return false;
+
+            const stat = fs.statSync(targetPath);
+            const total = stat.size;
+            res.setHeader('Content-Type', 'audio/mpeg');
+            res.setHeader('Accept-Ranges', 'bytes');
+            res.setHeader('Cache-Control', 'no-cache');
+
+            if (req.method === 'HEAD') {
+              res.setHeader('Content-Length', String(total));
+              res.statusCode = 200;
+              res.end();
+              return true;
+            }
+
+            const range = req.headers?.range;
+            if (range && typeof range === 'string') {
+              const parts = range.replace(/bytes=/, '').split('-');
+              const start = parseInt(parts[0], 10) || 0;
+              const end = parts[1] ? Math.min(total - 1, parseInt(parts[1], 10)) : total - 1;
+              if (start >= total || start > end) {
+                res.statusCode = 416;
+                res.setHeader('Content-Range', `bytes */${total}`);
+                res.end();
+                return true;
+              }
+              res.statusCode = 206;
+              res.setHeader('Content-Range', `bytes ${start}-${end}/${total}`);
+              res.setHeader('Content-Length', String(end - start + 1));
+              fs.createReadStream(targetPath, { start, end }).pipe(res);
+              return true;
+            }
+
+            res.statusCode = 200;
+            res.setHeader('Content-Length', String(total));
+            fs.createReadStream(targetPath).pipe(res);
+            return true;
+          } catch {
+            return false;
+          }
+        };
+
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         server.middlewares.use('/local-disk-audio', (req: any, res: any, next: any) => {
           try {
@@ -202,48 +233,26 @@ export default defineConfig(({ mode }) => ({
 
             const m = reqUrl.match(/^\/(\d+\.mp3)$/i);
             if (!m) return next();
-            const targetPath = path.join(diskAudioDir, m[1]);
-            if (!fs.existsSync(targetPath) || !fs.statSync(targetPath).isFile()) {
-              res.statusCode = 404;
-              res.end('Not Found');
-              return;
-            }
-
-            const stat = fs.statSync(targetPath);
-            const total = stat.size;
-            res.setHeader('Content-Type', 'audio/mpeg');
-            res.setHeader('Accept-Ranges', 'bytes');
-            res.setHeader('Cache-Control', 'no-cache');
-
-            if (req.method === 'HEAD') {
-              res.setHeader('Content-Length', String(total));
-              res.statusCode = 200;
-              res.end();
-              return;
-            }
-
-            const range = req.headers?.range;
-            if (range && typeof range === 'string') {
-              const parts = range.replace(/bytes=/, '').split('-');
-              const start = parseInt(parts[0], 10) || 0;
-              const end = parts[1] ? Math.min(total - 1, parseInt(parts[1], 10)) : total - 1;
-              if (start >= total || start > end) {
-                res.statusCode = 416;
-                res.setHeader('Content-Range', `bytes */${total}`);
-                res.end();
-                return;
-              }
-              res.statusCode = 206;
-              res.setHeader('Content-Range', `bytes ${start}-${end}/${total}`);
-              res.setHeader('Content-Length', String(end - start + 1));
-              fs.createReadStream(targetPath, { start, end }).pipe(res);
-              return;
-            }
-
-            res.statusCode = 200;
-            res.setHeader('Content-Length', String(total));
-            fs.createReadStream(targetPath).pipe(res);
+            if (serveLocalDiskMp3(req, res, m[1])) return;
+            res.statusCode = 404;
+            res.end('Not Found');
             return;
+          } catch {
+            // fallback
+          }
+          next();
+        });
+
+        // تغذية أدوات التقسيم (/audio/surahs/<n>.mp3 و/audio/teacher/<n>.mp3) من H:\Amine_Audio إن لم توجد في public/
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        server.middlewares.use('/audio', (req: any, res: any, next: any) => {
+          try {
+            const reqUrl = decodeURIComponent((req.url || '').split('?')[0]);
+            const m = reqUrl.match(/^\/(?:surahs|teacher)\/(\d+\.mp3)$/i);
+            if (m) {
+              const publicFile = path.resolve(__dirname, 'public/audio', reqUrl.replace(/^\//, ''));
+              if (!fs.existsSync(publicFile) && serveLocalDiskMp3(req, res, m[1])) return;
+            }
           } catch {
             // fallback
           }
@@ -446,6 +455,27 @@ export default defineConfig(({ mode }) => ({
           }
         });
       }
+    },
+    // نسخة واحدة فقط من صور المصحف تعيش في "صفحة قران".
+    // أثناء التطوير يخدمها وسيط /pages مباشرة من هناك، وعند البناء تُنسخ إلى dist/pages
+    // لأن النشر الساكن (Vercel/Tauri) يحتاج الملفات داخل dist.
+    {
+      name: 'copy-quran-pages-to-dist',
+      apply: 'build' as const,
+      closeBundle() {
+        try {
+          const srcDir = path.resolve(__dirname, 'صفحة قران');
+          const destDir = path.resolve(__dirname, 'dist/pages');
+          if (!fs.existsSync(srcDir)) return;
+          fs.mkdirSync(destDir, { recursive: true });
+          for (const file of fs.readdirSync(srcDir)) {
+            if (!/\.(jpe?g|png|webp)$/i.test(file)) continue;
+            fs.copyFileSync(path.join(srcDir, file), path.join(destDir, file));
+          }
+        } catch (e) {
+          console.debug('Quran pages copy hook:', e);
+        }
+      },
     },
     react(),
     mcpPlugin(),
