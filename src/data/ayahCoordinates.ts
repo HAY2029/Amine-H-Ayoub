@@ -45,12 +45,27 @@ export interface AyahBox {
   pages?: string[];
 }
 
-// v5: تصحيح كامل صفحات المصحف (الفاتحة + جزء عمّ كاملاً: النبأ → الناس) مع توقيتات الصوت المحدّثة
-// ومنع البيانات القديمة في localStorage أو السحابة من استبدال التصحيحات المعتمدة.
-export const COORDINATES_DATA_VERSION = 5;
-const CALIBRATION_STORAGE_KEY = "mushaf:ayahCoordinates:v5";
+/**
+ * بصمة محتوى التظليل المدمج: تُحسب من ملف `boxes-dump.json` نفسه، فتتغيّر تلقائياً
+ * مع أي تعديل في التظليل — فلا حاجة إلى رفع رقم إصدار يدوياً ولا إلى تذكّر خطوة نشر.
+ * كل بناء يحتوي تظليلاً مختلفاً يُبطل النسخ القديمة في localStorage على الأجهزة
+ * التي فتحت الموقع سابقاً، فترى النسخة الجديدة مباشرة. الصفحات المخصّصة (custom:) تبقى.
+ */
+const computeCoordinatesVersion = (data: unknown): string => {
+  const serialized = JSON.stringify(data) || "";
+  // FNV-1a — سريع وحتمي: نفس المحتوى = نفس البصمة على كل الأجهزة
+  let hash = 2166136261;
+  for (let i = 0; i < serialized.length; i++) {
+    hash ^= serialized.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `v${(hash >>> 0).toString(36)}`;
+};
+
+export const COORDINATES_DATA_VERSION = computeCoordinatesVersion(defaultBoxes);
+const CALIBRATION_STORAGE_KEY = "mushaf:ayahCoordinates:v6";
 const CALIBRATION_VERSION_KEY = "mushaf:ayahCoordinates:version";
-const LEGACY_CALIBRATION_STORAGE_KEYS = ["mushaf:ayahCoordinates:v4", "mushaf:ayahCoordinates:v3", "mushaf:ayahCoordinates:v2", "mushaf:ayahCoordinates:v1"];
+const LEGACY_CALIBRATION_STORAGE_KEYS = ["mushaf:ayahCoordinates:v5", "mushaf:ayahCoordinates:v4", "mushaf:ayahCoordinates:v3", "mushaf:ayahCoordinates:v2", "mushaf:ayahCoordinates:v1"];
 
 /** تحويل مربع إحداثيات إلى نسب مئوية معيارية (0..100%) مستقلة عن مقاس الشاشة */
 export const boxToPercentRect = (
@@ -286,8 +301,11 @@ export const syncCoordinatesFromServer = async (opts: { force?: boolean } = {}) 
   if (!opts.force) {
     try {
       const last = Number(localStorage.getItem(COORDS_SYNC_AT_KEY) || 0);
+      // عند نشر نسخة جديدة (تغيّر COORDINATES_DATA_VERSION) نتجاوز مهلة الست ساعات،
+      // حتى تُحدَّث الأجهزة التي فتحت الموقع سابقاً بدل انتظارها.
+      const storedVersion = localStorage.getItem(CALIBRATION_VERSION_KEY) || "";
       const hasLocal = Object.keys(getSavedAyahCoordinates()).length > 0;
-      if (hasLocal && last > 0 && Date.now() - last < COORDS_SYNC_TTL_MS) return;
+      if (storedVersion === String(COORDINATES_DATA_VERSION) && hasLocal && last > 0 && Date.now() - last < COORDS_SYNC_TTL_MS) return;
     } catch { /* ignore */ }
   }
 
@@ -312,15 +330,17 @@ export const syncCoordinatesFromServer = async (opts: { force?: boolean } = {}) 
     const savedLocal = getSavedAyahCoordinates();
     const combined: Record<string, AyahBox[]> = { ...source, ...savedLocal };
     for (const [src, bundledBoxes] of Object.entries(AYAH_COORDINATES)) {
+      // المدمجة تفوز ما لم يكن للمستخدم تعديل محفوظ لهذه الصفحة أو يوجد ملف سيرفر أحدث
       if (!serverDump?.[src] && !(src in savedLocal)) {
-        combined[src] = bundledBoxes;
-      } else if (!src.startsWith("custom:") && !serverDump?.[src] && source[src] && !(src in savedLocal)) {
         combined[src] = bundledBoxes;
       }
     }
     // نُصفّي بعد الدمج أيضاً حتى لا يبقى في التخزين المحلي أي صفحة قديمة بلا صورة
+    // الأولوية الأخيرة لتعديلات المستخدم المحفوظة على هذا الجهاز: هي الأحدث، فلا يجوز
+    // لنسخة قديمة من ملف السيرفر أو من السحابة أن تُعيد التظليل إلى حالته السابقة.
+    // النسخة المدمجة الجديدة تبقى الفائزة عند النشر لأن التخزين المحلي يُصفَّر عند رفع الإصدار.
     const mergedPages = Object.fromEntries(
-      Object.entries({ ...source, ...AYAH_COORDINATES, ...savedLocal, ...(serverDump || {}) }).filter(
+      Object.entries({ ...source, ...AYAH_COORDINATES, ...(serverDump || {}), ...savedLocal }).filter(
         ([src]) => src.startsWith("custom:") || !isMissingQuranPage(src, validSources),
       ),
     );
@@ -366,8 +386,9 @@ export const syncCoordinatesFromServer = async (opts: { force?: boolean } = {}) 
     let cloud: Record<string, AyahBox[]> | null = null;
     if (rawCloud && typeof rawCloud === "object") {
       if ("version" in rawCloud && "pages" in rawCloud) {
-        const v = Number((rawCloud as { version?: number }).version || 0);
-        if (v >= COORDINATES_DATA_VERSION) {
+        // بصمة المحتوى تُقارن بالتساوي: بيانات سحابية من بناء آخر لا تُستبدل بالنسخة الحالية.
+        const v = String((rawCloud as { version?: unknown }).version ?? "");
+        if (v === String(COORDINATES_DATA_VERSION)) {
           cloud = (rawCloud as { pages: Record<string, AyahBox[]> }).pages || null;
         }
       } else {
@@ -455,16 +476,12 @@ export const getSavedAyahCoordinates = (): Record<string, AyahBox[]> => {
     return cachedAyahCoords;
   }
   try {
-    const storedVersion = parseInt(localStorage.getItem(CALIBRATION_VERSION_KEY) || "0", 10);
-    if (storedVersion !== COORDINATES_DATA_VERSION && localStorage.getItem(CALIBRATION_STORAGE_KEY)) {
-      // إصدار قديم من نفس المفتاح: نحافظ على الصفحات المخصّصة فقط ونُبطل إحداثيات المصحف القديمة
-      const prevRaw = localStorage.getItem(CALIBRATION_STORAGE_KEY);
-      const prevObj = prevRaw ? (JSON.parse(prevRaw) as Record<string, AyahBox[]>) : {};
-      const customOnly: Record<string, AyahBox[]> = {};
-      for (const [k, v] of Object.entries(prevObj)) {
-        if (k.startsWith("custom:") && Array.isArray(v)) customOnly[k] = v;
-      }
-      localStorage.setItem(CALIBRATION_STORAGE_KEY, JSON.stringify(customOnly));
+    const storedVersion = localStorage.getItem(CALIBRATION_VERSION_KEY) || "";
+    if (storedVersion !== String(COORDINATES_DATA_VERSION) && localStorage.getItem(CALIBRATION_STORAGE_KEY)) {
+      // الإصدار أصبح بصمة محتوى ملف التظليل: أي حفظ جديد يغيّر البصمة.
+      // كان مسحُ كل المربعات هنا يضيّع تظليل المستخدم بمجرد تحديث الملف،
+      // لذلك نُحدّث الختم فقط ونُبقي البيانات. التحقق الحقيقي يتم في
+      // sanitizePageBoxes (سورة موجودة على صفحتها) وفي الدمج مع النسخة المدمجة.
       localStorage.setItem(CALIBRATION_VERSION_KEY, String(COORDINATES_DATA_VERSION));
     }
     const raw = localStorage.getItem(CALIBRATION_STORAGE_KEY) ?? migrateLegacyCalibration();
@@ -577,12 +594,58 @@ export const getPageAyahBoxes = (rawPageSrc: string) => {
 };
 
 /**
+ * كتابة واحدة للتخزين المحلي مع **ختم الإصدار الحالي**.
+ * بدون هذا الختم كان الحفظ يُكتب بمفتاح v6 بينما رقم الإصدار يبقى قديماً (أو مفقوداً)،
+ * فتُعتبر البيانات "نسخة قديمة" وتُمسح عند أول قراءة — فيعود التظليل إلى حالته الأصلية بعد الحفظ.
+ */
+const writeSavedCoordinates = (saved: Record<string, AyahBox[]>) => {
+  try {
+    localStorage.setItem(CALIBRATION_STORAGE_KEY, JSON.stringify(saved));
+    localStorage.setItem(CALIBRATION_VERSION_KEY, String(COORDINATES_DATA_VERSION));
+  } catch { /* ignore */ }
+};
+
+/**
  * حفظ مربعات الآية لصفحة معينة في السيرفر.
  * إذا كان لأي مربع حقل `pages`، يتم نسخه تلقائياً إلى كل الصفحات المذكورة.
  */
+/**
+ * 🛡️ حماية من فقدان التظليل عند الحفظ:
+ * كل حفظ يرسل نسخة المتصفح كاملة إلى /api/save-boxes فتستبدل ملفات المشروع.
+ * إن كانت نسخة المتصفح ناقصة (تخزين ممسوح، جهاز جديد، تصفير إصدار) فكان الحفظ
+ * يمسح صفحات كاملة من الملف. هنا نقرأ الملف الحالي من السيرفر المحلي وندمج
+ * أي صفحة غير موجودة محلياً قبل الكتابة، فلا تُفقد أي صفحة أبداً.
+ */
+const explicitlyClearedPages = new Set<string>();
+
+const mergeMissingPagesFromDump = async (saved: Record<string, AyahBox[]>) => {
+  if (typeof window === "undefined" || typeof fetch !== "function") return saved;
+  try {
+    const res = await fetch("/api/save-boxes", { cache: "no-store" });
+    if (!res.ok) return saved;
+    const dump = (await res.json()) as Record<string, AyahBox[]>;
+    if (!dump || typeof dump !== "object") return saved;
+    for (const [page, boxes] of Object.entries(dump)) {
+      if (!Array.isArray(boxes) || boxes.length === 0) continue;
+      if (explicitlyClearedPages.has(page)) continue;
+      const current = saved[page];
+      if (!current || current.length === 0) {
+        saved[page] = cloneBoxes(boxes);
+      }
+    }
+    cachedAyahCoords = saved;
+    lastCacheTime = Date.now();
+  } catch {
+    /* لا سيرفر محلي (نسخة منشورة) — لا شيء نفعله */
+  }
+  return saved;
+};
+
 export const savePageAyahBoxes = async (rawPageSrc: string, boxes: AyahBox[]) => {
   if (typeof window === "undefined") return;
   const pageSrc = (rawPageSrc && rawPageSrc.includes("fatiha")) ? "/pages/0.jpg" : rawPageSrc;
+  if (boxes.length === 0) explicitlyClearedPages.add(pageSrc);
+  else explicitlyClearedPages.delete(pageSrc);
   const saved = getSavedAyahCoordinates();
   // إزالة أي مفتاح قديم مكرر للفاتحة
   delete saved["/pages/fatiha.jpg"];
@@ -610,7 +673,8 @@ export const savePageAyahBoxes = async (rawPageSrc: string, boxes: AyahBox[]) =>
     }
   }
 
-  localStorage.setItem(CALIBRATION_STORAGE_KEY, JSON.stringify(saved));
+  await mergeMissingPagesFromDump(saved);
+  writeSavedCoordinates(saved);
   window.dispatchEvent(new Event("mushaf:sync_complete"));
 
   // 1. الحفظ في السيرفر المحلي فوراً (/api/save-boxes -> boxes-dump.json)
@@ -644,11 +708,14 @@ export const savePagesAyahBoxes = async (updates: Array<{ src: string; boxes: Ay
 
   for (const { src, boxes } of updates) {
     const pageSrc = src.includes("fatiha") ? "/pages/0.jpg" : src;
+    if (boxes.length === 0) explicitlyClearedPages.add(pageSrc);
+    else explicitlyClearedPages.delete(pageSrc);
     saved[pageSrc] = cloneBoxes(sanitizePageBoxes(pageSrc, boxes));
   }
+  await mergeMissingPagesFromDump(saved);
   cachedAyahCoords = saved;
   lastCacheTime = Date.now();
-  localStorage.setItem(CALIBRATION_STORAGE_KEY, JSON.stringify(saved));
+  writeSavedCoordinates(saved);
   window.dispatchEvent(new Event("mushaf:sync_complete"));
 
   try {
@@ -739,7 +806,7 @@ export const saveAllAyahBoxesToServer = async (): Promise<{
 
   cachedAyahCoords = cleaned;
   lastCacheTime = Date.now();
-  localStorage.setItem(CALIBRATION_STORAGE_KEY, JSON.stringify(cleaned));
+  writeSavedCoordinates(cleaned);
   window.dispatchEvent(new Event("mushaf:sync_complete"));
 
   // 4. السيرفر المحلي: ملفات المشروع (shading_data.json + boxes-dump.json)
@@ -773,7 +840,7 @@ export const resetPageAyahBoxes = async (pageSrc: string) => {
   if (typeof window === "undefined") return;
   const saved = getSavedAyahCoordinates();
   delete saved[pageSrc];
-  localStorage.setItem(CALIBRATION_STORAGE_KEY, JSON.stringify(saved));
+  writeSavedCoordinates(saved);
 
   try {
     await fetch("/api/save-boxes", {

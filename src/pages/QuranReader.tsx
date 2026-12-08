@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo, startTransition } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Play, Pause, Maximize2, Minimize2, X, Shuffle, Pencil, Check, Settings, SplitSquareHorizontal, SplitSquareVertical, Volume2, VolumeX, Menu, Eye, EyeOff, List, Lock, Baby, Bookmark as BookmarkIcon, Trash2, Plus, Wrench, Headphones, Download, Mic, Repeat, Palette, LayoutGrid, GripVertical, SkipForward, SkipBack, Sun, Moon, Layers, Search, Sparkles, ToggleRight, GraduationCap, Square, BookmarkCheck, RefreshCw, Users, BookOpen, SlidersHorizontal, HelpCircle } from "lucide-react";
+import { createPortal } from "react-dom";
 import { getAudioPath as audioPath, getFallbackAudioUrl, getArchiveGatewayAudioUrl, reportHuggingFaceFailure, getSurahAudioUrl, getCustomAudioUrl } from "@/data/audioUrls";
 import { supabase, hasValidSupabaseKey } from "@/lib/supabase";
 import { getPageAyahBoxes, PAGE_IMAGE_SIZE, AyahBox, getSavedAyahCoordinates, boxToPercentRect } from "@/data/ayahCoordinates";
@@ -138,6 +139,97 @@ const MUSHAF_LAST_TIME = "mushaf:lastTime";
 
 interface SurahAudio { name: string; number: number; src: string; ayahCount: number; ayahs?: string[]; }
 interface PageInfo { name: string; src: string; surahs: SurahAudio[]; pageNumber?: number; }
+
+/**
+ * لوحة إجراءات الآية (تفتح عند الضغط على آية):
+ * تصميم واحد يُعرض كبطاقة عائمة على الحاسوب، وكدرج سفلي ثابت على الهاتف
+ * حتى لا تُقصّ أطرافه ولا يخرج زر الإغلاق خارج الشاشة.
+ */
+function AyahActionsPanel({
+  title, playing, onClose, onPlay, onStop, onRange, onSetStart, onSetEnd,
+}: {
+  title: string;
+  playing: boolean;
+  onClose: () => void;
+  onPlay: () => void;
+  onStop: () => void;
+  onRange: () => void;
+  onSetStart: () => void;
+  onSetEnd: () => void;
+}) {
+  const actionBase = "flex min-h-9 items-center justify-center gap-1.5 rounded-xl px-2 text-[11px] font-bold transition-all active:scale-[0.98] cursor-pointer";
+  return (
+    <div
+      dir="rtl"
+      className="flex w-full flex-col gap-2 rounded-2xl border border-amber-500/45 bg-[#141410] p-2.5 text-right text-stone-100 shadow-2xl ring-1 ring-black/50"
+    >
+      <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-amber-400" />
+          <span className="truncate font-amiri text-[13px] font-bold text-amber-300">{title}</span>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="إغلاق"
+          title="إغلاق"
+          className="grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-full bg-white/5 text-stone-300 transition-colors hover:bg-white/10 hover:text-white"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        {playing ? (
+          <button
+            type="button"
+            onClick={onStop}
+            className={`${actionBase} border border-rose-500/40 bg-rose-500/20 text-rose-200 hover:bg-rose-500/30`}
+          >
+            <Square className="h-4 w-4 fill-current" />
+            <span>إيقاف للآية</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={onPlay}
+            className={`${actionBase} bg-gradient-to-l from-amber-600 to-amber-400 font-black text-stone-950 shadow-md shadow-amber-500/20 hover:brightness-110`}
+          >
+            <Play className="h-4 w-4 fill-current" />
+            <span>تشغيل الآية</span>
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={onRange}
+          className={`${actionBase} border border-amber-500/35 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25`}
+        >
+          <Layers className="h-4 w-4 text-amber-300" />
+          <span>من ← إلى</span>
+        </button>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2 border-t border-white/10 pt-2">
+        <button
+          type="button"
+          onClick={onSetStart}
+          className={`${actionBase} border border-sky-500/30 bg-sky-500/15 text-sky-200 hover:bg-sky-500/25`}
+        >
+          <BookmarkCheck className="h-4 w-4 text-sky-300" />
+          <span>تعيين كبداية</span>
+        </button>
+        <button
+          type="button"
+          onClick={onSetEnd}
+          className={`${actionBase} border border-emerald-500/30 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25`}
+        >
+          <Check className="h-4 w-4 text-emerald-300" />
+          <span>تعيين كنهاية</span>
+        </button>
+      </div>
+    </div>
+  );
+}
 
 // صفحات المصحف المدمجة داخل الكود محلياً لضمان جاهزية فورية (0ms) بلا أي اتصال بسيرفر
 const BASE_PAGES: PageInfo[] = CODE_QURAN_PAGES;
@@ -532,7 +624,9 @@ export default function QuranReader() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage, pages, customImgs]);
 
-  const [isDesktop, setIsDesktop] = useState(() => typeof window !== "undefined" ? window.innerWidth >= 768 : false);
+  // فاصل واحد واضح: 1024px فأكثر = حاسوب (وجهان متقابلان) · أقل = هاتف (صفحة واحدة)
+  const DESKTOP_BREAKPOINT = 1024;
+  const [isDesktop, setIsDesktop] = useState(() => typeof window !== "undefined" ? window.innerWidth >= DESKTOP_BREAKPOINT : false);
   // مقاس الجهاز قد يتغيّر (تدوير الهاتف أو تغيير حجم النافذة): نُحدّث الفاصل فوراً
   // حتى يتبدّل تنسيق صفحة/صفحتين ويُعاد قياس مساحة العرض بلا قصّ ولا تشويه.
 
@@ -554,20 +648,24 @@ export default function QuranReader() {
       setStage((prev) => (Math.abs(prev.w - w) < 1 && Math.abs(prev.h - h) < 1 ? prev : { w, h }));
       // صفحتان متقابلتان فقط عندما تتّسع لهما المساحة فعلاً (شاشة حاسوب عريضة)؛
       // وإلا صفحة واحدة بتنسيق الهاتف — وبذلك يظهر التطبيق بنصف الشاشة على الحاسوب بأريحية.
-      const twoPages = window.innerWidth >= 900 && frameW >= 900;
+      // الحسم بعرض الشاشة فقط (لا بعرض الإطار) حتى لا يرجع الحاسوب لصفحة واحدة
+      // إذا ضاق الإطار قليلاً بمجرد ظهور لوحة أو شريط جانبي.
+      const twoPages = window.innerWidth >= DESKTOP_BREAKPOINT;
       setIsDesktop((prev) => (prev === twoPages ? prev : twoPages));
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     window.addEventListener("orientationchange", measure);
+    window.addEventListener("resize", measure);
     document.addEventListener("fullscreenchange", measure);
     return () => {
       ro.disconnect();
       window.removeEventListener("orientationchange", measure);
+      window.removeEventListener("resize", measure);
       document.removeEventListener("fullscreenchange", measure);
     };
-  }, [isDesktop]);
+  }, []);
   const [controlsOpen, setControlsOpen] = useState(false);
   // طيّ شريط التشغيل السفلي لترك مساحة قراءة أكبر على الهواتف (الأزرار تبقى ظاهرة)
   const [dockCollapsed, setDockCollapsed] = useState(false);
@@ -3053,7 +3151,7 @@ export default function QuranReader() {
   // ── مقاس الصفحة المعروضة: يُحسب من المساحة الحقيقية حتى تظهر الصفحتان معاً دائماً (حاسوب) ──
   const pageRatio = PAGE_IMAGE_SIZE.width / PAGE_IMAGE_SIZE.height;
   const pagesShown = Math.max(visiblePages.length, 1);
-  const pageGap = isDesktop && pagesShown > 1 ? 12 : 0;
+  const pageGap = 0;
   const availWidth = Math.max(0, stage.w - pageGap * (pagesShown - 1));
   const fittedWidth = stage.w > 0 ? Math.min(availWidth / pagesShown, stage.h * pageRatio) : 0;
   const fittedHeight = fittedWidth > 0 ? fittedWidth / pageRatio : 0;
@@ -3476,8 +3574,63 @@ export default function QuranReader() {
     }
   }, [isShuffled, shuffledPageOrder, playAyah, playMode]);
 
+  // لوحة إجراءات الآية تُبنى مرة واحدة وتُعرض بطريقتين:
+  // بطاقة عائمة فوق الآية على الحاسوب، ودرج سفلي ثابت على الهاتف.
+  const ayahPanel = ayahActionBox ? (
+    <AyahActionsPanel
+      title={`${ayahActionBox.surah.name} : الآية ${ayahActionBox.ayah}`}
+      playing={isPlaying && (activeAyahNum === ayahActionBox.ayah || currentAyahRef.current === ayahActionBox.ayah)}
+      onClose={() => setAyahActionBox(null)}
+      onStop={() => {
+        audioRef.current?.pause();
+        setIsPlaying(false);
+        toast({ title: "إيقاف التلاوة", description: `تم إيقاف تلاوة الآية ${ayahActionBox.ayah}` });
+      }}
+      onPlay={() => {
+        currentRepeatRef.current = 0;
+        if (isSimultaneousPlaying) stopSimultaneous();
+        playAyah(ayahActionBox.surah, ayahActionBox.ayah, playModeRef.current === "kids" ? "kids" : "teacher", ayahActionBox.globalIdx);
+        setAyahActionBox(null);
+        setDockCollapsed(true);
+      }}
+      onRange={() => {
+        audioRef.current?.pause();
+        setIsPlaying(false);
+        const sIdx = currentPageSurahs.findIndex(s => s.number === ayahActionBox.surah.number);
+        if (sIdx !== -1) setSelectedSurahIdx(sIdx);
+        setSelectedAyah(ayahActionBox.ayah);
+        setActiveSurah(ayahActionBox.surah);
+        setRangePlayerOpen(true);
+        setAyahActionBox(null);
+      }}
+      onSetStart={() => {
+        const surahTotal = ayahActionBox.surah.ayahCount || 7;
+        const currentTo = playRange?.surah === ayahActionBox.surah.number
+          ? Math.max(ayahActionBox.ayah, playRange.to)
+          : Math.min(surahTotal, ayahActionBox.ayah + 3);
+        const newRng = { surah: ayahActionBox.surah.number, from: ayahActionBox.ayah, to: currentTo };
+        setPlayRange(newRng);
+        playRangeRef.current = newRng;
+        saveReaderPrefs({ range: newRng });
+        toast({ title: "تم تعيين بداية المدى", description: `المدى: من آية ${ayahActionBox.ayah} إلى ${currentTo}` });
+        setAyahActionBox(null);
+      }}
+      onSetEnd={() => {
+        const currentFrom = playRange?.surah === ayahActionBox.surah.number
+          ? Math.min(ayahActionBox.ayah, playRange.from)
+          : 1;
+        const newRng = { surah: ayahActionBox.surah.number, from: currentFrom, to: ayahActionBox.ayah };
+        setPlayRange(newRng);
+        playRangeRef.current = newRng;
+        saveReaderPrefs({ range: newRng });
+        toast({ title: "تم تعيين نهاية المدى", description: `المدى: من آية ${currentFrom} إلى ${ayahActionBox.ayah}` });
+        setAyahActionBox(null);
+      }}
+    />
+  ) : null;
+
   return (
-    <div className="fixed inset-y-0 left-0 right-0 z-50 flex h-[100dvh] w-full flex-col bg-gradient-to-b from-[#ede1c3] via-[#faf4e4] to-[#ede1c3] dark:from-stone-950 dark:via-stone-900 dark:to-stone-950 overflow-hidden select-none md:left-[25vw] md:right-[25vw] md:w-auto md:border-x md:border-amber-900/15 md:shadow-[0_0_50px_rgba(90,60,10,0.18)]">
+    <div className="fixed inset-y-0 left-0 right-0 z-50 flex h-[100dvh] w-full flex-col bg-gradient-to-b from-[#ede1c3] via-[#faf4e4] to-[#ede1c3] dark:from-stone-950 dark:via-stone-900 dark:to-stone-950 overflow-hidden select-none">
       <audio
         ref={audioRef}
         onPlay={() => setIsPlaying(true)}
@@ -3550,7 +3703,7 @@ export default function QuranReader() {
       {!immersive && (
         <header
           dir="rtl"
-          className="shrink-0 z-30 px-2 sm:px-5 pt-[calc(0.25rem+env(safe-area-inset-top,0px))] pb-0.5 flex items-center justify-between gap-1.5 bg-gradient-to-b from-stone-100/90 to-transparent dark:from-stone-950/90"
+          className="shrink-0 z-30 px-1.5 sm:px-4 pt-[calc(0.5rem+env(safe-area-inset-top,0px))] pb-1.5 flex items-center justify-between gap-1 sm:gap-3 bg-[#faf4e4] dark:bg-stone-950 border-b border-amber-900/10 dark:border-white/10"
         >
           {/* يمين: رجوع + اسم السورة */}
           <div className="flex items-center gap-1 min-w-0">
@@ -3559,7 +3712,7 @@ export default function QuranReader() {
               onClick={() => safeNavigate("/audio")}
               title="رجوع إلى قائمة السور"
               aria-label="رجوع"
-              className="h-8 px-2 rounded-xl bg-white/90 dark:bg-stone-900/90 border border-stone-200/80 dark:border-stone-800 text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center gap-1 text-xs font-bold shadow-xs cursor-pointer shrink-0"
+              className="h-7 w-7 sm:h-8 sm:w-auto sm:px-2.5 rounded-full bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center justify-center sm:justify-start gap-1 text-xs font-bold shadow-xs cursor-pointer shrink-0 transition-all"
             >
               <ArrowRight className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">رجوع</span>
@@ -3571,7 +3724,7 @@ export default function QuranReader() {
                 setNavTab("surahs");
                 setSurahListOpen(true);
               }}
-              className="h-8 px-2 sm:px-3 rounded-xl bg-white/90 dark:bg-stone-900/90 border border-amber-500/30 hover:border-amber-500/60 text-stone-900 dark:text-stone-100 flex items-center gap-1 shadow-xs cursor-pointer min-w-0"
+              className="group h-7 px-2 sm:h-8 sm:px-3 rounded-full bg-white dark:bg-stone-900 border border-amber-500/45 hover:border-amber-500/70 text-stone-900 dark:text-stone-100 flex items-center gap-1 shadow-[0_2px_12px_-6px_rgba(180,120,20,0.55)] hover:shadow-[0_3px_16px_-6px_rgba(180,120,20,0.75)] transition-all cursor-pointer min-w-0"
               title="تبديل السورة أو فتح العلامات والمربعات"
             >
               <BookOpen className="w-3.5 h-3.5 text-amber-500 shrink-0" />
@@ -3583,14 +3736,14 @@ export default function QuranReader() {
           </div>
 
           {/* وسط: تنقل سريع + مؤشر الصفحة / الصفحتين */}
-          <div className="flex items-center gap-0.5 bg-white/90 dark:bg-stone-900/90 border border-stone-200/80 dark:border-stone-800 rounded-full p-0.5 shadow-xs shrink-0">
+          <div className="flex items-center gap-0.5 bg-white dark:bg-stone-900 border border-amber-500/30 rounded-full p-0.5 shadow-[0_4px_18px_-10px_rgba(180,120,20,0.75)] shrink-0">
             <button
               type="button"
               onClick={goPrev}
               disabled={spreadIndexFor(currentPage) <= 0}
               aria-label="الصفحة السابقة"
               title="الصفحة السابقة"
-              className={`${isDesktop ? "hidden" : "flex"} w-7 h-7 rounded-full items-center justify-center text-stone-700 dark:text-stone-200 disabled:opacity-25 cursor-pointer`}
+              className="flex w-6 h-6 sm:w-7 sm:h-7 rounded-full items-center justify-center text-stone-700 dark:text-stone-200 hover:bg-amber-500/10 disabled:opacity-25 disabled:hover:bg-transparent cursor-pointer transition-colors"
             >
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
@@ -3599,10 +3752,10 @@ export default function QuranReader() {
               type="button"
               onClick={() => setIsGridOpen(true)}
               title="عرض فهرس جميع الصفحات"
-              className="h-7 px-2 sm:px-3 rounded-full text-xs font-extrabold text-stone-700 dark:text-stone-200 hover:text-amber-600 flex items-center gap-1 cursor-pointer"
+              className="relative overflow-hidden h-7 px-2 sm:px-3.5 rounded-full bg-gradient-to-b from-amber-400/20 to-amber-600/10 border border-amber-500/25 text-[11px] sm:text-xs font-black text-stone-800 dark:text-amber-100 hover:from-amber-400/30 hover:to-amber-600/25 flex items-center gap-1.5 cursor-pointer transition-all"
             >
-              <LayoutGrid className="w-3.5 h-3.5 text-amber-500" />
-              <span>
+              <LayoutGrid className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+              <span className="tabular-nums">
                 {(() => {
                   const spread = isDesktop ? (spreads[spreadIndexFor(currentPage)] ?? [currentPage]) : [currentPage];
                   const nums = spread
@@ -3615,6 +3768,13 @@ export default function QuranReader() {
                   return `ص ${nums[0] ?? currentPage + 1}`;
                 })()}
               </span>
+              {/* مؤشر تقدّم رفيع داخل حبة الصفحة: موضعك من المصحف بلمحة */}
+              <span aria-hidden className="pointer-events-none absolute inset-x-1.5 bottom-[3px] h-[2px] rounded-full bg-amber-900/15 dark:bg-amber-200/15">
+                <span
+                  className="block h-full rounded-full bg-gradient-to-l from-amber-500 to-amber-300 transition-[width] duration-300"
+                  style={{ width: `${Math.round(((spreadIndexFor(currentPage) + 1) / Math.max(1, spreads.length)) * 100)}%` }}
+                />
+              </span>
             </button>
 
             <button
@@ -3623,14 +3783,14 @@ export default function QuranReader() {
               disabled={spreadIndexFor(currentPage) >= spreads.length - 1}
               aria-label="الصفحة التالية"
               title="الصفحة التالية"
-              className={`${isDesktop ? "hidden" : "flex"} w-7 h-7 rounded-full items-center justify-center text-stone-700 dark:text-stone-200 disabled:opacity-25 cursor-pointer`}
+              className="flex w-6 h-6 sm:w-7 sm:h-7 rounded-full items-center justify-center text-stone-700 dark:text-stone-200 hover:bg-amber-500/10 disabled:opacity-25 disabled:hover:bg-transparent cursor-pointer transition-colors"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
           </div>
 
           {/* يسار: المظهر + ركن الأطفال + ملء الشاشة */}
-          <div className="flex items-center gap-1 shrink-0">
+          <div className="flex items-center gap-0.5 sm:gap-1 shrink-0 rounded-full bg-white dark:bg-stone-900 border border-stone-200/60 dark:border-stone-800/80 p-0.5 sm:p-1 shadow-xs">
             <button
               type="button"
               onClick={() => {
@@ -3639,7 +3799,7 @@ export default function QuranReader() {
               }}
               title={isDarkMode ? "الوضع النهاري" : "الوضع الليلي"}
               aria-label={isDarkMode ? "الوضع النهاري" : "الوضع الليلي"}
-              className={`w-8 h-8 rounded-xl flex items-center justify-center border transition-all cursor-pointer ${
+              className={`w-7 h-7 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center border transition-all cursor-pointer ${
                 isDarkMode
                   ? "bg-amber-400 text-stone-950 border-amber-500 shadow-xs"
                   : "bg-white/90 text-indigo-700 border-stone-200/80 hover:bg-stone-100"
@@ -3663,7 +3823,7 @@ export default function QuranReader() {
                   safeNavigate("/games");
                 }}
                 title="ألعاب الأبطال"
-                className="w-8 h-8 rounded-xl flex items-center justify-center bg-sky-500/15 border border-sky-500/30 text-sky-600 dark:text-sky-300 hover:bg-sky-500/25 cursor-pointer"
+                className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center bg-sky-500/15 border border-sky-500/30 text-sky-600 dark:text-sky-300 hover:bg-sky-500/25 cursor-pointer"
               >
                 <Baby className="w-3.5 h-3.5" />
               </button>
@@ -3673,7 +3833,7 @@ export default function QuranReader() {
                 onClick={openSettings}
                 title="الإعدادات"
                 aria-label="الإعدادات"
-                className="w-8 h-8 rounded-xl flex items-center justify-center bg-white/90 dark:bg-stone-900/90 border border-stone-200/80 dark:border-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"
+                className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"
               >
                 <Settings className="w-3.5 h-3.5" />
               </button>
@@ -3687,7 +3847,7 @@ export default function QuranReader() {
               }}
               title="بحث الكلمات في القرآن"
               aria-label="بحث الكلمات"
-              className="w-8 h-8 rounded-xl flex items-center justify-center bg-amber-500/15 border border-amber-500/35 text-amber-700 dark:text-amber-300 hover:bg-amber-500/25 cursor-pointer"
+                              className="hidden sm:flex w-7 h-7 sm:w-8 sm:h-8 rounded-xl items-center justify-center bg-amber-500/15 border border-amber-500/35 text-amber-700 dark:text-amber-300 hover:bg-amber-500/25 cursor-pointer"
             >
               <Search className="w-3.5 h-3.5" />
             </button>
@@ -3697,7 +3857,7 @@ export default function QuranReader() {
               onClick={() => setReaderGuideOpen(true)}
               title="دليل استخدام المصحف للمستخدم الجديد"
               aria-label="دليل الاستخدام"
-              className="w-8 h-8 rounded-xl flex items-center justify-center bg-amber-500/15 border border-amber-500/35 text-amber-700 dark:text-amber-300 hover:bg-amber-500/25 cursor-pointer"
+                              className="hidden sm:flex w-7 h-7 sm:w-8 sm:h-8 rounded-xl items-center justify-center bg-amber-500/15 border border-amber-500/35 text-amber-700 dark:text-amber-300 hover:bg-amber-500/25 cursor-pointer"
             >
               <HelpCircle className="w-3.5 h-3.5" />
             </button>
@@ -3825,20 +3985,13 @@ export default function QuranReader() {
           )}
 
           {/* Single or Double Page wrapper — zero wasted padding on phone so the page renders full-size */}
-          <div ref={stageRef} className={`flex h-full w-full items-center justify-center ${isDesktop ? 'px-12 lg:px-16 py-1' : 'px-0 py-0'}`}>
+          <div ref={stageRef} className="flex h-full w-full items-center justify-center px-0 py-0">
             {/* ظرف المجموعة: يُحرَّك كلياً عند قلب الصفحة (صفحة على الهاتف أو صفحتان ككتاب مفتوح على الحاسوب) */}
             <div
               key={turnKey}
               style={{ gap: `${pageGap}px` }}
-             className={`mushaf-page-turn relative flex h-full items-center justify-center ${turning ? (turnDir === 1 ? 'mushaf-page-turn--next' : 'mushaf-page-turn--prev') : ''} ${isDesktop ? 'rounded-2xl shadow-2xl ring-1 ring-amber-900/15 dark:ring-white/10 bg-[#faf5e8] dark:bg-stone-950 p-1' : 'w-full'}`}
+             className={`mushaf-page-turn relative flex h-full items-center justify-center ${turning ? (turnDir === 1 ? 'mushaf-page-turn--next' : 'mushaf-page-turn--prev') : ''} ${isDesktop ? 'rounded-none shadow-2xl ring-1 ring-amber-900/15 dark:ring-white/10 bg-[#faf5e8] dark:bg-stone-950 p-0' : 'w-full'}`}
             >
-              {/* كعب الكتاب بين الصفحتين في الحاسوب */}
-              {isDesktop && visiblePages.length > 1 && (
-                <div
-                  aria-hidden
-                 className="pointer-events-none absolute inset-y-0 left-1/2 z-10 w-8 -translate-x-1/2 bg-gradient-to-r from-transparent via-black/25 to-transparent"
-                />
-              )}
               {/* لمعة ورقية خفيفة تُظهر حركة القلب كمجموعة واحدة — تظهر أثناء القلب فقط */}
               {turning && (
                 <div
@@ -3994,12 +4147,12 @@ export default function QuranReader() {
                   })}
                 </div>
 
-                {/* ── نافذة إجراءات الآية المنبثقة: تشغيل من آية إلى آية، إيقاف، تعيين ── */}
-                {ayahActionBox && ayahActionBox.pageSrc === page.src && (
+                {/* إجراءات الآية على الحاسوب: بطاقة عائمة قرب الآية */}
+                {isDesktop && ayahActionBox?.pageSrc === page.src && (
                   <div
                     className="absolute z-50 pointer-events-auto transition-all duration-200 animate-scale-in"
                     style={{
-                      left: `clamp(142px, ${((ayahActionBox.box.x + ayahActionBox.box.width / 2) / PAGE_IMAGE_SIZE.width) * 100}%, calc(100% - 142px))`,
+                      left: `clamp(150px, ${((ayahActionBox.box.x + ayahActionBox.box.width / 2) / PAGE_IMAGE_SIZE.width) * 100}%, calc(100% - 150px))`,
                       top: `${(ayahActionBox.box.y / PAGE_IMAGE_SIZE.height) > 0.32
                         ? ((ayahActionBox.box.y / PAGE_IMAGE_SIZE.height) * 100) - 1.5
                         : (((ayahActionBox.box.y + ayahActionBox.box.height) / PAGE_IMAGE_SIZE.height) * 100) + 1.5}%`,
@@ -4009,132 +4162,7 @@ export default function QuranReader() {
                     }}
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <div className="flex flex-col gap-2 p-2.5 rounded-2xl bg-stone-900/95 dark:bg-[#121815]/95 border border-amber-500/40 text-stone-100 shadow-2xl backdrop-blur-xl ring-1 ring-black/40 min-w-[270px] max-w-[340px] text-right" dir="rtl">
-                      {/* رأس البطاقة: اسم السورة ورقم الآية */}
-                      <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-1.5">
-                        <div className="flex items-center gap-1.5">
-                          <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
-                          <span className="font-amiri font-bold text-sm text-amber-300">
-                            {ayahActionBox.surah.name} : الآية {ayahActionBox.ayah}
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setAyahActionBox(null)}
-                          className="w-6 h-6 rounded-full flex items-center justify-center text-stone-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-                          title="إغلاق"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-
-                      {/* الصف الأول: زر الإيقاف / التشغيل السريع + تشغيل من آية إلى آية */}
-                      <div className="flex items-center gap-1.5 pt-0.5">
-                        {/* زر صغير للإيقاف أو التشغيل للآية */}
-                        {isPlaying && (activeAyahNum === ayahActionBox.ayah || currentAyahRef.current === ayahActionBox.ayah) ? (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              audioRef.current?.pause();
-                              setIsPlaying(false);
-                              toast({ title: "إيقاف التلاوة", description: `تم إيقاف تلاوة الآية ${ayahActionBox.ayah}` });
-                            }}
-                            className="flex-1 py-1.5 px-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 text-xs font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 shadow-sm cursor-pointer"
-                            title="إيقاف تلاوة الآية الحالية"
-                          >
-                            <Square className="w-3.5 h-3.5 fill-current" />
-                            <span>إيقاف للآية</span>
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              currentRepeatRef.current = 0;
-                              if (isSimultaneousPlaying) stopSimultaneous();
-                              playAyah(ayahActionBox.surah, ayahActionBox.ayah, playModeRef.current === "kids" ? "kids" : "teacher", ayahActionBox.globalIdx);
-                              setAyahActionBox(null);
-                              // عند بدء العمل اجعل يعرض صفحة كاملة عبر طي المشغل
-                              setDockCollapsed(true);
-                            }}
-                            className="flex-1 py-1.5 px-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 text-stone-950 hover:brightness-110 text-xs font-black flex items-center justify-center gap-1.5 transition-all active:scale-95 shadow-md shadow-amber-500/20 cursor-pointer"
-                            title="تشغيل هذه الآية"
-                          >
-                            <Play className="w-3.5 h-3.5 fill-current" />
-                            <span>تشغيل الآية</span>
-                          </button>
-                        )}
-
-                        {/* تشغيل من آية إلى آية */}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            audioRef.current?.pause();
-                            setIsPlaying(false);
-                            const sIdx = currentPageSurahs.findIndex(s => s.number === ayahActionBox.surah.number);
-                            if (sIdx !== -1) setSelectedSurahIdx(sIdx);
-                            setSelectedAyah(ayahActionBox.ayah);
-                            setActiveSurah(ayahActionBox.surah);
-                            setRangePlayerOpen(true);
-                            setAyahActionBox(null);
-                          }}
-                          className="flex-1 py-1.5 px-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/35 text-xs font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 shadow-sm cursor-pointer"
-                          title="تشغيل نطاق محدد من آية إلى آية"
-                        >
-                          <Layers className="w-3.5 h-3.5 text-amber-400" />
-                          <span>من ← إلى</span>
-                        </button>
-                      </div>
-
-                      {/* الصف الثاني: أزرار التعيين السريعة للمدى (تعيين كبداية أو كنهاية) */}
-                      <div className="flex items-center gap-1.5 pt-0.5 border-t border-white/10">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const surahTotal = ayahActionBox.surah.ayahCount || 7;
-                            const currentTo = playRange?.surah === ayahActionBox.surah.number
-                              ? Math.max(ayahActionBox.ayah, playRange.to)
-                              : Math.min(surahTotal, ayahActionBox.ayah + 3);
-                            const newRng = { surah: ayahActionBox.surah.number, from: ayahActionBox.ayah, to: currentTo };
-                            setPlayRange(newRng);
-                            playRangeRef.current = newRng;
-                            saveReaderPrefs({ range: newRng });
-                            toast({
-                              title: "تم تعيين بداية المدى",
-                              description: `المدى: من آية ${ayahActionBox.ayah} إلى ${currentTo}`,
-                            });
-                            setAyahActionBox(null);
-                          }}
-                          className="flex-1 py-1.5 px-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 text-[11px] font-bold flex items-center justify-center gap-1 transition-all active:scale-95 cursor-pointer"
-                          title="تعيين هذه الآية كبداية للمدى"
-                        >
-                          <BookmarkCheck className="w-3 h-3 text-sky-400" />
-                          <span>تعيين كبداية</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const currentFrom = playRange?.surah === ayahActionBox.surah.number
-                              ? Math.min(ayahActionBox.ayah, playRange.from)
-                              : 1;
-                            const newRng = { surah: ayahActionBox.surah.number, from: currentFrom, to: ayahActionBox.ayah };
-                            setPlayRange(newRng);
-                            playRangeRef.current = newRng;
-                            saveReaderPrefs({ range: newRng });
-                            toast({
-                              title: "تم تعيين نهاية المدى",
-                              description: `المدى: من آية ${currentFrom} إلى ${ayahActionBox.ayah}`,
-                            });
-                            setAyahActionBox(null);
-                          }}
-                          className="flex-1 py-1.5 px-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-[11px] font-bold flex items-center justify-center gap-1 transition-all active:scale-95 cursor-pointer"
-                          title="تعيين هذه الآية كنهاية للمدى"
-                        >
-                          <Check className="w-3 h-3 text-emerald-400" />
-                          <span>تعيين كنهاية</span>
-                        </button>
-                      </div>
-                    </div>
+                    <div className="w-[280px] max-w-[calc(100vw-24px)]">{ayahPanel}</div>
                   </div>
                 )}
               </div>
@@ -4143,6 +4171,23 @@ export default function QuranReader() {
             </div>
           </div>
         </div>
+
+        {/* إجراءات الآية على الهاتف: درج سفلي ثابت لا يُقصّ على الشاشات الضيّقة */}
+        {!isDesktop && ayahActionBox && typeof document !== "undefined" && createPortal(
+          <div
+            className="fixed inset-0 z-[80] flex items-end justify-center bg-black/50 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] pt-10 backdrop-blur-sm"
+            dir="rtl"
+            onClick={() => setAyahActionBox(null)}
+          >
+            <div
+              className="w-full max-w-sm animate-fade-in"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {ayahPanel}
+            </div>
+          </div>,
+          document.body,
+        )}
 
         {/* Split View Panel */}
         {isSplitView && (

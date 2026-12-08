@@ -12,7 +12,7 @@ import { useProgress } from "@/hooks/useProgress";
 import { useTVNavigation } from "@/hooks/useTVNavigation";
 import { useAudioContext } from "@/contexts/audioContext";
 
-import { Shuffle, ListOrdered, Settings, Gamepad2, Lock, Maximize2, Minimize2, Star, Building2, Landmark, RefreshCw, Play, ArrowLeftRight, SlidersHorizontal, Plus, Trash2, ArrowUp, ArrowDown, Repeat, ListMusic, ChevronDown } from "lucide-react";
+import { Shuffle, ListOrdered, Settings, Gamepad2, Lock, Maximize2, Minimize2, Star, Building2, Landmark, RefreshCw, Play, ArrowLeftRight, ArrowLeft, X, SlidersHorizontal, Plus, Trash2, ArrowUp, ArrowDown, Repeat, ListMusic, ChevronDown } from "lucide-react";
 import { isKidsMode, setKidsLocked, hasKidsPin, unlockParentSession } from "@/data/kidsLock";
 import { isTimeAllowed } from "@/data/kidsSchedule";
 import { kidsEnabled as getKidsEnabled, addReadingMinutes, addCoins, setAppMode, getProgress, getProfile, isPureMode, setKidsHidden, kidsHidden } from "@/data/kidsProfile";
@@ -804,15 +804,15 @@ const Index = () => {
 
             {/* أزرار تصنيف السور كبسولية دائرية سريعة */}
             {/* لوحة التصنيف والترتيب — مطويّة على الهاتف لتوسيع مساحة السور */}
-            <div className={`${filtersOpen ? "block" : "hidden"} sm:block space-y-2 rounded-2xl sm:rounded-none border border-amber-400/25 sm:border-0 bg-amber-50/70 dark:bg-stone-800/40 sm:bg-transparent p-2 sm:p-0`}>
+            <div className={`${filtersOpen ? "block" : "hidden"} sm:block max-h-[38vh] overflow-y-auto overscroll-contain pr-1 sm:max-h-none sm:overflow-visible sm:pr-0 space-y-2 rounded-2xl sm:rounded-none border border-amber-400/25 sm:border-0 bg-amber-50/70 dark:bg-stone-800/40 sm:bg-transparent p-2 sm:p-0`}>
             <div className="grid grid-cols-2 gap-1.5 sm:flex sm:items-center sm:gap-1.5 sm:overflow-x-auto no-scrollbar">
               <button
                 onClick={() => setFilterCategory("all")}
                 data-color-target="yellow-filter"
-                className={`inline-flex items-center justify-center gap-1 px-2.5 sm:px-3 py-1.5 sm:py-1 rounded-xl sm:rounded-full text-[11px] sm:text-xs font-bold transition-all duration-300 border text-center ${
+                className={`inline-flex items-center justify-center gap-1 h-9 sm:h-8 px-2.5 sm:px-3 rounded-xl sm:rounded-full text-[11px] sm:text-xs font-bold transition-all duration-300 border text-center whitespace-nowrap ${
                   filterCategory === "all"
-                    ? "bg-amber-500 text-white border-amber-600 shadow-xs"
-                    : "bg-white/80 dark:bg-stone-800/80 text-stone-700 dark:text-stone-300 border-amber-400/25 hover:border-amber-400"
+                    ? "bg-gradient-to-b from-amber-400 to-amber-500 text-stone-950 border-amber-600 shadow-sm"
+                    : "bg-white/90 dark:bg-stone-800/90 text-stone-700 dark:text-stone-300 border-amber-400/25 hover:border-amber-400"
                 }`}
               >
                 الكل
@@ -820,21 +820,22 @@ const Index = () => {
               <button
                 onClick={() => setFilterCategory("juz_amma")}
                 data-color-target="gold-filter"
-                className={`inline-flex items-center justify-center gap-1 px-2.5 sm:px-3 py-1.5 sm:py-1 rounded-xl sm:rounded-full text-[11px] sm:text-xs font-bold transition-all duration-300 border text-center ${
+                className={`inline-flex items-center justify-center gap-1 h-9 sm:h-8 px-2.5 sm:px-3 rounded-xl sm:rounded-full text-[11px] sm:text-xs font-bold transition-all duration-300 border text-center whitespace-nowrap ${
                   filterCategory === "juz_amma"
-                    ? "bg-amber-500 text-white border-amber-600 shadow-xs"
-                    : "bg-white/80 dark:bg-stone-800/80 text-stone-700 dark:text-stone-300 border-amber-400/25 hover:border-amber-400"
+                    ? "bg-gradient-to-b from-amber-400 to-amber-500 text-stone-950 border-amber-600 shadow-sm"
+                    : "bg-white/90 dark:bg-stone-800/90 text-stone-700 dark:text-stone-300 border-amber-400/25 hover:border-amber-400"
                 }`}
               >
-                <Star className="w-3 h-3" /> جزء عمّ (قصار السور)
+                <Star className="w-3 h-3 shrink-0" />
+                <span className="truncate">جزء عمّ<span className="hidden sm:inline"> (قصار السور)</span></span>
               </button>
               <button
                 onClick={() => setFilterCategory("meccan")}
                 data-color-target="green-meccan"
-                className={`inline-flex items-center justify-center gap-1 px-2.5 sm:px-3 py-1.5 sm:py-1 rounded-xl sm:rounded-full text-[11px] sm:text-xs font-bold transition-all duration-300 border text-center ${
+                className={`inline-flex items-center justify-center gap-1 h-9 sm:h-8 px-2.5 sm:px-3 rounded-xl sm:rounded-full text-[11px] sm:text-xs font-bold transition-all duration-300 border text-center whitespace-nowrap ${
                   filterCategory === "meccan"
-                    ? "bg-amber-500 text-white border-amber-600 shadow-xs"
-                    : "bg-white/80 dark:bg-stone-800/80 text-stone-700 dark:text-stone-300 border-amber-400/25 hover:border-amber-400"
+                    ? "bg-gradient-to-b from-amber-400 to-amber-500 text-stone-950 border-amber-600 shadow-sm"
+                    : "bg-white/90 dark:bg-stone-800/90 text-stone-700 dark:text-stone-300 border-amber-400/25 hover:border-amber-400"
                 }`}
               >
                 <Building2 className="w-3 h-3" /> مكية
@@ -842,10 +843,10 @@ const Index = () => {
               <button
                 onClick={() => setFilterCategory("medinan")}
                 data-color-target="blue-medinan"
-                className={`inline-flex items-center justify-center gap-1 px-2.5 sm:px-3 py-1.5 sm:py-1 rounded-xl sm:rounded-full text-[11px] sm:text-xs font-bold transition-all duration-300 border text-center ${
+                className={`inline-flex items-center justify-center gap-1 h-9 sm:h-8 px-2.5 sm:px-3 rounded-xl sm:rounded-full text-[11px] sm:text-xs font-bold transition-all duration-300 border text-center whitespace-nowrap ${
                   filterCategory === "medinan"
-                    ? "bg-amber-500 text-white border-amber-600 shadow-xs"
-                    : "bg-white/80 dark:bg-stone-800/80 text-stone-700 dark:text-stone-300 border-amber-400/25 hover:border-amber-400"
+                    ? "bg-gradient-to-b from-amber-400 to-amber-500 text-stone-950 border-amber-600 shadow-sm"
+                    : "bg-white/90 dark:bg-stone-800/90 text-stone-700 dark:text-stone-300 border-amber-400/25 hover:border-amber-400"
                 }`}
               >
                 <Landmark className="w-3 h-3" /> مدنية
@@ -859,101 +860,144 @@ const Index = () => {
               </span>
               <button
                 onClick={() => changeSortMode("mushaf")}
-                className={`inline-flex items-center justify-center gap-1 px-2.5 sm:px-3 py-1.5 sm:py-1 rounded-xl sm:rounded-full text-[11px] sm:text-xs font-bold transition-all duration-300 border text-center ${
+                className={`inline-flex items-center justify-center gap-1 h-9 sm:h-8 px-2.5 sm:px-3 rounded-xl sm:rounded-full text-[11px] sm:text-xs font-bold transition-all duration-300 border text-center whitespace-nowrap ${
                   sortMode === "mushaf"
-                    ? "bg-amber-500 text-white border-amber-600 shadow-xs"
-                    : "bg-white/80 dark:bg-stone-800/80 text-stone-700 dark:text-stone-300 border-amber-400/25 hover:border-amber-400"
+                    ? "bg-gradient-to-b from-amber-400 to-amber-500 text-stone-950 border-amber-600 shadow-sm"
+                    : "bg-white/90 dark:bg-stone-800/90 text-stone-700 dark:text-stone-300 border-amber-400/25 hover:border-amber-400"
                 }`}
               >
-                المصحف ١ ← ١١٤
+                <span className="sm:hidden">المصحف</span>
+                <span className="hidden sm:inline">المصحف ١ ← ١١٤</span>
               </button>
               <button
                 onClick={() => changeSortMode("yas")}
-                className={`inline-flex items-center justify-center gap-1 px-2.5 sm:px-3 py-1.5 sm:py-1 rounded-xl sm:rounded-full text-[11px] sm:text-xs font-bold transition-all duration-300 border text-center ${
+                className={`inline-flex items-center justify-center gap-1 h-9 sm:h-8 px-2.5 sm:px-3 rounded-xl sm:rounded-full text-[11px] sm:text-xs font-bold transition-all duration-300 border text-center whitespace-nowrap ${
                   sortMode === "yas"
-                    ? "bg-amber-500 text-white border-amber-600 shadow-xs"
-                    : "bg-white/80 dark:bg-stone-800/80 text-stone-700 dark:text-stone-300 border-amber-400/25 hover:border-amber-400"
+                    ? "bg-gradient-to-b from-amber-400 to-amber-500 text-stone-950 border-amber-600 shadow-sm"
+                    : "bg-white/90 dark:bg-stone-800/90 text-stone-700 dark:text-stone-300 border-amber-400/25 hover:border-amber-400"
                 }`}
               >
-                من يس إلى الناس
+                <span className="sm:hidden">يس ← الناس</span>
+                <span className="hidden sm:inline">من يس إلى الناس</span>
               </button>
               <button
                 onClick={() => changeSortMode("nas")}
-                className={`inline-flex items-center justify-center gap-1 px-2.5 sm:px-3 py-1.5 sm:py-1 rounded-xl sm:rounded-full text-[11px] sm:text-xs font-bold transition-all duration-300 border text-center ${
+                className={`inline-flex items-center justify-center gap-1 h-9 sm:h-8 px-2.5 sm:px-3 rounded-xl sm:rounded-full text-[11px] sm:text-xs font-bold transition-all duration-300 border text-center whitespace-nowrap ${
                   sortMode === "nas"
-                    ? "bg-amber-500 text-white border-amber-600 shadow-xs"
-                    : "bg-white/80 dark:bg-stone-800/80 text-stone-700 dark:text-stone-300 border-amber-400/25 hover:border-amber-400"
+                    ? "bg-gradient-to-b from-amber-400 to-amber-500 text-stone-950 border-amber-600 shadow-sm"
+                    : "bg-white/90 dark:bg-stone-800/90 text-stone-700 dark:text-stone-300 border-amber-400/25 hover:border-amber-400"
                 }`}
               >
-                من الناس إلى يس
+                <span className="sm:hidden">الناس ← يس</span>
+                <span className="hidden sm:inline">من الناس إلى يس</span>
               </button>
               <button
                 onClick={() => changeSortMode("reverse")}
-                className={`inline-flex items-center justify-center gap-1 px-2.5 sm:px-3 py-1.5 sm:py-1 rounded-xl sm:rounded-full text-[11px] sm:text-xs font-bold transition-all duration-300 border text-center ${
+                className={`inline-flex items-center justify-center gap-1 h-9 sm:h-8 px-2.5 sm:px-3 rounded-xl sm:rounded-full text-[11px] sm:text-xs font-bold transition-all duration-300 border text-center whitespace-nowrap ${
                   sortMode === "reverse"
-                    ? "bg-amber-500 text-white border-amber-600 shadow-xs"
-                    : "bg-white/80 dark:bg-stone-800/80 text-stone-700 dark:text-stone-300 border-amber-400/25 hover:border-amber-400"
+                    ? "bg-gradient-to-b from-amber-400 to-amber-500 text-stone-950 border-amber-600 shadow-sm"
+                    : "bg-white/90 dark:bg-stone-800/90 text-stone-700 dark:text-stone-300 border-amber-400/25 hover:border-amber-400"
                 }`}
               >
-                عكسي: الناس ← الفاتحة
+                <span className="sm:hidden">عكسي</span>
+                <span className="hidden sm:inline">عكسي: الناس ← الفاتحة</span>
               </button>
             </div>
 
             </div>
 
-            {/* مسار التشغيل المتسلسل + منظّم التشغيل (من-إلى / ترتيب مخصص / التكرار) */}
+            {/* شريط مسار التشغيل — تصميم جديد في صفّ واحد مضغوط */}
             {playRoute && (
               <div className="space-y-2">
-                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 rounded-2xl px-2 sm:px-3 py-1.5 bg-gradient-to-l from-emerald-500/15 via-sky-500/10 to-amber-500/15 border border-emerald-500/30 shadow-xs">
-                  <span className="inline-flex items-center gap-1 text-[10px] font-black text-emerald-800 dark:text-emerald-200 shrink-0">
-                    <Play className="w-3 h-3 fill-current" />
-                    <span className="hidden sm:inline">
-                      {playPlanMode === "range" ? "من ← إلى:" : playPlanMode === "custom" ? "قائمة مخصصة:" : "مسار التشغيل:"}
+                <div className="rounded-2xl border border-amber-500/25 bg-white/85 dark:bg-stone-900/85 px-2 py-2 shadow-xs">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-stone-950 shadow-sm ${
+                        isShuffled && playPlanMode === "all"
+                          ? "bg-gradient-to-br from-sky-300 to-sky-500"
+                          : "bg-gradient-to-br from-amber-300 to-amber-500"
+                      }`}
+                    >
+                      {isShuffled && playPlanMode === "all" ? <Shuffle className="w-4 h-4" /> : <Play className="w-4 h-4 fill-current" />}
                     </span>
-                  </span>
-                  <span className="flex-1 min-w-0 truncate text-[11px] font-black text-stone-800 dark:text-stone-100">
-                    {isShuffled && playPlanMode === "all" ? (
-                      "عشوائي — بلا مسار ثابت"
-                    ) : (
-                      <>
-                        سورة {playRoute.from}
-                        <span className="mx-1 text-amber-600 dark:text-amber-400">←</span>
-                        سورة {playRoute.to}
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 text-[9px] font-black text-stone-500 dark:text-stone-400">
+                        <span>{playPlanMode === "range" ? "من ← إلى" : playPlanMode === "custom" ? "ترتيب مخصّص" : "مسار التشغيل"}</span>
                         {playPlanMode !== "all" && (
-                          <span className="mr-1.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-                            ({playRoute.count} سورة ثم يتوقف)
+                          <span className="px-1.5 py-px rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                            {playRoute.count} سورة ثم يتوقف
                           </span>
                         )}
-                      </>
-                    )}
-                  </span>
-                  <button
-                    onClick={() => setPlannerOpen((v) => !v)}
-                    className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black transition-all active:scale-95 border ${
-                      plannerOpen || playPlanMode !== "all" || surahRepeat !== 1 || sectionRepeat !== 1
-                        ? "bg-amber-500 text-white border-amber-600 shadow-xs"
-                        : "bg-white/90 dark:bg-stone-800 text-stone-700 dark:text-stone-200 border-amber-500/30 hover:bg-amber-50"
-                    }`}
-                    title="تحديد من-إلى، ترتيب مخصص للسور، وعدد مرات التكرار"
-                  >
-                    <ListMusic className="w-3 h-3" />
-                    <span>تشغيل من-إلى والتكرار</span>
-                  </button>
-                  <button
-                    onClick={flipPlayRoute}
-                    disabled={isShuffled && playPlanMode === "all"}
-                    title="اعكس اتجاه مسار التشغيل"
-                    className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-black active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-                  >
-                    <ArrowLeftRight className="w-3 h-3" /> عكس
-                  </button>
+                        {(surahRepeat !== 1 || sectionRepeat !== 1) && (
+                          <span className="px-1.5 py-px rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300">
+                            ×{surahRepeat === 0 ? "∞" : surahRepeat} · ×{sectionRepeat === 0 ? "∞" : sectionRepeat}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1 min-w-0 text-[11px] sm:text-xs font-black text-stone-900 dark:text-stone-50">
+                        {isShuffled && playPlanMode === "all" ? (
+                          <span className="truncate">عشوائي — بلا مسار ثابت</span>
+                        ) : (
+                          <>
+                            <span className="truncate">سورة {playRoute.from}</span>
+                            <ArrowLeft className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                            <span className="truncate">سورة {playRoute.to}</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    <button
+                      onClick={flipPlayRoute}
+                      disabled={isShuffled && playPlanMode === "all"}
+                      title="اعكس اتجاه مسار التشغيل"
+                      className="w-9 sm:w-auto sm:px-2.5 h-9 rounded-xl shrink-0 inline-flex items-center justify-center gap-1 bg-emerald-500/12 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      <ArrowLeftRight className="w-4 h-4" />
+                      <span className="hidden sm:inline text-[10px] font-black">عكس</span>
+                    </button>
+                    <button
+                      onClick={() => setPlannerOpen((v) => !v)}
+                      className={`h-9 px-2.5 rounded-xl shrink-0 inline-flex items-center justify-center gap-1.5 text-[10px] font-black border transition-all active:scale-95 whitespace-nowrap ${
+                        plannerOpen || playPlanMode !== "all" || surahRepeat !== 1 || sectionRepeat !== 1
+                          ? "bg-gradient-to-b from-amber-400 to-amber-500 text-stone-950 border-amber-600 shadow-sm"
+                          : "bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 border-amber-500/30 hover:bg-amber-50"
+                      }`}
+                      title="تحديد من-إلى، ترتيب مخصص للسور، وعدد مرات التكرار"
+                    >
+                      <ListMusic className="w-3.5 h-3.5 shrink-0" />
+                      <span className="sm:hidden">ضبط</span>
+                      <span className="hidden sm:inline">من-إلى والتكرار</span>
+                    </button>
+                  </div>
                 </div>
 
-                {/* لوحة إعداد النطاق والترتيب المخصص والتكرار */}
+                {/* لوحة منظّم التشغيل */}
                 {plannerOpen && (
-                  <div className="rounded-2xl border border-amber-500/30 bg-white/95 dark:bg-stone-900/95 p-3 sm:p-4 space-y-3.5 shadow-lg animate-fade-in">
-                    {/* شريط أوضاع التشغيل المتوازن */}
-                    <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-stone-100 dark:bg-stone-950/70 border border-border/60">
+                  <div className="rounded-2xl border border-amber-500/30 bg-white/95 dark:bg-stone-900/95 overflow-hidden shadow-lg animate-fade-in">
+                    <div className="flex items-center justify-between gap-2 px-3 py-2 bg-gradient-to-l from-amber-500/12 to-transparent border-b border-amber-500/15">
+                      <span className="text-[11px] font-black text-stone-800 dark:text-stone-100 inline-flex items-center gap-1.5">
+                        <ListMusic className="w-3.5 h-3.5 text-amber-500" /> منظّم التشغيل
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] font-bold text-stone-500 dark:text-stone-400 whitespace-nowrap">
+                          {playPlanMode === "range" ? `${rangeQueue.length} سورة` : playPlanMode === "custom" ? `${customQueueSurahs.length} سور` : "بالترتيب"}
+                          {" · "}×{surahRepeat === 0 ? "∞" : surahRepeat}/×{sectionRepeat === 0 ? "∞" : sectionRepeat}
+                        </span>
+                        <button
+                          onClick={() => setPlannerOpen(false)}
+                          title="إغلاق"
+                          className="w-6 h-6 rounded-lg bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700 inline-flex items-center justify-center transition-all active:scale-90"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="p-3 space-y-3">
+                    {/* أوضاع التشغيل */}
+                    <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-stone-100 dark:bg-stone-950/70 border border-border/60">
                       {[
                         { id: "all", label: "كل السور" },
                         { id: "range", label: "من سورة ← إلى سورة" },
@@ -963,9 +1007,9 @@ const Index = () => {
                           key={tab.id}
                           type="button"
                           onClick={() => setPlayPlanMode(tab.id as "all" | "range" | "custom")}
-                          className={`px-2 py-2 rounded-xl text-[11px] sm:text-xs font-black transition-all text-center ${
+                          className={`px-1 py-1.5 rounded-lg text-[10px] sm:text-[11px] font-black transition-all text-center truncate ${
                             playPlanMode === tab.id
-                              ? "bg-amber-500 text-white shadow-sm"
+                              ? "bg-gradient-to-b from-amber-400 to-amber-500 text-stone-950 shadow-sm"
                               : "text-stone-600 dark:text-stone-300 hover:bg-white/70 dark:hover:bg-stone-800/70"
                           }`}
                         >
@@ -976,7 +1020,7 @@ const Index = () => {
 
                     {/* وضع من سورة إلى سورة (ويتوقف) */}
                     {playPlanMode === "range" && (
-                      <div className="space-y-2.5 p-3 rounded-2xl bg-amber-500/5 dark:bg-amber-500/10 border border-amber-500/25">
+                      <div className="space-y-2 p-2.5 rounded-xl bg-amber-500/5 dark:bg-amber-500/10 border border-amber-500/25">
                         {/* اختصارات سريعة للنطاقات الشائعة */}
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="text-[10px] font-black text-amber-800 dark:text-amber-300 ml-1">اختصار سريع:</span>
@@ -1008,7 +1052,7 @@ const Index = () => {
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-center gap-2">
-                          <div className="rounded-xl bg-white dark:bg-stone-800/90 border border-border/80 px-3 py-2 space-y-1">
+                          <div className="rounded-lg bg-white dark:bg-stone-800/90 border border-border/80 px-2.5 py-1.5 space-y-0.5">
                             <span className="block text-[10px] font-black text-amber-700 dark:text-amber-300">
                               البداية — من سورة:
                             </span>
@@ -1040,7 +1084,7 @@ const Index = () => {
                             <ArrowLeftRight className="w-4 h-4" />
                           </button>
 
-                          <div className="rounded-xl bg-white dark:bg-stone-800/90 border border-border/80 px-3 py-2 space-y-1">
+                          <div className="rounded-lg bg-white dark:bg-stone-800/90 border border-border/80 px-2.5 py-1.5 space-y-0.5">
                             <span className="block text-[10px] font-black text-emerald-700 dark:text-emerald-300">
                               النهاية — إلى سورة (ويتوقف):
                             </span>
@@ -1069,7 +1113,7 @@ const Index = () => {
 
                     {/* وضع الترتيب المخصص (مثال: الفاتحة ثم الناس ثم الفلق) */}
                     {playPlanMode === "custom" && (
-                      <div className="space-y-2.5 p-3 rounded-2xl bg-emerald-500/5 dark:bg-emerald-500/10 border border-emerald-500/25">
+                      <div className="space-y-2 p-2.5 rounded-xl bg-emerald-500/5 dark:bg-emerald-500/10 border border-emerald-500/25">
                         <div className="flex flex-wrap items-center gap-2">
                           <div className="relative flex-1 min-w-[160px] rounded-xl bg-white dark:bg-stone-800/90 border border-border/80 px-3 py-1.5">
                             <select
@@ -1162,18 +1206,13 @@ const Index = () => {
                       </div>
                     )}
 
-                    {/* تكرار السورة الواحدة + تكرار المقطع/الجزء بأزرار لمسية واضحة */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      <div className="p-2.5 rounded-2xl bg-stone-100/80 dark:bg-stone-800/60 border border-border/70 space-y-1.5">
-                        <div className="flex items-center justify-between text-[11px] font-black text-foreground">
-                          <span className="inline-flex items-center gap-1.5">
-                            <Repeat className="w-3.5 h-3.5 text-amber-500" /> تكرار السورة الواحدة
-                          </span>
-                          <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400">
-                            {surahRepeat === 0 ? "مستمر ∞" : `${surahRepeat}×`}
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-6 gap-1">
+                    {/* التكرار — صفّان مضغوطان بتصميم موحّد */}
+                    <div className="rounded-xl border border-border/70 bg-stone-50/70 dark:bg-stone-800/40 divide-y divide-border/50 overflow-hidden">
+                      <div className="flex items-center gap-2 px-2 py-1.5">
+                        <span className="inline-flex items-center gap-1 w-[66px] shrink-0 text-[10px] font-black text-foreground">
+                          <Repeat className="w-3 h-3 text-amber-500" /> السورة
+                        </span>
+                        <div className="grid grid-cols-6 gap-1 flex-1">
                           {[
                             { v: 1, label: "1×" },
                             { v: 2, label: "2×" },
@@ -1186,9 +1225,9 @@ const Index = () => {
                               key={opt.v}
                               type="button"
                               onClick={() => setSurahRepeat(opt.v)}
-                              className={`py-1.5 rounded-lg text-[11px] font-black transition-all ${
+                              className={`h-7 rounded-lg text-[10px] font-black transition-all ${
                                 surahRepeat === opt.v
-                                  ? "bg-amber-500 text-white shadow-xs"
+                                  ? "bg-gradient-to-b from-amber-400 to-amber-500 text-stone-950 shadow-xs"
                                   : "bg-white dark:bg-stone-900/80 text-stone-600 dark:text-stone-300 border border-border/70 hover:border-amber-400"
                               }`}
                             >
@@ -1196,18 +1235,16 @@ const Index = () => {
                             </button>
                           ))}
                         </div>
+                        <span className="w-9 shrink-0 text-center text-[10px] font-bold text-amber-600 dark:text-amber-400">
+                          {surahRepeat === 0 ? "∞" : `${surahRepeat}×`}
+                        </span>
                       </div>
 
-                      <div className="p-2.5 rounded-2xl bg-stone-100/80 dark:bg-stone-800/60 border border-border/70 space-y-1.5">
-                        <div className="flex items-center justify-between text-[11px] font-black text-foreground">
-                          <span className="inline-flex items-center gap-1.5">
-                            <Repeat className="w-3.5 h-3.5 text-emerald-500" /> تكرار الجزء / القائمة
-                          </span>
-                          <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
-                            {sectionRepeat === 0 ? "مستمر ∞" : sectionRepeat === 1 ? "مرة (ويتوقف)" : `${sectionRepeat}×`}
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-5 gap-1">
+                      <div className="flex items-center gap-2 px-2 py-1.5">
+                        <span className="inline-flex items-center gap-1 w-[66px] shrink-0 text-[10px] font-black text-foreground">
+                          <Repeat className="w-3 h-3 text-emerald-500" /> القائمة
+                        </span>
+                        <div className="grid grid-cols-5 gap-1 flex-1">
                           {[
                             { v: 1, label: "1×" },
                             { v: 2, label: "2×" },
@@ -1219,9 +1256,9 @@ const Index = () => {
                               key={opt.v}
                               type="button"
                               onClick={() => setSectionRepeat(opt.v)}
-                              className={`py-1.5 rounded-lg text-[11px] font-black transition-all ${
+                              className={`h-7 rounded-lg text-[10px] font-black transition-all ${
                                 sectionRepeat === opt.v
-                                  ? "bg-emerald-600 text-white shadow-xs"
+                                  ? "bg-gradient-to-b from-emerald-400 to-emerald-600 text-white shadow-xs"
                                   : "bg-white dark:bg-stone-900/80 text-stone-600 dark:text-stone-300 border border-border/70 hover:border-emerald-400"
                               }`}
                             >
@@ -1229,6 +1266,9 @@ const Index = () => {
                             </button>
                           ))}
                         </div>
+                        <span className="w-9 shrink-0 text-center text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                          {sectionRepeat === 0 ? "∞" : `${sectionRepeat}×`}
+                        </span>
                       </div>
                     </div>
 
@@ -1236,17 +1276,18 @@ const Index = () => {
                     <button
                       type="button"
                       onClick={startPlannedPlayback}
-                      className="w-full py-2.5 sm:py-3 rounded-2xl bg-gradient-to-l from-emerald-600 via-emerald-500 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md active:scale-[0.99] transition-all"
+                      className="w-full h-11 rounded-xl bg-gradient-to-l from-emerald-600 via-emerald-500 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md active:scale-[0.99] transition-all"
                     >
-                      <Play className="w-4 h-4 fill-current" />
-                      <span>
+                      <Play className="w-4 h-4 fill-current shrink-0" />
+                      <span className="truncate">
                         {playPlanMode === "range"
-                          ? `تشغيل من سورة ${playRoute.from} إلى سورة ${playRoute.to} (${rangeQueue.length} سورة)`
+                          ? `تشغيل ${rangeQueue.length} سورة: ${playRoute.from} ← ${playRoute.to}`
                           : playPlanMode === "custom"
-                            ? `تشغيل الترتيب المخصص (${customQueueSurahs.length} سور)`
+                            ? `تشغيل الترتيب المخصّص (${customQueueSurahs.length} سور)`
                             : "تشغيل حسب الترتيب والتكرار"}
                       </span>
                     </button>
+                    </div>
                   </div>
                 )}
               </div>
@@ -1284,7 +1325,7 @@ const Index = () => {
           </div>
 
           {/* محتوى قائمة السور قابل للتمرير بسلاسة داخل الإطار الأبيض الشفاف */}
-          <div className={`flex-1 overflow-y-auto quran-kids-scroll p-2 sm:p-2.5 ${currentTrack ? 'pb-[110px]' : ''}`} data-tour="home-list">
+          <div className={`flex-1 overflow-y-auto quran-kids-scroll p-2 sm:p-2.5 ${currentTrack ? 'pb-[230px]' : ''}`} data-tour="home-list">
             {loading && null}
 
             {error && (

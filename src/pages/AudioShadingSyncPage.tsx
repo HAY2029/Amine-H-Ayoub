@@ -31,6 +31,13 @@ import PartsStudio from "@/components/PartsStudio";
 import "./sync-audio-light.css";
 
 // مساعدة لتنسيق الوقت بصيغة الدقائق والثواني والأجزاء: 00:00.00
+/** رقم الصفحة من مسارها لترتيب صفحات السورة */
+const pageNumberValue = (src: string): number => {
+  if (src.startsWith("custom:")) return 999999;
+  const m = src.match(/\d+/);
+  return m ? parseInt(m[0], 10) : 999998;
+};
+
 const formatTimestamp = (sec: number | undefined): string => {
   if (sec === undefined || isNaN(sec) || !isFinite(sec) || sec < 0) return "--:--.--";
   const m = Math.floor(sec / 60);
@@ -140,9 +147,47 @@ export default function AudioShadingSyncPage() {
   // صفحات ومربعات التظليل الخاصة بالسورة
   const [allPages, setAllPages] = useState<string[]>([]);
   const [activePageSrc, setActivePageSrc] = useState<string>("/pages/0.jpg");
-  const [pageBoxes, setPageBoxes] = useState<AyahBox[]>([]);
+  /**
+   * 🗂️ مربّعات **كل صفحات السورة** في حالة واحدة (الصفحة النشطة وغيرها).
+   * السور الطويلة تمتد على صفحتين أو أكثر، وكان الاستوديو يحمّل صفحة واحدة فقط
+   * فلا تظهر آيات الصفحة الثانية ولا تُحفظ توقيتاتها. الآن تُحمَّل صفحات السورة
+   * كلها وتُحرَّر وتُحفظ معاً في حفظة واحدة.
+   */
+  const [pageBoxMap, setPageBoxMap] = useState<Record<string, AyahBox[]>>({});
+  const pageBoxMapRef = useRef<Record<string, AyahBox[]>>(pageBoxMap);
+  const pageBoxes = useMemo(() => pageBoxMap[activePageSrc] ?? [], [pageBoxMap, activePageSrc]);
+  /** مُحدِّث متوافق مع الاستدعاءات القديمة: يكتب في مربّعات الصفحة النشطة */
+  const setPageBoxes = useCallback(
+    (updater: AyahBox[] | ((prev: AyahBox[]) => AyahBox[])) => {
+      setPageBoxMap((prev) => {
+        const current = prev[activePageSrc] ?? [];
+        const next = typeof updater === "function" ? updater(current) : updater;
+        if (next === current) return prev;
+        const updated = { ...prev, [activePageSrc]: next };
+        pageBoxMapRef.current = updated;
+        return updated;
+      });
+    },
+    [activePageSrc],
+  );
+  /** مُحدِّث مربّعات أي صفحة (سواء كانت النشطة أو الأخرى من نفس السورة) */
+  const setBoxesForPage = useCallback(
+    (page: string, updater: AyahBox[] | ((prev: AyahBox[]) => AyahBox[])) => {
+      setPageBoxMap((prev) => {
+        const current = prev[page] ?? [];
+        const next = typeof updater === "function" ? updater(current) : updater;
+        if (next === current) return prev;
+        const updated = { ...prev, [page]: next };
+        pageBoxMapRef.current = updated;
+        return updated;
+      });
+    },
+    [],
+  );
   const [selectedBoxIndex, setSelectedBoxIndex] = useState<number>(0);
   const [previewNightMode, setPreviewNightMode] = useState(false);
+  // دليل اختصارات لوحة المفاتيح (يُفتح ويُغلق من بطاقة سلسلة الربط)
+  const [showShortcuts, setShowShortcuts] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isDetecting, setIsDetecting] = useState(false);
   const [isAutoLinking, setIsAutoLinking] = useState(false);
@@ -203,22 +248,30 @@ export default function AudioShadingSyncPage() {
       });
       setAllPages(combined);
 
-      // البحث عن أول صفحة تحتوي السورة المحددة
+      // 🗂️ تحميل مربّعات السورة من **كل** الصفحات التي تمتد عليها (لا صفحة واحدة)
       const saved = getSavedAyahCoordinates();
-      let foundPage = combined[0] || "/pages/0.jpg";
+      const loadPage = (p: string) => saved[p] || getPageAyahBoxes(p);
+      const map: Record<string, AyahBox[]> = {};
+      let firstPage = "";
       for (const p of combined) {
-        const boxes = saved[p] || getPageAyahBoxes(p);
+        const boxes = loadPage(p);
         if (boxes.some((b) => b.surah === selectedSurahNum)) {
-          foundPage = p;
-          break;
+          map[p] = boxes;
+          if (!firstPage) firstPage = p;
         }
       }
-      setActivePageSrc(foundPage);
-      const initialBoxes = saved[foundPage] || getPageAyahBoxes(foundPage);
-      setPageBoxes(initialBoxes);
+      const target = map[activePageSrc] ? activePageSrc : (firstPage || combined[0] || "/pages/0.jpg");
+      if (!map[target]) map[target] = loadPage(target);
+      pageBoxMapRef.current = map;
+      setPageBoxMap(map);
+      setActivePageSrc(target);
+      const firstIdx = map[target].findIndex((b) => b.surah === selectedSurahNum);
+      setSelectedBoxIndex(firstIdx >= 0 ? firstIdx : 0);
     } catch {
-      setActivePageSrc("/pages/0.jpg");
-      setPageBoxes(getPageAyahBoxes("/pages/0.jpg"));
+      const fallback = "/pages/0.jpg";
+      pageBoxMapRef.current = { [fallback]: getPageAyahBoxes(fallback) };
+      setPageBoxMap({ [fallback]: getPageAyahBoxes(fallback) });
+      setActivePageSrc(fallback);
     }
   }, [selectedSurahNum]);
 
@@ -280,15 +333,22 @@ export default function AudioShadingSyncPage() {
     return () => { alive = false; };
   }, [selectedSurahNum, activeSyncSpeaker]);
 
-  // تحديث مربعات الصفحة عند تبديل الصفحة
+  // تحديث مربعات الصفحة عند تبديل الصفحة (نُبقي التعديلات غير المحفوظة في الذاكرة)
   const handlePageChange = (src: string) => {
+    const cached = pageBoxMapRef.current[src];
+    const boxes = cached && cached.length ? cached : getPageAyahBoxes(src);
+    if (!cached) setBoxesForPage(src, boxes);
     setActivePageSrc(src);
-    const boxes = getPageAyahBoxes(src);
-    setPageBoxes(boxes);
     setDetection(null);
     setDetectedSpeech(null);
     const firstMatch = boxes.findIndex((b) => b.surah === selectedSurahNum);
     setSelectedBoxIndex(firstMatch >= 0 ? firstMatch : 0);
+  };
+
+  /** اختيار مربّع من أي صفحة: نبدّل المعاينة إلى صفحته ونحدّده معاً */
+  const selectBox = (page: string, index: number) => {
+    if (page !== activePageSrc) setActivePageSrc(page);
+    setSelectedBoxIndex(index);
   };
 
   // رابط الصوت الفعال حالياً حسب وضع المتحدث النشط - إلزام تشغيل الملف المختار فقط عند وضع ملف مخصص
@@ -387,10 +447,15 @@ export default function AudioShadingSyncPage() {
 
   // المربعات التابعة للسورة المحددة في الصفحة الحالية
   const surahBoxes = useMemo(() => {
-    return pageBoxes
-      .map((box, idx) => ({ box, originalIndex: idx }))
-      .filter(({ box }) => box.surah === selectedSurahNum);
-  }, [pageBoxes, selectedSurahNum]);
+    const out: { box: AyahBox; originalIndex: number; page: string }[] = [];
+    Object.keys(pageBoxMap).forEach((page) => {
+      (pageBoxMap[page] ?? []).forEach((box, idx) => {
+        if (box.surah === selectedSurahNum) out.push({ box, originalIndex: idx, page });
+      });
+    });
+    // ترتيب الآيات ثم ترتيب الأسطر داخل الآية (السورة قد تمتد على صفحتين)
+    return out.sort((a, b) => a.box.ayah - b.box.ayah || a.box.y - b.box.y);
+  }, [pageBoxMap, selectedSurahNum]);
 
   /**
    * صفّ واحد لكل آية: الآية الممتدة على سطرين (أو أكثر) لها أكثر من مربّع تظليل،
@@ -398,15 +463,15 @@ export default function AudioShadingSyncPage() {
    * مربّعات الآية، فنجمعها هنا في صفّ واحد بمدى موحّد (أول بداية وآخر نهاية).
    */
   const groupedSurahBoxes = useMemo(() => {
-    const map = new Map<string, { box: AyahBox; indices: number[] }>();
-    surahBoxes.forEach(({ box, originalIndex }) => {
+    const map = new Map<string, { box: AyahBox; targets: { page: string; index: number }[] }>();
+    surahBoxes.forEach(({ box, originalIndex, page }) => {
       const key = `${box.surah}-${box.ayah}`;
       const cur = map.get(key);
       if (!cur) {
-        map.set(key, { box, indices: [originalIndex] });
+        map.set(key, { box, targets: [{ page, index: originalIndex }] });
         return;
       }
-      cur.indices.push(originalIndex);
+      cur.targets.push({ page, index: originalIndex });
       const minDef = (a?: number, b?: number) => (a === undefined ? b : b === undefined ? a : Math.min(a, b));
       const maxDef = (a?: number, b?: number) => (a === undefined ? b : b === undefined ? a : Math.max(a, b));
       cur.box = {
@@ -419,8 +484,32 @@ export default function AudioShadingSyncPage() {
     });
     return [...map.values()]
       .sort((a, b) => a.box.ayah - b.box.ayah)
-      .map((g) => ({ box: g.box, indices: g.indices, boxCount: g.indices.length }));
+      .map((g) => ({
+        box: g.box,
+        targets: g.targets,
+        boxCount: g.targets.length,
+        page: g.targets[0].page,
+      }));
   }, [surahBoxes]);
+
+  /** صفحات السورة مرتبة (سورة على صفحتين أو أكثر) */
+  const surahPagesList = useMemo(() => {
+    const pages = Object.keys(pageBoxMap).filter((p) =>
+      (pageBoxMap[p] ?? []).some((b) => b.surah === selectedSurahNum),
+    );
+    return pages.sort((a, b) => pageNumberValue(a) - pageNumberValue(b));
+  }, [pageBoxMap, selectedSurahNum]);
+
+  /** تقدّم الربط في صفحة واحدة من صفحات السورة */
+  const pageProgress = (page: string) => {
+    const boxes = (pageBoxMap[page] ?? []).filter((b) => b.surah === selectedSurahNum && b.ayah > 0);
+    const ayahs = Array.from(new Set(boxes.map((b) => b.ayah)));
+    const isKid = activeSyncSpeaker === "kids";
+    const done = ayahs.filter((a) => boxes.some((b) => b.ayah === a && (isKid
+      ? b.kidsStart !== undefined && b.kidsEnd !== undefined
+      : b.audioStart !== undefined && b.audioEnd !== undefined))).length;
+    return { done, total: ayahs.length };
+  };
 
   const selectedBox = pageBoxes[selectedBoxIndex] || null;
 
@@ -534,36 +623,76 @@ export default function AudioShadingSyncPage() {
 
   // تحديث وقت المربع: عند وجود نفس رقم الآية والسورة يعمم التوقيت على جميع مربعات تلك الآية
   const dirtySyncRef = useRef(false);
-  const updateBoxTiming = (index: number, start?: number, end?: number, speakerOverride?: "teacher" | "kids") => {
+  const updateBoxTiming = (
+    page: string,
+    index: number,
+    start?: number,
+    end?: number,
+    speakerOverride?: "teacher" | "kids",
+  ) => {
     dirtySyncRef.current = true;
     const sp = speakerOverride || activeSyncSpeaker;
-    setPageBoxes((prev) => {
-      const copy = [...prev];
-      const targetBox = copy[index];
-      if (!targetBox) return prev;
+    const targetBox = (pageBoxMapRef.current[page] ?? [])[index];
+    if (!targetBox) return;
+    const targetSurah = targetBox.surah;
+    const targetAyah = targetBox.ayah;
+    const s = start !== undefined ? Number(start.toFixed(2)) : undefined;
+    const e = end !== undefined ? Number(end.toFixed(2)) : undefined;
 
-      const targetSurah = targetBox.surah;
-      const targetAyah = targetBox.ayah;
-
-      // تعميم التوقيت على كل مربع يحمل نفس رقم السورة والآية (سواء مقاطع متعددة أو آية ممتدة)
-      return copy.map((b) => {
-        if (b.surah === targetSurah && b.ayah === targetAyah) {
-          if (sp === "kids") {
-            return {
-              ...b,
-              kidsStart: start !== undefined ? Number(start.toFixed(2)) : b.kidsStart,
-              kidsEnd: end !== undefined ? Number(end.toFixed(2)) : b.kidsEnd,
-            };
-          } else {
-            return {
-              ...b,
-              audioStart: start !== undefined ? Number(start.toFixed(2)) : b.audioStart,
-              audioEnd: end !== undefined ? Number(end.toFixed(2)) : b.audioEnd,
-            };
-          }
-        }
-        return b;
+    // التعميم يشمل كل صفحات السورة: الآية الممتدة على صفحتين لها التوقيت نفسه
+    setPageBoxMap((prev) => {
+      let changed = false;
+      const next: Record<string, AyahBox[]> = {};
+      Object.keys(prev).forEach((key) => {
+        let pageChanged = false;
+        const boxes = prev[key].map((b) => {
+          if (b.surah !== targetSurah || b.ayah !== targetAyah) return b;
+          const updated: AyahBox = sp === "kids"
+            ? { ...b, ...(s !== undefined ? { kidsStart: s } : {}), ...(e !== undefined ? { kidsEnd: e } : {}) }
+            : { ...b, ...(s !== undefined ? { audioStart: s } : {}), ...(e !== undefined ? { audioEnd: e } : {}) };
+          const differs = updated.audioStart !== b.audioStart || updated.audioEnd !== b.audioEnd
+            || updated.kidsStart !== b.kidsStart || updated.kidsEnd !== b.kidsEnd;
+          if (!differs) return b;
+          pageChanged = true;
+          return updated;
+        });
+        next[key] = boxes;
+        if (pageChanged) changed = true;
       });
+      if (!changed) return prev;
+      pageBoxMapRef.current = next;
+      return next;
+    });
+  };
+
+  /** مسح توقيت المتحدث النشط لمربّعات الآية في كل صفحات السورة */
+  const clearBoxTiming = (page: string, index: number, speaker: "teacher" | "kids") => {
+    dirtySyncRef.current = true;
+    const targetBox = (pageBoxMapRef.current[page] ?? [])[index];
+    if (!targetBox) return;
+    setPageBoxMap((prev) => {
+      let changed = false;
+      const next: Record<string, AyahBox[]> = {};
+      Object.keys(prev).forEach((key) => {
+        let pageChanged = false;
+        next[key] = prev[key].map((b) => {
+          if (b.surah !== targetBox.surah || b.ayah !== targetBox.ayah) return b;
+          const updated: AyahBox = { ...b };
+          if (speaker === "kids") {
+            delete updated.kidsStart;
+            delete updated.kidsEnd;
+          } else {
+            delete updated.audioStart;
+            delete updated.audioEnd;
+          }
+          pageChanged = true;
+          return updated;
+        });
+        if (pageChanged) changed = true;
+      });
+      if (!changed) return prev;
+      pageBoxMapRef.current = next;
+      return next;
     });
   };
 
@@ -602,7 +731,7 @@ export default function AudioShadingSyncPage() {
     if (!selectedBox) return;
     const stampTime = Number(currentTime.toFixed(2));
     const isKid = activeSyncSpeaker === "kids";
-    updateBoxTiming(selectedBoxIndex, stampTime, isKid ? selectedBox.kidsEnd : selectedBox.audioEnd, activeSyncSpeaker);
+    updateBoxTiming(activePageSrc, selectedBoxIndex, stampTime, isKid ? selectedBox.kidsEnd : selectedBox.audioEnd, activeSyncSpeaker);
     toast({
       title: isKid ? "تم تسجيل بداية تلاوة الطفل" : "تم تسجيل بداية تلاوة المعلم",
       description: `${selectedBox.label || `الآية ${selectedBox.ayah}`} بدأت عند ${formatTimestamp(stampTime)} (مطبقة على كل مقاطع الآية)`,
@@ -617,14 +746,14 @@ export default function AudioShadingSyncPage() {
     const currentAyah = selectedBox.ayah;
 
     // 1. تسجيل نهاية الآية الحالية
-    updateBoxTiming(selectedBoxIndex, isKid ? selectedBox.kidsStart : selectedBox.audioStart, stampTime, activeSyncSpeaker);
+    updateBoxTiming(activePageSrc, selectedBoxIndex, isKid ? selectedBox.kidsStart : selectedBox.audioStart, stampTime, activeSyncSpeaker);
 
-    // 2. البحث عن الآية التالية
+    // 2. البحث عن الآية التالية (قد تكون في الصفحة الثانية من السورة)
     const nextItem = surahBoxes.find(({ box }) => box.ayah > currentAyah);
 
     // 3. الربط المتسلسل التلقائي (ربط نهاية هذه الآية مع بداية الآية التالية فوراً دون أي فراغ زمني)
     if (autoChain && nextItem) {
-      updateBoxTiming(nextItem.originalIndex, stampTime, isKid ? nextItem.box.kidsEnd : nextItem.box.audioEnd, activeSyncSpeaker);
+      updateBoxTiming(nextItem.page, nextItem.originalIndex, stampTime, isKid ? nextItem.box.kidsEnd : nextItem.box.audioEnd, activeSyncSpeaker);
       toast({
         title: isKid ? "ربط متسلسل للطفل" : "ربط متسلسل للمعلم",
         description: `تم وسم نهاية آية ${currentAyah} وربط بداية آية ${nextItem.box.ayah} تلقائياً عند ${formatTimestamp(stampTime)} (فاصل 0ms)`,
@@ -636,9 +765,9 @@ export default function AudioShadingSyncPage() {
       });
     }
 
-    // 4. الانتقال التلقائي للآية التالية
+    // 4. الانتقال التلقائي للآية التالية — مع الانتقال لصفحتها إن كانت في الصفحة الأخرى
     if (nextItem) {
-      setSelectedBoxIndex(nextItem.originalIndex);
+      selectBox(nextItem.page, nextItem.originalIndex);
     }
   };
 
@@ -721,8 +850,8 @@ export default function AudioShadingSyncPage() {
   // سد الفواصل والربط التلقائي بين كل الآيات المتعاقبة في السورة
   const bridgeAllAyahs = () => {
     const isKid = activeSyncSpeaker === "kids";
-    const sorted = [...surahBoxes].sort((a, b) => a.box.ayah - b.box.ayah);
-    if (sorted.length < 2) {
+    const groups = [...groupedSurahBoxes].sort((a, b) => a.box.ayah - b.box.ayah);
+    if (groups.length < 2) {
       toast({
         title: "تنبيه",
         description: "يلزم وجود آيتين على الأقل للربط بينهما",
@@ -731,39 +860,29 @@ export default function AudioShadingSyncPage() {
     }
 
     let bridgedCount = 0;
-    dirtySyncRef.current = true;
-    setPageBoxes((prev) => {
-      const copy = [...prev];
-      for (let i = 0; i < sorted.length - 1; i++) {
-        const curBox = sorted[i].box;
-        const nextBox = sorted[i + 1].box;
+    for (let i = 0; i < groups.length - 1; i++) {
+      const curBox = groups[i].box;
+      const nextGroup = groups[i + 1];
+      const nextBox = nextGroup.box;
+      const nextTarget = nextGroup.targets[0];
 
-        const curEnd = isKid ? curBox.kidsEnd : curBox.audioEnd;
-        const curStart = isKid ? curBox.kidsStart : curBox.audioStart;
-        const nextStart = isKid ? nextBox.kidsStart : nextBox.audioStart;
+      const curEnd = isKid ? curBox.kidsEnd : curBox.audioEnd;
+      const curStart = isKid ? curBox.kidsStart : curBox.audioStart;
+      const nextStart = isKid ? nextBox.kidsStart : nextBox.audioStart;
 
-        if (curEnd !== undefined && curEnd > 0) {
-          if (nextStart === undefined || Math.abs(nextStart - curEnd) > 0.01) {
-            // سد الفاصل: جعل بداية الآية التالية مساوية تماماً لنهاية الآية الحالية
-            copy.forEach((b, idx) => {
-              if (b.surah === nextBox.surah && b.ayah === nextBox.ayah) {
-                copy[idx] = isKid ? { ...b, kidsStart: curEnd } : { ...b, audioStart: curEnd };
-              }
-            });
-            bridgedCount++;
-          }
-        } else if (curEnd === undefined && nextStart !== undefined && curStart !== undefined && nextStart > curStart) {
-          // إذا كانت بداية التالية محددة ونهاية الحالية فارغة: إكمال النهاية
-          copy.forEach((b, idx) => {
-            if (b.surah === curBox.surah && b.ayah === curBox.ayah) {
-              copy[idx] = isKid ? { ...b, kidsEnd: nextStart } : { ...b, audioEnd: nextStart };
-            }
-          });
+      if (curEnd !== undefined && curEnd > 0) {
+        if (nextStart === undefined || Math.abs(nextStart - curEnd) > 0.01) {
+          // سد الفاصل: بداية الآية التالية = نهاية الآية الحالية تماماً (في أي صفحة)
+          updateBoxTiming(nextTarget.page, nextTarget.index, curEnd, isKid ? nextBox.kidsEnd : nextBox.audioEnd, activeSyncSpeaker);
           bridgedCount++;
         }
+      } else if (curEnd === undefined && nextStart !== undefined && curStart !== undefined && nextStart > curStart) {
+        // إذا كانت بداية التالية محددة ونهاية الحالية فارغة: إكمال النهاية
+        const curTarget = groups[i].targets[0];
+        updateBoxTiming(curTarget.page, curTarget.index, curStart, nextStart, activeSyncSpeaker);
+        bridgedCount++;
       }
-      return copy;
-    });
+    }
 
     toast({
       title: "تم سد الفواصل والربط التلقائي بنجاح!",
@@ -935,10 +1054,12 @@ export default function AudioShadingSyncPage() {
       toast({ title: "اختر سورة أولاً", variant: "destructive" as const });
       return;
     }
-    const pageList = Array.from(new Set([activePageSrc, ...allPages]));
+    // 🗂️ كل صفحات السورة: من الذاكرة (بما فيها التعديلات غير المحفوظة) ثم من الملفات
+    const pageList = Array.from(new Set([activePageSrc, ...Object.keys(pageBoxMapRef.current), ...allPages]));
     const perPage = new Map<string, AyahBox[]>();
     pageList.forEach((page) => {
-      const boxes = page === activePageSrc ? pageBoxes : getPageAyahBoxes(page);
+      const cached = pageBoxMapRef.current[page];
+      const boxes = cached && cached.length ? cached : (page === activePageSrc ? pageBoxes : getPageAyahBoxes(page));
       if (boxes.some((b) => b.surah === selectedSurahNum)) perPage.set(page, boxes);
     });
     if (perPage.size === 0) {
@@ -993,8 +1114,14 @@ export default function AudioShadingSyncPage() {
       for (const entry of updated) {
         await savePageAyahBoxes(entry.page, entry.boxes);
       }
-      const activeUpdated = updated.find((u) => u.page === activePageSrc);
-      if (activeUpdated) setPageBoxes(activeUpdated.boxes);
+      if (updated.length > 0) {
+        setPageBoxMap((prev) => {
+          const merged = { ...prev };
+          updated.forEach((u) => { merged[u.page] = u.boxes; });
+          pageBoxMapRef.current = merged;
+          return merged;
+        });
+      }
 
       // 3) حفظ الصوت المرفوع محلياً + التوقيتات والرابط ومعلومات السورة
       if (teacherCustomFile) {
@@ -1115,9 +1242,9 @@ export default function AudioShadingSyncPage() {
       });
     }
 
-    // 2) تطبيق الأزمنة على كل مربعات السورة في الصفحة
+    // 2) تطبيق الأزمنة على مربّعات السورة في **كل صفحاتها** (السورة قد تمتد على صفحتين)
     const timing = new Map(rows.map((r) => [r.ayah, r]));
-    nextBoxes = nextBoxes.map((b) => {
+    const applyTimes = (boxes: AyahBox[]): AyahBox[] => boxes.map((b) => {
       if (b.surah !== selectedSurahNum) return b;
       const t = timing.get(b.ayah);
       if (!t) return b;
@@ -1129,15 +1256,25 @@ export default function AudioShadingSyncPage() {
         : { ...cleared, audioStart: Number(t.start.toFixed(2)), audioEnd: Number(t.end.toFixed(2)) };
     });
 
-    setPageBoxes(nextBoxes);
+    nextBoxes = applyTimes(nextBoxes);
+    const nextMap: Record<string, AyahBox[]> = { ...pageBoxMapRef.current, [activePageSrc]: nextBoxes };
+    Object.keys(nextMap).forEach((page) => {
+      if (page === activePageSrc) return;
+      if ((nextMap[page] ?? []).some((b) => b.surah === selectedSurahNum)) {
+        nextMap[page] = applyTimes(nextMap[page]);
+      }
+    });
+
+    pageBoxMapRef.current = nextMap;
+    setPageBoxMap(nextMap);
     setDetection(null);
-    await handleSaveSync(nextBoxes);
+    await handleSaveSync(undefined);
   };
 
   // الضبط الدقيق بالأجزاء من الثانية (±0.05s, ±0.1s, ±0.5s)
-  const adjustTiming = (index: number, field: "start" | "end", delta: number) => {
+  const adjustTiming = (page: string, index: number, field: "start" | "end", delta: number) => {
     const isKid = activeSyncSpeaker === "kids";
-    const box = pageBoxes[index];
+    const box = (pageBoxMapRef.current[page] ?? [])[index];
     if (!box) return;
 
     const curStart = isKid ? box.kidsStart : box.audioStart;
@@ -1146,12 +1283,12 @@ export default function AudioShadingSyncPage() {
     if (field === "start") {
       const base = curStart !== undefined ? curStart : currentTime;
       const newVal = Math.max(0, Number((base + delta).toFixed(2)));
-      updateBoxTiming(index, newVal, curEnd, activeSyncSpeaker);
+      updateBoxTiming(page, index, newVal, curEnd, activeSyncSpeaker);
       seek(newVal);
     } else {
       const base = curEnd !== undefined ? curEnd : currentTime;
       const newVal = Math.max(0, Number((base + delta).toFixed(2)));
-      updateBoxTiming(index, curStart, newVal, activeSyncSpeaker);
+      updateBoxTiming(page, index, curStart, newVal, activeSyncSpeaker);
       seek(Math.max(0, Number((newVal - 0.4).toFixed(2))));
     }
   };
@@ -1242,46 +1379,97 @@ export default function AudioShadingSyncPage() {
 
   // حفظ التوقيتات والمربعات ومعلومات السورة في الحاسوب والسيرفر
   // يقبل مربعات جاهزة (overrideBoxes) حتى يحفظ التطبيق التلقائي فور تطبيقه
-  const handleSaveSync = async (overrideBoxes?: AyahBox[], silent = false) => {
+  const handleSaveSync = async (
+    override?: { page: string; boxes: AyahBox[] },
+    silent = false,
+  ) => {
     dirtySyncRef.current = false;
     setIsSaving(true);
-    const boxesToSave = overrideBoxes ?? pageBoxes;
-    const surahEntries = boxesToSave
-      .map((box, idx) => ({ box, originalIndex: idx }))
-      .filter(({ box }) => box.surah === selectedSurahNum);
+    // 🗂️ مربّعات السورة من كل صفحاتها، لا الصفحة النشطة وحدها
+    const map: Record<string, AyahBox[]> = { ...pageBoxMapRef.current };
+    if (override) map[override.page] = override.boxes;
+    const pages = Object.keys(map);
+    const preferredPage = override?.page ?? activePageSrc;
+
+    // 1) توقيت واحد لكل آية: أول قيمة معرّفة من الصفحة المعدّلة ثم بقية صفحات السورة
+    const canonical = new Map<number, { audioStart?: number; audioEnd?: number; kidsStart?: number; kidsEnd?: number }>();
+    const orderedPages = [preferredPage, ...pages.filter((p) => p !== preferredPage)];
+    orderedPages.forEach((page) => {
+      (map[page] ?? []).forEach((b) => {
+        if (b.surah !== selectedSurahNum) return;
+        const cur = canonical.get(b.ayah) ?? {};
+        if (cur.audioStart === undefined && b.audioStart !== undefined) cur.audioStart = b.audioStart;
+        if (cur.audioEnd === undefined && b.audioEnd !== undefined) cur.audioEnd = b.audioEnd;
+        if (cur.kidsStart === undefined && b.kidsStart !== undefined) cur.kidsStart = b.kidsStart;
+        if (cur.kidsEnd === undefined && b.kidsEnd !== undefined) cur.kidsEnd = b.kidsEnd;
+        canonical.set(b.ayah, cur);
+      });
+    });
+
+    // 2) التعميم على كل مربّعات السورة في كل صفحاتها
+    const changedPages: string[] = [];
+    const nextMap: Record<string, AyahBox[]> = {};
+    pages.forEach((page) => {
+      let pageChanged = false;
+      nextMap[page] = (map[page] ?? []).map((b) => {
+        if (b.surah !== selectedSurahNum) return b;
+        const c = canonical.get(b.ayah);
+        if (!c) return b;
+        const updated: AyahBox = { ...b };
+        if (c.audioStart !== undefined) updated.audioStart = c.audioStart;
+        if (c.audioEnd !== undefined) updated.audioEnd = c.audioEnd;
+        if (c.kidsStart !== undefined) updated.kidsStart = c.kidsStart;
+        if (c.kidsEnd !== undefined) updated.kidsEnd = c.kidsEnd;
+        const differs = updated.audioStart !== b.audioStart || updated.audioEnd !== b.audioEnd
+          || updated.kidsStart !== b.kidsStart || updated.kidsEnd !== b.kidsEnd;
+        if (!differs) return b;
+        pageChanged = true;
+        return updated;
+      });
+      if (pageChanged) changedPages.push(page);
+    });
+
+    // 3) حفظ كل صفحات السورة (وكذلك الصفحة النشطة) حتى لا يفقد الصوت صفحة ثانية
+    const pagesToSave = new Set<string>(changedPages);
+    pagesToSave.add(activePageSrc);
+    if (override) pagesToSave.add(override.page);
+    pages.forEach((page) => {
+      if ((nextMap[page] ?? []).some((b) => b.surah === selectedSurahNum)) pagesToSave.add(page);
+    });
+    // حماية: لا نكتب صفحة غير محمّلة (كانت ستُفرّغ مربّعاتها)
+    if (!(activePageSrc in map)) pagesToSave.delete(activePageSrc);
+    for (const page of pagesToSave) {
+      await savePageAyahBoxes(page, nextMap[page] ?? []);
+    }
+
+    // 4) تحديث المعروض كي تظهر التوقيتات المعمّمة فوراً في كل الصفحات
+    if (changedPages.length > 0) {
+      setPageBoxMap((prev) => {
+        const merged = { ...prev };
+        changedPages.forEach((page) => {
+          if (nextMap[page]) merged[page] = nextMap[page];
+        });
+        pageBoxMapRef.current = merged;
+        return merged;
+      });
+    }
+
+    // 5) تجميع آيات السورة من كل صفحاتها لتوقيتات المشغّل والملخصات
+    const allSurahBoxes = Object.keys(nextMap)
+      .flatMap((page) => nextMap[page] ?? [])
+      .filter((b) => b.surah === selectedSurahNum);
+    const surahEntries = allSurahBoxes.map((box, idx) => ({ box, originalIndex: idx }));
     const teacherSyncedAyahs = Array.from(new Set(
-      boxesToSave
-        .filter((b) => b.surah === selectedSurahNum && b.ayah > 0 && b.audioStart !== undefined && b.audioEnd !== undefined)
+      allSurahBoxes
+        .filter((b) => b.ayah > 0 && b.audioStart !== undefined && b.audioEnd !== undefined)
         .map((b) => b.ayah),
     ));
     const kidsSyncedAyahs = Array.from(new Set(
-      boxesToSave
-        .filter((b) => b.surah === selectedSurahNum && b.ayah > 0 && b.kidsStart !== undefined && b.kidsEnd !== undefined)
+      allSurahBoxes
+        .filter((b) => b.ayah > 0 && b.kidsStart !== undefined && b.kidsEnd !== undefined)
         .map((b) => b.ayah),
     ));
     try {
-      // 1. تعميم التوقيتات على جميع المربعات الحاملة لنفس السورة والآية في كل الصفحات
-      const allSavedCoords = getSavedAyahCoordinates();
-      for (const pageKey of Object.keys(allSavedCoords)) {
-        allSavedCoords[pageKey] = allSavedCoords[pageKey].map(b => {
-          if (b.surah === selectedSurahNum) {
-            const match = boxesToSave.find(pb => pb.surah === b.surah && pb.ayah === b.ayah);
-            if (match) {
-              return {
-                ...b,
-                audioStart: match.audioStart !== undefined ? match.audioStart : b.audioStart,
-                audioEnd: match.audioEnd !== undefined ? match.audioEnd : b.audioEnd,
-                kidsStart: match.kidsStart !== undefined ? match.kidsStart : b.kidsStart,
-                kidsEnd: match.kidsEnd !== undefined ? match.kidsEnd : b.kidsEnd,
-              };
-            }
-          }
-          return b;
-        });
-      }
-
-      // حفظ الصفحة الحالية والمربعات المحدثة
-      await savePageAyahBoxes(activePageSrc, boxesToSave);
 
       // 2. تخزين الملفات المرفوعة في كاش IndexedDB لتعمل على الحاسوب دون إنترنت
       if (teacherCustomFile) {
@@ -1400,11 +1588,10 @@ export default function AudioShadingSyncPage() {
   useEffect(() => {
     if (!dirtySyncRef.current || pageBoxes.length === 0) return;
     const timer = window.setTimeout(() => {
-      void handleSaveSync(pageBoxes, true);
+      void handleSaveSync(undefined, true);
     }, 700);
     return () => window.clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pageBoxes]);
+  }, [pageBoxMap]);
 
   // اختصارات لوحة المفاتيح
   useEffect(() => {
@@ -2207,39 +2394,114 @@ export default function AudioShadingSyncPage() {
               </div>
             )}
 
-            {/* أزرار الوسم السريعة بنقرة واحدة (One-Tap Live Stamping) */}
-            <div className="pt-2 grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <button
-                onClick={stampCurrentBoxStart}
-                className="py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-900/30 active:scale-95 transition-all"
-                title="تسجيل توقيت البداية للآية عند الثانية الحالية (مفتاح B)"
-              >
-                <span>وسم بداية {activeSyncSpeaker === "kids" ? "الطفل" : "المعلم"} هنا</span>
-                <span className="text-[10px] bg-black/30 px-2 py-0.5 rounded font-mono">B</span>
-              </button>
+            {/* 🔗 سلسلة الوسم: ثلاث خطوات مرقّمة بشرح واضح + دليل المفاتيح */}
+            <div className="pt-2 space-y-2.5">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <span className="text-[11px] font-black text-stone-200 inline-flex items-center gap-1.5">
+                  <Wand2 className="w-3.5 h-3.5 text-amber-400" />
+                  سلسلة الربط — ٣ خطوات لكل آية
+                </span>
+                <button
+                  onClick={() => setShowShortcuts((v) => !v)}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-bold text-stone-300 transition-colors"
+                  title="عرض كل اختصارات لوحة المفاتيح"
+                >
+                  <Info className="w-3 h-3" />
+                  {showShortcuts ? "إخفاء دليل المفاتيح" : "دليل المفاتيح"}
+                </button>
+              </div>
 
-              <button
-                onClick={stampCurrentBoxEnd}
-                className={`py-3 px-4 rounded-xl text-black font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-all ${
-                  activeSyncSpeaker === "kids"
-                    ? "bg-gradient-to-r from-sky-500 to-sky-400 hover:from-sky-400 hover:to-sky-300 shadow-sky-900/30"
-                    : "bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 shadow-amber-900/30"
-                }`}
-                title="تسجيل توقيت النهاية والانتقال للآية التالية والربط التلقائي (مفتاح E)"
-              >
-                <span>وسم نهاية {activeSyncSpeaker === "kids" ? "الطفل" : "المعلم"} والتالي</span>
-                <span className="text-[10px] bg-black/30 text-white px-2 py-0.5 rounded font-mono">E</span>
-              </button>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                {/* ١ — بداية الآية */}
+                <button
+                  onClick={stampCurrentBoxStart}
+                  className="text-right rounded-xl p-3 bg-gradient-to-b from-emerald-600 to-emerald-700 hover:from-emerald-500 hover:to-emerald-600 text-white shadow-lg shadow-emerald-950/30 active:scale-[0.98] transition-all"
+                  title="تسجيل توقيت البداية للآية عند الثانية الحالية (مفتاح B)"
+                >
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-[13px] font-black">
+                      <span className="w-5 h-5 rounded-full bg-white/20 text-[10px] flex items-center justify-center font-mono">١</span>
+                      بداية الآية
+                    </span>
+                    <span className="text-[10px] bg-black/30 px-2 py-0.5 rounded font-mono">B</span>
+                  </span>
+                  <span className="block mt-1 text-[10px] leading-relaxed text-emerald-50/90 font-bold">
+                    اضغطها لحظة أن يبدأ {activeSyncSpeaker === "kids" ? "الطفل" : "المعلم"} بالآية — تُسجَّل البداية وتُطبَّق على كل أسطر الآية في كل صفحاتها.
+                  </span>
+                </button>
 
-              {/* ✂️ القطع داخل نفس الآية: نهاية المقطع الحالي ثم بداية المقطع التالي بلا انتقال */}
-              <button
-                onClick={stampCutInAyah}
-                className={`py-3 px-4 rounded-xl font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-all ${awaitingPartStart ? "bg-gradient-to-r from-fuchsia-600 to-pink-500 text-white shadow-fuchsia-900/30" : "bg-stone-800 hover:bg-stone-700 text-stone-100 border border-white/15 shadow-black/40"}`}
-                title="قطع داخل الآية: الضغطة الأولى نهاية المقطع الحالي، والتالية بداية المقطع التالي — دون الانتقال للآية التالية (Shift+H — حرف H من «هنا»)"
-              >
-                <span>{awaitingPartStart ? "بداية المقطع التالي هنا" : "نهاية المقطع هنا"}</span>
-                <span className="text-[10px] bg-black/40 text-stone-200 px-2 py-0.5 rounded font-mono">Shift+H</span>
-              </button>
+                {/* ٢ — نهاية الآية + بداية التالية */}
+                <button
+                  onClick={stampCurrentBoxEnd}
+                  className={`text-right rounded-xl p-3 shadow-lg active:scale-[0.98] transition-all ${
+                    activeSyncSpeaker === "kids"
+                      ? "bg-gradient-to-b from-sky-400 to-sky-500 hover:from-sky-300 hover:to-sky-400 text-stone-950 shadow-sky-950/30"
+                      : "bg-gradient-to-b from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-stone-950 shadow-amber-950/30"
+                  }`}
+                  title="تسجيل نهاية الآية، وضبط بداية الآية التالية على نفس اللحظة تلقائياً، ثم الانتقال للتالية (مفتاح E)"
+                >
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-[13px] font-black">
+                      <span className="w-5 h-5 rounded-full bg-black/20 text-[10px] flex items-center justify-center font-mono">٢</span>
+                      نهاية الآية والتالي
+                    </span>
+                    <span className="text-[10px] bg-black/25 px-2 py-0.5 rounded font-mono">E</span>
+                  </span>
+                  <span className="block mt-1 text-[10px] leading-relaxed font-bold opacity-80">
+                    عند آخر كلمة: تُثبَّت النهاية، وتبدأ الآية التالية من نفس اللحظة (فاصل 0ms)، وينتقل التحديد إليها — حتى لو كانت في الصفحة التالية.
+                  </span>
+                </button>
+
+                {/* ٣ — قطع داخل الآية (١٣ جزءاً) */}
+                <button
+                  onClick={stampCutInAyah}
+                  className={`text-right rounded-xl p-3 shadow-lg active:scale-[0.98] transition-all ${
+                    awaitingPartStart
+                      ? "bg-gradient-to-b from-fuchsia-500 to-pink-500 text-white shadow-fuchsia-950/30"
+                      : "bg-stone-800 hover:bg-stone-700 text-stone-100 border border-white/15 shadow-black/40"
+                  }`}
+                  title="قطع داخل الآية: الضغطة الأولى نهاية المقطع الحالي، والتالية بداية المقطع التالي — دون الانتقال للآية التالية (Shift+H)"
+                >
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-[13px] font-black">
+                      <span className="w-5 h-5 rounded-full bg-black/40 text-[10px] flex items-center justify-center font-mono">٣</span>
+                      {awaitingPartStart ? "بداية المقطع التالي" : "نهاية المقطع"}
+                    </span>
+                    <span className="text-[10px] bg-black/40 text-stone-200 px-2 py-0.5 rounded font-mono">Shift+H</span>
+                  </span>
+                  <span className="block mt-1 text-[10px] leading-relaxed font-bold opacity-70">
+                    للآية الطويلة: الضغطة الأولى تُنهي المقطع الحالي، والتالية تفتح المقطع التالي في نفس الآية — لا تنتقل للآية التالية (E وحدها تنتقل).
+                  </span>
+                </button>
+              </div>
+
+              {showShortcuts && (
+                <div className="rounded-xl border border-white/10 bg-black/30 p-2.5 space-y-1.5">
+                  <p className="text-[10px] font-black text-amber-300 flex items-center gap-1.5">
+                    <Info className="w-3 h-3" /> المفاتيح أثناء الاستماع (تعمل دون النقر على أي زر):
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-1 text-[10px] font-bold text-stone-300">
+                    {[
+                      { k: "Space", d: "تشغيل / إيقاف التلاوة" },
+                      { k: "B", d: "وسم بداية الآية الحالية" },
+                      { k: "E", d: "وسم النهاية وربط بداية الآية التالية" },
+                      { k: "Shift+H", d: "نهاية/بداية مقطع داخل نفس الآية" },
+                      { k: "L", d: "تكرار الآية المحددة للاختبار" },
+                      { k: "← / →", d: "تقديم أو تأخير الصوت ثانية واحدة" },
+                      { k: "Alt + ← / →", d: "تحريك دقيق ٠٫٠٥ ثانية" },
+                      { k: "لوحة عربية", d: "ث = E · ا = Shift+H · م = L" },
+                    ].map((row) => (
+                      <div key={row.k} className="flex items-center gap-1.5 min-w-0">
+                        <span className="font-mono text-[9.5px] bg-white/10 text-white px-1.5 py-0.5 rounded shrink-0">{row.k}</span>
+                        <span className="truncate">{row.d}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="text-[10px] leading-relaxed text-stone-400 border-t border-white/10 pt-1.5">
+                    الطريقة المختصرة: Space للتشغيل ← اضغط B مع بداية الآية ← اضغط E مع آخر كلمة ← تتحرك تلقائياً للآية التالية. عند نهاية الصفحة يُفتح تلقائياً مربّع الآية في الصفحة التالية من نفس السورة.
+                  </p>
+                </div>
+              )}
             </div>
           </div>
 
@@ -2323,7 +2585,7 @@ export default function AudioShadingSyncPage() {
                     {[-0.5, -0.1, -0.05, 0.05, 0.1, 0.5].map((delta) => (
                       <button
                         key={`start-nudge-${delta}`}
-                        onClick={() => adjustTiming(selectedBoxIndex, "start", delta)}
+                        onClick={() => adjustTiming(activePageSrc, selectedBoxIndex, "start", delta)}
                         className={`px-2 py-1 rounded-lg text-[11px] font-mono font-bold border transition-all active:scale-90 ${
                           delta < 0
                             ? "bg-white/5 hover:bg-white/10 text-stone-300 border-white/10"
@@ -2352,7 +2614,7 @@ export default function AudioShadingSyncPage() {
                     {[-0.5, -0.1, -0.05, 0.05, 0.1, 0.5].map((delta) => (
                       <button
                         key={`end-nudge-${delta}`}
-                        onClick={() => adjustTiming(selectedBoxIndex, "end", delta)}
+                        onClick={() => adjustTiming(activePageSrc, selectedBoxIndex, "end", delta)}
                         className={`px-2 py-1 rounded-lg text-[11px] font-mono font-bold border transition-all active:scale-90 ${
                           delta < 0
                             ? "bg-white/5 hover:bg-white/10 text-stone-300 border-white/10"
@@ -2392,7 +2654,7 @@ export default function AudioShadingSyncPage() {
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-white flex items-center gap-1.5">
                 <Layers className="w-4 h-4 text-amber-400" />
-                <span>آيات السورة ({syncStats.totalAyahs} آية · {surahBoxes.length} مربع):</span>
+                <span>آيات السورة ({syncStats.totalAyahs} آية · {surahBoxes.length} مربع · {surahPagesList.length} صفحة):</span>
                 <span className="text-[10px] font-bold text-stone-400">صفّ واحد لكل آية</span>
               </span>
               <span className="text-[10px] text-stone-400 font-mono">
@@ -2400,19 +2662,58 @@ export default function AudioShadingSyncPage() {
               </span>
             </div>
 
+            {/* 🗂️ صفحات السورة: قد تمتد السورة على صفحتين — بدّل بضغطة واحدة */}
+            {surahPagesList.length > 1 && (
+              <div className="flex items-center gap-2 flex-wrap text-[11px] border-t border-white/5 pt-2">
+                <span className="font-bold text-stone-300 flex items-center gap-1">
+                  <Layers className="w-3.5 h-3.5 text-amber-400" />
+                  <span>صفحات السورة ({surahPagesList.length}):</span>
+                </span>
+                {surahPagesList.map((page) => {
+                  const prog = pageProgress(page);
+                  const isActive = page === activePageSrc;
+                  return (
+                    <button
+                      key={`surah-page-${page}`}
+                      onClick={() => handlePageChange(page)}
+                      className={`px-2.5 py-1 rounded-lg border font-bold font-mono flex items-center gap-1.5 transition-all ${
+                        isActive
+                          ? "bg-amber-500 text-black border-amber-400 shadow-lg shadow-amber-500/25"
+                          : "bg-white/5 text-stone-300 border-white/10 hover:bg-white/10"
+                      }`}
+                      title={`عرض مربّعات صفحة ${page} وربطها بالصوت — تظهر آيات كل الصفحات في الجدول بغضّ النظر عن الصفحة المعروضة`}
+                    >
+                      <span>صفحة {page.replace("/pages/", "").replace(".jpg", "")}</span>
+                      <span className={`text-[10px] ${isActive ? "text-black/70" : "text-stone-500"}`}>
+                        {prog.done}/{prog.total}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {surahPagesList.length > 1 && (
+              <p className="text-[10px] leading-relaxed text-emerald-200 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-2.5 py-1.5">
+                سورة {selectedSurah?.name} ممتدة على {surahPagesList.length} صفحات: كل آياتها في هذا الجدول، وأي توقيت تعدّله هنا يُطبّق ويُحفظ في صفحاتها كلها تلقائياً — والنقر على آية من صفحة أخرى يفتح صفحتها.
+              </p>
+            )}
+
             <div className="space-y-2 overflow-y-auto max-h-[380px] pr-1 flex-1">
               {surahBoxes.length === 0 ? (
                 <div className="text-center py-8 text-stone-500 text-xs border border-dashed border-white/10 rounded-xl">
-                  لا توجد مربعات تظليل معرفة لهذه السورة في الصفحة الحالية.
+                  لا توجد مربّعات تظليل لهذه السورة في أي صفحة من صفحاتها.
                   <br />
                   <Link to={`/surah-shading?surah=${selectedSurahNum}`} className="text-amber-400 hover:underline mt-2 inline-block font-bold">
                     انقر هنا لفتح لوحة التظليل ورسم المربعات أولاً
                   </Link>
                 </div>
               ) : (
-                groupedSurahBoxes.map(({ box, indices, boxCount }) => {
-                  const originalIndex = indices[0];
-                  const isSelected = indices.includes(selectedBoxIndex);
+                groupedSurahBoxes.map(({ box, targets, boxCount, page: rowPage }) => {
+                  const originalIndex = targets[0].index;
+                  const isSelected = targets.some((t) => t.page === activePageSrc && t.index === selectedBoxIndex);
+                  const isOtherPage = rowPage !== activePageSrc;
+                  const rowPageLabel = rowPage.replace("/pages/", "").replace(".jpg", "");
                   const isTeacherSynced = box.audioStart !== undefined && box.audioEnd !== undefined;
                   const isKidsSynced = box.kidsStart !== undefined && box.kidsEnd !== undefined;
                   const isSynced = activeSyncSpeaker === "kids" ? isKidsSynced : isTeacherSynced;
@@ -2425,8 +2726,8 @@ export default function AudioShadingSyncPage() {
 
                   return (
                     <div
-                      key={`sync-row-${box.surah}-${box.ayah}`}
-                      onClick={() => setSelectedBoxIndex(originalIndex)}
+                      key={`sync-row-${box.surah}-${box.ayah}-${rowPage}`}
+                      onClick={() => selectBox(rowPage, originalIndex)}
                       className={`p-3 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-3 ${
                         isSelected
                           ? (activeSyncSpeaker === "kids" ? "bg-sky-500/15 border-sky-400 shadow-lg ring-1 ring-sky-400/40" : "bg-amber-500/15 border-amber-400 shadow-lg ring-1 ring-amber-400/40")
@@ -2459,6 +2760,14 @@ export default function AudioShadingSyncPage() {
                                 {boxCount} أسطر
                               </span>
                             )}
+                            {isOtherPage && (
+                              <span
+                                className="text-[9px] font-mono font-black px-1.5 py-0.5 rounded-full bg-stone-700/60 text-stone-200 border border-white/15"
+                                title={`هذه الآية في صفحة ${rowPageLabel} — النقر عليها يعرض صفحتها`}
+                              >
+                                ص {rowPageLabel}
+                              </span>
+                            )}
                             {isCurrentlyPlaying && (
                               <Volume2 className="w-3.5 h-3.5 text-emerald-400 animate-bounce" />
                             )}
@@ -2483,7 +2792,7 @@ export default function AudioShadingSyncPage() {
                             step="0.05"
                             value={box.audioStart ?? ""}
                             placeholder="بدء"
-                            onChange={(e) => updateBoxTiming(originalIndex, parseFloat(e.target.value) || 0, box.audioEnd, "teacher")}
+                            onChange={(e) => updateBoxTiming(rowPage, originalIndex, parseFloat(e.target.value) || 0, box.audioEnd, "teacher")}
                             className="w-14 bg-transparent text-amber-300 font-bold outline-none text-left"
                           />
                           <span>→</span>
@@ -2492,7 +2801,7 @@ export default function AudioShadingSyncPage() {
                             step="0.05"
                             value={box.audioEnd ?? ""}
                             placeholder="نهاية"
-                            onChange={(e) => updateBoxTiming(originalIndex, box.audioStart, parseFloat(e.target.value) || 0, "teacher")}
+                            onChange={(e) => updateBoxTiming(rowPage, originalIndex, box.audioStart, parseFloat(e.target.value) || 0, "teacher")}
                             className="w-14 bg-transparent text-amber-300 font-bold outline-none text-left"
                           />
                         </div>
@@ -2509,7 +2818,7 @@ export default function AudioShadingSyncPage() {
                             step="0.05"
                             value={box.kidsStart ?? ""}
                             placeholder="بدء"
-                            onChange={(e) => updateBoxTiming(originalIndex, parseFloat(e.target.value) || 0, box.kidsEnd, "kids")}
+                            onChange={(e) => updateBoxTiming(rowPage, originalIndex, parseFloat(e.target.value) || 0, box.kidsEnd, "kids")}
                             className="w-14 bg-transparent text-sky-300 font-bold outline-none text-left"
                           />
                           <span>→</span>
@@ -2518,7 +2827,7 @@ export default function AudioShadingSyncPage() {
                             step="0.05"
                             value={box.kidsEnd ?? ""}
                             placeholder="نهاية"
-                            onChange={(e) => updateBoxTiming(originalIndex, box.kidsStart, parseFloat(e.target.value) || 0, "kids")}
+                            onChange={(e) => updateBoxTiming(rowPage, originalIndex, box.kidsStart, parseFloat(e.target.value) || 0, "kids")}
                             className="w-14 bg-transparent text-sky-300 font-bold outline-none text-left"
                           />
                         </div>
@@ -2545,7 +2854,7 @@ export default function AudioShadingSyncPage() {
                           } else if (gap > 0.02) {
                             return (
                               <button
-                                onClick={() => updateBoxTiming(originalIndex, prevEnd, curEnd, activeSyncSpeaker)}
+                                onClick={() => updateBoxTiming(rowPage, originalIndex, prevEnd, curEnd, activeSyncSpeaker)}
                                 className="text-[10px] font-bold text-amber-300 bg-amber-500/15 hover:bg-amber-500/25 px-2 py-1 rounded-lg border border-amber-500/40 flex items-center gap-1 transition-all shadow-sm"
                                 title="انقر لسد الفاصل الزمني وربط بداية هذه الآية بنهاية الآية السابقة فوراً"
                               >
@@ -2590,7 +2899,7 @@ export default function AudioShadingSyncPage() {
                         </button>
 
                         <button
-                          onClick={() => updateBoxTiming(originalIndex, undefined, undefined, activeSyncSpeaker)}
+                          onClick={() => clearBoxTiming(rowPage, originalIndex, activeSyncSpeaker)}
                           className="p-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 transition-all text-xs"
                           title={`مسح توقيت ${activeSyncSpeaker === "kids" ? "الطفل" : "المعلم"} لهذا المربع`}
                         >

@@ -98,7 +98,7 @@ describe("Ayah Shading & Boxes Tests", () => {
       "mushaf:ayahCoordinates:v3",
       JSON.stringify({ "/pages/603.jpg": [{ surah: 114, ayah: 1, x: 1, y: 1, width: 10, height: 10 }] }),
     );
-    localStorage.setItem("mushaf:ayahCoordinates:version", String(COORDINATES_DATA_VERSION - 1));
+    localStorage.setItem("mushaf:ayahCoordinates:version", "v-ancient");
     const saved = getSavedAyahCoordinates();
     expect(saved["/pages/603.jpg"]).toBeUndefined();
     const boxes603 = getPageAyahBoxes("/pages/603.jpg");

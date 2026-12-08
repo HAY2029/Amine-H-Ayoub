@@ -537,49 +537,6 @@ export default function ParentDashboard() {
     toast({ title: show ? "تم تفعيل جميع الألعاب" : "تم تعطيل جميع الألعاب باستثناء الاستماع" });
   };
 
-  // تصدير تقرير بيانات الطفل (نسخة احتياطية)
-  const exportChildReport = () => {
-    const report = {
-      generatedAt: new Date().toISOString(),
-      child: {
-        name: profile.name || "البطل",
-        age: profile.age,
-        goalMinutes: profile.goalMinutes,
-        playMinutes: profile.playMinutes,
-        currentSurah: profile.currentSurah || 0,
-        coins: profile.coins || 0,
-        rank: childRank.title,
-      },
-      progress,
-      stats,
-      history,
-      schedule,
-      appMode,
-      pureMode,
-      kidsLocked,
-      quranDetails,
-      familyRewards,
-      games: {
-        total: catalog.length,
-        hidden: hiddenGameIds.length,
-      },
-    };
-    try {
-      const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `تقرير-مصحف-التبيان-${profile.name || "الطفل"}-${new Date().toISOString().split("T")[0]}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      toast({ title: "تم تصدير تقرير الطفل بنجاح" });
-    } catch {
-      toast({ title: "تعذّر تصدير التقرير", variant: "destructive" });
-    }
-  };
-
   // مشاركة الشهادة التقديرية عبر واتساب
   const shareCertificateWhatsApp = () => {
     const childName = profile.name || "بطل القرآن";
@@ -766,13 +723,6 @@ export default function ParentDashboard() {
               title="إضافة 15 دقيقة لعب إضافية"
             >
               <Zap className="h-3.5 w-3.5 text-amber-300" /> +15 دقيقة لعب
-            </button>
-            <button
-              onClick={exportChildReport}
-              className="flex items-center gap-1.5 rounded-full bg-white/10 hover:bg-white/20 px-3 py-1.5 text-[11px] font-black border border-white/15 active:scale-95 transition"
-              title="تصدير تقرير شامل لإنجازات الطفل"
-            >
-              <Download className="h-3.5 w-3.5 text-emerald-200" /> تصدير التقرير
             </button>
             <span className="ms-auto hidden sm:flex items-center gap-1 text-[10px] font-bold text-emerald-200/70">
               <Sparkles className="h-3 w-3 text-amber-300" /> متابعة قرآنية لحظية

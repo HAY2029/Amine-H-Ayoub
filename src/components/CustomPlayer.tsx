@@ -678,6 +678,9 @@ const CustomPlayer = forwardRef<CustomPlayerHandle, Props>(
           onClick={(e) => e.stopPropagation()}
           onPointerDown={(e) => e.stopPropagation()}
         >
+          {/* عنصر الصوت يبقى أول ابن في الحالتين (مصغّر/موسّع) حتى لا يُعاد إنشاؤه
+              عند التصغير فتتوقف التلاوة وتعود للبداية */}
+          {audioElement}
           <div className="bg-white/95 dark:bg-[#15130f]/95 backdrop-blur-2xl border border-amber-500/30 dark:border-amber-500/20 rounded-full px-4 py-2.5 shadow-[0_12px_40px_-8px_rgba(217,119,6,0.35),0_0_0_1px_rgba(245,158,11,0.12)] flex items-center justify-between gap-3 overflow-hidden relative">
             {/* Top Micro Progress Bar */}
             <div className="absolute top-0 left-0 right-0 h-1 bg-amber-500/15" dir="ltr">
@@ -767,7 +770,6 @@ const CustomPlayer = forwardRef<CustomPlayerHandle, Props>(
               </button>
             </div>
           </div>
-          {audioElement}
         </div>
       );
     }
@@ -784,6 +786,7 @@ const CustomPlayer = forwardRef<CustomPlayerHandle, Props>(
         onClick={(e) => e.stopPropagation()}
         onPointerDown={(e) => e.stopPropagation()}
       >
+        {audioElement}
         {shouldShowFirstTimeDownloadOverlay && (
           <div className="absolute inset-0 z-30 flex items-center justify-center rounded-[28px] bg-stone-950/50 backdrop-blur-sm">
             <QuranLoading
@@ -1192,7 +1195,6 @@ const CustomPlayer = forwardRef<CustomPlayerHandle, Props>(
             void handleOfflineDownload();
           }}
         />
-        {audioElement}
       </div>
     );
   }

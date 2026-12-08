@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import {
   ArrowLeft, Download, Upload, Link2, CheckCircle2, Loader2,
   SquareDashed, AudioLines, Clock3, ShieldCheck, Copy,
-  Github, Eye, EyeOff, CloudUpload, CloudDownload, RotateCcw, AlertCircle,
+  Github, Eye, EyeOff, CloudDownload, RotateCcw, AlertCircle,
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import {
@@ -15,7 +15,6 @@ import {
   loadShadingFromGithub,
   saveGithubConfig,
   saveLocalSnapshot,
-  saveShadingToGithub,
   shadingStats,
   type GithubBackupConfig,
   type LocalSnapshot,
@@ -50,8 +49,6 @@ const TOOLS = [
   },
 ];
 
-const LAST_GITHUB_KEY = "mushaf:githubBackup:lastSavedAt";
-
 const field =
   "w-full rounded-xl border border-border/70 bg-background px-3 py-2 text-xs font-bold text-foreground outline-none focus:border-emerald-500/60 focus:ring-1 focus:ring-emerald-500/30";
 
@@ -63,11 +60,8 @@ export default function ShadingToolsPage() {
   const [config, setConfig] = useState<GithubBackupConfig>(() => loadGithubConfig());
   const [showToken, setShowToken] = useState(false);
   const [githubOpen, setGithubOpen] = useState(false);
-  const [githubBusy, setGithubBusy] = useState<"save" | "load" | "local" | null>(null);
+  const [githubBusy, setGithubBusy] = useState<"load" | "local" | null>(null);
   const [githubMsg, setGithubMsg] = useState<{ kind: "ok" | "err"; text: string; url?: string } | null>(null);
-  const [lastGithub, setLastGithub] = useState<string | null>(() => {
-    try { return localStorage.getItem(LAST_GITHUB_KEY); } catch { return null; }
-  });
   const [snapshot, setSnapshot] = useState<LocalSnapshot | null>(() => getLocalSnapshot());
 
   const refreshStats = () => {
@@ -150,27 +144,6 @@ export default function ShadingToolsPage() {
       saveGithubConfig(next);
       return next;
     });
-  };
-
-  /** نسخة محلية آمنة على الجهاز + حفظها في GitHub */
-  const handleGithubSave = async () => {
-    setGithubBusy("save");
-    setGithubMsg(null);
-    const local = saveLocalSnapshot();
-    setSnapshot(local);
-    const result = await saveShadingToGithub(config, local.backup);
-    setGithubBusy(null);
-    if ("error" in result) {
-      saveGithubConfig(config);
-      setGithubMsg({ kind: "err", text: result.error });
-      return;
-    }
-    const stamp = new Date().toISOString();
-    try { localStorage.setItem(LAST_GITHUB_KEY, stamp); } catch { /* ignore */ }
-    setLastGithub(stamp);
-    setConfig((prev) => { saveGithubConfig(prev); return prev; });
-    setGithubMsg({ kind: "ok", text: "حُفظت النسخة في GitHub وحُفظت نسخة محلية على الجهاز.", url: result.value.commitUrl });
-    toast({ title: "تم الحفظ في GitHub", description: "ونسخة محلية على جهازك أيضاً" });
   };
 
   /** استعادة آخر نسخة من GitHub إلى هذا الجهاز */
@@ -287,7 +260,7 @@ export default function ShadingToolsPage() {
               <div>
                 <div className="font-bold text-sm">نسخة احتياطية في GitHub</div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  يحفظ التظليل وربط الصوت في مستودعك، مع نسخة محلية آمنة على هذا الجهاز.
+                  يستعيد نسخة محفوظة سابقاً في مستودعك إلى هذا الجهاز (رفع النسخة يتم من خارج التطبيق).
                 </p>
               </div>
             </div>
@@ -298,13 +271,6 @@ export default function ShadingToolsPage() {
               {githubOpen ? "إخفاء الإعدادات" : "الإعدادات"}
             </button>
           </div>
-
-          {lastGithub && (
-            <div className="flex items-center gap-1.5 rounded-xl bg-emerald-600/10 px-3 py-2 text-[11px] font-bold text-emerald-800 dark:text-emerald-300">
-              <CheckCircle2 className="h-3.5 w-3.5" />
-              آخر حفظ في GitHub: {new Date(lastGithub).toLocaleString("ar-EG")}
-            </div>
-          )}
 
           {githubOpen && (
             <div className="space-y-2.5 rounded-2xl border border-border/60 bg-card p-3">
@@ -385,14 +351,6 @@ export default function ShadingToolsPage() {
           )}
 
           <div className="flex flex-wrap gap-2">
-            <button
-              onClick={handleGithubSave}
-              disabled={githubBusy !== null}
-              className="flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-emerald-700 to-teal-600 px-3 py-2 text-xs font-black text-white shadow-sm disabled:opacity-60"
-            >
-              {githubBusy === "save" ? <Loader2 className="h-4 w-4 animate-spin" /> : <CloudUpload className="h-4 w-4" />}
-              حفظ في GitHub
-            </button>
             <button
               onClick={handleGithubLoad}
               disabled={githubBusy !== null}

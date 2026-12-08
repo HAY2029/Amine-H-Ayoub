@@ -1,31 +1,15 @@
-import { useEffect, useState } from "react";
-import { Volume2, VolumeX, X, Music4, Sparkles, Headphones } from "lucide-react";
-import {
-  GAME_SOUNDS,
-  getSoundPrefs,
-  saveSoundPrefs,
-  preloadGameSfx,
-} from "../utils/gameSfx";
+import { useState } from "react";
+import { Volume2, VolumeX, X, Music4, Headphones } from "lucide-react";
+import { getSoundPrefs, saveSoundPrefs } from "../utils/gameSfx";
 
 /**
- * 🎚️ لوحة أصوات الألعاب — تشغيل/إيقاف، مستوى الصوت، وقائمة أصوات جديدة تُجرَّب فوراً.
+ * 🎚️ لوحة أصوات الألعاب — تشغيل/إيقاف ومستوى الصوت فقط.
  */
 export default function GameSoundPanel({ onClose }: { onClose: () => void }) {
   const [prefs, setPrefs] = useState(getSoundPrefs);
-  const [playingId, setPlayingId] = useState<string | null>(null);
-
-  useEffect(() => {
-    preloadGameSfx();
-  }, []);
 
   const update = (patch: Parameters<typeof saveSoundPrefs>[0]) => {
     setPrefs(saveSoundPrefs(patch));
-  };
-
-  const preview = (id: string, play: () => void) => {
-    setPlayingId(id);
-    play();
-    window.setTimeout(() => setPlayingId((cur) => (cur === id ? null : cur)), 650);
   };
 
   return (
@@ -110,47 +94,6 @@ export default function GameSoundPanel({ onClose }: { onClose: () => void }) {
                 className="w-full accent-emerald-400"
                 aria-label="مستوى صوت الألعاب"
               />
-            </div>
-          </div>
-
-          {/* قائمة الأصوات */}
-          <div className="space-y-2">
-            <p className="flex items-center gap-1.5 px-1 text-[11px] font-black text-emerald-200/80">
-              <Sparkles className="h-3.5 w-3.5 text-amber-300" /> قائمة الأصوات — اضغط لتجربة أي صوت
-            </p>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {GAME_SOUNDS.map((sound) => {
-                const active = playingId === sound.id;
-                return (
-                  <button
-                    key={sound.id}
-                    type="button"
-                    onClick={() => preview(sound.id, sound.play)}
-                    disabled={!prefs.enabled}
-                    className={`flex items-center gap-2.5 rounded-2xl border p-2.5 text-right transition-all active:scale-95 disabled:opacity-40 ${
-                      active
-                        ? "border-amber-300/70 bg-amber-400/20 shadow-lg"
-                        : "border-white/10 bg-white/5 hover:bg-white/10"
-                    }`}
-                  >
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-400/10 text-lg">
-                      {sound.emoji}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-xs font-black">{sound.title}</span>
-                      <span className="block truncate text-[10px] font-bold text-emerald-200/60">{sound.hint}</span>
-                    </span>
-                    <span
-                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition ${
-                        active ? "bg-amber-400 text-emerald-950" : "bg-white/10 text-emerald-200"
-                      }`}
-                    >
-                      <Volume2 className="h-3.5 w-3.5" />
-                    </span>
-                  </button>
-                );
-              })}
             </div>
           </div>
 
