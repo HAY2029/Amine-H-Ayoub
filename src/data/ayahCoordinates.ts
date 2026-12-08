@@ -271,8 +271,25 @@ export const AYAH_COORDINATES: Record<string, AyahBox[]> = (defaultBoxes as Reco
 const cloneBoxes = (boxes: AyahBox[]) => boxes.map((box) => ({ ...box }));
 
 
-export const syncCoordinatesFromServer = async () => {
+// ⏱️ حدّاثة المزامنة: الإحداثيات بيانات ثابتة بعد النشر، فلا داعي لطلبها من الشبكة في كل فتح.
+// نجلب مرة كل ٦ ساعات فقط، ومن صفحة محرر التظليل نجلب دائماً (force) لأنها مكان التعديل.
+const COORDS_SYNC_AT_KEY = "mushaf:coords:lastSyncAt:v1";
+const COORDS_SYNC_TTL_MS = 6 * 60 * 60 * 1000;
+
+export const syncCoordinatesFromServer = async (opts: { force?: boolean } = {}) => {
   if (typeof window === "undefined") return;
+
+  const markSynced = () => {
+    try { localStorage.setItem(COORDS_SYNC_AT_KEY, String(Date.now())); } catch { /* ignore */ }
+  };
+
+  if (!opts.force) {
+    try {
+      const last = Number(localStorage.getItem(COORDS_SYNC_AT_KEY) || 0);
+      const hasLocal = Object.keys(getSavedAyahCoordinates()).length > 0;
+      if (hasLocal && last > 0 && Date.now() - last < COORDS_SYNC_TTL_MS) return;
+    } catch { /* ignore */ }
+  }
 
   // 🧹 تنظيف شامل: أي مربع لسورة ليست على صفحتها يُحذف نهائياً من النسخة المحلية،
   // فلا تعود البيانات القديمة الخاطئة للظهور بعد إعادة التحميل.
@@ -338,6 +355,7 @@ export const syncCoordinatesFromServer = async () => {
   }
   if (!hasValidSupabaseKey()) {
     if (serverDump) await applyMerged(serverDump);
+    markSynced();
     return;
   }
 
@@ -392,6 +410,7 @@ export const syncCoordinatesFromServer = async () => {
         });
       }
     }
+    markSynced();
   } catch (e) {
     console.debug("Supabase sync info:", e);
   }

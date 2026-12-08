@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, Play, RefreshCw, BookOpen, Lock, Settings, Bell, Headphones, ListOrdered, LayoutGrid, Scale, Trophy, Gift, Star, Hash, Grid3x3, Flame, Sparkles, Gamepad2, Puzzle, X, Crown, Brain, Camera, Award, Download, Share2, Clock, Mic, Landmark, Trees, BookMarked, Sunrise, Droplets, MapPin, Heart, BadgeCheck, HandHeart, Moon, Flower2, Compass, CircleDollarSign, Rainbow, Lightbulb, KeyRound, Feather } from "lucide-react";
+import { ArrowRight, Play, RefreshCw, BookOpen, Lock, Settings, Bell, Headphones, Loader2, RotateCcw, ListOrdered, LayoutGrid, Scale, Trophy, Gift, Star, Hash, Grid3x3, Flame, Sparkles, Gamepad2, Puzzle, X, Crown, Brain, Camera, Award, Download, Share2, Clock, Mic, Landmark, Trees, BookMarked, Sunrise, Droplets, MapPin, Heart, BadgeCheck, HandHeart, Moon, Flower2, Compass, CircleDollarSign, Rainbow, Lightbulb, KeyRound, Feather, Volume2 } from "lucide-react";
 import { getAllSurahs } from "../data/quranData";
 import { getSurahAudioUrl, hasCloudAudio, getFallbackAudioUrl } from "../data/audioUrls";
 import { getProfile, getProgress, getProfiles, getCoins, addCoins, kidsRouteBlocked, setCurrentSurah, addPlayMinutes, setAppMode, ownItem, unlockItem, getActiveId, getAppMode, isPureMode, formatCoins, profileAge, gamesAgeAllowed, fifthBirthdayCountdown, MIN_GAMES_AGE, isGamesLocked, getRemainingStudyMinutes } from "../data/kidsProfile";
@@ -13,7 +13,7 @@ import { isKidsMode, setKidsLocked, hasKidsPin } from "../data/kidsLock";
 import { saveImageDataUrl, shouldHideMushaf } from "../utils/tauriUtils";
 import { drawAvatarWithStarFrame } from "../utils/certificateGenerator";
 import DailyRewardWheelModal from "../components/DailyRewardWheelModal";
-import { hasSpunWheelToday, canSpinWheelNow } from "../data/dailyWheel";
+import { hasSpunWheelToday, hasSeenWheelToday, canSpinWheelNow } from "../data/dailyWheel";
 import ParentalGateModal from "../components/ParentalGateModal";
 import AdBanner from "../components/AdBanner";
 // ⚡ الألعاب تُحمَّل عند فتحها فقط (كل لعبة في حزمة مستقلة):
@@ -36,6 +36,7 @@ import RemoteGameFrame from "../components/RemoteGameFrame";
 import Avatar, { getAvatarSrc } from "../components/Avatar";
 import { drawQRCodeOnCanvas } from "../utils/qrCode";
 import BadgesModal from "../components/BadgesModal";
+import GameSoundPanel from "../components/GameSoundPanel";
 import QuranLockGateModal from "../components/QuranLockGateModal";
 import ExternalHtmlBlock from "../components/ExternalHtmlBlock";
 import { toast } from "../hooks/use-toast";
@@ -43,7 +44,7 @@ import { isTimeAllowed } from "../data/kidsSchedule";
 import { calculateStreak, recordTodayActivity } from "../data/kidsBadges";
 import { showLocalNotification } from "../utils/notifications";
 import { playGameVoice, stopGameVoice, precacheGameVoice } from "../utils/gameVoice";
-import { playMatchSuccessSfx, playMismatchSfx, playVictoryFanfareSfx } from "../utils/gameSfx";
+import { playCardFlipSfx, playMatchSuccessSfx, playMismatchSfx, playVictoryFanfareSfx, playStarCollectSfx } from "../utils/gameSfx";
 import { focusFirst } from "../utils/controllerNavigation";
 import { GameCelebrationBurst, VictoryConfettiRain, VictoryTrophyBadge } from "../components/GameAnimations";
 
@@ -59,6 +60,12 @@ async function exitKioskMode() {
 const audioPath = (n: number) => (hasCloudAudio(n) ? getSurahAudioUrl(n) : getFallbackAudioUrl(n));
 const shuffle = <T,>(a: T[]): T[] => { const r = [...a]; for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[r[i], r[j]] = [r[j], r[i]]; } return r; };
 const SURAHS = getAllSurahs();
+const fmtTime = (s: number): string => {
+  if (!Number.isFinite(s) || s <= 0) return "0:00";
+  const m = Math.floor(s / 60);
+  const sec = Math.floor(s % 60);
+  return `${m}:${sec.toString().padStart(2, "0")}`;
+};
 
 // === نظام "اللقب والانتقال التلقائي بعد 5 أحزاب" ===
 const STORAGE_KEY_PROGRESS = "quran-progress";
@@ -472,24 +479,6 @@ function MemoryEngine({ def, minSurah }: { def: GameDef; minSurah: number }) {
   const [pairsCount, setPairsCount] = useState<number>(() => def.params?.pairs ?? 6);
   const [moves, setMoves] = useState(0);
 
-  const playTone = (freq: number, type: OscillatorType = "sine", duration = 0.12) => {
-    try {
-      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, ctx.currentTime);
-      gain.gain.setValueAtTime(0.08, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + duration);
-    } catch {
-      /* ignore audio context errors */
-    }
-  };
-
   const build = (numPairs: number) => {
     const picked = shuffle(YASIN_AND_BELOW).slice(0, numPairs);
     const doubleCards = picked.flatMap((s) => [
@@ -515,7 +504,7 @@ function MemoryEngine({ def, minSurah }: { def: GameDef; minSurah: number }) {
 
   const flip = (i: number) => {
     if (flipped.length === 2 || flipped.includes(i) || matched.includes(cards[i].num)) return;
-    playTone(480, "triangle", 0.05);
+    playCardFlipSfx();
 
     const nextFlipped = [...flipped, i];
     setFlipped(nextFlipped);
@@ -526,8 +515,8 @@ function MemoryEngine({ def, minSurah }: { def: GameDef; minSurah: number }) {
       const cardB = cards[nextFlipped[1]];
 
       if (cardA.num === cardB.num) {
-        playTone(587, "sine", 0.1);
-        setTimeout(() => playTone(880, "sine", 0.22), 80);
+        playStarCollectSfx();
+        setTimeout(() => playMatchSuccessSfx(), 80);
         g.correct();
         setMatched(m => [...m, cardA.num]);
         setFlipped([]);
@@ -1177,6 +1166,9 @@ function WhichSurahPlay({ corpus, def, minSurah }: { corpus: SurahText[], def: G
 function SurahAudioEngine({ def, minSurah }: { def: GameDef; minSurah: number }) {
   const [source, setSource] = useState<HTMLAudioElement | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [buffering, setBuffering] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+  const [duration, setDuration] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const [question, setQuestion] = useState<{ surah: { number: number; name: string }; options: { number: number; name: string }[] } | null>(null);
   const [feedback, setFeedback] = useState<"correct" | "wrong" | null>(null);
@@ -1218,41 +1210,105 @@ function SurahAudioEngine({ def, minSurah }: { def: GameDef; minSurah: number })
 
     const audio = new Audio(primaryUrl);
     audio.preload = "auto";
-    audio.onplay = () => setIsPlaying(true);
-    audio.onpause = () => setIsPlaying(false);
-    audio.onended = () => setIsPlaying(false);
-    audio.onerror = () => {
+
+    const syncDuration = () => setDuration(Number.isFinite(audio.duration) ? audio.duration : 0);
+    const onTimeUpdate = () => setElapsed(audio.currentTime || 0);
+    const onPlay = () => { setIsPlaying(true); setBuffering(false); };
+    const onPause = () => { setIsPlaying(false); setBuffering(false); };
+    const onWaiting = () => setBuffering(true);
+    const onCanPlay = () => setBuffering(false);
+    const onEnded = () => {
+      setIsPlaying(false);
+      setBuffering(false);
+      setElapsed(Number.isFinite(audio.duration) ? audio.duration : 0);
+    };
+    const onError = () => {
       if (!triedFallback) {
         triedFallback = true;
         audio.src = fallbackUrl;
         audio.load();
+      } else {
+        setIsPlaying(false);
+        setBuffering(false);
+        toast({ title: "تعذّر تشغيل الصوت", description: "تحقق من اتصالك بالإنترنت وحاول مرة أخرى.", variant: "destructive" });
       }
     };
 
+    audio.addEventListener("loadedmetadata", syncDuration);
+    audio.addEventListener("durationchange", syncDuration);
+    audio.addEventListener("timeupdate", onTimeUpdate);
+    audio.addEventListener("play", onPlay);
+    audio.addEventListener("pause", onPause);
+    audio.addEventListener("waiting", onWaiting);
+    audio.addEventListener("stalled", onWaiting);
+    audio.addEventListener("canplay", onCanPlay);
+    audio.addEventListener("playing", onCanPlay);
+    audio.addEventListener("ended", onEnded);
+    audio.addEventListener("error", onError);
+
     setSource(audio);
     setIsPlaying(false);
+    setBuffering(false);
+    setElapsed(0);
+    setDuration(0);
 
     return () => {
+      audio.removeEventListener("loadedmetadata", syncDuration);
+      audio.removeEventListener("durationchange", syncDuration);
+      audio.removeEventListener("timeupdate", onTimeUpdate);
+      audio.removeEventListener("play", onPlay);
+      audio.removeEventListener("pause", onPause);
+      audio.removeEventListener("waiting", onWaiting);
+      audio.removeEventListener("stalled", onWaiting);
+      audio.removeEventListener("canplay", onCanPlay);
+      audio.removeEventListener("playing", onCanPlay);
+      audio.removeEventListener("ended", onEnded);
+      audio.removeEventListener("error", onError);
       audio.pause();
       audio.src = "";
     };
   }, [question]);
 
-  const playAudio = () => {
+  const playAudio = async () => {
     if (!source || !question) return;
     if (isPlaying) {
       source.pause();
-      setIsPlaying(false);
-    } else {
-      source.play().catch(() => {
-        // إعادة المحاولة من سيرفر التطبيق (Hugging Face) نفسه
-        source.src = getFallbackAudioUrl(question.surah.number);
-        source.load();
-        source.play().catch(() => {
-          toast({ title: "تعذّر تشغيل الصوت", description: "تحقق من اتصالك بالإنترنت وسيعمل الصوت تلقائياً.", variant: "destructive" });
-        });
-      });
+      return;
     }
+    // لو المقطع انتهى، ابدأ من الأول
+    if (source.ended || (duration > 0 && source.currentTime >= duration - 0.25)) {
+      source.currentTime = 0;
+      setElapsed(0);
+    }
+    setBuffering(true);
+    try {
+      await source.play();
+    } catch (err) {
+      if ((err as DOMException)?.name === "AbortError") { setBuffering(false); return; }
+      // إعادة المحاولة من سيرفر التطبيق (Hugging Face) نفسه
+      source.src = getFallbackAudioUrl(question.surah.number);
+      source.load();
+      try {
+        await source.play();
+      } catch {
+        setBuffering(false);
+        toast({ title: "تعذّر تشغيل الصوت", description: "تحقق من اتصالك بالإنترنت وسيعمل الصوت تلقائياً.", variant: "destructive" });
+      }
+    }
+  };
+
+  const seekTo = (value: number) => {
+    if (!source || !Number.isFinite(source.duration)) return;
+    const clamped = Math.max(0, Math.min(source.duration, value));
+    source.currentTime = clamped;
+    setElapsed(clamped);
+  };
+
+  const restartAudio = () => {
+    if (!source || !question) return;
+    source.currentTime = 0;
+    setElapsed(0);
+    if (!isPlaying) void playAudio();
   };
 
   const choose = (number: number) => {
@@ -1294,11 +1350,40 @@ function SurahAudioEngine({ def, minSurah }: { def: GameDef; minSurah: number })
           className={`mx-auto w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-tr from-accent to-amber-500 text-accent-foreground flex items-center justify-center shadow-xl active:scale-95 transition-all hover:brightness-110 ${isPlaying ? "ring-4 ring-amber-400 scale-105" : ""}`}
           title={isPlaying ? "إيقاف مؤقت" : "تشغيل الصوت"}
         >
-          <Headphones className={`w-10 h-10 sm:w-12 sm:h-12 ${isPlaying ? "animate-bounce" : "animate-pulse"}`} />
+          {buffering
+            ? <Loader2 className="w-10 h-10 sm:w-12 sm:h-12 animate-spin" />
+            : <Headphones className={`w-10 h-10 sm:w-12 sm:h-12 ${isPlaying ? "animate-bounce" : "animate-pulse"}`} />}
         </button>
         <span className="block mt-2 text-xs font-bold text-muted-foreground">
-          {isPlaying ? "جاري الاستماع... (اضغط للإيقاف) ⏸️" : "اضغط للاستماع 🎧"}
+          {buffering ? "جارٍ تحميل الصوت... ⏳" : isPlaying ? "جاري الاستماع... (اضغط للإيقاف) ⏸️" : "اضغط للاستماع 🎧"}
         </span>
+
+        <div className="mx-auto mt-3 w-full max-w-xs space-y-1">
+          <input
+            type="range"
+            min={0}
+            max={duration || 0}
+            step={0.1}
+            value={Math.min(elapsed, duration || 0)}
+            onChange={(e) => seekTo(Number(e.target.value))}
+            disabled={!duration}
+            aria-label="شريط تقدم الصوت"
+            className="h-2 w-full cursor-pointer appearance-none rounded-full bg-border accent-amber-500 disabled:cursor-not-allowed disabled:opacity-40"
+          />
+          <div className="flex items-center justify-between text-[11px] font-bold tabular-nums text-muted-foreground">
+            <span>{fmtTime(elapsed)}</span>
+            <button
+              onClick={restartAudio}
+              disabled={!duration}
+              className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 transition-colors hover:text-foreground disabled:opacity-40"
+              title="إعادة من البداية"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              إعادة
+            </button>
+            <span>{fmtTime(duration)}</span>
+          </div>
+        </div>
       </div>
       <div className="grid grid-cols-2 gap-2 sm:gap-3">
         {question.options.map(o => {
@@ -2059,6 +2144,26 @@ const categoryLabel = (key: Exclude<GameCategoryKey, "all">): string =>
 export default function KidsGames() {
   const navigate = useNavigate();
   const [active, setActive] = useState<string | null>(null);
+  // ✨ انفجار احتفالي عند فتح لعبة (جزيئات transform/opacity فقط — خفيفة)
+  const [burst, setBurst] = useState<{ id: number; bits: Array<{ i: number; bx: number; by: number; br: number; emoji: string; dur: number }> } | null>(null);
+  const fireBurst = () => {
+    const emojis = ["⭐", "✨", "🎉", "🏆", "📖", "💫"];
+    const bits = Array.from({ length: 18 }, (_, i) => {
+      const angle = (Math.PI * 2 * i) / 18 + Math.random() * 0.35;
+      const dist = 90 + Math.random() * 150;
+      return {
+        i,
+        bx: Math.round(Math.cos(angle) * dist),
+        by: Math.round(Math.sin(angle) * dist),
+        br: Math.round(Math.random() * 360 - 180),
+        emoji: emojis[i % emojis.length],
+        dur: 0.7 + Math.random() * 0.35,
+      };
+    });
+    const id = Date.now();
+    setBurst({ id, bits });
+    window.setTimeout(() => setBurst((b) => (b && b.id === id ? null : b)), 1100);
+  };
 
 
 
@@ -2230,6 +2335,7 @@ export default function KidsGames() {
   useEffect(() => { precacheGameVoice(); }, []);
 
   const [showBadges, setShowBadges] = useState(false);
+  const [showSoundPanel, setShowSoundPanel] = useState(false);
   const [showTimeModal, setShowTimeModal] = useState(false);
   const [showLockGateModal, setShowLockGateModal] = useState(false);
 
@@ -2459,6 +2565,7 @@ export default function KidsGames() {
       });
       return;
     }
+    fireBurst();
     setActive(id);
     setIsGameCompleted(false);
   };
@@ -3056,8 +3163,55 @@ export default function KidsGames() {
   }
 
   return (
-    <div className="min-h-screen-safe page-nour text-foreground w-full kids-games-wrap" dir="rtl">
-      <div className={`mx-auto w-full px-3 py-3 sm:px-4 sm:py-4 space-y-3 sm:space-y-4 container-mobile transition-all duration-300 ${active ? "max-w-3xl" : ""}`}>
+    <div className="min-h-screen-safe page-nour text-foreground w-full kids-games-wrap arena-crazy" dir="rtl">
+      {/* 🌌 خلفية ساحة مجنونة: صور رمزية طافية (transform فقط) */}
+      <div className="arena-crazy-bg" aria-hidden>
+        {[
+          { e: "🚀", t: "6%", l: "6%", s: 26, d: "8s", delay: "0s" },
+          { e: "⭐", t: "16%", l: "84%", s: 20, d: "10s", delay: "1.1s" },
+          { e: "🌙", t: "30%", l: "12%", s: 22, d: "9s", delay: "0.6s" },
+          { e: "🕌", t: "44%", l: "88%", s: 24, d: "11s", delay: "1.6s" },
+          { e: "📖", t: "58%", l: "5%", s: 22, d: "9.5s", delay: "0.3s" },
+          { e: "✨", t: "68%", l: "78%", s: 18, d: "7.5s", delay: "2.1s" },
+          { e: "🏆", t: "82%", l: "14%", s: 24, d: "10.5s", delay: "1.3s" },
+          { e: "🎈", t: "88%", l: "86%", s: 20, d: "8.5s", delay: "0.9s" },
+          { e: "🪐", t: "24%", l: "50%", s: 18, d: "12s", delay: "2.4s" },
+          { e: "🎯", t: "72%", l: "46%", s: 18, d: "9s", delay: "1.8s" },
+        ].map((p, i) => (
+          <span
+            key={`arena-bg-${i}`}
+            style={{
+              top: p.t,
+              left: p.l,
+              fontSize: `${p.s}px`,
+              animationDuration: p.d,
+              animationDelay: p.delay,
+            }}
+          >
+            {p.e}
+          </span>
+        ))}
+      </div>
+
+      {burst && (
+        <div className="pointer-events-none fixed inset-0 z-[95] flex items-center justify-center overflow-hidden" aria-hidden>
+          {burst.bits.map((b) => (
+            <span
+              key={`burst-${b.i}`}
+              className="crazy-burst-particle absolute text-2xl sm:text-3xl"
+              style={{
+                ["--bx" as string]: `${b.bx}px`,
+                ["--by" as string]: `${b.by}px`,
+                ["--br" as string]: `${b.br}deg`,
+                animationDuration: `${b.dur}s`,
+              } as React.CSSProperties}
+            >
+              {b.emoji}
+            </span>
+          ))}
+        </div>
+      )}
+      <div className={`relative z-[1] mx-auto w-full px-3 py-3 sm:px-4 sm:py-4 space-y-3 sm:space-y-4 container-mobile transition-all duration-300 ${active ? "max-w-3xl" : ""}`}>
         <header className="flex flex-wrap items-center justify-between gap-2">
           <button onClick={headerBack} className="flex h-9 sm:h-10 shrink-0 items-center gap-1.5 rounded-full bg-secondary text-secondary-foreground px-3 sm:px-4 text-xs sm:text-sm font-extrabold hover:brightness-95 active:scale-95 border border-border shadow-sm">
             <ArrowRight className="h-4 w-4" /> {active ? (isGameCompleted ? "إنهاء والرجوع للألعاب" : "الرجوع للألعاب") : "الخروج للتلاوات"}
@@ -3078,7 +3232,7 @@ export default function KidsGames() {
           <div className="flex items-center gap-1.5 shrink-0">
 
             <span className="inline-flex items-center gap-1 rounded-full bg-accent/15 text-accent font-extrabold text-xs sm:text-sm px-2.5 sm:px-3 h-9 sm:h-10 shrink-0 shadow-sm">
-              <Star className="w-4 h-4 shrink-0 fill-current" /> <span>{formatCoins(coins)} نجمة</span>
+              <Star className="arena-coin-pop w-4 h-4 shrink-0 fill-current" /> <span>{formatCoins(coins)} نجمة</span>
             </span>
 
             {!active && (
@@ -3090,8 +3244,10 @@ export default function KidsGames() {
                   className="relative w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full bg-gradient-to-br from-amber-400 via-amber-500 to-orange-500 text-stone-950 hover:brightness-95 flex items-center justify-center active:scale-95 border border-amber-300/80 shadow-sm"
                 >
                   <RefreshCw className="w-4 h-4 sm:w-5 sm:h-5" />
-                  {!hasSpunWheelToday() && canSpinWheelNow().canSpin && (
-                    <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-red-600 rounded-full animate-ping" />
+                  {!hasSpunWheelToday() && !hasSeenWheelToday() && canSpinWheelNow().canSpin && (
+                    <span className="absolute -top-2 -right-2 rounded-full bg-emerald-500 px-1.5 py-0.5 text-[8px] font-black text-white shadow-md ring-2 ring-background animate-pulse">
+                      جاهزة
+                    </span>
                   )}
                 </button>
                 <button
@@ -3103,6 +3259,7 @@ export default function KidsGames() {
                   <Sparkles className="w-4 h-4" />
                 </button>
                 <button onClick={() => setShowBadges(true)} aria-label="الأوسمة والإنجازات" title="الأوسمة والإنجازات" className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full bg-amber-500/15 text-amber-500 hover:brightness-95 flex items-center justify-center active:scale-95 border border-amber-500/30 shadow-sm"><Trophy className="w-5 h-5" /></button>
+                <button onClick={() => setShowSoundPanel(true)} aria-label="أصوات الألعاب" title="أصوات الألعاب" className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full bg-sky-500/15 text-sky-500 hover:brightness-95 flex items-center justify-center active:scale-95 border border-sky-500/30 shadow-sm"><Volume2 className="w-5 h-5" /></button>
                 <button onClick={openParent} aria-label="إعدادات ولي الأمر" title="إعدادات ولي الأمر" className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full bg-secondary text-secondary-foreground hover:brightness-95 flex items-center justify-center active:scale-95"><Settings className="w-5 h-5" /></button>
                 <button onClick={openCertificate} aria-label="شهادة التقدم" title="شهادة التقدم" className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full bg-rose-500/15 text-rose-500 hover:brightness-95 flex items-center justify-center active:scale-95 border border-rose-500/30 shadow-sm"><Award className="w-5 h-5" /></button>
               </>
@@ -3231,8 +3388,10 @@ export default function KidsGames() {
                     </button>
                     <button onClick={() => setShowWheelModal(true)} className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 text-stone-950 font-black px-2.5 py-1 text-[10px] sm:text-[11px] shadow-sm active:scale-95 transition-transform">
                       <RefreshCw className="w-3 h-3" /> عجلة البركة اليومية
-                      {!hasSpunWheelToday() && canSpinWheelNow().canSpin && (
-                        <span className="w-2 h-2 rounded-full bg-red-600 animate-ping inline-block" />
+                      {!hasSpunWheelToday() && !hasSeenWheelToday() && canSpinWheelNow().canSpin && (
+                        <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[8px] font-black text-white shadow-sm animate-pulse">
+                          جاهزة
+                        </span>
                       )}
                     </button>
                     <button onClick={() => navigate("/profiles")} className="inline-flex items-center gap-1 rounded-full bg-white/20 border border-white/20 px-2.5 py-1 text-[10px] sm:text-[11px] font-bold active:scale-95 transition-transform">
@@ -3537,6 +3696,7 @@ export default function KidsGames() {
       )}
 
       {showBadges && <BadgesModal onClose={() => setShowBadges(false)} />}
+      {showSoundPanel && <GameSoundPanel onClose={() => setShowSoundPanel(false)} />}
 
       {/* رسالة التشجيع بعد إنجاز وقت الدراسة (عند الدخول للألعاب) */}
       {showEncourage && !tilesLocked && !active && (

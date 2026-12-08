@@ -44,22 +44,20 @@ const ShadingSettingsPage = lazy(() => import("./pages/ShadingSettingsPage.tsx")
 const SurahShadingPage = lazy(() => import("./pages/SurahShadingPage.tsx"));
 const AudioShadingSyncPage = lazy(() => import("./pages/AudioShadingSyncPage.tsx"));
 const ShadingToolsPage = lazy(() => import("./pages/ShadingToolsPage.tsx"));
-import { getProfile, getAppMode, getProfiles, kidsEnabled, isGamesLocked } from "./data/kidsProfile";
+import { getProfile, getProfiles, isGamesLocked } from "./data/kidsProfile";
 import { toast } from "./hooks/use-toast";
 //  شاشات ثقيلة لا تظهر إلا عند الحاجة: تُحمَّل في حزمة مستقلة بعد أول رسم
-const WelcomeOverlay = lazy(() => import("./components/WelcomeOverlay.tsx"));
 const ProfilePicker = lazy(() => import("./components/ProfilePicker.tsx"));
 const CloudLoginPrompt = lazy(() => import("./components/CloudLoginPrompt.tsx"));
 const GlobalPlayerWrapper = lazy(() =>
   import("./GlobalPlayerWrapper").then((m) => ({ default: m.GlobalPlayerWrapper }))
 );
-import { isOnboarded, isPicked, markPicked } from "./utils/onboarding";
-import { offerCloudLogin, CLOUD_PROMPT_EVENT, type CloudPromptKind } from "./data/cloudPrompt";
+import { CLOUD_PROMPT_EVENT, type CloudPromptKind } from "./data/cloudPrompt";
 import { identifyActiveProfile } from "./utils/posthog.ts";
 import { claimDailyRewards, incrementStreak } from "./data/dailyRewards";
 import { setupRemoteControlListeners } from "./utils/controllerNavigation";
-const Intro3DCarousel = lazy(() => import("./components/Intro3DCarousel"));
 import NetworkStatusBar from "./components/NetworkStatusBar";
+import ChildProfileGate from "./components/ChildProfileGate";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -171,6 +169,14 @@ const PARENT_ROUTE_TITLES: Record<string, string> = {
   "/parent": "الدخول إلى لوحة وليّ الأمر",
 };
 
+// أقسام لا تُفتح إلا بعد تسجيل حساب طفل واحد على الأقل (حماية/تخصيص تجربة الطفل)
+const CHILD_ACCOUNT_ROUTES = new Set(["/settings", "/games", "/shop"]);
+const CHILD_ACCOUNT_LABELS: Record<string, string> = {
+  "/settings": "إعدادات وليّ الأمر",
+  "/games": "ركن الألعاب",
+  "/shop": "المتجر",
+};
+
 function KidsModeGuard({ children }: { children: ReactNode }) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -179,6 +185,8 @@ function KidsModeGuard({ children }: { children: ReactNode }) {
 
   const path = location.pathname;
   const inKidsMode = isKidsMode();
+  // بوابة حساب الطفل: لا ألعاب ولا إعدادات قبل وجود ملف طفل
+  const needsChildAccount = CHILD_ACCOUNT_ROUTES.has(path) && getProfiles().length === 0;
   // قرار متزامن أثناء الرسم: الصفحة لا تُركَّب قبل التحقق فلا تظهر خلف الرمز إطلاقاً
   const gated = inKidsMode && PARENT_ROUTES.has(path) && !isParentSessionUnlocked();
   const gamesLockedGated = inKidsMode && (path === "/games" || path === "/shop") && isGamesLocked();
@@ -187,6 +195,8 @@ function KidsModeGuard({ children }: { children: ReactNode }) {
     const checkMode = () => {
       if (!isKidsMode()) return;
       const p = location.pathname;
+      // إذا كانت البوابة ظاهرة (لا يوجد حساب طفل) نتركها تعرض رسالتها بدل الطرد
+      if (CHILD_ACCOUNT_ROUTES.has(p) && getProfiles().length === 0) return;
       // غلق كل طريق لخروج الطفل إلى الألعاب أو المتجر قبل إتمام دراسته
       if ((p === "/games" || p === "/shop") && isGamesLocked()) {
         toast({
@@ -227,6 +237,7 @@ function KidsModeGuard({ children }: { children: ReactNode }) {
     const handlePopState = () => {
       if (!isKidsMode()) return;
       const p = window.location.hash.replace(/^#/, "").split("?")[0] || "/";
+      if (CHILD_ACCOUNT_ROUTES.has(p) && getProfiles().length === 0) return;
       if ((p === "/games" || p === "/shop") && isGamesLocked()) {
         toast({
           title: "الألعاب مقفلة",
@@ -255,6 +266,23 @@ function KidsModeGuard({ children }: { children: ReactNode }) {
     };
   }, [navigate]);
 
+  // إعادة التقييم فوراً عند إضافة/تغيير حساب طفل
+  useEffect(() => {
+    // تحديث الحالة بعد انتهاء الرسم الحالي: بعض الأحداث العامة ("mushaf:activeprofile")
+    // قد تُطلق من داخل دالة تهيئة أثناء رسم مكوّن آخر، فيرفض React تحديث هذا المكوّن حينها.
+    const bump = () => { queueMicrotask(() => setGateTick((n) => n + 1)); };
+    window.addEventListener("mushaf:activeprofile", bump);
+    window.addEventListener("storage", bump);
+    return () => {
+      window.removeEventListener("mushaf:activeprofile", bump);
+      window.removeEventListener("storage", bump);
+    };
+  }, []);
+
+  if (needsChildAccount) {
+    return <ChildProfileGate routeLabel={CHILD_ACCOUNT_LABELS[path]} />;
+  }
+
   if (gamesLockedGated) {
     return null;
   }
@@ -279,18 +307,7 @@ function KidsModeGuard({ children }: { children: ReactNode }) {
 
 const App = () => {
   const [showSiteLinks, setShowSiteLinks] = useState(false);
-  const [showWelcome, setShowWelcome] = useState(() => !isOnboarded());
-  // بوابة "من يتعلّم الآن؟" عند فتح التطبيق
-  // وضع الأطفال: فقط إن كان هناك أكثر من طفل.
-  const shouldGate = () => {
-    try {
-      if (!isOnboarded() || isPicked()) return false;
-      if (!kidsEnabled()) return false;   // وضع وليّ الأمر أو إخفاء الأطفال بالكامل
-      const n = getProfiles().length;
-      return n > 1;
-    } catch { return false; }
-  };
-  const [showPicker, setShowPicker] = useState(shouldGate);
+  // الدخول مباشرة إلى التطبيق: بلا شاشات ترحيب أو تعريف أو اختيار ملف.
   const [cloudPrompt, setCloudPrompt] = useState<CloudPromptKind | null>(null);
 
   useEffect(() => {
@@ -447,10 +464,6 @@ const App = () => {
           <Sonner />
           {/*  شريط تنبيه الانقطاع المؤقت وعودة الاتصال بالإنترنت */}
           <NetworkStatusBar />
-          {/*  شاشة الدخول ثلاثية الأبعاد الدوارة لمدة 5 ثوانٍ عند فتح التطبيق */}
-          <Suspense fallback={null}>
-            <Intro3DCarousel />
-          </Suspense>
           <HashRouter basename={import.meta.env.BASE_URL} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
             <NavigationAudioGuard />
             <KidsModeGuard>
@@ -506,14 +519,6 @@ const App = () => {
             </KidsModeGuard>
             <Suspense fallback={null}>
               <SiteLinksOverlay open={showSiteLinks} onClose={() => setShowSiteLinks(false)} />
-              {showWelcome && <WelcomeOverlay onDone={() => {
-                markPicked();
-                setShowWelcome(false);
-                setShowPicker(false);
-                // أول دخول لوضع وليّ الأمر: يُعرض تسجيل الدخول مرة واحدة
-                if (getAppMode() === "parent") void offerCloudLogin("parent");
-              }} />}
-              {!showWelcome && showPicker && <ProfilePicker onPicked={() => setShowPicker(false)} />}
               {cloudPrompt && <CloudLoginPrompt kind={cloudPrompt} onClose={() => setCloudPrompt(null)} />}
             </Suspense>
             {showExitGate && (

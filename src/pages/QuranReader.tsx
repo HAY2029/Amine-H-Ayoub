@@ -546,10 +546,16 @@ export default function QuranReader() {
       const cs = getComputedStyle(el);
       const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
       const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
-      const w = Math.max(0, el.clientWidth - padX);
-      setStage({ w, h: Math.max(0, el.clientHeight - padY) });
-      // الحاسوب والشاشات المتوسطة فما فوق (≥768px): صفحتان متقابلتان دائماً؛ الهاتف (<768px): صفحة واحدة
-      setIsDesktop(window.innerWidth >= 768 && w >= 680);
+      // القياس يعتمد على عرض الإطار قبل الحشوة: الحشوة نفسها تتغيّر مع وضع الصفحتين،
+      // فقياس العرض بعدها كان يخلق تذبذباً (صفحة ↔ صفحتين) وحلقة تحديث لا نهائية.
+      const frameW = el.clientWidth;
+      const w = Math.max(0, frameW - padX);
+      const h = Math.max(0, el.clientHeight - padY);
+      setStage((prev) => (Math.abs(prev.w - w) < 1 && Math.abs(prev.h - h) < 1 ? prev : { w, h }));
+      // صفحتان متقابلتان فقط عندما تتّسع لهما المساحة فعلاً (شاشة حاسوب عريضة)؛
+      // وإلا صفحة واحدة بتنسيق الهاتف — وبذلك يظهر التطبيق بنصف الشاشة على الحاسوب بأريحية.
+      const twoPages = window.innerWidth >= 900 && frameW >= 900;
+      setIsDesktop((prev) => (prev === twoPages ? prev : twoPages));
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -3471,7 +3477,7 @@ export default function QuranReader() {
   }, [isShuffled, shuffledPageOrder, playAyah, playMode]);
 
   return (
-    <div className="fixed inset-0 z-50 flex h-[100dvh] w-[100dvw] flex-col bg-gradient-to-b from-[#ede1c3] via-[#faf4e4] to-[#ede1c3] dark:from-stone-950 dark:via-stone-900 dark:to-stone-950 overflow-hidden select-none">
+    <div className="fixed inset-y-0 left-0 right-0 z-50 flex h-[100dvh] w-full flex-col bg-gradient-to-b from-[#ede1c3] via-[#faf4e4] to-[#ede1c3] dark:from-stone-950 dark:via-stone-900 dark:to-stone-950 overflow-hidden select-none md:left-[25vw] md:right-[25vw] md:w-auto md:border-x md:border-amber-900/15 md:shadow-[0_0_50px_rgba(90,60,10,0.18)]">
       <audio
         ref={audioRef}
         onPlay={() => setIsPlaying(true)}
@@ -3584,7 +3590,7 @@ export default function QuranReader() {
               disabled={spreadIndexFor(currentPage) <= 0}
               aria-label="الصفحة السابقة"
               title="الصفحة السابقة"
-              className="sm:hidden w-7 h-7 rounded-full flex items-center justify-center text-stone-700 dark:text-stone-200 disabled:opacity-25 cursor-pointer"
+              className={`${isDesktop ? "hidden" : "flex"} w-7 h-7 rounded-full items-center justify-center text-stone-700 dark:text-stone-200 disabled:opacity-25 cursor-pointer`}
             >
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
@@ -3617,7 +3623,7 @@ export default function QuranReader() {
               disabled={spreadIndexFor(currentPage) >= spreads.length - 1}
               aria-label="الصفحة التالية"
               title="الصفحة التالية"
-              className="sm:hidden w-7 h-7 rounded-full flex items-center justify-center text-stone-700 dark:text-stone-200 disabled:opacity-25 cursor-pointer"
+              className={`${isDesktop ? "hidden" : "flex"} w-7 h-7 rounded-full items-center justify-center text-stone-700 dark:text-stone-200 disabled:opacity-25 cursor-pointer`}
             >
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
@@ -3672,6 +3678,19 @@ export default function QuranReader() {
                 <Settings className="w-3.5 h-3.5" />
               </button>
             ) : null}
+
+            <button
+              type="button"
+              onClick={() => {
+                setNavTab("search");
+                setSurahListOpen(true);
+              }}
+              title="بحث الكلمات في القرآن"
+              aria-label="بحث الكلمات"
+              className="w-8 h-8 rounded-xl flex items-center justify-center bg-amber-500/15 border border-amber-500/35 text-amber-700 dark:text-amber-300 hover:bg-amber-500/25 cursor-pointer"
+            >
+              <Search className="w-3.5 h-3.5" />
+            </button>
 
             <button
               type="button"

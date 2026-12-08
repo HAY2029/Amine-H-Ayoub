@@ -6,6 +6,7 @@
 const ONBOARD_KEY = "mushaf:onboarded:v1";
 const TERMS_KEY = "mushaf:termsAccepted:v1";
 const PICKED_FLAG = "mushaf:pickedSession";
+const GUIDE_KEY = "mushaf:appGuideSeen:v1";
 
 export const hasAcceptedTerms = (): boolean => {
   try {
@@ -34,6 +35,58 @@ export const isOnboarded = (): boolean => {
 export const markOnboarded = (): void => {
   try {
     localStorage.setItem(ONBOARD_KEY, "1");
+  } catch {
+    /* ignore */
+  }
+};
+
+/* ===== دليل التطبيق (شرح شامل يُعرض مرّة واحدة بعد التهيئة الأولى) ===== */
+export const hasSeenAppGuide = (): boolean => {
+  try {
+    return localStorage.getItem(GUIDE_KEY) === "1";
+  } catch {
+    return true;
+  }
+};
+
+export const markAppGuideSeen = (): void => {
+  try {
+    localStorage.setItem(GUIDE_KEY, "1");
+  } catch {
+    /* ignore */
+  }
+};
+
+export const resetAppGuide = (): void => {
+  try {
+    localStorage.removeItem(GUIDE_KEY);
+  } catch {
+    /* ignore */
+  }
+};
+
+/* ===== شاشة التميمة عند أول فتح ===== */
+const MASCOT_KEY = "mushaf:mascotIntroSeen:v1";
+
+export const hasSeenMascotIntro = (): boolean => {
+  try {
+    return localStorage.getItem(MASCOT_KEY) === "1";
+  } catch {
+    return true;
+  }
+};
+
+export const markMascotIntroSeen = (): void => {
+  try {
+    localStorage.setItem(MASCOT_KEY, "1");
+  } catch {
+    /* ignore */
+  }
+};
+
+export const resetMascotIntro = (): void => {
+  try {
+    localStorage.removeItem(MASCOT_KEY);
   } catch {
     /* ignore */
   }

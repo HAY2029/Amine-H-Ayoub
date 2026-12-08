@@ -19,14 +19,28 @@ function drawCanvasStar(ctx: CanvasRenderingContext2D, x: number, y: number, rad
   ctx.restore();
 }
 
+// صور تُحمَّل مرة واحدة فقط ثم تُستخدم فوراً في كل الشهادات التالية
+const canvasImageCache = new Map<string, HTMLImageElement>();
+
 export function loadCanvasImage(src: string): Promise<HTMLImageElement | null> {
+  const cached = canvasImageCache.get(src);
+  if (cached) return Promise.resolve(cached);
   return new Promise((resolve) => {
     const img = new Image();
     img.crossOrigin = "anonymous";
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
+    img.decoding = "async";
+    let settled = false;
+    const finish = (value: HTMLImageElement | null) => {
+      if (settled) return;
+      settled = true;
+      if (value) canvasImageCache.set(src, value);
+      resolve(value);
+    };
+    img.onload = () => finish(img);
+    img.onerror = () => finish(null);
     img.src = encodeURI(src);
-    setTimeout(() => resolve(null), 2500);
+    // لا نُعطّل الشهادة أكثر من 0.9 ثانية لو تعذّرت الصورة
+    setTimeout(() => finish(null), 900);
   });
 }
 
@@ -700,7 +714,7 @@ export async function downloadStreakCertificate({
   await saveImageDataUrl(dataUrl, filename);
 }
 
-export async function downloadLegendaryCertificate({
+export async function buildLegendaryCertificate({
   studentName,
   avatarName,
   frameName,
@@ -716,14 +730,14 @@ export async function downloadLegendaryCertificate({
   surahsCompleted?: number;
   coins?: number;
   streakDays?: number;
-}): Promise<void> {
+}): Promise<string> {
   if (typeof document !== "undefined" && document.fonts?.ready) {
     try { await document.fonts.ready; } catch { /* ignore */ }
   }
 
   const canvas = document.createElement("canvas");
   const canvasW = 1080;
-  const canvasH = 1280;
+  const canvasH = 1400;
   canvas.width = canvasW;
   canvas.height = canvasH;
   const ctx = canvas.getContext("2d");
@@ -732,301 +746,295 @@ export async function downloadLegendaryCertificate({
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
 
-  // لوحة ألوان موحّدة: ذهبي ملكي + عاجي + حبر أخضر زمردي للتوقيع
-  const GOLD = "#D4AF37";
-  const GOLD_DARK = "#A97C17";
-  const GOLD_LIGHT = "#F5C542";
-  const INK = "#3B2A00";
-  const BROWN = "#7A4E00";
-  const STONE = "#5B5347";
-  const STONE_LIGHT = "#6B5B3E";
-  const EMERALD = "#047857";
+  // لوحة ألوان: عاجي دافئ + ذهبي ملكي + حبر بنّي + زمردي للاعتماد
+  const GOLD = "#C9A227";
+  const GOLD_DARK = "#8A6A12";
+  const GOLD_LIGHT = "#F2D57E";
+  const INK = "#3A2A08";
+  const BROWN = "#6B4A08";
+  const STONE = "#6A5C4A";
+  const EMERALD = "#0F766E";
 
-  // 1. خلفية عاجية ملكية
+  /* 1. خلفية عاجية ناعمة */
   const bg = ctx.createLinearGradient(0, 0, 0, canvasH);
-  bg.addColorStop(0, "#FFFCF2");
-  bg.addColorStop(0.5, "#FFF9E8");
-  bg.addColorStop(1, "#FDF1D0");
+  bg.addColorStop(0, "#FFFDF7");
+  bg.addColorStop(0.55, "#FFF9EC");
+  bg.addColorStop(1, "#F8EED6");
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, canvasW, canvasH);
 
-  const glow = ctx.createRadialGradient(canvasW / 2, canvasH * 0.45, 120, canvasW / 2, canvasH * 0.45, 820);
-  glow.addColorStop(0, "rgba(245, 197, 66, 0.12)");
-  glow.addColorStop(1, "rgba(245, 197, 66, 0)");
+  const glow = ctx.createRadialGradient(canvasW / 2, 430, 60, canvasW / 2, 430, 640);
+  glow.addColorStop(0, "rgba(242, 213, 126, 0.35)");
+  glow.addColorStop(1, "rgba(242, 213, 126, 0)");
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, canvasW, canvasH);
 
-  // شبكة رقيقة
-  ctx.strokeStyle = "rgba(212, 175, 55, 0.05)";
+  // نقش هندسي خفيف جداً
+  ctx.strokeStyle = "rgba(201, 162, 39, 0.07)";
   ctx.lineWidth = 1;
-  for (let x = 40; x < canvasW; x += 60) {
+  for (let x = 0; x <= canvasW; x += 72) {
     ctx.beginPath();
     ctx.moveTo(x, 0);
     ctx.lineTo(x, canvasH);
     ctx.stroke();
   }
-  for (let y = 40; y < canvasH; y += 60) {
+  for (let y = 0; y <= canvasH; y += 72) {
     ctx.beginPath();
     ctx.moveTo(0, y);
     ctx.lineTo(canvasW, y);
     ctx.stroke();
   }
 
-  // 2. إطارات ذهبية ثلاثية
+  /* 2. إطار ثلاثي + زوايا نجمية */
   ctx.strokeStyle = GOLD;
   ctx.lineWidth = 12;
-  ctx.strokeRect(36, 36, canvasW - 72, canvasH - 72);
+  ctx.strokeRect(32, 32, canvasW - 64, canvasH - 64);
 
   ctx.strokeStyle = GOLD_DARK;
-  ctx.lineWidth = 3;
-  ctx.strokeRect(60, 60, canvasW - 120, canvasH - 120);
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(54, 54, canvasW - 108, canvasH - 108);
 
-  ctx.strokeStyle = "rgba(212, 175, 55, 0.35)";
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(74, 74, canvasW - 148, canvasH - 148);
+  ctx.strokeStyle = "rgba(201, 162, 39, 0.4)";
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(66, 66, canvasW - 132, canvasH - 132);
 
-  // زوايا مزخرفة بنجوم ثمانية
-  const corners: [number, number][] = [
-    [60, 60],
-    [canvasW - 60, 60],
-    [60, canvasH - 60],
-    [canvasW - 60, canvasH - 60],
-  ];
-  corners.forEach(([cx, cy]) => {
-    drawEightPointStar(ctx, cx, cy, 30, GOLD, GOLD_DARK, 2);
-    drawCanvasStar(ctx, cx, cy, 9, GOLD_LIGHT);
+  ([[54, 54], [canvasW - 54, 54], [54, canvasH - 54], [canvasW - 54, canvasH - 54]] as [number, number][]).forEach(([cx, cy]) => {
+    drawEightPointStar(ctx, cx, cy, 26, "#FFFDF7", GOLD, 2.5);
+    drawCanvasStar(ctx, cx, cy, 8, GOLD_LIGHT);
   });
 
-  // أعمدة جانبية مرصّعة بالماسات
-  [140, canvasW - 140].forEach((px) => {
-    ctx.strokeStyle = "rgba(212, 175, 55, 0.45)";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(px, 330);
-    ctx.lineTo(px, 1140);
-    ctx.stroke();
-    [350, 545, 740, 935, 1130].forEach((py) => drawDiamond(ctx, px, py, 6, GOLD));
-  });
-
-  // 3. محراب القمة: تاج + بسملة
-  ctx.strokeStyle = GOLD;
-  ctx.lineWidth = 4;
-  drawMihrabArch(ctx, canvasW / 2, 110, 560, 170);
-
-  ctx.strokeStyle = "rgba(212, 175, 55, 0.5)";
+  /* 3. المحراب والبسملة */
+  ctx.strokeStyle = "rgba(201, 162, 39, 0.55)";
+  ctx.lineWidth = 2.5;
+  drawMihrabArch(ctx, canvasW / 2, 96, 600, 250);
+  ctx.strokeStyle = "rgba(201, 162, 39, 0.22)";
   ctx.lineWidth = 1.5;
-  drawMihrabArch(ctx, canvasW / 2, 124, 512, 144);
+  drawMihrabArch(ctx, canvasW / 2, 112, 540, 232);
 
   ctx.textAlign = "center";
-  ctx.fillStyle = INK;
-  ctx.font = "44px 'Segoe UI Emoji', 'Tahoma', sans-serif";
-  // crown icon omitted
-
   ctx.fillStyle = BROWN;
   ctx.font = "bold 30px 'Traditional Arabic', 'Amiri', 'Cairo', serif";
-  ctx.fillText("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ", canvasW / 2, 232);
+  ctx.fillText("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ", canvasW / 2, 170);
 
-  // 4. الشريط الذهبي بأجنحة جانبية
-  const ribbonW = 820;
-  const ribbonH = 78;
+  ctx.strokeStyle = "rgba(201, 162, 39, 0.55)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(canvasW / 2 - 160, 206);
+  ctx.lineTo(canvasW / 2 - 18, 206);
+  ctx.moveTo(canvasW / 2 + 18, 206);
+  ctx.lineTo(canvasW / 2 + 160, 206);
+  ctx.stroke();
+  drawDiamond(ctx, canvasW / 2, 206, 5, GOLD);
+
+  /* 4. شريط العنوان الملكي */
+  const ribbonW = 850;
+  const ribbonH = 84;
   const ribbonX = (canvasW - ribbonW) / 2;
-  const ribbonY = 310;
+  const ribbonY = 232;
 
   ctx.fillStyle = GOLD_DARK;
   ctx.beginPath();
   ctx.moveTo(ribbonX, ribbonY);
-  ctx.lineTo(ribbonX - 40, ribbonY + ribbonH / 2);
+  ctx.lineTo(ribbonX - 42, ribbonY + ribbonH / 2);
   ctx.lineTo(ribbonX, ribbonY + ribbonH);
   ctx.closePath();
   ctx.fill();
   ctx.beginPath();
   ctx.moveTo(ribbonX + ribbonW, ribbonY);
-  ctx.lineTo(ribbonX + ribbonW + 40, ribbonY + ribbonH / 2);
+  ctx.lineTo(ribbonX + ribbonW + 42, ribbonY + ribbonH / 2);
   ctx.lineTo(ribbonX + ribbonW, ribbonY + ribbonH);
   ctx.closePath();
   ctx.fill();
 
   const ribbon = ctx.createLinearGradient(ribbonX, 0, ribbonX + ribbonW, 0);
   ribbon.addColorStop(0, GOLD_DARK);
-  ribbon.addColorStop(0.5, GOLD_LIGHT);
+  ribbon.addColorStop(0.5, "#E8C763");
   ribbon.addColorStop(1, GOLD_DARK);
   ctx.fillStyle = ribbon;
   ctx.beginPath();
-  ctx.roundRect(ribbonX, ribbonY, ribbonW, ribbonH, 39);
+  ctx.roundRect(ribbonX, ribbonY, ribbonW, ribbonH, 42);
   ctx.fill();
 
+  ctx.strokeStyle = "rgba(90, 66, 10, 0.35)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(ribbonX + 8, ribbonY + 8, ribbonW - 16, ribbonH - 16, 34);
+  ctx.stroke();
+
   ctx.fillStyle = INK;
-  ctx.font = "bold 40px 'Traditional Arabic', 'Amiri', 'Cairo', serif";
-  ctx.fillText("شَهَادَةُ فَخْرٍ وَإِتْقَانٍ قُرْآنِيّ", canvasW / 2, ribbonY + 52);
+  ctx.font = "bold 42px 'Traditional Arabic', 'Amiri', 'Cairo', serif";
+  ctx.fillText("شَهَادَةُ فَخْرٍ وَإِتْقَانٍ قُرْآنِيّ", canvasW / 2, ribbonY + 55);
 
-  drawCanvasStar(ctx, ribbonX - 28, ribbonY + ribbonH / 2, 10, GOLD_LIGHT);
-  drawCanvasStar(ctx, ribbonX + ribbonW + 28, ribbonY + ribbonH / 2, 10, GOLD_LIGHT);
-
-  // 5. عبارة الشهادة
+  /* 5. سطر العبارة */
   ctx.fillStyle = STONE;
-  ctx.font = "bold 24px 'Cairo', 'Tahoma', 'Arial'";
-  ctx.fillText("تَشْهَدُ إِدَارَةُ رِعَايَةِ القُرْآنِ الكَرِيمِ لِلطِّفْلِ بِأَنَّ البَطَلَ المُبَارَكَ:", canvasW / 2, 438);
+  ctx.font = "bold 21px 'Cairo', 'Tahoma', 'Arial'";
+  ctx.fillText("تَشْهَدُ إِدَارَةُ رِعَايَةِ القُرْآنِ الكَرِيمِ لِلطِّفْلِ بِأَنَّ البَطَلَ المُبَارَكَ:", canvasW / 2, 382);
 
-  // 6. ميدالية الأفاتار مع الإطار النجمي الملكي
-  const avatarX = canvasW / 2;
-  const avatarY = 548;
-  const avatarR = 88;
+  /* 6. ميدالية الأفاتار */
   const displayName = (!studentName || studentName === "طفلي" || studentName === "الطفل 1") ? "بطل القرآن الكريم" : studentName;
+  const avatarY = 528;
+  const avatarR = 96;
 
-  let avatarImg: HTMLImageElement | null = null;
-  try {
-    avatarImg =
-      (await loadCanvasImage(`/avatars/${avatarName || "img-boy-1"}.jpg`)) ||
-      (await loadCanvasImage(`/avatars/${avatarName || "boy1"}.png`));
-  } catch {
-    /* ignore */
-  }
+  const base = avatarName || "img-boy-1";
+  const direct = /^(data:|https?:|\/)/.test(base) ? base : null;
+  const [jpg, png] = direct
+    ? [await loadCanvasImage(direct), null]
+    : await Promise.all([
+        loadCanvasImage(`/avatars/${base}.jpg`),
+        loadCanvasImage(`/avatars/${base}.png`),
+      ]);
 
-  drawAvatarWithStarFrame(ctx, avatarX, avatarY, avatarR, avatarImg, frameName);
+  drawAvatarWithStarFrame(ctx, canvasW / 2, avatarY, avatarR, jpg || png, frameName);
 
-  // 7. اسم البطل وخط زخرفي تحته
-  ctx.fillStyle = BROWN;
-  ctx.font = "bold 64px 'Traditional Arabic', 'Amiri', 'Cairo', serif";
-  ctx.fillText(displayName, canvasW / 2, 706);
+  /* 7. اسم البطل */
+  ctx.textAlign = "center";
+  ctx.fillStyle = INK;
+  ctx.font = "bold 62px 'Traditional Arabic', 'Amiri', 'Cairo', serif";
+  ctx.fillText(displayName, canvasW / 2, 722);
 
   const nameW = ctx.measureText(displayName).width;
   ctx.strokeStyle = GOLD;
-  ctx.lineWidth = 4;
+  ctx.lineWidth = 3.5;
   ctx.beginPath();
-  ctx.moveTo(canvasW / 2 - nameW / 2 - 50, 724);
-  ctx.lineTo(canvasW / 2 + nameW / 2 + 50, 724);
+  ctx.moveTo(canvasW / 2 - nameW / 2 - 46, 742);
+  ctx.lineTo(canvasW / 2 - 18, 742);
+  ctx.moveTo(canvasW / 2 + 18, 742);
+  ctx.lineTo(canvasW / 2 + nameW / 2 + 46, 742);
   ctx.stroke();
-  drawDiamond(ctx, canvasW / 2, 724, 8, GOLD_DARK);
-  ctx.fillStyle = GOLD;
-  ctx.beginPath();
-  ctx.arc(canvasW / 2 - nameW / 2 - 58, 724, 4, 0, Math.PI * 2);
-  ctx.arc(canvasW / 2 + nameW / 2 + 58, 724, 4, 0, Math.PI * 2);
-  ctx.fill();
+  drawDiamond(ctx, canvasW / 2, 742, 7, GOLD_DARK);
 
-  // 8. نص التكريم
+  /* 8. نص التكريم */
   ctx.fillStyle = STONE;
-  ctx.font = "bold 22px 'Cairo', 'Tahoma', 'Arial'";
-  ctx.fillText("قَدْ تَمَيَّزَ بِحُسْنِ الاسْتِمَاعِ وَالمُوَاظَبَةِ عَلَى تِلَاوَةِ كِتَابِ اللَّهِ عَزَّ وَجَلَّ،", canvasW / 2, 764);
-  ctx.fillText("وَأَنْجَزَ وِرْدَهُ اليَوْمِيَّ بِجِدٍّ وَنَشَاطٍ، فَنَالَ هَذِهِ الشَّهَادَةَ تَكْرِيمَاً لَهُ وَتَشْجِيعَاً.", canvasW / 2, 798);
+  ctx.font = "bold 21px 'Cairo', 'Tahoma', 'Arial'";
+  ctx.fillText("قَدْ تَمَيَّزَ بِحُسْنِ الاسْتِمَاعِ وَالمُوَاظَبَةِ عَلَى تِلَاوَةِ كِتَابِ اللَّهِ عَزَّ وَجَلَّ،", canvasW / 2, 792);
+  ctx.fillText("وَأَنْجَزَ وِرْدَهُ اليَوْمِيَّ بِجِدٍّ وَنَشَاطٍ، فَنَالَ هَذِهِ الشَّهَادَةَ تَكْرِيمَاً لَهُ وَتَشْجِيعَاً.", canvasW / 2, 824);
 
-  // 9. بطاقات الإنجاز الذهبية الأربع
+  /* 9. بطاقات الإنجاز */
   const statCards = [
-    { title: "الآيات المنجزة", value: `${totalAyahs} آية` },
-    { title: "السور المتقنة", value: `${surahsCompleted} سورة` },
-    { title: "النجوم المكتسبة", value: `${(coins || 0).toLocaleString("en-US")} نجمة` },
-    { title: "الالتزام المتواصل", value: `${streakDays || 1} أيام` },
+    { title: "الآيات المنجزة", value: `${totalAyahs} آية`, tint: "#0F766E" },
+    { title: "السور المتقنة", value: `${surahsCompleted} سورة`, tint: "#B45309" },
+    { title: "النجوم المكتسبة", value: `${(coins || 0).toLocaleString("en-US")} نجمة`, tint: "#7C3AED" },
+    { title: "الالتزام المتواصل", value: `${streakDays || 1} أيام`, tint: "#B91C1C" },
   ];
-  const cardW = 212;
-  const cardH = 112;
-  const cardGap = 20;
-  const cardY = 830;
+  const cardW = 228;
+  const cardH = 128;
+  const cardGap = 16;
+  const cardY = 870;
   const startX = (canvasW - (cardW * 4 + cardGap * 3)) / 2;
 
   statCards.forEach((st, idx) => {
-    const pos = { x: startX + idx * (cardW + cardGap), y: cardY, w: cardW, h: cardH };
-
-    ctx.fillStyle = "rgba(245, 200, 66, 0.14)";
+    const x = startX + idx * (cardW + cardGap);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
     ctx.beginPath();
-    ctx.roundRect(pos.x, pos.y, pos.w, pos.h, 18);
+    ctx.roundRect(x, cardY, cardW, cardH, 22);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(201, 162, 39, 0.45)";
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    ctx.fillStyle = st.tint;
+    ctx.beginPath();
+    ctx.roundRect(x + 20, cardY + 20, 34, 5, 3);
     ctx.fill();
 
-    ctx.strokeStyle = "rgba(212, 175, 55, 0.5)";
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    ctx.strokeStyle = "rgba(212, 175, 55, 0.6)";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(pos.x + 40, pos.y + 52);
-    ctx.lineTo(pos.x + pos.w - 40, pos.y + 52);
-    ctx.stroke();
-
     ctx.textAlign = "center";
-    ctx.fillStyle = STONE_LIGHT;
+    ctx.fillStyle = STONE;
     ctx.font = "bold 15px 'Cairo', 'Tahoma', 'Arial'";
-    ctx.fillText(st.title, pos.x + pos.w / 2, pos.y + 38);
+    ctx.fillText(st.title, x + cardW / 2, cardY + 54);
 
     ctx.fillStyle = BROWN;
-    ctx.font = "black 27px 'Cairo', 'Tahoma', 'Arial'";
-    ctx.fillText(st.value, pos.x + pos.w / 2, pos.y + 90);
+    ctx.font = "black 28px 'Cairo', 'Tahoma', 'Arial'";
+    ctx.fillText(st.value, x + cardW / 2, cardY + 98);
   });
 
-  // 10. فاصل + ختم الاعتماد الزمردي + التاريخ
-  ctx.strokeStyle = "rgba(212, 175, 55, 0.4)";
-  ctx.lineWidth = 2;
+  /* 10. فاصل + توقيع وتاريخ */
+  ctx.strokeStyle = "rgba(201, 162, 39, 0.45)";
+  ctx.lineWidth = 1.6;
   ctx.beginPath();
-  ctx.moveTo(150, 1000);
-  ctx.lineTo(canvasW - 150, 1000);
+  ctx.moveTo(110, 1052);
+  ctx.lineTo(canvasW - 110, 1052);
   ctx.stroke();
+  drawDiamond(ctx, canvasW / 2, 1052, 6, GOLD);
 
   ctx.textAlign = "right";
-  ctx.fillStyle = STONE_LIGHT;
+  ctx.fillStyle = STONE;
   ctx.font = "bold 15px 'Cairo', 'Tahoma', 'Arial'";
-  ctx.fillText("تاريخ المنح والتكريم:", canvasW - 150, 1038);
-
+  ctx.fillText("تاريخ المنح والتكريم", canvasW - 120, 1092);
   ctx.fillStyle = INK;
-  ctx.font = "bold 19px 'Cairo', 'Tahoma', 'Arial'";
-  const todayDate = new Date().toLocaleDateString("ar-EG", { year: "numeric", month: "long", day: "numeric" });
-  ctx.fillText(todayDate, canvasW - 150, 1068);
+  ctx.font = "bold 20px 'Cairo', 'Tahoma', 'Arial'";
+  // نرسم اليوم ثم الشهر ثم السنة من اليمين لليسار لضمان ترتيب صحيح داخل Canvas
+  {
+    const now = new Date();
+    const parts = [
+      now.toLocaleDateString("ar-EG", { day: "numeric" }),
+      now.toLocaleDateString("ar-EG", { month: "long" }),
+      now.toLocaleDateString("ar-EG", { year: "numeric" }),
+    ];
+    let cursor = canvasW - 120;
+    parts.forEach((part) => {
+      ctx.fillText(part, cursor, 1122);
+      cursor -= ctx.measureText(part).width + 8;
+    });
+  }
 
-  ctx.beginPath();
-  ctx.arc(170, 1046, 36, 0, Math.PI * 2);
-  ctx.strokeStyle = EMERALD;
-  ctx.lineWidth = 4;
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(170, 1046, 30, 0, Math.PI * 2);
-  ctx.strokeStyle = "rgba(4, 120, 87, 0.45)";
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-  ctx.fillStyle = EMERALD;
-  ctx.font = "bold 34px 'Tahoma', 'Arial'";
-  ctx.textAlign = "center";
-  ctx.fillText("[V]", 170, 1059);
+  drawRoyalIslamicSeal(ctx, 448, 1108, 44, GOLD, GOLD_DARK);
 
   ctx.textAlign = "left";
-  ctx.fillStyle = STONE_LIGHT;
+  ctx.fillStyle = STONE;
   ctx.font = "bold 15px 'Cairo', 'Tahoma', 'Arial'";
-  ctx.fillText("اعتماد وليّ الأمر:", 150, 1116);
-
+  ctx.fillText("اعتماد وليّ الأمر", 120, 1092);
   ctx.fillStyle = EMERALD;
-  ctx.font = "bold 21px 'Cairo', 'Tahoma', 'Arial'";
-  ctx.fillText("معتمد وموثق", 150, 1146);
+  ctx.font = "bold 22px 'Cairo', 'Tahoma', 'Arial'";
+  ctx.fillText("معتمد وموثَّق", 120, 1122);
 
-  // 11. لوحة الحديث الشريف المحفز
-  const hadithY = 1162;
-  const hadithW = 820;
-  const hadithH = 84;
+  /* 11. لوحة الحديث */
+  const hadithW = 860;
+  const hadithH = 96;
   const hadithX = (canvasW - hadithW) / 2;
+  const hadithY = 1186;
 
-  ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+  const hadithBg = ctx.createLinearGradient(hadithX, hadithY, hadithX, hadithY + hadithH);
+  hadithBg.addColorStop(0, "#FFFDF6");
+  hadithBg.addColorStop(1, "#FBF1D8");
+  ctx.fillStyle = hadithBg;
   ctx.beginPath();
-  ctx.roundRect(hadithX, hadithY, hadithW, hadithH, 24);
+  ctx.roundRect(hadithX, hadithY, hadithW, hadithH, 26);
   ctx.fill();
   ctx.strokeStyle = GOLD;
-  ctx.lineWidth = 2.5;
+  ctx.lineWidth = 2;
   ctx.stroke();
 
-  drawCanvasStar(ctx, hadithX + 32, hadithY + hadithH / 2, 11, GOLD_LIGHT);
-  drawCanvasStar(ctx, hadithX + hadithW - 32, hadithY + hadithH / 2, 11, GOLD_LIGHT);
+  drawCanvasStar(ctx, hadithX + 34, hadithY + hadithH / 2, 10, GOLD_LIGHT);
+  drawCanvasStar(ctx, hadithX + hadithW - 34, hadithY + hadithH / 2, 10, GOLD_LIGHT);
 
   ctx.textAlign = "center";
   ctx.fillStyle = BROWN;
-  ctx.font = "bold 27px 'Traditional Arabic', 'Amiri', 'Cairo', 'Tahoma', serif";
-  ctx.fillText("« خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ »", canvasW / 2, hadithY + 40);
+  ctx.font = "bold 30px 'Traditional Arabic', 'Amiri', 'Cairo', serif";
+  ctx.fillText("« خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ »", canvasW / 2, hadithY + 48);
 
-  ctx.fillStyle = STONE_LIGHT;
+  ctx.fillStyle = STONE;
   ctx.font = "bold 14px 'Cairo', 'Tahoma', 'Arial'";
-  ctx.fillText("— قال رسول الله ﷺ —", canvasW / 2, hadithY + 66);
+  ctx.fillText("— قال رسول الله ﷺ —", canvasW / 2, hadithY + 76);
 
-  // ختم الاعتماد الملكي
-  drawRoyalIslamicSeal(ctx, 150, hadithY + 39, 46, GOLD, GOLD_DARK);
+  return canvas.toDataURL("image/png");
+}
 
-  // تحميل الشهادة
+/** تحميل الشهادة الأسطورية كصورة PNG عالية الدقة */
+export async function downloadLegendaryCertificate(params: {
+  studentName: string;
+  avatarName?: string;
+  frameName?: string;
+  totalAyahs?: number;
+  surahsCompleted?: number;
+  coins?: number;
+  streakDays?: number;
+}): Promise<void> {
+  const dataUrl = await buildLegendaryCertificate(params);
+  const displayName = (!params.studentName || params.studentName === "طفلي" || params.studentName === "الطفل 1")
+    ? "بطل القرآن الكريم"
+    : params.studentName;
   const safeName = displayName.replace(/\s+/g, "-");
   const filename = `الشهادة-الأسطورية-${safeName}-${new Date().toISOString().split("T")[0]}.png`;
-  const dataUrl = canvas.toDataURL("image/png");
-
   await saveImageDataUrl(dataUrl, filename);
 }
 

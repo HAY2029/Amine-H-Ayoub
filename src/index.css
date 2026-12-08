@@ -747,14 +747,15 @@
 /* الاتجاه: للتالي (+1) — الصفحة تنساب من جهة اليسار (RTL) */
 /* 🎞️ انتقال موحّد لجميع الصفحات عند تغيير المسار */
 @keyframes page-enter {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.995); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 /* ملاحظة: fill-mode = backwards (وليس both) حتى لا تبقى الصفحة شفافة تماماً
    إذا لم تُشغَّل الحركة (نافذة غير مرئية/تبويب في الخلفية/حركة معطّلة)،
    وهي حالة كانت تُنتج صفحة فارغة بيضاء بعد التنقل في وضع الأطفال. */
 .page-transition {
-  animation: page-enter 0.32s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  /* حركة دخول واحدة على خصائص GPU فقط (opacity/transform) — خفيفة على الحاسوب والهاتف */
+  animation: page-enter 0.34s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 @media (prefers-reduced-motion: reduce) {
   .page-transition { animation: none; }
@@ -2951,3 +2952,273 @@ html[data-page-hidden="true"] *::after {
   transition: none !important;
 }
 
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   سلسلة الحماس (Streak Volcano) — حركة حيّة: تمايل التميمة، لهب يتراقص،
+   شرارات صاعدة، هالة دوّارة، نبض لليوم، ولمعة على أشرطة التقدّم.
+   كل الحركات على transform/opacity فقط (خفيفة على المعالج)، وتتوقف تلقائياً
+   عند prefers-reduced-motion أو عندما تكون الصفحة في الخلفية.
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+@keyframes streak-float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-7px); }
+}
+.streak-mascot { animation: streak-float 3.4s ease-in-out infinite; }
+
+@keyframes streak-flame-flicker {
+  0%, 100% { transform: scale(1, 1) rotate(0deg); opacity: 1; }
+  30%      { transform: scale(0.96, 1.09) rotate(-2deg); opacity: 0.95; }
+  65%      { transform: scale(1.05, 0.95) rotate(2deg); opacity: 1; }
+}
+.streak-flame {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: streak-flame-flicker 1.9s ease-in-out infinite;
+}
+
+/* هالة مُنقّطة بطيئة خلف التميمة */
+@keyframes streak-halo { to { transform: rotate(360deg); } }
+.streak-halo { animation: streak-halo 16s linear infinite; }
+
+/* شرارات/حمم صاعدة من قاعدة البركان */
+@keyframes streak-ember {
+  0%   { transform: translate3d(0, 0, 0) scale(0.5); opacity: 0; }
+  12%  { opacity: 1; }
+  70%  { opacity: 0.85; }
+  100% { transform: translate3d(var(--ex, 0px), -132px, 0) scale(1.15); opacity: 0; }
+}
+.streak-ember {
+  position: absolute;
+  bottom: 18%;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(circle, #FEF3C7 0%, #FB923C 55%, rgba(251, 146, 60, 0) 72%);
+  animation: streak-ember var(--dur, 3.4s) linear var(--delay, 0s) infinite;
+}
+
+/* نبض توهّج البطاقة */
+@keyframes streak-glow-pulse {
+  0%, 100% { box-shadow: 0 20px 55px -18px rgba(234, 88, 12, 0.72); }
+  50%      { box-shadow: 0 26px 72px -14px rgba(251, 146, 60, 0.95); }
+}
+.streak-glow { animation: streak-glow-pulse 4.6s ease-in-out infinite; }
+
+/* حلقة اليوم: نبض خارجي ينبّه الطفل */
+@keyframes streak-today-pulse {
+  0%   { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.55); }
+  70%  { box-shadow: 0 0 0 7px rgba(255, 255, 255, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
+}
+.streak-today { animation: streak-today-pulse 2.2s ease-out infinite; }
+
+/* لمعة تمرّ على شريط التقدّم */
+@keyframes streak-bar-shine {
+  0%   { transform: translateX(130%); }
+  100% { transform: translateX(-240%); }
+}
+.streak-bar-shine {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.75), transparent);
+  animation: streak-bar-shine 2.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .streak-mascot,
+  .streak-flame,
+  .streak-halo,
+  .streak-ember,
+  .streak-glow,
+  .streak-today,
+  .streak-bar-shine { animation: none !important; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   بطاقة موحّدة للوحات (ولي الأمر / الإعدادات) — نفس هيئة بطاقات الإعدادات:
+   حدود رقيقة، ظل ناعم يفتح عند المرور، وشريط لوني رأسي على الحرف.
+   ═══════════════════════════════════════════════════════════════════════════════ */
+.dash-card {
+  position: relative;
+  border-radius: 1.6rem;
+  border: 1px solid hsl(var(--border) / 0.7);
+  background: hsl(var(--card) / 0.92);
+  box-shadow: 0 10px 30px -22px rgba(0, 0, 0, 0.45);
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+.dash-card:hover {
+  border-color: hsl(var(--accent) / 0.45);
+  box-shadow: 0 16px 40px -24px rgba(0, 0, 0, 0.5);
+}
+.dash-card::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: 0;
+  top: 14px;
+  bottom: 14px;
+  width: 3px;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, hsl(var(--accent) / 0.85), hsl(var(--accent) / 0.25), transparent);
+}
+@media (max-width: 640px) {
+  .dash-card { border-radius: 1rem; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   ساحة الألعاب «الجنون» — طبقة حركة خفيفة: عوامات + لمعة بطاقات + انفجار فتح اللعبة.
+   كل الحركات بـ transform/opacity فقط (رخيصة على المعالج) وتُلغى مع تقليل الحركة.
+   ═══════════════════════════════════════════════════════════════════════════════ */
+.arena-crazy { position: relative; isolation: isolate; }
+.arena-crazy-bg {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+.arena-crazy-bg > span {
+  position: absolute;
+  opacity: 0.12;
+  will-change: transform;
+  animation: arena-drift 9s ease-in-out infinite;
+  filter: saturate(1.1);
+}
+@keyframes arena-drift {
+  0%   { transform: translate3d(0, 0, 0) rotate(-8deg) scale(1); }
+  50%  { transform: translate3d(14px, -26px, 0) rotate(10deg) scale(1.06); }
+  100% { transform: translate3d(0, 0, 0) rotate(-8deg) scale(1); }
+}
+
+/* لمعة تمرّ على بطاقة اللعبة عند المرور */
+.arena-sheen::before {
+  content: "";
+  position: absolute;
+  inset: -60% -40%;
+  background: linear-gradient(115deg, transparent 42%, rgba(255, 255, 255, 0.5) 50%, transparent 58%);
+  transform: translateX(-130%);
+  opacity: 0;
+  pointer-events: none;
+}
+.arena-sheen:hover::before,
+.arena-sheen:focus-visible::before {
+  animation: arena-sheen-run 0.85s ease-out;
+}
+@keyframes arena-sheen-run {
+  0%   { transform: translateX(-130%); opacity: 0; }
+  20%  { opacity: 0.85; }
+  100% { transform: translateX(130%); opacity: 0; }
+}
+
+/* دخول اللعبة كانفجار بوابة */
+@keyframes arena-open-pop {
+  0%   { transform: scale(0.93) translateY(14px); opacity: 0; filter: blur(5px); }
+  60%  { transform: scale(1.012) translateY(0); filter: blur(0); }
+  100% { transform: scale(1) translateY(0); opacity: 1; filter: blur(0); }
+}
+.arena-open { animation: arena-open-pop 0.5s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+
+/* نبض النجمة/العملة */
+@keyframes arena-coin-pop {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  40%      { transform: scale(1.16) rotate(-7deg); }
+}
+.arena-coin-pop { animation: arena-coin-pop 2.6s ease-in-out infinite; }
+
+/* توهج نص عنوان الساحة */
+@keyframes arena-title-hue {
+  0%, 100% { filter: hue-rotate(0deg) drop-shadow(0 0 6px rgba(245, 158, 11, 0.25)); }
+  50%      { filter: hue-rotate(18deg) drop-shadow(0 0 12px rgba(16, 185, 129, 0.3)); }
+}
+.arena-title-crazy { animation: arena-title-hue 6s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .arena-crazy-bg > span,
+  .arena-sheen::before,
+  .arena-open,
+  .arena-coin-pop,
+  .arena-title-crazy { animation: none !important; }
+}
+
+/* انفجار الاحتفال عند فتح لعبة: جزيئات تطير من المنتصف */
+@keyframes crazy-burst-fly {
+  0%   { transform: translate3d(0, 0, 0) scale(0.4) rotate(0deg); opacity: 0; }
+  15%  { opacity: 1; }
+  100% { transform: translate3d(var(--bx, 0px), var(--by, 0px), 0) scale(1.15) rotate(var(--br, 0deg)); opacity: 0; }
+}
+.crazy-burst-particle {
+  animation: crazy-burst-fly 0.85s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crazy-burst-particle { animation: none !important; opacity: 0; }
+}
+
+/* تميمة التطبيق: طفو ناعم في شاشة الترحيب */
+@keyframes mascot-float {
+  0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+  50%      { transform: translateY(-10px) rotate(1.5deg); }
+}
+.mascot-float { animation: mascot-float 3.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .mascot-float { animation: none !important; }
+}
+
+/* أطراف التميمة: حركة خفيفة ناعمة (أيدٍ تتأرجح، قدمان تتنفسان، ولهب يرفّ) */
+.mascot-arm,
+.mascot-foot,
+.mascot-flame {
+  transform-box: fill-box;
+}
+.mascot-arm-left {
+  transform-origin: 83% 10%;
+  animation: mascot-arm-swing-left 3.2s ease-in-out infinite;
+}
+.mascot-arm-right {
+  transform-origin: 17% 10%;
+  animation: mascot-arm-swing-right 3.2s ease-in-out infinite;
+}
+.mascot-foot {
+  transform-origin: 50% 0%;
+}
+.mascot-foot-left {
+  animation: mascot-foot-tap-left 2.8s ease-in-out infinite;
+}
+.mascot-foot-right {
+  animation: mascot-foot-tap-right 2.8s ease-in-out infinite;
+}
+.mascot-flame {
+  transform-origin: 50% 100%;
+  animation: mascot-flame-flicker 2.4s ease-in-out infinite;
+}
+@keyframes mascot-arm-swing-left {
+  0%, 100% { transform: rotate(-3.5deg); }
+  50%      { transform: rotate(3deg); }
+}
+@keyframes mascot-arm-swing-right {
+  0%, 100% { transform: rotate(3.5deg); }
+  50%      { transform: rotate(-3deg); }
+}
+@keyframes mascot-foot-tap-left {
+  0%, 100% { transform: rotate(1.5deg) translateY(0); }
+  50%      { transform: rotate(-1.2deg) translateY(-0.8px); }
+}
+@keyframes mascot-foot-tap-right {
+  0%, 100% { transform: rotate(-1.5deg) translateY(0); }
+  50%      { transform: rotate(1.2deg) translateY(-0.8px); }
+}
+@keyframes mascot-flame-flicker {
+  0%, 100% { transform: scale(1, 1) skewX(0deg); }
+  30%      { transform: scale(0.98, 1.06) skewX(-1.5deg); }
+  65%      { transform: scale(1.02, 0.97) skewX(1.5deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mascot-arm-left,
+  .mascot-arm-right,
+  .mascot-foot-left,
+  .mascot-foot-right,
+  .mascot-flame { animation: none !important; }
+}

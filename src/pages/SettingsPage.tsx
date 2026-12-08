@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, Moon, Sun, Baby, ChevronLeft, X, BarChart3, Wrench, Pencil, User, GraduationCap, BookOpen, Lock, Settings as SettingsIcon, MessageSquare, Delete, Headphones, Power, Check, Clock, Star, Gift, Palette, Eye, EyeOff, RotateCcw, Sparkles, Mic, ShieldCheck, Undo2, Cloud, LogOut, RefreshCw, Loader2 } from "lucide-react";
+import { ArrowRight, Moon, Sun, Baby, ChevronLeft, X, BarChart3, Wrench, Pencil, User, GraduationCap, BookOpen, Lock, Settings as SettingsIcon, MessageSquare, Delete, Headphones, Power, Check, Clock, Star, Gift, Palette, Eye, EyeOff, RotateCcw, Sparkles, Mic, ShieldCheck, Undo2, Cloud, LogOut, RefreshCw, Loader2, Link2, Timer, Scissors, PlayCircle } from "lucide-react";
 import { isMushafDevEnabled, setMushafDev, closeTauriApp } from "../utils/tauriUtils";
 import { getAppMode, setAppMode, getProfiles, addProfile, kidsHidden, setKidsHidden, setPureMode, isPureMode, isPureModePermanent, getCoins, addCoins, type AppMode } from "../data/kidsProfile";
 import { redeemOneTimeCode, syncAdminDataFromServer } from "../data/titles";
@@ -47,29 +47,32 @@ import {
 import CloudAuthCard from "../components/CloudAuthCard";
 import DayNightSwitch from "../components/ui/DayNightSwitch";
 import Intro3DCarousel from "../components/Intro3DCarousel";
+import AppGuide from "../components/AppGuide";
 
 /** روابط شريط التنقّل السريع — قفزة واحدة لأي قسم. */
 const QUICK_LINKS: { id: string; label: string; Icon: React.ComponentType<{ className?: string }> }[] = [
+  { id: "sec-appearance", label: "المظهر", Icon: Moon },
   { id: "sec-mode", label: "الوضع", Icon: BookOpen },
+  { id: "sec-audio", label: "الصوت", Icon: Headphones },
+  { id: "sec-shading", label: "التظليل", Icon: Palette },
   { id: "sec-protect", label: "الحماية", Icon: Lock },
   { id: "sec-stars", label: "النجوم", Icon: Star },
   { id: "sec-backup", label: "النسخة", Icon: ShieldCheck },
-  { id: "sec-appearance", label: "المظهر", Icon: Moon },
-  { id: "sec-shading", label: "التظليل", Icon: Palette },
-  { id: "sec-audio", label: "الصوت", Icon: Headphones },
   { id: "sec-app", label: "التطبيق", Icon: BarChart3 },
   { id: "sec-teacher", label: "أدوات المعلّم", Icon: Wrench },
 ];
 
 /** عنوان قسم صغير فوق مجموعة مرتّبة — لون واحد موحّد للكل. */
 const Section = ({ id, label, children, className = "", icon = <SettingsIcon className="w-4 h-4" /> }: { id?: string; label: string; children: React.ReactNode; className?: string; icon?: React.ReactNode }) => (
-  <section id={id} className={`min-w-0 space-y-2 scroll-mt-28 ${className}`}>
-    <h2 className="flex items-center gap-2.5 px-1 text-[13px] font-extrabold tracking-wide text-foreground">
-      <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-accent/20 bg-accent/10 text-accent shadow-sm">{icon}</span>
-      {label}
-    </h2>
-    <div className="overflow-hidden rounded-2xl border-2 border-border/70 bg-card/80 backdrop-blur-sm divide-y divide-border/60 shadow-soft">
-      {children}
+    <section id={id} className={`min-w-0 scroll-mt-28 ${className}`}>
+    <div className="relative overflow-hidden rounded-[1.6rem] border border-border/70 bg-card/90 backdrop-blur-sm shadow-[0_10px_30px_-22px_rgba(0,0,0,0.45)] transition-all duration-300 hover:border-accent/40 hover:shadow-[0_16px_40px_-24px_rgba(0,0,0,0.5)]">
+      {/* شريط لوني جانبي يميّز كل بطاقة بلا عناوين عائمة */}
+      <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-[3px] bg-gradient-to-b from-accent via-accent/40 to-transparent" />
+      <div className="flex items-center gap-2.5 border-b border-border/50 bg-gradient-to-l from-accent/[0.10] via-transparent to-transparent px-3.5 py-2.5">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-accent/25 to-accent/5 text-accent ring-1 ring-accent/25">{icon}</span>
+        <h2 className="min-w-0 truncate text-[13px] font-extrabold tracking-wide text-foreground">{label}</h2>
+      </div>
+      <div className="divide-y divide-border/40">{children}</div>
     </div>
   </section>
 );
@@ -90,6 +93,7 @@ export default function SettingsPage() {
   const navigate = useNavigate();
   const [theme, setTheme] = useState<"dark" | "light">(getTheme);
   const [showIntroPreview, setShowIntroPreview] = useState(false);
+  const [showAppGuide, setShowAppGuide] = useState(false);
   const [appMode, setMode] = useState<AppMode>(getAppMode);
 
   useEffect(() => {
@@ -334,9 +338,9 @@ export default function SettingsPage() {
       {/* وهج خفيف علوي بلون التطبيق الواحد */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-gradient-to-b from-accent/5 to-transparent" aria-hidden="true" />
 
-      <div className="settings-page-content page-with-bottom-nav relative mx-auto grid max-w-5xl grid-cols-1 gap-3 px-3 py-3 sm:gap-5 sm:px-6 sm:py-6 lg:grid-cols-2 lg:gap-6">
+      <div className="settings-page-content page-with-bottom-nav relative mx-auto grid max-w-6xl grid-flow-row-dense grid-cols-1 gap-4 px-3 py-3 sm:gap-5 sm:px-6 sm:py-6 lg:grid-cols-3 lg:gap-5">
         {isKidsMode() && (
-          <div className="flex items-center justify-between gap-2 rounded-2xl border border-accent/30 bg-accent/10 px-3 py-2 text-[11px] font-bold text-foreground lg:col-span-2">
+          <div className="flex items-center justify-between gap-2 rounded-2xl border border-accent/30 bg-accent/10 px-3 py-2 text-[11px] font-bold text-foreground lg:col-span-3">
             <span className="flex items-center gap-1.5">
               <Lock className="h-3.5 w-3.5 text-accent" />
               أنت في مساحة الوالدين — وضع الأطفال ما زال مقفلاً
@@ -351,7 +355,7 @@ export default function SettingsPage() {
           </div>
         )}
 
-        <header className="flex items-center justify-between lg:col-span-2">
+        <header className="flex items-center justify-between lg:col-span-3">
           <button type="button" onClick={() => navigate(-1)} className="group flex h-10 items-center gap-1 rounded-full border border-border/70 bg-card/80 px-4 text-sm font-bold text-secondary-foreground shadow-sm backdrop-blur transition-all hover:-translate-y-0.5 hover:border-accent/50 hover:shadow-soft active:scale-95">
             <ArrowRight className="h-4 w-4" /> رجوع
           </button>
@@ -359,8 +363,13 @@ export default function SettingsPage() {
         </header>
 
         {/* بطاقة العنوان — تدرّج هادئ بلونين فقط */}
-        <div className="relative isolate overflow-hidden rounded-[1.8rem] border-2 border-violet-400/30 bg-gradient-to-l from-indigo-600 to-violet-700 p-4 sm:p-7 animate-fade-up lg:col-span-2 text-white">
+        <div className="relative isolate overflow-hidden rounded-[1.8rem] border-2 border-violet-400/30 bg-gradient-to-l from-indigo-600 to-violet-700 p-4 sm:p-7 animate-fade-up lg:col-span-3 text-white">
           
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-0 opacity-[0.13]"
+            style={{ backgroundImage: "radial-gradient(circle, #ffffff 1.2px, transparent 1.3px)", backgroundSize: "22px 22px" }}
+          />
           <span className="pointer-events-none absolute -bottom-16 -left-16 h-52 w-52 rounded-full bg-white/10 blur-3xl" aria-hidden />
           <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3 sm:gap-4">
@@ -375,7 +384,15 @@ export default function SettingsPage() {
                 <p className="mt-0.5 text-xs text-violet-100/90 sm:mt-1 sm:text-sm">خصص تجربة القرآن الكريم لتناسبك وعائلتك.</p>
               </div>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowAppGuide(true)}
+                className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-[11px] sm:text-xs font-black text-violet-700 shadow-sm transition-all hover:bg-white/90 active:scale-95"
+              >
+                <PlayCircle className="h-4 w-4" />
+                شرح التطبيق
+              </button>
               <span className="inline-flex items-center gap-2 rounded-full bg-white/15 border border-white/20 px-3 py-1.5 text-[11px] sm:text-xs font-bold backdrop-blur-sm">
                 <span className="h-2 w-2 rounded-full bg-emerald-300 shadow-[0_0_0_3px_rgba(110,231,183,0.25)]" />
                 {appMode === "kids" ? "وضع الأطفال" : isPureMode() || hideKids ? "تلاوات فقط" : "الوضع الشامل"}
@@ -389,22 +406,24 @@ export default function SettingsPage() {
         </div>
 
         {/* شريط التنقّل السريع — قفزة واحدة لأي قسم دون تمرير */}
-        <nav aria-label="انتقال سريع بين الأقسام" className="sticky top-2 z-30 lg:col-span-2">
+        <nav aria-label="انتقال سريع بين الأقسام" className="sticky top-2 z-30 lg:col-span-3">
           <div className="flex gap-1.5 overflow-x-auto rounded-2xl border border-border/70 bg-card/90 p-1.5 shadow-soft backdrop-blur-md [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {[...QUICK_LINKS, ...(owner ? [{ id: "sec-owner", label: "المالك", Icon: Wrench }] : [])].map((q) => (
               <button
                 key={q.id}
                 type="button"
                 onClick={() => jumpTo(q.id)}
-                className="flex shrink-0 items-center gap-1.5 rounded-xl border border-transparent px-3 py-2 text-[11px] font-extrabold text-foreground/75 transition-all hover:border-accent/40 hover:bg-accent/10 hover:text-accent active:scale-95"
+                className="group flex shrink-0 items-center gap-1.5 rounded-xl border border-transparent px-2.5 py-1.5 text-[11px] font-extrabold text-foreground/75 transition-all hover:border-accent/40 hover:bg-accent/10 hover:text-accent active:scale-95"
               >
-                <q.Icon className="h-3.5 w-3.5 text-accent" />
+                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-accent/10 text-accent transition-colors group-hover:bg-accent/20">
+                  <q.Icon className="h-3.5 w-3.5" />
+                </span>
                 {q.label}
               </button>
             ))}
           </div>
         </nav>
-        <Section id="sec-mode" label="وضع استخدام التطبيق" className="lg:col-span-2">
+        <Section id="sec-mode" label="وضع استخدام التطبيق" className="order-2 lg:col-span-2">
           {purePermanent && (
             <div className="mx-3 mt-3 flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] font-bold leading-relaxed text-amber-800 dark:text-amber-300">
               <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -479,9 +498,13 @@ export default function SettingsPage() {
               );
             })}
           </div>
+          <p className="mx-3 mb-3 mt-1 flex items-start gap-2 rounded-xl bg-secondary/50 px-3 py-2 text-[10px] font-bold leading-relaxed text-muted-foreground">
+            <RotateCcw className="mt-0.5 h-3 w-3 shrink-0 text-accent" />
+            للتبديل: اضغط على الوضع المطلوب ويُطبَّق فوراً — يُطلب رمز وليّ الأمر عند أول دخول لوضع الأطفال فقط، ويمكنك الرجوع في أي وقت من الشريط العلوي.
+          </p>
         </Section>
 
-        <Section id="sec-protect" label="حماية وركن الأطفال" icon={<Lock className="w-4 h-4" />}>
+        <Section id="sec-protect" label="حماية وركن الأطفال" className="order-6" icon={<Lock className="w-4 h-4" />}>
           <Item
             icon={<Baby className="w-5 h-5 text-accent" />}
             title={hideKids ? "إظهار ركن الأطفال والألعاب" : "إخفاء ركن الأطفال والألعاب"}
@@ -511,7 +534,7 @@ export default function SettingsPage() {
           />
         </Section>
 
-        <Section id="sec-stars" label="النجوم والمكافآت" icon={<Star className="w-4 h-4" />}>
+        <Section id="sec-stars" label="النجوم والمكافآت" className="order-7" icon={<Star className="w-4 h-4" />}>
           <div className="p-3 space-y-3">
             <div className="surface-lux flex items-center justify-between rounded-xl bg-accent/10 p-3">
               <span className="flex items-center gap-2 text-sm font-extrabold"><Star className="w-5 h-5 fill-current text-amber-500" /> رصيد الملف النشط</span>
@@ -540,7 +563,7 @@ export default function SettingsPage() {
         </Section>
 
         {/* ===== النسخ الاحتياطي لبيانات الطفل ===== */}
-        <Section id="sec-backup" label="النسخة الاحتياطية لتقدّم الأطفال" className="lg:col-span-2" icon={<ShieldCheck className="w-4 h-4" />}>
+        <Section id="sec-backup" label="النسخة الاحتياطية لتقدّم الأطفال" className="order-8 lg:col-span-2" icon={<ShieldCheck className="w-4 h-4" />}>
           <div className="p-3 space-y-3">
             <p className="text-[11px] leading-relaxed text-muted-foreground">
               نسخة واحدة تجمع <b>كل</b> تقدّم الطفل المحفوظ على هذا الجهاز: النجوم، الآيات المسموعة،
@@ -646,7 +669,7 @@ export default function SettingsPage() {
         </Section>
 
         {/* ===== المظهر ===== */}
-        <Section id="sec-appearance" label="المظهر" icon={<Moon className="w-4 h-4" />}>
+        <Section id="sec-appearance" label="المظهر" className="order-1" icon={<Moon className="w-4 h-4" />}>
           <div className="flex items-center justify-between gap-3 p-3 sm:p-3.5">
             <div className="flex items-center gap-3 min-w-0">
               <span className="w-10 h-10 rounded-xl bg-secondary text-accent flex items-center justify-center shrink-0">
@@ -664,7 +687,7 @@ export default function SettingsPage() {
         </Section>
 
         {/* ===== مظهر تظليل الآيات (المعلّم والطفل) ===== */}
-        <Section id="sec-shading" label="مظهر تظليل الآيات (المعلّم والطفل)" className="lg:col-span-2" icon={<Palette className="w-4 h-4" />}>
+        <Section id="sec-shading" label="مظهر تظليل الآيات (المعلّم والطفل)" className="order-4 lg:col-span-3" icon={<Palette className="w-4 h-4" />}>
           <Item
             icon={<Palette className="w-5 h-5 text-accent" />}
             title="إعدادات المظهر والتظليل"
@@ -1040,7 +1063,7 @@ export default function SettingsPage() {
         </Section>
 
         {/* ===== الصوت والتلاوة ===== */}
-        <Section id="sec-audio" label="الصوت والتلاوة" icon={<Headphones className="w-4 h-4" />}>
+        <Section id="sec-audio" label="الصوت والتلاوة" className="order-3" icon={<Headphones className="w-4 h-4" />}>
           <div className="flex items-center justify-between p-3">
             <div className="flex items-center gap-3">
               <span className="w-10 h-10 rounded-xl bg-secondary text-accent flex items-center justify-center">
@@ -1068,7 +1091,7 @@ export default function SettingsPage() {
         </Section>
 
         {/* ===== التطبيق ===== */}
-        <Section id="sec-app" label="التطبيق" icon={<BarChart3 className="w-4 h-4" />}>
+        <Section id="sec-app" label="التطبيق" className="order-9" icon={<BarChart3 className="w-4 h-4" />}>
           <div className="flex items-center justify-between p-3">
             <div className="flex items-center gap-3">
               <span className="w-10 h-10 rounded-xl bg-secondary text-accent flex items-center justify-center">
@@ -1114,16 +1137,190 @@ export default function SettingsPage() {
           <Item icon={<Power className="w-5 h-5 text-destructive" />} title="إغلاق التطبيق والخروج" desc="إغلاق نافذة التطبيق بالكامل وحفظ الجلسة" onClick={() => closeTauriApp()} />
         </Section>
 
-        {/* ===== أدوات المعلّم والمصحف (ظاهرة دائماً للمعلّم ووليّ الأمر)
-        <Section id="sec-teacher" label="أدوات المعلّم (إعداد المحتوى)" icon={<Wrench className="w-4 h-4" />}>
-          <Item icon={<Wrench className="w-5 h-5" />} title="أدوات المعلّم" desc="المعايرة والتظليل وتقسيم الصوت وربطه بالآيات" onClick={() => navigate("/teacher-tools")} />
-          <Item icon={<Pencil className="w-5 h-5" />} title="معايرة التظليل مباشرة" desc="ضبط مواضع الآيات والسور — ورفع صفحات المصحف إلى السيرفر" onClick={() => navigate("/calibrate")} />
-          <Item icon={<Clock className="w-5 h-5" />} title="توقيت الآيات" desc="تسجيل بداية كل آية في الصوت (معايرة التوقيت)" onClick={() => navigate("/timings")} />
+        {/* ===== أدوات المعلّم — ظاهرة دائماً للجوال والحاسوب ===== */}
+        <Section
+          id="sec-teacher"
+          label="أدوات المعلّم"
+          className="order-5 lg:col-span-3"
+          icon={<GraduationCap className="w-4 h-4" />}
+        >
+          <div className="relative space-y-3.5 overflow-hidden bg-gradient-to-bl from-amber-500/10 via-card to-violet-500/10 p-3.5 sm:p-5">
+            <span aria-hidden className="pointer-events-none absolute -top-16 -left-12 h-44 w-44 rounded-full bg-amber-400/15 blur-3xl" />
+            <span aria-hidden className="pointer-events-none absolute -bottom-20 -right-12 h-44 w-44 rounded-full bg-violet-500/15 blur-3xl" />
+
+            <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-3">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 text-white shadow-lg">
+                  <GraduationCap className="h-6 w-6" />
+                </span>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-extrabold text-foreground">أدوات إعداد المحتوى</h3>
+                  <p className="text-[11px] leading-relaxed text-muted-foreground">
+                    ظلّل الآيات، اربطها بموقع الصوت، وحدّد من يتكلّم — كل شيء من مكان واحد.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate("/teacher-tools")}
+                className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-foreground/90 px-3.5 py-2 text-[11px] font-extrabold text-background transition-all active:scale-95"
+              >
+                كل الأدوات <ChevronLeft className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            {/* لوحة الحالة + تحكم سريع من غير مغادرة القسم */}
+            <div className="relative space-y-2.5 rounded-2xl border border-border/60 bg-card/70 p-3">
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="rounded-xl border border-border/60 bg-background/60 px-1.5 py-2">
+                  <div className="text-[10px] font-bold text-muted-foreground">التظليل</div>
+                  <div className={`text-xs font-extrabold ${shadingSettings.hidden ? "text-destructive" : "text-emerald-600 dark:text-emerald-400"}`}>
+                    {shadingSettings.hidden ? "مخفي" : "مفعّل"}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-border/60 bg-background/60 px-1.5 py-2">
+                  <div className="text-[10px] font-bold text-muted-foreground">الصوت المظلَّل</div>
+                  <div className="text-xs font-extrabold text-foreground">
+                    {(shadingSettings.speaker || "teacher") === "kids" ? "الطفل" : "المعلّم"}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-border/60 bg-background/60 px-1.5 py-2">
+                  <div className="text-[10px] font-bold text-muted-foreground">الشفافية</div>
+                  <div className="text-xs font-extrabold text-accent tabular-nums">{Math.round(shadingSettings.opacity * 100)}%</div>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => updateShading({ hidden: !shadingSettings.hidden })}
+                  className="flex shrink-0 items-center gap-1.5 rounded-xl bg-secondary px-3 py-2 text-[11px] font-extrabold text-foreground transition-all active:scale-95"
+                >
+                  {shadingSettings.hidden ? <><Eye className="h-3.5 w-3.5 text-accent" /> إظهار التظليل</> : <><EyeOff className="h-3.5 w-3.5 text-muted-foreground" /> إخفاء التظليل</>}
+                </button>
+                <input
+                  type="range"
+                  min={30}
+                  max={100}
+                  step={5}
+                  value={Math.round(shadingSettings.opacity * 100)}
+                  onChange={(e) => updateShading({ opacity: Number(e.target.value) / 100 })}
+                  className="h-2.5 min-w-0 flex-1 cursor-pointer appearance-none rounded-full"
+                  style={{
+                    background: `linear-gradient(to right, var(--accent) ${((shadingSettings.opacity - 0.3) / 0.7) * 100}%, rgba(0,0,0,0.08) ${((shadingSettings.opacity - 0.3) / 0.7) * 100}%)`,
+                  }}
+                  aria-label="شفافية التظليل السريعة"
+                />
+              </div>
+            </div>
+
+            {/* ربط التظليل بالصوت — اختيار من يتكلّم + ربط تلقائي بمقاطع الصوت */}
+            <div className="relative space-y-2.5 rounded-2xl border border-amber-500/25 bg-background/70 p-3">
+              <div className="flex items-center gap-2">
+                <Link2 className="h-4 w-4 text-amber-500" />
+                <h4 className="text-xs font-extrabold text-foreground">ربط التظليل بالصوت</h4>
+              </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {([
+                  { key: "teacher" as const, title: "تظليل صوت المعلّم", color: shadingSettings.teacherColor || "#f59e0b", Icon: Mic, tint: "bg-amber-500/15 text-amber-600" },
+                  { key: "kids" as const, title: "تظليل صوت الطفل", color: shadingSettings.kidsColor || "#0ea5e9", Icon: Baby, tint: "bg-sky-500/15 text-sky-600" },
+                ]).map((m) => {
+                  const active = (shadingSettings.speaker || "teacher") === m.key;
+                  return (
+                    <button
+                      key={m.key}
+                      type="button"
+                      onClick={() => {
+                        updateShading({ speaker: m.key });
+                        setPreviewSpeaker(m.key);
+                        toast({ title: m.key === "teacher" ? "التظليل يتبع صوت المعلّم" : "التظليل يتبع صوت الطفل" });
+                      }}
+                      className={`flex items-center gap-2.5 rounded-xl border-2 p-2.5 text-right transition-all active:scale-[0.98] ${active ? "border-amber-500 bg-amber-500/10 shadow-sm" : "border-border/60 bg-card/60 hover:border-amber-400/50"}`}
+                    >
+                      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${m.tint}`}>
+                        <m.Icon className="h-4 w-4" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-xs font-extrabold text-foreground">{m.title}</span>
+                        <span className="block font-mono text-[10px] text-muted-foreground">{m.color}</span>
+                      </span>
+                      <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${active ? "border-amber-500 bg-amber-500" : "border-border"}`}>
+                        {active && <Check className="h-2.5 w-2.5 text-white stroke-[4]" />}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate("/sync-audio")}
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-[11px] font-extrabold text-amber-700 transition-all active:scale-[0.98] dark:text-amber-300"
+              >
+                <Sparkles className="h-3.5 w-3.5" /> ربط تلقائي بمقاطع الصوت — استوديو الربط
+              </button>
+              <p className="text-[10px] leading-relaxed text-muted-foreground">
+                اللونان يُضبطان من قسم «مظهر تظليل الآيات» في أعلى الصفحة — وهنا تختار أيّ صوت يستخدم أيّ لون أثناء التشغيل.
+              </p>
+            </div>
+
+            {/* الآيات الطويلة: تقسيم الآية الواحدة بين المعلّم والطفل */}
+            <div className="relative space-y-2.5 rounded-2xl border border-violet-500/25 bg-background/70 p-3">
+              <div className="flex items-center gap-2">
+                <Scissors className="h-4 w-4 text-violet-500" />
+                <h4 className="text-xs font-extrabold text-foreground">آية طويلة؟ اقسمها بين المعلّم والطفل</h4>
+              </div>
+              <p className="text-[11px] leading-relaxed text-muted-foreground">
+                في السور الطويلة لا تُقرأ الآية دفعة واحدة: يقرأ المعلّم جزءاً، يكرّره الطفل، ثم يُكمل المعلّم الجزء التالي — والتظليل ينتقل مع كل جزء.
+              </p>
+              <ol className="space-y-1.5">
+                {[
+                  "افتح استوديو الربط واختر السورة وملف الصوت.",
+                  "على الآية الطويلة اضغط «تقسيم» إلى نصفين أو ثلاثة — التقسيم الذكي يضع الحدّ عند الوقف/النَفَس.",
+                  "راجع التناوب: معلّم (١) ← طفل (١) ← معلّم (٢) … ثم احفظ ليُطبَّق في المصحف.",
+                ].map((line, i) => (
+                  <li key={i} className="flex items-start gap-2 text-[11px] leading-relaxed text-muted-foreground">
+                    <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-violet-500/15 text-[9px] font-black text-violet-600 dark:text-violet-300">
+                      {i + 1}
+                    </span>
+                    <span>{line}</span>
+                  </li>
+                ))}
+              </ol>
+              <button
+                type="button"
+                onClick={() => navigate("/sync-audio")}
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-violet-500/30 bg-violet-500/10 px-3 py-2.5 text-[11px] font-extrabold text-violet-700 transition-all active:scale-[0.98] dark:text-violet-300"
+              >
+                <Link2 className="h-3.5 w-3.5" /> افتح استوديو تقسيم وربط الآيات
+              </button>
+            </div>
+
+            {/* أدوات سريعة: الجوال عمودان، الحاسوب أربعة */}
+            <div className="relative grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {[
+                { to: "/calibrate", title: "معايرة التظليل", Icon: Pencil },
+                { to: "/timings", title: "توقيت الآيات", Icon: Timer },
+                { to: "/shading-settings", title: "ألوان التظليل", Icon: Palette },
+                { to: "/recitation-methods", title: "تقسيم الصوت", Icon: Scissors },
+              ].map((t) => (
+                <button
+                  key={t.to}
+                  type="button"
+                  onClick={() => navigate(t.to)}
+                  className="flex flex-col items-center gap-1.5 rounded-xl border border-border/70 bg-card/80 p-3 text-center transition-all hover:border-amber-400/60 hover:shadow-soft active:scale-95"
+                >
+                  <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-secondary text-accent">
+                    <t.Icon className="h-4 w-4" />
+                  </span>
+                  <span className="text-[11px] font-extrabold text-foreground">{t.title}</span>
+                </button>
+              ))}
+            </div>
+          </div>
         </Section>
 
         {/* ===== أدوات المالك (تظهر فقط في وضع المالك) ===== */}
         {owner && (
-          <Section id="sec-owner" label="أدوات المالك (قيد التطوير)" icon={<Wrench className="w-4 h-4" />}>
+          <Section id="sec-owner" label="أدوات المالك (قيد التطوير)" className="order-10" icon={<Wrench className="w-4 h-4" />}>
             <Item icon={<Wrench className="w-5 h-5" />} title="أدمن الألعاب" desc="إدارة ألعاب السيرفر: الرابط، الإخفاء، والتحميل للأجهزة" onClick={() => setShowAdmin(true)} />
             <Item icon={<Lock className="w-5 h-5" />} title="إيقاف وضع المالك" desc="إظهار رسالة التطوير للمستخدمين" onClick={disableOwner} />
           </Section>
@@ -1131,7 +1328,7 @@ export default function SettingsPage() {
 
 
 
-        <p className="pt-1 text-center text-[11px] leading-relaxed text-muted-foreground lg:col-span-2">العمل الكامل دون إنترنت قيد التوسعة تدريجياً.</p>
+        <p className="pt-1 text-center text-[11px] leading-relaxed text-muted-foreground lg:col-span-3">العمل الكامل دون إنترنت قيد التوسعة تدريجياً.</p>
       </div>
 
       {pinFlow === "verifyOld" && (
@@ -1156,6 +1353,7 @@ export default function SettingsPage() {
       {showAdmin && <AdminGamesModal onClose={() => setShowAdmin(false)} />}
       <TermsPrivacyModal isOpen={showTerms} onClose={() => setShowTerms(false)} />
       {showIntroPreview && <Intro3DCarousel forceShow onFinish={() => setShowIntroPreview(false)} />}
+      {showAppGuide && <AppGuide onClose={() => setShowAppGuide(false)} />}
       <AppFooter />
     </div>
   );

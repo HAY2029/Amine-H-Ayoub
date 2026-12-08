@@ -749,12 +749,13 @@ const Index = () => {
 
             {/* شريط أدوات قائمة السور الدائري: بحث كبسولي + زر عشوائي دائري + زر التوسيع للهاتف + نجوم */}
             <div className="flex items-center gap-2 pt-0.5">
-              <div className="flex-1 min-w-0" data-color-target="cyan-search">
+              <div className="flex-1 min-w-0" data-color-target="cyan-search" data-tour="home-search">
                 <SearchBar value={search} onChange={setSearch} />
               </div>
               <button
                 onClick={handleShuffle}
                 data-color-target="yellow-shuffle"
+                data-tour="home-shuffle"
                 className={`shrink-0 w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center transition-all duration-300 border ${
                   isShuffled
                     ? "bg-amber-500 text-white border-amber-600 shadow-md scale-105"
@@ -1283,7 +1284,7 @@ const Index = () => {
           </div>
 
           {/* محتوى قائمة السور قابل للتمرير بسلاسة داخل الإطار الأبيض الشفاف */}
-          <div className={`flex-1 overflow-y-auto quran-kids-scroll p-2 sm:p-2.5 ${currentTrack ? 'pb-[110px]' : ''}`}>
+          <div className={`flex-1 overflow-y-auto quran-kids-scroll p-2 sm:p-2.5 ${currentTrack ? 'pb-[110px]' : ''}`} data-tour="home-list">
             {loading && null}
 
             {error && (

@@ -121,6 +121,7 @@ import ParentalGateModal from "../components/ParentalGateModal";
 import SupportModal from "../components/SupportModal";
 import WhatsAppIcon from "../components/WhatsAppIcon";
 import AppNav from "../components/AppNav";
+import PhotoCropper from "../components/PhotoCropper";
 import {
   openWhatsAppSupport,
   SUPPORT_WHATSAPP_DISPLAY,
@@ -351,40 +352,30 @@ export default function ParentDashboard() {
   const editPhotoInputRef = useRef<HTMLInputElement | null>(null);
   const newKidPhotoInputRef = useRef<HTMLInputElement | null>(null);
 
-  // معالجة ضغط وتقليص الصور المرفوعة محلياً إلى حجم 256×256 للحفاظ على الأداء والذاكرة
-  const processUploadedPhoto = (file: File, onComplete: (dataUrl: string) => void) => {
+  // الصورة المختارة تُفتح في نافذة قصّ وتكبير قبل اعتمادها
+  const [photoDraft, setPhotoDraft] = useState<{ file: File; target: "draft" | "newKid" } | null>(null);
+
+  const pickPhoto = (file: File | undefined | null, target: "draft" | "newKid") => {
+    if (!file) return;
     if (!file.type.startsWith("image/")) {
       toast({ title: "يرجى اختيار ملف صورة صالح", variant: "destructive" });
       return;
     }
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const src = e.target?.result as string;
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement("canvas");
-        const size = 256;
-        canvas.width = size;
-        canvas.height = size;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return;
-        const minDim = Math.min(img.width, img.height);
-        const sx = (img.width - minDim) / 2;
-        const sy = (img.height - minDim) / 2;
-        ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, size, size);
-        const dataUrl = canvas.toDataURL("image/jpeg", 0.88);
-        onComplete(dataUrl);
-        toast({ title: "تم رفع وتطبيق الصورة الخاصة بنجاح" });
-      };
-      img.src = src;
-    };
-    reader.readAsDataURL(file);
+    if (file.size > 15 * 1024 * 1024) {
+      toast({
+        title: "الصورة كبيرة جداً",
+        description: "اختر صورة أقل من 15 ميجابايت، أو صغّرها من معرض الصور أولاً.",
+        variant: "destructive",
+      });
+      return;
+    }
+    setPhotoDraft({ file, target });
   };
 
   // رتبة الطفل القرآنية بالأيقونات النقية بدون إيموجي
   const getChildRank = (coins: number) => {
     if (coins >= 1000) return { title: "حافظ القرآن الذهبي", level: 5, icon: Crown, bg: "from-amber-400 to-amber-600" };
-    if (coins >= 500) return { title: "نجم التلاوة المتميز", level: 4, icon: Star, bg: "from-purple-500 to-indigo-600" };
+    if (coins >= 500) return { title: "نجم التلاوة المتميز", level: 4, icon: Star, bg: "from-purple-500 to-emerald-600" };
     if (coins >= 200) return { title: "بطل القرآن الصاعد", level: 3, icon: Sparkles, bg: "from-blue-500 to-cyan-600" };
     if (coins >= 50) return { title: "حافظ ناشئ", level: 2, icon: Award, bg: "from-emerald-500 to-teal-600" };
     return { title: "براعم القرآن الكريم", level: 1, icon: BookOpen, bg: "from-emerald-400 to-emerald-500" };
@@ -674,37 +665,53 @@ export default function ParentDashboard() {
 
       <div className="mx-auto max-w-4xl px-3 sm:px-6 py-4 sm:py-6 space-y-5">
         {/* ═══════════════════════════════════════════════════════════════
-            رأس مركز القيادة — تصميم جديد متدرج بنفسجي
+            رأس مركز القيادة — تصميم زمردي ملكي جديد (بطاقة واحدة مدمجة)
             ═══════════════════════════════════════════════════════════════ */}
-        <header className="relative rounded-[1.8rem] border-2 border-indigo-400/30 bg-gradient-to-l from-indigo-600 to-violet-700 backdrop-blur-xl shadow-xl p-4 sm:p-6 space-y-4 text-white overflow-hidden">
-          <span className="pointer-events-none absolute -bottom-16 -right-16 h-56 w-56 rounded-full bg-white/10 blur-3xl" aria-hidden />
-          <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-3.5">
-              <div className="w-14 h-14 rounded-full bg-white/20 border-2 border-white/30 flex items-center justify-center text-white shadow-lg shrink-0">
-                <Crown className="w-7 h-7" />
+        <header className="relative overflow-hidden rounded-[2rem] border border-amber-300/35 bg-gradient-to-br from-emerald-900 via-teal-900 to-emerald-950 p-4 sm:p-5 shadow-2xl text-white">
+          <span className="pointer-events-none absolute -top-24 -left-20 h-64 w-64 rounded-full bg-amber-300/15 blur-3xl" aria-hidden />
+          <span className="pointer-events-none absolute -bottom-24 -right-16 h-64 w-64 rounded-full bg-emerald-300/15 blur-3xl" aria-hidden />
+          <span
+            className="pointer-events-none absolute inset-0 opacity-[0.07]"
+            aria-hidden
+            style={{
+              backgroundImage:
+                "radial-gradient(circle at 20% 20%, #fff 1.5px, transparent 1.6px), radial-gradient(circle at 80% 60%, #fff 1.5px, transparent 1.6px)",
+              backgroundSize: "34px 34px",
+            }}
+          />
+
+          <div className="relative flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="relative grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-amber-300 to-amber-500 text-amber-950 shadow-lg ring-2 ring-amber-200/50">
+                <Crown className="h-6 w-6" />
               </div>
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="font-extrabold text-xl sm:text-2xl text-white font-amiri leading-tight">
-                    مركز قيادة العائلة
-                  </h1>
-                  <span className="text-xs font-black px-3 py-1 rounded-full bg-white/15 border border-white/25 text-white flex items-center gap-1">
-                    <Sparkles className="w-3.5 h-3.5 text-violet-200" />
-                    قيادة وتوجيه قرآني
-                  </span>
-                </div>
-                <p className="text-xs text-indigo-100 mt-1 flex items-center gap-2">
-                  <span>البطل المتابع: <b>{profile.name || "الطفل"}</b></span>
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-300" />
-                  <span className="text-amber-200 font-bold flex items-center gap-1.5">
-                    <childRank.icon className="w-3.5 h-3.5 inline text-amber-300" /> {childRank.title}
-                  </span>
+              <div className="min-w-0">
+                <p className="text-[10px] font-black tracking-widest text-amber-200/80">لوحة ولي الأمر</p>
+                <h1 className="font-amiri text-lg sm:text-2xl font-extrabold leading-tight truncate">
+                  مركز قيادة العائلة
+                </h1>
+                <p className="mt-0.5 flex items-center gap-1.5 text-[11px] font-bold text-emerald-100/90 truncate">
+                  <childRank.icon className="h-3.5 w-3.5 text-amber-300 shrink-0" />
+                  <span className="truncate">{profile.name || "الطفل"} · {childRank.title}</span>
                 </p>
               </div>
             </div>
 
-            {/* أزرار الإجراءات السريعة في الرأس */}
-            <div className="relative flex items-center gap-2 self-end sm:self-auto shrink-0">
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                onClick={() => navigate("/games")}
+                className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-amber-200 border border-white/15 hover:bg-white/20 active:scale-95 transition"
+                title="ركن الألعاب"
+              >
+                <Gamepad2 className="h-4 w-4" />
+              </button>
+              <button
+                onClick={() => navigate("/settings")}
+                className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-emerald-100 border border-white/15 hover:bg-white/20 active:scale-95 transition"
+                title="الإعدادات العامة"
+              >
+                <Settings className="h-4 w-4" />
+              </button>
               <button
                 onClick={() => {
                   void openWhatsAppSupport();
@@ -713,151 +720,77 @@ export default function ParentDashboard() {
                     description: `مراسلة فورية مباشرة على الرقم (${SUPPORT_WHATSAPP_DISPLAY})`,
                   });
                 }}
-                className="h-10 px-3.5 rounded-full bg-[#25D366]/25 hover:bg-[#25D366]/40 text-white text-xs font-black active:scale-95 transition-all flex items-center gap-1.5 border border-white/20"
-                title={`تواصل مع الدعم الفني عبر واتساب (${SUPPORT_WHATSAPP_DISPLAY})`}
+                className="grid h-9 w-9 place-items-center rounded-full bg-[#25D366]/25 text-white border border-[#25D366]/40 hover:bg-[#25D366]/40 active:scale-95 transition"
+                title={`واتساب الدعم (${SUPPORT_WHATSAPP_DISPLAY})`}
               >
-                <WhatsAppIcon className="w-4 h-4" />
-                <span className="hidden sm:inline">واتساب الدعم</span>
-                <span className="sm:hidden">واتساب</span>
-              </button>
-
-              <button
-                onClick={() => navigate("/games")}
-                className="h-10 px-3.5 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-black active:scale-95 transition-all flex items-center gap-1.5 border border-white/25"
-                title="الذهاب إلى ركن الأطفال"
-              >
-                <Gamepad2 className="w-4 h-4 text-violet-200" />
-                <span>ركن الألعاب</span>
-              </button>
-
-              <button
-                onClick={() => navigate("/settings")}
-                className="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center active:scale-95 transition-all border border-white/25"
-                title="الإعدادات العامة"
-              >
-                <Settings className="w-4 h-4" />
+                <WhatsAppIcon className="h-4 w-4" />
               </button>
             </div>
           </div>
 
-          {/* شريط التحفيز السريع والتكريم */}
-          <div className="relative pt-3 border-t border-white/20 flex flex-wrap items-center justify-between gap-2.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-bold text-indigo-100 flex items-center gap-1 ml-1">
-                <Zap className="w-4 h-4 text-amber-300" /> تحفيز ومكافأة سريعة:
-              </span>
-
-              <button
-                onClick={() => {
-                  grantMorePlay();
-                  refresh();
-                  toast({ title: "تم منح 15 دقيقة لعب إضافية للطفل بنجاح" });
-                }}
-                className="px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-black flex items-center gap-1.5 active:scale-95 transition-all"
-                title="إضافة 15 دقيقة لعب إضافية"
-              >
-                <Plus className="w-3.5 h-3.5 text-violet-200" />
-                <span>+15 دقيقة لعب</span>
-              </button>
+          {/* بطاقات سريعة مدمجة */}
+          <div className="relative mt-3 grid grid-cols-3 gap-2">
+            <div className="rounded-2xl bg-white/10 border border-white/10 px-2.5 py-2 text-center">
+              <p className="text-[9px] font-bold text-emerald-100/70">نجوم البطل</p>
+              <p className="mt-0.5 flex items-center justify-center gap-1 text-sm font-black text-amber-200">
+                <Star className="h-3.5 w-3.5 fill-amber-300 text-amber-300" /> {formatCoins(profile.coins || 0)}
+              </p>
             </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => {
-                  setActiveTab("rewards");
-                  setRewardsSubTab("certificate");
-                }}
-                className="px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-black flex items-center gap-1.5 active:scale-95 transition-all"
-                title="عرض شهادة التقدير الملكية للطفل"
-              >
-                <Award className="w-3.5 h-3.5 text-white" />
-                <span>الشهادة والجوائز</span>
-              </button>
-
-              <button
-                onClick={exportChildReport}
-                className="px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-black flex items-center gap-1.5 active:scale-95 transition-all"
-                title="تصدير تقرير شامل لإنجازات الطفل"
-              >
-                <Download className="w-3.5 h-3.5 text-violet-200" />
-                <span>تصدير التقرير</span>
-              </button>
+            <div className="rounded-2xl bg-white/10 border border-white/10 px-2.5 py-2 text-center">
+              <p className="text-[9px] font-bold text-emerald-100/70">ورد اليوم</p>
+              <p className="mt-0.5 text-sm font-black text-emerald-100">{progress.minutes}/{profile.goalMinutes} د</p>
             </div>
-          </div>
-        </header>
-
-        {/* ═══ تقرير الأسبوع — من السجل اليومي المؤرّخ للطفل النشِط ═══ */}
-        <section className="rounded-3xl border-2 border-border/70 bg-card/80 p-4 sm:p-5 space-y-3.5 shadow-md animate-fade-up">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 font-extrabold text-sm sm:text-base text-foreground">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-indigo-500/25 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
-                <TrendingUp className="w-4 h-4" />
-              </span>
-              تقرير الأسبوع{profile.name ? ` — ${profile.name}` : ""}
-            </h2>
             <button
-              type="button"
-              onClick={() => void handleShareWeekly()}
-              className="flex shrink-0 items-center gap-1.5 rounded-xl border border-indigo-500/25 bg-indigo-500/10 px-3 py-1.5 text-[11px] font-extrabold text-indigo-700 dark:text-indigo-300 transition-all hover:bg-indigo-500/20 active:scale-95"
+              onClick={() => {
+                setActiveTab("rewards");
+                setRewardsSubTab("certificate");
+              }}
+              className="rounded-2xl bg-amber-400/20 border border-amber-300/40 px-2.5 py-2 text-center active:scale-95 transition"
+              title="شهادة البطل"
             >
-              <Share2 className="w-3.5 h-3.5" /> مشاركة التقرير
+              <p className="text-[9px] font-bold text-amber-100/80">شهادة البطل</p>
+              <p className="mt-0.5 flex items-center justify-center gap-1 text-sm font-black text-amber-200">
+                <Award className="h-3.5 w-3.5" /> اعرضها
+              </p>
             </button>
           </div>
 
-          <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 text-center">
-            {[
-              { v: `${week.activeDays}/7`, l: "أيام متابعة", c: "text-indigo-600 dark:text-indigo-400" },
-              { v: Math.round(week.totals.minutes), l: "دقيقة تلاوة", c: "text-emerald-600 dark:text-emerald-400" },
-              { v: Math.round(week.totals.ayahs), l: "آية مسموعة", c: "text-sky-600 dark:text-sky-400" },
-              { v: Math.round(week.totals.stars), l: "نجمة مكتسبة", c: "text-amber-600 dark:text-amber-400" },
-              { v: Math.round(week.totals.games), l: "دقيقة لعب", c: "text-rose-600 dark:text-rose-400" },
-            ].map((s) => (
-              <div key={s.l} className="rounded-xl border border-border/70 bg-background/60 py-2">
-                <div className={`text-lg font-black ${s.c}`}>{s.v}</div>
-                <div className="text-[10px] font-bold text-muted-foreground">{s.l}</div>
-              </div>
-            ))}
+          <div className="relative mt-2 flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => {
+                grantMorePlay();
+                refresh();
+                toast({ title: "تم منح 15 دقيقة لعب إضافية للطفل بنجاح" });
+              }}
+              className="flex items-center gap-1.5 rounded-full bg-white/10 hover:bg-white/20 px-3 py-1.5 text-[11px] font-black border border-white/15 active:scale-95 transition"
+              title="إضافة 15 دقيقة لعب إضافية"
+            >
+              <Zap className="h-3.5 w-3.5 text-amber-300" /> +15 دقيقة لعب
+            </button>
+            <button
+              onClick={exportChildReport}
+              className="flex items-center gap-1.5 rounded-full bg-white/10 hover:bg-white/20 px-3 py-1.5 text-[11px] font-black border border-white/15 active:scale-95 transition"
+              title="تصدير تقرير شامل لإنجازات الطفل"
+            >
+              <Download className="h-3.5 w-3.5 text-emerald-200" /> تصدير التقرير
+            </button>
+            <span className="ms-auto hidden sm:flex items-center gap-1 text-[10px] font-bold text-emerald-200/70">
+              <Sparkles className="h-3 w-3 text-amber-300" /> متابعة قرآنية لحظية
+            </span>
           </div>
-
-          <div className="flex h-20 items-end justify-between gap-1.5" dir="ltr">
-            {week.days.map((day) => {
-              const peak = Math.max(1, ...week.days.map((d) => d.minutes + d.ayahs));
-              const score = day.minutes + day.ayahs;
-              const height = Math.round((score / peak) * 100);
-              return (
-                <div key={day.date} className="flex flex-1 flex-col items-center gap-1">
-                  <div
-                    className={`w-full rounded-t ${score > 0 ? "bg-gradient-to-t from-emerald-500 to-indigo-500" : "bg-border"}`}
-                    style={{ height: `${Math.max(4, height)}%` }}
-                    title={`${day.weekday}: ${Math.round(day.minutes)} دقيقة · ${Math.round(day.ayahs)} آية · ${Math.round(day.games)} لعب`}
-                  />
-                  <span className="text-[9px] font-bold text-muted-foreground">{day.weekday.slice(0, 3)}</span>
-                </div>
-              );
-            })}
-          </div>
-
-          <p className="text-center text-[10px] leading-relaxed text-muted-foreground">
-            {week.bestDay
-              ? `أفضل يوم: ${week.bestDay.weekday}`
-              : "لا يوجد نشاط مسجّل بعد — يبدأ التجميع من أول استماع"}
-            {week.changePercent !== null
-              ? ` · مقارنة بالأسبوع السابق: ${week.changePercent >= 0 ? "+" : ""}${week.changePercent}%`
-              : ""}
-          </p>
-        </section>
-
-        {/* ═══ قراءة الإتقان: ما رسخ فعلاً، وأين يتعثّر الطفل، وزرّ خطة الغد ═══ */}
-        <WeeklyInsightCard profileId={activeId} childName={profile.name || undefined} />
+        </header>
 
         {/* ── شريط اختيار الطفل بأقراص دائرية ورتب قرآنية ── */}
-        <div className="rounded-3xl border-2 border-border/70 bg-card/80 backdrop-blur-sm p-4 space-y-3 shadow-md animate-fade-up">
+        <div className="rounded-3xl border border-amber-300/30 bg-card/85 backdrop-blur-sm p-3.5 space-y-2.5 shadow-md animate-fade-up">
           <div className="flex items-center justify-between">
-            <p className="font-extrabold text-foreground text-sm flex items-center gap-2">
-              <Baby className="w-4 h-4 text-indigo-500" /> أبطال القرآن في العائلة
+            <p className="flex items-center gap-2 text-sm font-extrabold text-foreground">
+              <span className="grid h-6 w-6 place-items-center rounded-lg bg-emerald-500/15 text-emerald-600">
+                <Baby className="h-3.5 w-3.5" />
+              </span>
+              أبطال القرآن في العائلة
             </p>
-            <span className="text-xs font-bold px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/25">
-              {profiles.length} {profiles.length === 1 ? "طفل" : "أطفال"} مسجلون
+            <span className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+              {profiles.length} {profiles.length === 1 ? "طفل" : "أطفال"}
             </span>
           </div>
 
@@ -869,16 +802,16 @@ export default function ParentDashboard() {
                 <div key={p.id} className="relative shrink-0">
                   <button
                     onClick={() => switchTo(p.id)}
-                    className={`w-28 sm:w-32 flex flex-col items-center gap-1.5 rounded-3xl p-3 border-2 transition-all ${isSelected
-                      ? "border-indigo-500 bg-indigo-500/15 ring-2 ring-indigo-400 shadow-md scale-105"
-                      : "border-border/70 bg-card hover:border-indigo-400/60"
+                    className={`flex w-24 sm:w-28 flex-col items-center gap-1.5 rounded-[1.4rem] border p-2.5 transition-all ${isSelected
+                      ? "border-amber-400/70 bg-gradient-to-b from-emerald-500/15 to-amber-300/10 ring-2 ring-amber-300/40 shadow-lg scale-[1.03]"
+                      : "border-border/70 bg-card hover:border-emerald-400/60"
                       }`}
                   >
                     <div
                       className={`relative w-16 h-16 rounded-full bg-gradient-to-br ${p.color} flex items-center justify-center shadow-inner overflow-hidden border-2 border-white/80 dark:border-stone-800`}
                     >
                       <Avatar name={p.avatar} frame={p.frame} className="w-full h-full object-cover" />
-                      <span className="absolute bottom-0 right-0 w-5 h-5 rounded-full bg-white dark:bg-stone-900 shadow-xs flex items-center justify-center border border-indigo-400/40">
+                      <span className="absolute bottom-0 right-0 flex h-5 w-5 items-center justify-center rounded-full border border-amber-400/50 bg-white shadow-xs dark:bg-stone-900">
                         <r.icon className="w-3 h-3 text-amber-500 dark:text-amber-400" />
                       </span>
                     </div>
@@ -887,7 +820,7 @@ export default function ParentDashboard() {
                       {p.name || "البطل"}
                     </span>
 
-                    <span className="text-[10px] text-indigo-700 dark:text-indigo-300 font-bold truncate">
+                    <span className="text-[10px] text-emerald-700 dark:text-emerald-300 font-bold truncate">
                       {r.title}
                     </span>
 
@@ -916,89 +849,40 @@ export default function ParentDashboard() {
             {/* زر إضافة طفل جديد */}
             <button
               onClick={() => setShowAddChild(true)}
-              className="w-28 sm:w-32 shrink-0 flex flex-col items-center justify-center gap-2 rounded-3xl p-3 border-2 border-dashed border-indigo-400/50 bg-indigo-500/5 hover:bg-indigo-500/15 active:scale-95 transition-all text-indigo-700 dark:text-indigo-300"
+              className="flex w-24 sm:w-28 shrink-0 flex-col items-center justify-center gap-2 rounded-[1.4rem] border border-dashed border-emerald-400/50 bg-emerald-500/5 p-2.5 text-emerald-700 transition-all hover:bg-emerald-500/15 active:scale-95 dark:text-emerald-300"
             >
-              <div className="w-12 h-12 rounded-full bg-indigo-500/15 flex items-center justify-center shadow-xs">
-                <Plus className="w-6 h-6 text-indigo-500 dark:text-indigo-300" />
+              <div className="grid h-11 w-11 place-items-center rounded-full bg-emerald-500/15 shadow-xs">
+                <Plus className="h-5 w-5 text-emerald-600 dark:text-emerald-300" />
               </div>
               <span className="text-xs font-black">إضافة طفل</span>
             </button>
           </div>
         </div>
 
-        {/* ── لافتة صلاحيات وضوابط ولي الأمر (تعديل الوقت والإحصائيات - المال والصور مقفلة) ── */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-indigo-500/10 border-2 border-indigo-500/25 text-xs text-foreground">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-full bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
-              <Shield className="w-4 h-4" />
-            </div>
-            <div>
-              <span className="font-extrabold block text-indigo-950 dark:text-indigo-100">
-                صلاحيات وضوابط ولي الأمر:
-              </span>
-              <span className="text-[11px] text-muted-foreground">
-                صلاحياتك تشمل <b>تعديل الوقت</b> (الورد القرآني وسقف اللعب) و<b>متابعة الإحصائيات</b>، بينما <b>النجوم والشخصيات</b> يكسبها الطفل بجهده ولا تُفتح مجاناً.
-              </span>
-            </div>
-          </div>
-          <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-auto text-[10px] font-black">
-            <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
-              <Clock className="w-3 h-3" /> تعديل الوقت
-            </span>
-            <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
-              <BarChart3 className="w-3 h-3" /> الإحصائيات
-            </span>
-            <span className="px-2.5 py-1 rounded-full bg-stone-500/15 text-stone-700 dark:text-stone-300 border border-stone-500/30 flex items-center gap-1">
-              <Lock className="w-3 h-3" /> المال والصور مقفلة
-            </span>
-          </div>
-        </div>
-
-        {/* ── التبويبات الأربعة المرتبة — شريط ثابت للتنقل السريع ── */}
-        <nav className="sticky top-2 z-30 grid grid-cols-2 sm:grid-cols-4 gap-1.5 rounded-2xl border border-border/70 bg-card/90 backdrop-blur-md p-1.5 shadow-soft">
-          <button
-            onClick={() => setActiveTab("overview")}
-            className={`flex flex-col items-center gap-1 rounded-2xl border-2 px-2 py-2.5 text-xs font-extrabold transition-all active:scale-95 ${activeTab === "overview"
-              ? "border-indigo-500 bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 shadow-md shadow-indigo-500/20"
-              : "border-transparent text-muted-foreground hover:border-indigo-400/50 hover:text-foreground"
-              }`}
-          >
-            <BarChart3 className="w-5 h-5" />
-            <span>نظرة عامة</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab("goals")}
-            className={`flex flex-col items-center gap-1 rounded-2xl border-2 px-2 py-2.5 text-xs font-extrabold transition-all active:scale-95 ${activeTab === "goals"
-              ? "border-indigo-500 bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 shadow-md shadow-indigo-500/20"
-              : "border-transparent text-muted-foreground hover:border-indigo-400/50 hover:text-foreground"
-              }`}
-          >
-            <Clock className="w-5 h-5" />
-            <span>الوقت والورد</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab("games_safety")}
-            className={`flex flex-col items-center gap-1 rounded-2xl border-2 px-2 py-2.5 text-xs font-extrabold transition-all active:scale-95 ${activeTab === "games_safety"
-              ? "border-indigo-500 bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 shadow-md shadow-indigo-500/20"
-              : "border-transparent text-muted-foreground hover:border-indigo-400/50 hover:text-foreground"
-              }`}
-          >
-            <Shield className="w-5 h-5" />
-            <span>الألعاب والأمان</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab("rewards")}
-            className={`flex flex-col items-center gap-1 rounded-2xl border-2 px-2 py-2.5 text-xs font-extrabold transition-all active:scale-95 ${activeTab === "rewards"
-              ? "border-indigo-500 bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 shadow-md shadow-indigo-500/20"
-              : "border-transparent text-muted-foreground hover:border-indigo-400/50 hover:text-foreground"
-              }`}
-          >
-            <Award className="w-5 h-5" />
-            <span>التكريم والجوائز</span>
-          </button>
+        {/* ── شريط تنقل عائم مدمج (Dock) ── */}
+        <nav className="sticky top-2 z-30 grid grid-cols-4 gap-1 rounded-[1.6rem] border border-border/60 bg-card/85 p-1 shadow-lg backdrop-blur-xl">
+          {([
+            { id: "overview", label: "نظرة عامة", Icon: BarChart3 },
+            { id: "goals", label: "الوقت والورد", Icon: Clock },
+            { id: "games_safety", label: "الألعاب والأمان", Icon: Shield },
+            { id: "rewards", label: "التكريم", Icon: Award },
+          ] as const).map(({ id, label, Icon }) => {
+            const on = activeTab === id;
+            return (
+              <button
+                key={id}
+                onClick={() => setActiveTab(id)}
+                className={`flex flex-col items-center gap-0.5 rounded-[1.3rem] px-1 py-2 text-[10px] sm:text-[11px] font-extrabold transition-all active:scale-95 ${
+                  on
+                    ? "bg-gradient-to-b from-emerald-600 to-teal-700 text-white shadow-md ring-1 ring-amber-300/50"
+                    : "text-muted-foreground hover:bg-emerald-500/10 hover:text-foreground"
+                }`}
+              >
+                <Icon className={`h-4.5 w-4.5 sm:h-5 sm:w-5 ${on ? "text-amber-200" : ""}`} />
+                <span>{label}</span>
+              </button>
+            );
+          })}
         </nav>
 
         {/* ═══════════════════════════════════════════════════════════════
@@ -1007,10 +891,10 @@ export default function ParentDashboard() {
         {activeTab === "overview" && (
           <div className="space-y-5 animate-fade-in">
             {/* 1. بطاقة تقدم اليوم الحية */}
-            <div className="card-nour p-4 sm:p-6 rounded-3xl space-y-4 shadow-md border border-border/70">
+            <div className="dash-card p-4 sm:p-6 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-10 h-10 rounded-full bg-indigo-500/15 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+                  <div className="w-10 h-10 rounded-full bg-emerald-500/15 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
                     <Zap className="w-5 h-5" />
                   </div>
                   <div>
@@ -1103,21 +987,112 @@ export default function ParentDashboard() {
             </div>
           </div>
 
+          {/* ═══ تقرير الأسبوع — من السجل اليومي المؤرّخ للطفل النشِط ═══ */}
+          <section className="rounded-3xl border-2 border-border/70 bg-card/80 p-4 sm:p-5 space-y-3.5 shadow-md animate-fade-up">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 font-extrabold text-sm sm:text-base text-foreground">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                  <TrendingUp className="w-4 h-4" />
+                </span>
+                تقرير الأسبوع{profile.name ? ` — ${profile.name}` : ""}
+              </h2>
+              <button
+                type="button"
+                onClick={() => void handleShareWeekly()}
+                className="flex shrink-0 items-center gap-1.5 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3 py-1.5 text-[11px] font-extrabold text-emerald-700 dark:text-emerald-300 transition-all hover:bg-emerald-500/20 active:scale-95"
+              >
+                <Share2 className="w-3.5 h-3.5" /> مشاركة التقرير
+              </button>
+            </div>
+
+            <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 text-center">
+              {[
+                { v: `${week.activeDays}/7`, l: "أيام متابعة", c: "text-emerald-600 dark:text-emerald-400" },
+                { v: Math.round(week.totals.minutes), l: "دقيقة تلاوة", c: "text-emerald-600 dark:text-emerald-400" },
+                { v: Math.round(week.totals.ayahs), l: "آية مسموعة", c: "text-sky-600 dark:text-sky-400" },
+                { v: Math.round(week.totals.stars), l: "نجمة مكتسبة", c: "text-amber-600 dark:text-amber-400" },
+                { v: Math.round(week.totals.games), l: "دقيقة لعب", c: "text-rose-600 dark:text-rose-400" },
+              ].map((s) => (
+                <div key={s.l} className="rounded-xl border border-border/70 bg-background/60 py-2">
+                  <div className={`text-lg font-black ${s.c}`}>{s.v}</div>
+                  <div className="text-[10px] font-bold text-muted-foreground">{s.l}</div>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex h-20 items-end justify-between gap-1.5" dir="ltr">
+              {week.days.map((day) => {
+                const peak = Math.max(1, ...week.days.map((d) => d.minutes + d.ayahs));
+                const score = day.minutes + day.ayahs;
+                const height = Math.round((score / peak) * 100);
+                return (
+                  <div key={day.date} className="flex flex-1 flex-col items-center gap-1">
+                    <div
+                      className={`w-full rounded-t ${score > 0 ? "bg-gradient-to-t from-emerald-500 to-emerald-500" : "bg-border"}`}
+                      style={{ height: `${Math.max(4, height)}%` }}
+                      title={`${day.weekday}: ${Math.round(day.minutes)} دقيقة · ${Math.round(day.ayahs)} آية · ${Math.round(day.games)} لعب`}
+                    />
+                    <span className="text-[9px] font-bold text-muted-foreground">{day.weekday.slice(0, 3)}</span>
+                  </div>
+                );
+              })}
+            </div>
+
+            <p className="text-center text-[10px] leading-relaxed text-muted-foreground">
+              {week.bestDay
+                ? `أفضل يوم: ${week.bestDay.weekday}`
+                : "لا يوجد نشاط مسجّل بعد — يبدأ التجميع من أول استماع"}
+              {week.changePercent !== null
+                ? ` · مقارنة بالأسبوع السابق: ${week.changePercent >= 0 ? "+" : ""}${week.changePercent}%`
+                : ""}
+            </p>
+          </section>
+
+          {/* ═══ قراءة الإتقان: ما رسخ فعلاً، وأين يتعثّر الطفل، وزرّ خطة الغد ═══ */}
+          <WeeklyInsightCard profileId={activeId} childName={profile.name || undefined} />
+
+          {/* ── لافتة صلاحيات وضوابط ولي الأمر (تعديل الوقت والإحصائيات - المال والصور مقفلة) ── */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-emerald-500/10 border-2 border-emerald-500/25 text-xs text-foreground">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 flex items-center justify-center shrink-0">
+                <Shield className="w-4 h-4" />
+              </div>
+              <div>
+                <span className="font-extrabold block text-emerald-950 dark:text-emerald-100">
+                  صلاحيات وضوابط ولي الأمر:
+                </span>
+                <span className="text-[11px] text-muted-foreground">
+                  صلاحياتك تشمل <b>تعديل الوقت</b> (الورد القرآني وسقف اللعب) و<b>متابعة الإحصائيات</b>، بينما <b>النجوم والشخصيات</b> يكسبها الطفل بجهده ولا تُفتح مجاناً.
+                </span>
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-auto text-[10px] font-black">
+              <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
+                <Clock className="w-3 h-3" /> تعديل الوقت
+              </span>
+              <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
+                <BarChart3 className="w-3 h-3" /> الإحصائيات
+              </span>
+              <span className="px-2.5 py-1 rounded-full bg-stone-500/15 text-stone-700 dark:text-stone-300 border border-stone-500/30 flex items-center gap-1">
+                <Lock className="w-3 h-3" /> المال والصور مقفلة
+              </span>
+            </div>
+          </div>
             {/* 2. مصفوفة المؤشرات الاستراتيجية الشاملة */}
         <div className="space-y-3">
           <div className="flex items-center justify-between px-1">
             <p className="font-extrabold text-stone-900 dark:text-stone-100 text-sm flex items-center gap-2">
-              <BarChart3 className="w-4 h-4 text-indigo-500 dark:text-indigo-400" /> المؤشرات التحليلية الاستراتيجية
+              <BarChart3 className="w-4 h-4 text-emerald-500 dark:text-emerald-400" /> المؤشرات التحليلية الاستراتيجية
             </p>
             <span className="text-xs text-stone-500 dark:text-stone-400">آخر 7 أيام</span>
           </div>
 
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
             {/* 1. إجمالي وقت القرآن التراكمي */}
-            <div className="card-nour p-4 rounded-3xl border border-border/60 space-y-1 shadow-sm">
+            <div className="dash-card p-4 space-y-1">
               <div className="flex items-center justify-between text-xs text-stone-500 dark:text-stone-400">
                 <span>إجمالي القرآن</span>
-                <Clock className="w-4 h-4 text-indigo-500 dark:text-indigo-400" />
+                <Clock className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
               </div>
               <p className="text-2xl font-black text-foreground">
                 {stats.totalMinutes} دقيقة
@@ -1128,10 +1103,10 @@ export default function ParentDashboard() {
             </div>
 
             {/* 2. مؤشر التوازن القرآني */}
-            <div className="card-nour p-4 rounded-3xl border border-border/60 space-y-1 shadow-sm">
+            <div className="dash-card p-4 space-y-1">
               <div className="flex items-center justify-between text-xs text-stone-500 dark:text-stone-400">
                 <span>التوازن (قرآن/لعب)</span>
-                <Scale className="w-4 h-4 text-indigo-500 dark:text-indigo-400" />
+                <Scale className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
               </div>
               <p className="text-2xl font-black text-foreground">
                 {quranToPlayRatio}x
@@ -1149,10 +1124,10 @@ export default function ParentDashboard() {
             </div>
 
             {/* 3. الآيات المستمع إليها */}
-            <div className="card-nour p-4 rounded-3xl border border-border/60 space-y-1 shadow-sm">
+            <div className="dash-card p-4 space-y-1">
               <div className="flex items-center justify-between text-xs text-stone-500 dark:text-stone-400">
                 <span>الآيات المنجزة</span>
-                <BookOpen className="w-4 h-4 text-indigo-500 dark:text-indigo-400" />
+                <BookOpen className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
               </div>
               <p className="text-2xl font-black text-foreground">
                 {quranDetails.totalAyahs} آية
@@ -1163,10 +1138,10 @@ export default function ParentDashboard() {
             </div>
 
             {/* 4. إنجاز سور جزء عمّ */}
-            <div className="card-nour p-4 rounded-3xl border border-border/60 space-y-1 shadow-sm">
+            <div className="dash-card p-4 space-y-1">
               <div className="flex items-center justify-between text-xs text-stone-500 dark:text-stone-400">
                 <span>إنجاز جزء عمّ</span>
-                <Sparkles className="w-4 h-4 text-indigo-500 dark:text-indigo-400" />
+                <Sparkles className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
               </div>
               <p className="text-2xl font-black text-foreground">
                 {quranDetails.juzAmmaCompleted} / {juzAmmaTotal}
@@ -1177,10 +1152,10 @@ export default function ParentDashboard() {
             </div>
 
             {/* 5. معدل الالتزام والانتظام */}
-            <div className="card-nour p-4 rounded-3xl border border-border/60 space-y-1 shadow-sm">
+            <div className="dash-card p-4 space-y-1">
               <div className="flex items-center justify-between text-xs text-stone-500 dark:text-stone-400">
                 <span>معدل الالتزام</span>
-                <Target className="w-4 h-4 text-indigo-500 dark:text-indigo-400" />
+                <Target className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
               </div>
               <p className="text-2xl font-black text-foreground">
                 {consistencyRate}%
@@ -1191,10 +1166,10 @@ export default function ParentDashboard() {
             </div>
 
             {/* 6. السلسلة المتواصلة وأفضل يوم */}
-            <div className="card-nour p-4 rounded-3xl border border-border/60 space-y-1 shadow-sm">
+            <div className="dash-card p-4 space-y-1">
               <div className="flex items-center justify-between text-xs text-stone-500 dark:text-stone-400">
                 <span>السلسلة الحالية</span>
-                <Flame className="w-4 h-4 text-indigo-500 dark:text-indigo-400" />
+                <Flame className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
               </div>
               <p className="text-2xl font-black text-foreground">
                 {stats.consecutiveDays} أيام
@@ -1207,11 +1182,11 @@ export default function ParentDashboard() {
         </div>
 
         {/* 3. الرسم البياني المزدوج التفاعلي للأسبوع مع مفتش الأيام */}
-        <div className="card-nour p-4 sm:p-6 rounded-3xl space-y-4 shadow-md border border-border/70">
+        <div className="dash-card p-4 sm:p-6 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <p className="font-extrabold text-stone-900 dark:text-stone-100 text-sm sm:text-base flex items-center gap-2">
-                <TrendingUp className="w-4 h-4 text-indigo-500 dark:text-indigo-400" /> الرسم البياني التحليلي المزدوج (قرآن مقابل لعب)
+                <TrendingUp className="w-4 h-4 text-emerald-500 dark:text-emerald-400" /> الرسم البياني التحليلي المزدوج (قرآن مقابل لعب)
               </p>
               <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
                 انقر على أي يوم لعرض تفاصيله الدقيقة أسفل الرسم
@@ -1263,7 +1238,7 @@ export default function ParentDashboard() {
                     title={`${d.date}: قرآن ${d.minutes || 0} د | لعب ${d.played || 0} د`}
                   >
                     {/* عمودين متجاورين لكل يوم */}
-                    <div className={`w-full flex items-end justify-center gap-1 h-28 p-1 rounded-2xl transition-all ${isSelected ? "bg-indigo-500/15 ring-2 ring-indigo-400" : "bg-stone-100/80 dark:bg-stone-800/50 hover:bg-stone-200/60"
+                    <div className={`w-full flex items-end justify-center gap-1 h-28 p-1 rounded-2xl transition-all ${isSelected ? "bg-emerald-500/15 ring-2 ring-emerald-400" : "bg-stone-100/80 dark:bg-stone-800/50 hover:bg-stone-200/60"
                       }`}>
                       {/* عمود القرآن */}
                       <div
@@ -1278,7 +1253,7 @@ export default function ParentDashboard() {
                     </div>
 
                     {/* تسمية اليوم */}
-                    <span className={`text-[10px] font-bold block ${isSelected ? "text-indigo-600 dark:text-indigo-300 font-black" : "text-stone-500"}`}>
+                    <span className={`text-[10px] font-bold block ${isSelected ? "text-emerald-600 dark:text-emerald-300 font-black" : "text-stone-500"}`}>
                       {isToday ? "اليوم" : d.date.slice(5)}
                     </span>
                   </button>
@@ -1291,7 +1266,7 @@ export default function ParentDashboard() {
           {history[selectedDayIndex] && (
             <div className="p-4 rounded-3xl bg-secondary/40 border border-border/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
               <div className="flex items-center gap-2.5">
-                <Calendar className="w-5 h-5 text-indigo-500 dark:text-indigo-400 shrink-0" />
+                <Calendar className="w-5 h-5 text-emerald-500 dark:text-emerald-400 shrink-0" />
                 <div>
                   <span className="font-bold text-stone-900 dark:text-stone-100">
                     تفاصيل يوم: {history[selectedDayIndex].date} {selectedDayIndex === history.length - 1 ? "(اليوم الحالي)" : ""}
@@ -1309,7 +1284,7 @@ export default function ParentDashboard() {
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1 font-black text-foreground bg-secondary px-3 py-1.5 rounded-full border border-border/60">
-                    <Info className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" /> متبقي {Math.max(0, (profile.goalMinutes || 5) - (history[selectedDayIndex].minutes || 0))} دقيقة للورد
+                    <Info className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" /> متبقي {Math.max(0, (profile.goalMinutes || 5) - (history[selectedDayIndex].minutes || 0))} دقيقة للورد
                   </span>
                 )}
               </div>
@@ -1318,11 +1293,11 @@ export default function ParentDashboard() {
         </div>
 
         {/* 4. خريطة إتقان سور جزء عمّ التفاعلية */}
-        <div className="card-nour p-4 sm:p-6 rounded-3xl space-y-4 shadow-md border border-border/70">
+        <div className="dash-card p-4 sm:p-6 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <p className="font-extrabold text-stone-900 dark:text-stone-100 text-sm sm:text-base flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-indigo-500 dark:text-indigo-400" /> خريطة إنجاز سور جزء عمّ (٣٧ سورة)
+                <BookOpen className="w-4 h-4 text-emerald-500 dark:text-emerald-400" /> خريطة إنجاز سور جزء عمّ (٣٧ سورة)
               </p>
               <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
                 السور المظللة بالأخضر استمع إليها الطفل وتعلّمها بنجاح
@@ -1374,7 +1349,7 @@ export default function ParentDashboard() {
         <div className="card-nour p-4 sm:p-6 rounded-3xl space-y-3.5 shadow-md border border-border/70">
           <div className="flex items-center justify-between">
             <p className="font-extrabold text-stone-900 dark:text-stone-100 text-sm sm:text-base flex items-center gap-2">
-              <Clock className="w-4 h-4 text-indigo-500 dark:text-indigo-400" /> سجل الجلسات والآيات القرآنية الحديثة
+              <Clock className="w-4 h-4 text-emerald-500 dark:text-emerald-400" /> سجل الجلسات والآيات القرآنية الحديثة
             </p>
             <span className="text-xs font-bold text-stone-500 dark:text-stone-400">
               {quranDetails.surahsCompleted} سور متفاعلة
@@ -1418,9 +1393,9 @@ export default function ParentDashboard() {
         {/* زر الأوسمة والتحديات */}
         <button
           onClick={() => setShowBadges(true)}
-          className="w-full p-4 rounded-3xl bg-indigo-500/10 border-2 border-indigo-500/30 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/20 font-black flex items-center justify-center gap-2 active:scale-95 transition-all text-sm shadow-sm cursor-pointer"
+          className="w-full p-4 rounded-3xl bg-emerald-500/10 border-2 border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 font-black flex items-center justify-center gap-2 active:scale-95 transition-all text-sm shadow-sm cursor-pointer"
         >
-          <Trophy className="w-5 h-5 text-indigo-500" /> عرض خزانة الأوسمة والإنجازات المكتسبة ({profile.name || "الطفل"})
+          <Trophy className="w-5 h-5 text-emerald-500" /> عرض خزانة الأوسمة والإنجازات المكتسبة ({profile.name || "الطفل"})
         </button>
       </div>
         )}
@@ -1443,7 +1418,7 @@ export default function ParentDashboard() {
                 onClick={() => setRewardsSubTab(item.id as "all" | "certificate" | "family")}
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
                   rewardsSubTab === item.id
-                    ? "bg-indigo-500 text-white shadow-sm"
+                    ? "bg-emerald-500 text-white shadow-sm"
                     : "text-stone-600 dark:text-stone-300 hover:bg-stone-200/70 dark:hover:bg-stone-800"
                 }`}
               >
@@ -1478,7 +1453,7 @@ export default function ParentDashboard() {
               </p>
 
               <div className="py-2">
-                <h2 className="text-2xl sm:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-l from-indigo-600 to-violet-600 font-amiri underline decoration-violet-400 decoration-wavy underline-offset-8">
+                <h2 className="text-2xl sm:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-l from-emerald-600 to-amber-600 font-amiri underline decoration-amber-400 decoration-wavy underline-offset-8">
                   {profile.name || "بطل القرآن الكريم"}
                 </h2>
                 <p className="text-xs font-bold text-amber-700 dark:text-amber-300 mt-2 flex items-center justify-center gap-1.5">
@@ -1534,7 +1509,7 @@ export default function ParentDashboard() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <button
               onClick={() => void handleDownloadCertificate()}
-              className="p-3.5 rounded-full bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-600 hover:to-violet-700 text-white font-black flex items-center justify-center gap-2 active:scale-95 transition-all shadow-md text-xs sm:text-sm cursor-pointer"
+              className="p-3.5 rounded-full bg-gradient-to-r from-emerald-500 to-amber-600 hover:from-emerald-600 hover:to-amber-700 text-white font-black flex items-center justify-center gap-2 active:scale-95 transition-all shadow-md text-xs sm:text-sm cursor-pointer"
             >
               <Download className="w-5 h-5" />
               <span>تحميل الشهادة كصورة</span>
@@ -1562,7 +1537,7 @@ export default function ParentDashboard() {
           {(rewardsSubTab === "all" || rewardsSubTab === "family") && (
             <div className="space-y-5">
           {/* بطاقة شرح الميثاق */}
-          <div className="card-nour p-5 rounded-3xl space-y-3 shadow-md border border-border/70">
+          <div className="dash-card p-5 space-y-3">
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 rounded-full bg-gradient-to-br from-amber-500 to-orange-500 flex items-center justify-center text-white shadow-md">
                 <HeartHandshake className="w-6 h-6" />
@@ -1586,9 +1561,9 @@ export default function ParentDashboard() {
           </div>
 
           {/* إضافة جائزة عائلية جديدة */}
-          <div className="card-nour p-4 sm:p-5 rounded-3xl space-y-3 shadow-md border border-border/70">
+          <div className="dash-card p-4 sm:p-5 space-y-3">
             <p className="font-bold text-sm text-stone-900 dark:text-stone-100 flex items-center gap-2">
-              <Plus className="w-4 h-4 text-indigo-500 dark:text-indigo-400" /> إضافة تحدٍّ وجائزة جديدة للبطل
+              <Plus className="w-4 h-4 text-emerald-500 dark:text-emerald-400" /> إضافة تحدٍّ وجائزة جديدة للبطل
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -1726,10 +1701,10 @@ export default function ParentDashboard() {
       {activeTab === "goals" && (
         <div className="space-y-6 animate-fade-in">
           {/* ── 0. لوحة المؤشرات الحية التفاعلية وقمرة قيادة الإعدادات (HUD) ── */}
-          <div className="relative rounded-3xl border-2 border-indigo-400/30 bg-gradient-to-br from-indigo-50/95 via-stone-50/90 to-violet-100/40 dark:from-stone-900/95 dark:via-stone-900/85 dark:to-stone-950 p-5 sm:p-7 shadow-xl overflow-hidden space-y-5">
+          <div className="relative overflow-hidden rounded-[2rem] border border-emerald-500/25 bg-gradient-to-br from-emerald-50 via-white to-amber-50/70 p-4 sm:p-6 shadow-xl space-y-5 dark:from-stone-900 dark:via-stone-900 dark:to-stone-950">
             {/* زخرفة إسلامية خفيفة في الخلفية */}
-            <div className="absolute -top-12 -left-12 w-48 h-48 rounded-full bg-indigo-400/10 blur-3xl pointer-events-none" />
-            <div className="absolute -bottom-12 -right-12 w-48 h-48 rounded-full bg-violet-400/10 blur-3xl pointer-events-none" />
+            <span className="pointer-events-none absolute -top-16 -left-16 h-56 w-56 rounded-full bg-amber-300/15 blur-3xl" />
+            <span className="pointer-events-none absolute -bottom-16 -right-16 h-56 w-56 rounded-full bg-emerald-300/15 blur-3xl" />
 
             {/* شريط اختيار الطفل السريع إن وجد أكثر من طفل */}
             {profiles.length > 1 && (
@@ -1745,8 +1720,8 @@ export default function ParentDashboard() {
                       type="button"
                       onClick={() => switchTo(p.id)}
                       className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold transition-all shrink-0 cursor-pointer ${isCurrent
-                        ? "bg-indigo-500 text-white shadow-md ring-2 ring-indigo-400 scale-102"
-                        : "bg-white/80 dark:bg-stone-800/80 text-foreground hover:bg-indigo-500/15 border border-stone-200 dark:border-stone-700"
+                        ? "bg-emerald-500 text-white shadow-md ring-2 ring-emerald-400 scale-102"
+                        : "bg-white/80 dark:bg-stone-800/80 text-foreground hover:bg-emerald-500/15 border border-stone-200 dark:border-stone-700"
                         }`}
                     >
                       <div className="w-5 h-5 rounded-full overflow-hidden shrink-0">
@@ -1759,7 +1734,7 @@ export default function ParentDashboard() {
                 <button
                   type="button"
                   onClick={() => setShowAddChild(true)}
-                  className="flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-500/15 border border-indigo-500/30 hover:bg-indigo-500/25 transition-all shrink-0 cursor-pointer"
+                  className="flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 hover:bg-emerald-500/25 transition-all shrink-0 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" /> إضافة بطل
                 </button>
@@ -1772,12 +1747,12 @@ export default function ParentDashboard() {
                 {/* الأفاتار الدائري مع هالة الرتبة الذهبية المتألقة */}
                 <div className="relative shrink-0">
                   <div
-                    className={`w-20 h-20 sm:w-22 sm:h-22 rounded-full bg-gradient-to-br ${draft.color} p-1 shadow-2xl flex items-center justify-center border-2 border-white dark:border-stone-800 ring-4 ring-indigo-400/40`}
+                    className={`w-20 h-20 sm:w-22 sm:h-22 rounded-full bg-gradient-to-br ${draft.color} p-1 shadow-2xl flex items-center justify-center border-2 border-white dark:border-stone-800 ring-4 ring-emerald-400/40`}
                   >
                     <Avatar name={draft.avatar} frame={draft.frame} className="w-full h-full object-cover" />
                   </div>
-                  <span className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-white dark:bg-stone-900 shadow-md flex items-center justify-center text-sm border-2 border-indigo-400/50">
-                    <childRank.icon className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                  <span className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-white dark:bg-stone-900 shadow-md flex items-center justify-center text-sm border-2 border-emerald-400/50">
+                    <childRank.icon className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   </span>
                 </div>
 
@@ -1786,7 +1761,7 @@ export default function ParentDashboard() {
                     <h2 className="font-extrabold text-xl sm:text-2xl text-stone-900 dark:text-stone-100 font-amiri leading-tight">
                       إعدادات وضوابط: {draft.name || "الطفل"}
                     </h2>
-                    <span className="text-xs font-black px-3 py-1 rounded-full bg-gradient-to-r from-indigo-500/20 to-violet-500/20 text-indigo-800 dark:text-indigo-200 border border-indigo-500/30 shadow-xs">
+                    <span className="text-xs font-black px-3 py-1 rounded-full bg-gradient-to-r from-emerald-500/20 to-amber-500/20 text-emerald-800 dark:text-emerald-200 border border-emerald-500/30 shadow-xs">
                       المستوى {childRank.level} • {childRank.title}
                     </span>
                   </div>
@@ -1800,7 +1775,7 @@ export default function ParentDashboard() {
                 <button
                   type="button"
                   onClick={saveChild}
-                  className="px-5 py-2.5 rounded-full bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-600 hover:to-violet-700 text-white font-black text-xs flex items-center gap-2 shadow-lg shadow-indigo-500/20 active:scale-95 transition-all cursor-pointer"
+                  className="px-5 py-2.5 rounded-full bg-gradient-to-r from-emerald-500 to-amber-600 hover:from-emerald-600 hover:to-amber-700 text-white font-black text-xs flex items-center gap-2 shadow-lg shadow-emerald-500/20 active:scale-95 transition-all cursor-pointer"
                 >
                   <Check className="w-4 h-4" /> حفظ التغييرات
                 </button>
@@ -1810,7 +1785,7 @@ export default function ParentDashboard() {
             {/* كبسولات الملخص السريع المباشر (Live Status Chips) */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2">
               <div className="p-3 rounded-2xl bg-white/70 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-700/80 shadow-xs flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                   <BookOpen className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
@@ -1822,7 +1797,7 @@ export default function ParentDashboard() {
               </div>
 
               <div className="p-3 rounded-2xl bg-white/70 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-700/80 shadow-xs flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                   <Clock className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
@@ -1834,7 +1809,7 @@ export default function ParentDashboard() {
               </div>
 
               <div className="p-3 rounded-2xl bg-white/70 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-700/80 shadow-xs flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                   <Crown className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
@@ -1846,7 +1821,7 @@ export default function ParentDashboard() {
               </div>
 
               <div className="p-3 rounded-2xl bg-white/70 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-700/80 shadow-xs flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                   <Shield className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
@@ -1860,7 +1835,7 @@ export default function ParentDashboard() {
           </div>
 
           {/* ── شريط التنقل والتصفية السريعة بين فئات الإعدادات ── */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar p-1.5 rounded-3xl bg-stone-100 dark:bg-stone-900 border border-stone-200 dark:border-stone-800">
+          <div className="flex items-center gap-1.5 overflow-x-auto rounded-[1.4rem] border border-emerald-500/20 bg-emerald-500/5 p-1.5 pb-1 no-scrollbar">
             {[
               { id: "all", label: "عرض كل الإعدادات", icon: Sliders },
               { id: "profile", label: "هوية بطل القرآن", icon: Baby },
@@ -1874,9 +1849,9 @@ export default function ParentDashboard() {
                   key={id}
                   type="button"
                   onClick={() => setSettingsFilter(id as any)}
-                  className={`flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-bold transition-all shrink-0 cursor-pointer ${isActive
-                    ? "bg-indigo-500 text-white font-black shadow-md ring-2 ring-indigo-400/50 scale-102"
-                    : "text-stone-600 dark:text-stone-300 hover:bg-stone-200/60 dark:hover:bg-stone-800"
+                  className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-[11px] font-bold transition-all cursor-pointer ${isActive
+                    ? "bg-gradient-to-l from-emerald-600 to-teal-700 text-white font-black shadow-md ring-1 ring-amber-300/50"
+                    : "text-stone-600 dark:text-stone-300 hover:bg-emerald-500/10"
                     }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -1888,10 +1863,10 @@ export default function ParentDashboard() {
 
           {/* ── 1. هوية بطل القرآن والملف الشخصي ── */}
           {(settingsFilter === "all" || settingsFilter === "profile") && (
-            <div className="card-nour p-5 sm:p-7 rounded-3xl space-y-5 shadow-lg border border-border/70">
+            <div className="dash-card p-5 sm:p-7 space-y-5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                     <Baby className="w-5 h-5" />
                   </div>
                   <div>
@@ -1982,7 +1957,7 @@ export default function ParentDashboard() {
                         type="button"
                         onClick={() => setDraft({ ...draft, color: col })}
                         className={`w-10 h-10 rounded-full bg-gradient-to-br ${col} shadow-md transition-all cursor-pointer relative ${draft.color === col
-                          ? "ring-4 ring-indigo-400 scale-110 shadow-indigo-400/30"
+                          ? "ring-4 ring-emerald-400 scale-110 shadow-emerald-400/30"
                           : "opacity-70 hover:opacity-100 hover:scale-105"
                           }`}
                       >
@@ -2006,7 +1981,7 @@ export default function ParentDashboard() {
                       <button
                         type="button"
                         onClick={() => setAvatarGenderTab("all")}
-                        className={`px-2.5 py-0.5 rounded-full transition-all cursor-pointer ${avatarGenderTab === "all" ? "bg-indigo-500 text-white font-black shadow-xs" : "text-stone-500"
+                        className={`px-2.5 py-0.5 rounded-full transition-all cursor-pointer ${avatarGenderTab === "all" ? "bg-emerald-500 text-white font-black shadow-xs" : "text-stone-500"
                           }`}
                       >
                         الكل
@@ -2014,7 +1989,7 @@ export default function ParentDashboard() {
                       <button
                         type="button"
                         onClick={() => setAvatarGenderTab("boy")}
-                        className={`px-2.5 py-0.5 rounded-full transition-all cursor-pointer ${avatarGenderTab === "boy" ? "bg-indigo-500 text-white font-black shadow-xs" : "text-stone-500"
+                        className={`px-2.5 py-0.5 rounded-full transition-all cursor-pointer ${avatarGenderTab === "boy" ? "bg-emerald-500 text-white font-black shadow-xs" : "text-stone-500"
                           }`}
                       >
                         الأولاد
@@ -2022,7 +1997,7 @@ export default function ParentDashboard() {
                       <button
                         type="button"
                         onClick={() => setAvatarGenderTab("girl")}
-                        className={`px-2.5 py-0.5 rounded-full transition-all cursor-pointer ${avatarGenderTab === "girl" ? "bg-indigo-500 text-white font-black shadow-xs" : "text-stone-500"
+                        className={`px-2.5 py-0.5 rounded-full transition-all cursor-pointer ${avatarGenderTab === "girl" ? "bg-emerald-500 text-white font-black shadow-xs" : "text-stone-500"
                           }`}
                       >
                         البنات
@@ -2039,18 +2014,23 @@ export default function ParentDashboard() {
                         accept="image/*"
                         className="hidden"
                         onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (file) processUploadedPhoto(file, (dataUrl) => setDraft({ ...draft, avatar: dataUrl }));
+                          pickPhoto(e.target.files?.[0], "draft");
+                          e.target.value = "";
                         }}
                       />
                       <button
                         type="button"
                         onClick={() => editPhotoInputRef.current?.click()}
-                        className="relative w-14 h-14 rounded-full border-2 border-dashed border-indigo-400 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex flex-col items-center justify-center transition-all cursor-pointer shadow-sm hover:scale-105 active:scale-95"
-                        title="رفع صورة أو شخصية خاصة من جهازك"
+                        onDragOver={(e) => e.preventDefault()}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          pickPhoto(e.dataTransfer.files?.[0], "draft");
+                        }}
+                        className="relative w-14 h-14 rounded-full border-2 border-dashed border-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex flex-col items-center justify-center transition-all cursor-pointer shadow-sm hover:scale-105 active:scale-95"
+                        title="ارفع صورة من جهازك (أو اسحبها وأفلتها هنا) ثم اضبطها بالقصّ والتكبير والتدوير"
                       >
                         <Camera className="w-5 h-5" />
-                        <span className="text-[8px] font-black mt-0.5">رفع صورة</span>
+                        <span className="text-[8px] font-black mt-0.5">صورة خاصة</span>
                       </button>
                     </div>
 
@@ -2080,7 +2060,7 @@ export default function ParentDashboard() {
                               }
                             }}
                             className={`relative w-14 h-14 rounded-full p-0.5 border-2 transition-all cursor-pointer ${isSelected
-                              ? "border-indigo-500 ring-4 ring-indigo-400/50 scale-110 shadow-lg bg-indigo-500/20"
+                              ? "border-emerald-500 ring-4 ring-emerald-400/50 scale-110 shadow-lg bg-emerald-500/20"
                               : isOwned
                                 ? "border-emerald-500/60 opacity-90 hover:opacity-100 hover:scale-105"
                                 : "border-stone-300 dark:border-stone-700 opacity-40 hover:opacity-60 grayscale hover:grayscale-0 cursor-not-allowed"
@@ -2091,7 +2071,7 @@ export default function ParentDashboard() {
 
                             {/* علامة الاختيار للمملوك المحدد */}
                             {isSelected && (
-                              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-indigo-500 text-white flex items-center justify-center shadow-sm font-black z-10">
+                              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-sm font-black z-10">
                                 <Check className="w-2.5 h-2.5 text-white" />
                               </span>
                             )}
@@ -2099,7 +2079,7 @@ export default function ParentDashboard() {
                             {/* قفل على الشخصيات غير المملوكة */}
                             {!isOwned && (
                               <div className="absolute inset-0 bg-stone-950/60 rounded-full flex flex-col items-center justify-center text-white backdrop-blur-[0.5px]">
-                                <Lock className="w-3.5 h-3.5 text-indigo-300" />
+                                <Lock className="w-3.5 h-3.5 text-emerald-300" />
                               </div>
                             )}
                           </button>
@@ -2126,7 +2106,7 @@ export default function ParentDashboard() {
 
           {/* ── 2. هندسة الورد القرآني وسورة الحفظ ── */}
           {(settingsFilter === "all" || settingsFilter === "quran") && (
-            <div className="card-nour p-5 sm:p-7 rounded-3xl space-y-5 shadow-lg border border-border/70">
+            <div className="dash-card p-5 sm:p-7 space-y-5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
                   <div className="w-9 h-9 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
@@ -2267,7 +2247,7 @@ export default function ParentDashboard() {
 
           {/* ── 3. انضباط وقت الشاشة وجدولة اللعب الصارمة ── */}
           {(settingsFilter === "all" || settingsFilter === "screen") && (
-            <div className="card-nour p-5 sm:p-7 rounded-3xl space-y-5 shadow-lg border border-border/70">
+            <div className="dash-card p-5 sm:p-7 space-y-5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
                   <div className="w-9 h-9 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
@@ -2331,7 +2311,7 @@ export default function ParentDashboard() {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="font-bold text-stone-900 dark:text-stone-100 text-xs sm:text-sm flex items-center gap-2">
-                      <Calendar className="w-4 h-4 text-indigo-500 dark:text-indigo-400" /> تفعيل جدول حظر وساعات اللعب المحددة
+                      <Calendar className="w-4 h-4 text-emerald-500 dark:text-emerald-400" /> تفعيل جدول حظر وساعات اللعب المحددة
                     </p>
                     <p className="text-[11px] text-muted-foreground mt-0.5">
                       تحديد ساعات وأيام محددة يُسمح فيها فقط بالدخول لركن الألعاب
@@ -2345,7 +2325,7 @@ export default function ParentDashboard() {
                       saveKidsSchedule(s);
                       toast({ title: s.enabled ? "تم تفعيل جدول اللعب" : "تم تعطيل جدول اللعب" });
                     }}
-                    className={`w-12 h-6 rounded-full transition-colors relative shrink-0 cursor-pointer ${schedule.enabled ? "bg-indigo-500" : "bg-stone-300 dark:bg-stone-700"
+                    className={`w-12 h-6 rounded-full transition-colors relative shrink-0 cursor-pointer ${schedule.enabled ? "bg-emerald-500" : "bg-stone-300 dark:bg-stone-700"
                       }`}
                   >
                     <div
@@ -2410,7 +2390,7 @@ export default function ParentDashboard() {
                                 saveKidsSchedule(s);
                               }}
                               className={`px-4 py-2 rounded-full text-xs font-black border transition-all cursor-pointer ${isAllowed
-                                ? "bg-indigo-500 text-white border-indigo-500 shadow-sm"
+                                ? "bg-emerald-500 text-white border-emerald-500 shadow-sm"
                                 : "bg-stone-100 dark:bg-stone-800 text-stone-500 border-stone-200 dark:border-stone-700"
                                 }`}
                             >
@@ -2428,9 +2408,9 @@ export default function ParentDashboard() {
 
           {/* ── 4. التنبيهات الذكية وإدارة جلسة اليوم ── */}
           {(settingsFilter === "all" || settingsFilter === "alerts") && (
-            <div className="card-nour p-5 sm:p-7 rounded-3xl space-y-5 shadow-lg border border-border/70">
+            <div className="dash-card p-5 sm:p-7 space-y-5">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                   <Bell className="w-5 h-5" />
                 </div>
                 <div>
@@ -2447,7 +2427,7 @@ export default function ParentDashboard() {
                 {/* تذكير الورد القرآني اليومي */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-secondary/40 border border-border/60">
                   <div className="flex items-center gap-2.5">
-                    <BellRing className="w-5 h-5 text-indigo-500 dark:text-indigo-400 shrink-0" />
+                    <BellRing className="w-5 h-5 text-emerald-500 dark:text-emerald-400 shrink-0" />
                     <div>
                       <p className="text-xs font-black text-foreground">تذكير الورد القرآني اليومي</p>
                       <p className="text-[10px] text-muted-foreground mt-0.5">
@@ -2483,7 +2463,7 @@ export default function ParentDashboard() {
                         toast({ title: s.dailyLessonEnabled ? "تذكير الورد مفعّل" : "أُوقف تذكير الورد" });
                       }}
                       className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold transition-all active:scale-95 ${reminder.dailyLessonEnabled
-                        ? "bg-indigo-500 text-white shadow-soft"
+                        ? "bg-emerald-500 text-white shadow-soft"
                         : "bg-secondary text-muted-foreground"
                         }`}
                     >
@@ -2513,7 +2493,7 @@ export default function ParentDashboard() {
           {/* ── 6. شريط الحفظ والتطبيق الملكي المزدوج الموحد ── */}
           <div className="sticky bottom-4 z-20 p-3 sm:p-4 rounded-3xl bg-stone-900/90 dark:bg-stone-900/95 backdrop-blur-md border-2 border-border/60 shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 text-stone-200 text-xs font-bold text-center sm:text-right">
-              <Sparkles className="w-4 h-4 text-indigo-400 shrink-0" />
+              <Sparkles className="w-4 h-4 text-emerald-400 shrink-0" />
               <span>جميع تعديلات إعدادات {draft.name || "الطفل"} جاهزة للحفظ والتطبيق الفوري</span>
             </div>
             <div className="flex items-center gap-2.5 w-full sm:w-auto">
@@ -2530,7 +2510,7 @@ export default function ParentDashboard() {
               <button
                 type="button"
                 onClick={saveChild}
-                className="flex-1 sm:flex-none px-6 py-3 rounded-full bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-600 hover:to-violet-700 text-white font-black flex items-center justify-center gap-2 active:scale-95 shadow-xl shadow-indigo-500/25 transition-all text-xs sm:text-sm cursor-pointer"
+                className="flex-1 sm:flex-none px-6 py-3 rounded-full bg-gradient-to-r from-emerald-500 to-amber-600 hover:from-emerald-600 hover:to-amber-700 text-white font-black flex items-center justify-center gap-2 active:scale-95 shadow-xl shadow-emerald-500/25 transition-all text-xs sm:text-sm cursor-pointer"
               >
                 <Check className="w-4 h-4" />
                 <span>حفظ وتطبيق الإعدادات بنجاح</span>
@@ -2547,11 +2527,11 @@ export default function ParentDashboard() {
         <div className="space-y-5 animate-fade-in">
           {/* أوضاع التطبيق — بطاقة الحالة */}
           <div
-            className={`rounded-3xl p-5 border-2 shadow-sm transition-all border-indigo-500/40 bg-gradient-to-br from-indigo-500/10 to-transparent`}
+            className={`rounded-3xl p-5 border-2 shadow-sm transition-all border-emerald-500/40 bg-gradient-to-br from-emerald-500/10 to-transparent`}
           >
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-12 h-12 rounded-full flex items-center justify-center shrink-0 shadow-xs bg-indigo-500/20 text-indigo-500 dark:text-indigo-400">
+                <div className="w-12 h-12 rounded-full flex items-center justify-center shrink-0 shadow-xs bg-emerald-500/20 text-emerald-500 dark:text-emerald-400">
                   {pureMode ? (
                     <Headphones className="w-6 h-6" />
                   ) : kidsLocked ? (
@@ -2574,7 +2554,7 @@ export default function ParentDashboard() {
                 </div>
               </div>
               <span
-                className={`text-xs font-black px-3 py-1.5 rounded-full shrink-0 flex items-center gap-1 bg-indigo-500/15 text-indigo-500 dark:text-indigo-400`}
+                className={`text-xs font-black px-3 py-1.5 rounded-full shrink-0 flex items-center gap-1 bg-emerald-500/15 text-emerald-500 dark:text-emerald-400`}
               >
                 <CheckCircle2 className="w-3.5 h-3.5" /> مُفعّل
               </span>
@@ -2589,10 +2569,10 @@ export default function ParentDashboard() {
           </div>
 
           {/* أوضاع التطبيق — بطاقات الاختيار */}
-          <div className="card-nour p-4 sm:p-5 rounded-3xl space-y-3 shadow-md border border-border/70">
+          <div className="dash-card p-4 sm:p-5 space-y-3">
             <div className="flex items-center justify-between">
               <p className="font-extrabold text-stone-900 dark:text-stone-100 text-sm flex items-center gap-2">
-                <Sliders className="w-4 h-4 text-indigo-500 dark:text-indigo-400" /> اختيار وضع التطبيق
+                <Sliders className="w-4 h-4 text-emerald-500 dark:text-emerald-400" /> اختيار وضع التطبيق
               </p>
               <span className="text-[11px] text-muted-foreground">اضغط للتبديل فوراً</span>
             </div>
@@ -2601,11 +2581,11 @@ export default function ParentDashboard() {
               <button
                 onClick={() => handleModeChange("flexible")}
                 className={`group relative p-3.5 rounded-2xl border-2 transition-all text-right active:scale-[0.98] flex items-start gap-3 ${!kidsLocked && !pureMode
-                  ? "border-indigo-500 bg-indigo-500/10 shadow-sm"
-                  : "border-border/60 bg-card hover:border-indigo-400/60"
+                  ? "border-emerald-500 bg-emerald-500/10 shadow-sm"
+                  : "border-border/60 bg-card hover:border-emerald-400/60"
                   }`}
               >
-                <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-indigo-500/20 text-indigo-500 dark:text-indigo-400">
+                <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-emerald-500/20 text-emerald-500 dark:text-emerald-400">
                   <RefreshCw className="w-5 h-5" />
                 </div>
                 <div className="flex-1 min-w-0">
@@ -2619,11 +2599,11 @@ export default function ParentDashboard() {
               <button
                 onClick={() => handleModeChange("kids")}
                 className={`group relative p-3.5 rounded-2xl border-2 transition-all text-right active:scale-[0.98] flex items-start gap-3 ${kidsLocked
-                  ? "border-indigo-500 bg-indigo-500/10 shadow-sm"
-                  : "border-border/60 bg-card hover:border-indigo-400/60"
+                  ? "border-emerald-500 bg-emerald-500/10 shadow-sm"
+                  : "border-border/60 bg-card hover:border-emerald-400/60"
                   }`}
               >
-                <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-indigo-500/20 text-indigo-500 dark:text-indigo-400">
+                <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-emerald-500/20 text-emerald-500 dark:text-emerald-400">
                   <Baby className="w-5 h-5" />
                 </div>
                 <div className="flex-1 min-w-0">
@@ -2637,11 +2617,11 @@ export default function ParentDashboard() {
               <button
                 onClick={() => handleModeChange("pure")}
                 className={`group relative p-3.5 rounded-2xl border-2 transition-all text-right active:scale-[0.98] flex items-start gap-3 ${pureMode
-                  ? "border-indigo-500 bg-indigo-500/10 shadow-sm"
-                  : "border-border/60 bg-card hover:border-indigo-500/50"
+                  ? "border-emerald-500 bg-emerald-500/10 shadow-sm"
+                  : "border-border/60 bg-card hover:border-emerald-500/50"
                   }`}
               >
-                <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-indigo-500/20 text-indigo-500">
+                <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-emerald-500/20 text-emerald-500">
                   <Headphones className="w-5 h-5" />
                 </div>
                 <div className="flex-1 min-w-0">
@@ -2655,13 +2635,13 @@ export default function ParentDashboard() {
           </div>
 
           {/* رمز الحماية لولي الأمر */}
-          <div className="card-nour p-4 sm:p-5 rounded-3xl space-y-3 shadow-md border border-border/70">
+          <div className="dash-card p-4 sm:p-5 space-y-3">
             <p className="font-extrabold text-stone-900 dark:text-stone-100 text-sm flex items-center gap-2">
-              <Lock className="w-4 h-4 text-indigo-500 dark:text-indigo-400" /> رمز حماية ولي الأمر (PIN)
+              <Lock className="w-4 h-4 text-emerald-500 dark:text-emerald-400" /> رمز حماية ولي الأمر (PIN)
             </p>
             <div className="flex items-center justify-between p-3.5 rounded-2xl bg-secondary/40 border border-border/60">
               <div className="flex items-center gap-2.5">
-                <KeyRound className="w-5 h-5 text-indigo-500 dark:text-indigo-400" />
+                <KeyRound className="w-5 h-5 text-emerald-500 dark:text-emerald-400" />
                 <div>
                   <p className="text-xs font-black text-foreground flex items-center gap-1.5">
                     {hasKidsPin() ? (
@@ -2682,7 +2662,7 @@ export default function ParentDashboard() {
               </div>
               <button
                 onClick={() => setShowPinDialog(true)}
-                className="px-4 py-2 rounded-full bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-600 hover:to-violet-700 text-white text-xs font-black active:scale-95 shadow-sm"
+                className="px-4 py-2 rounded-full bg-gradient-to-r from-emerald-500 to-amber-600 hover:from-emerald-600 hover:to-amber-700 text-white text-xs font-black active:scale-95 shadow-sm"
               >
                 {hasKidsPin() ? "تغيير الرمز" : "تعيين الرمز"}
               </button>
@@ -2705,9 +2685,9 @@ export default function ParentDashboard() {
           </div>
 
           {/* بطاقة الحماية الفولاذية: تثبيت الشاشة ومنع الطفل من الخروج في الهاتف */}
-          <div className="card-nour p-4 sm:p-5 rounded-3xl space-y-3.5 shadow-md border-2 border-indigo-500/30 bg-gradient-to-br from-indigo-500/5 via-card to-amber-500/5">
+          <div className="card-nour p-4 sm:p-5 rounded-3xl space-y-3.5 shadow-md border-2 border-emerald-500/30 bg-gradient-to-br from-emerald-500/5 via-card to-amber-500/5">
             <div className="flex items-center gap-2.5">
-              <span className="w-10 h-10 rounded-2xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+              <span className="w-10 h-10 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                 <ShieldCheck className="w-5 h-5" />
               </span>
               <div>
@@ -2722,15 +2702,15 @@ export default function ParentDashboard() {
 
             <div className="rounded-2xl bg-secondary/60 p-3.5 space-y-2 text-xs font-bold leading-relaxed border border-border/60">
               <p className="text-foreground flex items-center gap-1.5">
-                <span className="w-5 h-5 rounded-full bg-indigo-500 text-white text-[10px] flex items-center justify-center font-black">1</span>
+                <span className="w-5 h-5 rounded-full bg-emerald-500 text-white text-[10px] flex items-center justify-center font-black">1</span>
                 <span>في هواتف Android: افتح <strong>الإعدادات ← الحماية والأمان ← تثبيت التطبيق (App Pinning)</strong>.</span>
               </p>
               <p className="text-foreground flex items-center gap-1.5">
-                <span className="w-5 h-5 rounded-full bg-indigo-500 text-white text-[10px] flex items-center justify-center font-black">2</span>
+                <span className="w-5 h-5 rounded-full bg-emerald-500 text-white text-[10px] flex items-center justify-center font-black">2</span>
                 <span>فعّل خيار <strong>«طلب رمز قفل الهاتف قبل إلغاء التثبيت»</strong>.</span>
               </p>
               <p className="text-foreground flex items-center gap-1.5">
-                <span className="w-5 h-5 rounded-full bg-indigo-500 text-white text-[10px] flex items-center justify-center font-black">3</span>
+                <span className="w-5 h-5 rounded-full bg-emerald-500 text-white text-[10px] flex items-center justify-center font-black">3</span>
                 <span>اضغط زر التطبيقات الحديثة ثم انقر أيقونة التطبيق واختر <strong>«تثبيت / Pin»</strong>.</span>
               </p>
               <p className="text-emerald-700 dark:text-emerald-300 font-extrabold text-[11px] pt-1">
@@ -2740,11 +2720,11 @@ export default function ParentDashboard() {
           </div>
 
           {/* التحكم في ألعاب الطفل */}
-          <div className="card-nour p-4 sm:p-5 rounded-3xl space-y-3 shadow-md border border-border/70">
+          <div className="dash-card p-4 sm:p-5 space-y-3">
             <div className="flex items-center justify-between">
               <div>
                 <p className="font-extrabold text-stone-900 dark:text-stone-100 text-sm flex items-center gap-2">
-                  <Gamepad2 className="w-4 h-4 text-indigo-500 dark:text-indigo-400" /> إدارة ألعاب {profile.name || "الطفل"}
+                  <Gamepad2 className="w-4 h-4 text-emerald-500 dark:text-emerald-400" /> إدارة ألعاب {profile.name || "الطفل"}
                 </p>
                 <p className="text-xs text-muted-foreground mt-0.5">
                   الألعاب المخفية لا تظهر نهائياً للطفل في ركن الأطفال.
@@ -2830,7 +2810,7 @@ export default function ParentDashboard() {
           onClick={(e) => e.stopPropagation()}
         >
           <div className="flex items-center justify-between">
-            <h3 className="font-extrabold text-lg text-transparent bg-clip-text bg-gradient-to-l from-indigo-600 to-violet-600">إضافة بطل قرآني جديد</h3>
+            <h3 className="font-extrabold text-lg text-transparent bg-clip-text bg-gradient-to-l from-emerald-600 to-amber-600">إضافة بطل قرآني جديد</h3>
             <button
               onClick={() => setShowAddChild(false)}
               className="w-8 h-8 rounded-full bg-secondary text-secondary-foreground flex items-center justify-center active:scale-95"
@@ -2855,7 +2835,7 @@ export default function ParentDashboard() {
           </div>
 
           {/* خيارات التربية الأولية للبطل الجديد */}
-          <div className="space-y-2.5 p-3 rounded-2xl bg-gradient-to-br from-sky-500/10 via-violet-500/5 to-amber-500/10 border border-sky-500/25">
+          <div className="space-y-2.5 p-3 rounded-2xl bg-gradient-to-br from-sky-500/10 via-amber-500/5 to-amber-500/10 border border-sky-500/25">
             <div>
               <span className="block text-[10px] font-black text-sky-700 dark:text-sky-300 mb-1">هدف الورد اليومي</span>
               <div className="flex flex-wrap gap-1.5">
@@ -2932,7 +2912,7 @@ export default function ParentDashboard() {
             <div className="flex gap-2 mb-3">
               <button
                 onClick={() => setNewKid({ ...newKid, gender: "boy", avatar: KID_AVATARS_BOY[0] })}
-                className={`flex-1 py-2 rounded-full text-xs font-bold transition-all border ${newKid.gender === "boy" ? "bg-indigo-500/20 border-indigo-500 text-indigo-700 dark:text-indigo-300" : "bg-card text-muted-foreground"
+                className={`flex-1 py-2 rounded-full text-xs font-bold transition-all border ${newKid.gender === "boy" ? "bg-emerald-500/20 border-emerald-500 text-emerald-700 dark:text-emerald-300" : "bg-card text-muted-foreground"
                   }`}
               >
                 ولد
@@ -2953,7 +2933,7 @@ export default function ParentDashboard() {
               <button
                 type="button"
                 onClick={() => newKidPhotoInputRef.current?.click()}
-                className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 flex items-center gap-1 hover:underline cursor-pointer"
+                className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1 hover:underline cursor-pointer"
               >
                 <Camera className="w-3 h-3" />
                 <span>أو ارفع صورة خاصة</span>
@@ -2964,8 +2944,8 @@ export default function ParentDashboard() {
                 accept="image/*"
                 className="hidden"
                 onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) processUploadedPhoto(file, (dataUrl) => setNewKid({ ...newKid, avatar: dataUrl }));
+                  pickPhoto(e.target.files?.[0], "newKid");
+                  e.target.value = "";
                 }}
               />
             </div>
@@ -2973,7 +2953,7 @@ export default function ParentDashboard() {
               <button
                 type="button"
                 onClick={() => newKidPhotoInputRef.current?.click()}
-                className="w-10 h-10 rounded-full border border-dashed border-indigo-400 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center transition-all cursor-pointer"
+                className="w-10 h-10 rounded-full border border-dashed border-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center transition-all cursor-pointer"
                 title="رفع صورة خاصة من جهازك"
               >
                 <Camera className="w-4 h-4" />
@@ -2983,7 +2963,7 @@ export default function ParentDashboard() {
                   key={a}
                   onClick={() => setNewKid({ ...newKid, avatar: a })}
                   className={`w-10 h-10 rounded-full p-0.5 transition-all flex items-center justify-center ${newKid.avatar === a
-                    ? "ring-2 ring-indigo-500 scale-105 bg-indigo-500/20"
+                    ? "ring-2 ring-emerald-500 scale-105 bg-emerald-500/20"
                     : "bg-card hover:bg-secondary"
                     }`}
                 >
@@ -2995,7 +2975,7 @@ export default function ParentDashboard() {
 
           <button
             onClick={createChild}
-            className="w-full p-3 rounded-full bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-600 hover:to-violet-700 text-white font-black flex items-center justify-center gap-2 active:scale-95 shadow-md text-xs cursor-pointer"
+            className="w-full p-3 rounded-full bg-gradient-to-r from-emerald-500 to-amber-600 hover:from-emerald-600 hover:to-amber-700 text-white font-black flex items-center justify-center gap-2 active:scale-95 shadow-md text-xs cursor-pointer"
           >
             <Check className="w-5 h-5" /> إنشاء ملف الطفل
           </button>
@@ -3017,8 +2997,8 @@ export default function ParentDashboard() {
           onClick={(e) => e.stopPropagation()}
         >
           <div className="flex items-center justify-between">
-            <h3 className="font-extrabold text-base text-transparent bg-clip-text bg-gradient-to-l from-indigo-600 to-violet-600 flex items-center gap-1.5">
-              <KeyRound className="w-5 h-5 text-indigo-500 dark:text-indigo-400" /> رمز حماية ولي الأمر
+            <h3 className="font-extrabold text-base text-transparent bg-clip-text bg-gradient-to-l from-emerald-600 to-amber-600 flex items-center gap-1.5">
+              <KeyRound className="w-5 h-5 text-emerald-500 dark:text-emerald-400" /> رمز حماية ولي الأمر
             </h3>
             <button
               onClick={() => setShowPinDialog(false)}
@@ -3045,7 +3025,7 @@ export default function ParentDashboard() {
 
           <div className="space-y-1.5 pt-2 border-t border-border/50">
             <label className="text-xs font-bold text-muted-foreground flex items-center gap-1">
-              <HelpCircle className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" /> السؤال السري للاسترجاع (عند نسيان الرمز):
+              <HelpCircle className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" /> السؤال السري للاسترجاع (عند نسيان الرمز):
             </label>
             <select
               value={secQuestion}
@@ -3069,7 +3049,7 @@ export default function ParentDashboard() {
 
           <button
             onClick={saveNewPin}
-            className="w-full p-2.5 rounded-full bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-600 hover:to-violet-700 text-white font-black flex items-center justify-center gap-2 active:scale-95 shadow-md text-xs cursor-pointer"
+            className="w-full p-2.5 rounded-full bg-gradient-to-r from-emerald-500 to-amber-600 hover:from-emerald-600 hover:to-amber-700 text-white font-black flex items-center justify-center gap-2 active:scale-95 shadow-md text-xs cursor-pointer"
           >
             <Check className="w-4 h-4" /> حفظ الرمز وتفعيله
           </button>
@@ -3077,6 +3057,21 @@ export default function ParentDashboard() {
       </div>
     )
   }
+
+  {/* نافذة قصّ وضبط الصورة المرفوعة */}
+  {photoDraft && (
+    <PhotoCropper
+      file={photoDraft.file}
+      title={photoDraft.target === "draft" ? "اضبط صورة الطفل" : "اضبط صورة البطل الجديد"}
+      onCancel={() => setPhotoDraft(null)}
+      onConfirm={(dataUrl) => {
+        if (photoDraft.target === "draft") setDraft((d) => ({ ...d, avatar: dataUrl }));
+        else setNewKid((k) => ({ ...k, avatar: dataUrl }));
+        setPhotoDraft(null);
+        toast({ title: "تم تطبيق الصورة", description: "لا تنسَ الحفظ ليثبت التغيير." });
+      }}
+    />
+  )}
 
   {/* نافذة الأوسمة والإنجازات */ }
   { showBadges && <BadgesModal onClose={() => setShowBadges(false)} /> }

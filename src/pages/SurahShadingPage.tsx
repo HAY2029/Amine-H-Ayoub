@@ -233,38 +233,8 @@ export default function SurahShadingPage() {
   const dirtyRef = useRef(false);
   useEffect(() => { dirtyRef.current = !serverSavedStatus; }, [serverSavedStatus]);
 
-  // 💾 حفظ تلقائي في الخلفية (حاسوب + سيرفر + سحابة) دون أي تغيير في العرض:
-  //    (١) تُقرأ أحدث نسخة من المربعات لحظة الحفظ لا لحظة الجدولة، فلا يُكتب موضع قديم للمربع.
-  //    (٢) لا نحفظ في منتصف سحب/تحجيم مربع؛ نعيد الجدولة بعد انتهاء التفاعل.
-  //    (٣) لا نلمس التحديد ولا نُعيد تحميل الصفحة — لا قفز إلى الآية الأولى.
-  const boxesRef = useRef<AyahBox[]>([]);
-  useEffect(() => { boxesRef.current = boxes; }, [boxes]);
-  const [autosaveTick, setAutosaveTick] = useState(0);
-
-  useEffect(() => {
-    if (serverSavedStatus || boxes.length === 0) return;
-    const targetSrc = activePageSrc;
-    const timer = window.setTimeout(async () => {
-      if (isDraggingRef.current || isResizingRef.current) {
-        // المستخدم لا يزال يسحب/يُحجّم: أعِد الجدولة بدل الحفظ في منتصف التفاعل
-        setAutosaveTick((t) => t + 1);
-        return;
-      }
-      const snapshot = boxesRef.current;
-      if (snapshot.length === 0) return;
-      try {
-        await savePageAyahBoxes(targetSrc, snapshot);
-        if (activePageRef.current === targetSrc) {
-          setServerSavedStatus(true);
-        }
-        computeSurahBoxCounts();
-        setPagesVersion((v) => v + 1);
-      } catch (err) {
-        console.debug("Auto-save shading failed:", err);
-      }
-    }, 600);
-    return () => window.clearTimeout(timer);
-  }, [boxes, serverSavedStatus, activePageSrc, autosaveTick]);
+  // 💾 لا يوجد حفظ تلقائي للتظليل: التعديلات تبقى غير محفوظة (شارة «توجد تعديلات غير محفوظة»)
+  //    حتى يضغط المستخدم زر «حفظ التظليل بالسيرفر» بنفسه.
 
   // 🔒 الحفاظ على المربع المحدد عند أي تحديث خلفي للمربعات:
   //    إن فَقَد التحديد هدفه (تغيّر ترتيب/محتوى المربعات) نُعيد إيجاده بالمطابقة،
@@ -311,7 +281,8 @@ export default function SurahShadingPage() {
         } catch {}
 
         // مزامنة التظليلات وتعريفات السور من السيرفر
-        await syncCoordinatesFromServer().catch(() => {});
+        // محرر التظليل: نجلب دائماً أحدث نسخة (force) لأن هذا مكان التعديل
+        await syncCoordinatesFromServer({ force: true }).catch(() => {});
         await syncSurahRegistryFromServer().catch(() => {});
         if (!alive) return;
 
@@ -819,14 +790,30 @@ export default function SurahShadingPage() {
   const nextAyahForSelection = useCallback((): number => {
     const section = getPageSections(activePageSrc).find((s) => s.surah === selectedSurahNum);
     if (section) {
-      // أول آية غير مظللة في نطاق السورة على **هذه الصفحة** (بغض النظر عن صفحات أخرى)
-      const used = new Set(
-        boxes.filter((b) => b.surah === selectedSurahNum && b.ayah > 0).map((b) => b.ayah)
-      );
-      for (let a = section.startAyah; a <= section.endAyah; a++) {
-        if (!used.has(a)) return a;
+      // أرقام الآيات المظللة فعلاً لهذه السورة على **هذه الصفحة**
+      const surahBoxes = boxes.filter((b) => b.surah === selectedSurahNum && b.ayah > 0);
+      const used = new Set(surahBoxes.map((b) => b.ayah));
+
+      // إذا كان هناك مربع محدّد: أكمل بعده مباشرة (ونتجاوز أي رقم مستخدم بالفعل)
+      // بدل القفز إلى أول فجوة (كان هذا سبب رجوع الترقيم إلى الآية ١).
+      const selected = boxes[selectedIndex];
+      const anchor = selected && selected.surah === selectedSurahNum && selected.ayah > 0
+        ? selected.ayah
+        : 0;
+      if (anchor > 0) {
+        let a = anchor + 1;
+        while (used.has(a) && a <= section.endAyah) a++;
+        return a;
       }
-      return section.endAyah + 1;
+
+      // بلا تحديد: أكمل بعد آخر آية مظللة على الصفحة
+      if (surahBoxes.length > 0) {
+        const maxOnPage = Math.max(...surahBoxes.map((b) => b.ayah));
+        return Math.max(section.startAyah, maxOnPage + 1);
+      }
+
+      // صفحة نظيفة: ابدأ من أول آية للسورة على هذه الصفحة
+      return section.startAyah;
     }
 
     // صفحة غير معروفة: أكمل بعد أكبر آية محفوظة لهذه السورة
@@ -841,7 +828,7 @@ export default function SurahShadingPage() {
       });
     });
     return max + 1;
-  }, [activePageSrc, selectedSurahNum, boxes, collectSurahPages]);
+  }, [activePageSrc, selectedSurahNum, boxes, selectedIndex, collectSurahPages]);
 
   // 🔢 رقم الآية التالية للسورة عبر كل صفحاتها — لا يعود الترقيم إلى 1 في الصفحة الثانية
   const nextAyahForSurah = useCallback((num: number): number => {

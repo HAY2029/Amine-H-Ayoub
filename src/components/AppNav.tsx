@@ -194,6 +194,7 @@ export default function AppNav({
       <button
         key={p}
         data-nav-active={active}
+        data-tour={`nav-${p.replace(/\//g, "")}`}
         data-color-target={getTargetTag(p)}
         onClick={onClick}
         className={`group nav-pill relative flex items-center justify-center gap-1 sm:gap-1.5 md:gap-2 px-2 sm:px-2.5 md:px-3 lg:px-4 py-1.5 sm:py-2 rounded-full text-xs md:text-sm font-bold transition-all duration-300 active:scale-95 ${
@@ -335,7 +336,7 @@ export default function AppNav({
               const Icon = item.icon;
               const active = isActive(item.path);
               return (
-                <button key={item.path} onClick={item.onClick} className={`mobile-bottom-nav-item ${active ? "active" : ""}`} aria-label={item.label}>
+                <button key={item.path} onClick={item.onClick} data-tour={`nav-${item.path.replace(/\//g, "")}`} className={`mobile-bottom-nav-item ${active ? "active" : ""}`} aria-label={item.label}>
                   <div className="relative">
                     <Icon className={`w-5 h-5 transition-all duration-300 ${active ? "scale-110" : ""}`} />
                     {(item as any).locked && <Lock className="absolute -top-1 -right-1 w-2.5 h-2.5 text-amber-500 animate-pulse" />}

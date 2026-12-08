@@ -28,7 +28,7 @@ import Avatar from "../components/Avatar";
 import TreasureBox from "../components/TreasureBox";
 import QuranLockGateModal from "../components/QuranLockGateModal";
 import DailyRewardWheelModal from "../components/DailyRewardWheelModal";
-import { hasSpunWheelToday, canSpinWheelNow } from "../data/dailyWheel";
+import { hasSpunWheelToday, hasSeenWheelToday, canSpinWheelNow } from "../data/dailyWheel";
 import { toast } from "../hooks/use-toast";
 import { cn } from "../lib/utils";
 import { playCardFlipSfx, playStarCollectSfx } from "../utils/gameSfx";
@@ -349,8 +349,10 @@ export default function KidsShop() {
             >
               <Sparkles className="w-4 h-4 fill-stone-950 text-stone-950" />
               <span>عجلة البركة</span>
-              {!hasSpunWheelToday() && canSpinWheelNow().canSpin && (
-                <span className="w-2.5 h-2.5 rounded-full bg-red-600 animate-ping" />
+              {!hasSpunWheelToday() && !hasSeenWheelToday() && canSpinWheelNow().canSpin && (
+                <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[9px] font-black text-white shadow-sm animate-pulse">
+                  جاهزة
+                </span>
               )}
             </button>
             <div className="inline-flex items-center gap-1.5 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 font-black text-base px-4 h-11 border border-amber-500/30 shadow-inner">

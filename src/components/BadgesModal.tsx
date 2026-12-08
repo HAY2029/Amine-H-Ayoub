@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, type CSSProperties } from "react";
 import {
   X,
   Trophy,
@@ -15,10 +15,10 @@ import {
   CheckCircle2,
   Lock,
   Download,
-  Calendar,
   CalendarCheck,
   Library,
   Share2,
+  Check,
 } from "lucide-react";
 import {
   getBadgesList,
@@ -52,6 +52,9 @@ const ICON_COMPONENTS: Record<string, React.ComponentType<{ className?: string }
   CalendarCheck,
   Library,
 };
+
+/** يحذف «ال» التعريف من اسم اليوم لعرضه مختصراً (السبت ← سبت). */
+const shortDayName = (name: string): string => (name || "").replace(/^ال/, "");
 
 function formatDaysCount(count: number): string {
   if (count <= 0) return "0 يوم";
@@ -234,129 +237,175 @@ export default function BadgesModal({ onClose }: Props) {
         </div>
 
         {/* بركان الحماس (Volcano Streak) — تصميم بركاني متوهج بصهارة وحمم متصاعدة */}
-        <div className="volcano-streak-card shrink-0 rounded-3xl p-4 sm:p-5 border border-orange-500/35 space-y-3.5 relative mt-2 overflow-hidden">
-          <div className="volcano-lava-glow absolute -top-12 right-1/4 w-44 h-44 bg-orange-500/20 blur-[48px] rounded-full pointer-events-none" />
-          <div className="volcano-lava-glow absolute -bottom-12 left-1/4 w-48 h-48 bg-red-600/20 blur-[48px] rounded-full pointer-events-none" />
-          <span className="volcano-ember w-1.5 h-1.5 bg-amber-300 right-[18%]" style={{ ["--ember-dur" as string]: "2.8s", ["--ember-delay" as string]: "0s" }} aria-hidden />
-          <span className="volcano-ember w-2 h-2 bg-orange-400 right-[34%]" style={{ ["--ember-dur" as string]: "3.5s", ["--ember-delay" as string]: "0.9s" }} aria-hidden />
-          <span className="volcano-ember w-1.5 h-1.5 bg-yellow-300 right-[58%]" style={{ ["--ember-dur" as string]: "3.1s", ["--ember-delay" as string]: "1.5s" }} aria-hidden />
-          <span className="volcano-ember w-2 h-2 bg-red-400 right-[76%]" style={{ ["--ember-dur" as string]: "3.8s", ["--ember-delay" as string]: "0.5s" }} aria-hidden />
+        <div className="streak-glow relative shrink-0 mt-2 space-y-3 overflow-hidden rounded-[2rem] border border-orange-300/70 bg-gradient-to-b from-orange-500 via-orange-600 to-amber-600 p-4 sm:p-5">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 opacity-20"
+            style={{ backgroundImage: "radial-gradient(circle, rgba(255,255,255,0.9) 1.4px, transparent 1.5px)", backgroundSize: "24px 24px" }}
+          />
+          <div aria-hidden className="pointer-events-none absolute -left-10 -top-16 h-40 w-40 rounded-full bg-yellow-300/30 blur-3xl" />
+          <div aria-hidden className="pointer-events-none absolute -bottom-16 -right-8 h-44 w-44 rounded-full bg-red-500/25 blur-3xl" />
+          {/* شرارات صاعدة — أشكال جديدة خفيفة (CSS فقط) */}
+          {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+            <span
+              key={i}
+              aria-hidden
+              className="streak-ember"
+              style={{
+                left: `${10 + i * 12}%`,
+                "--delay": `${i * 0.42}s`,
+                "--dur": `${3 + (i % 3) * 0.8}s`,
+                "--ex": `${i % 2 === 0 ? -13 : 15}px`,
+              } as CSSProperties}
+            />
+          ))}
 
-          <div className="relative z-10 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              {/* أيقونة فوهة البركان المتوهجة (SVG مخصص بدون إيموجي) */}
-              <div className="relative shrink-0 w-14 h-14 rounded-2xl bg-gradient-to-b from-orange-950/90 to-stone-950 border border-orange-500/40 flex items-center justify-center shadow-[0_0_24px_rgba(249,115,22,0.45)]">
-                <svg viewBox="0 0 64 64" className="w-11 h-11" aria-hidden>
+          <div className="relative z-10 flex flex-col items-center">
+            <div className="relative flex h-40 w-full items-end justify-center">
+              <span className="pointer-events-none absolute top-0 select-none text-[7.5rem] font-black leading-none tabular-nums text-amber-100/40 sm:text-[9rem]">
+                {streakInfo.currentStreak}
+              </span>
+              <div className="streak-mascot relative z-10 -mb-1">
+                {/* هالة منقّطة بطيئة حول التميمة */}
+                <span
+                  aria-hidden
+                  className="streak-halo pointer-events-none absolute left-1/2 top-6 h-24 w-24 -translate-x-1/2 rounded-full border-2 border-dashed border-white/35 sm:h-28 sm:w-28"
+                />
+                <svg viewBox="0 0 120 150" className="h-32 w-24 drop-shadow-[0_10px_18px_rgba(120,53,15,0.45)] sm:h-36 sm:w-28" aria-hidden>
                   <defs>
-                    <linearGradient id="volcanoRock" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#572617" />
-                      <stop offset="100%" stopColor="#1c0b07" />
+                    <linearGradient id="streakFlame" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#FEF08A" />
+                      <stop offset="45%" stopColor="#FB923C" />
+                      <stop offset="100%" stopColor="#EA580C" />
                     </linearGradient>
-                    <linearGradient id="volcanoLava" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#fde047" />
-                      <stop offset="50%" stopColor="#f97316" />
-                      <stop offset="100%" stopColor="#dc2626" />
+                    <linearGradient id="streakBody" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stopColor="#FDE68A" />
+                      <stop offset="100%" stopColor="#F59E0B" />
                     </linearGradient>
                   </defs>
-                  <ellipse cx="32" cy="18" rx="11" ry="5" fill="#fb923c" opacity="0.45" />
-                  <path d="M8 56 L23 22 Q32 25 41 22 L56 56 Z" fill="url(#volcanoRock)" stroke="#9a3412" strokeWidth="1.5" />
-                  <path d="M23 22 Q32 26 41 22 L38 29 Q35 27 33 41 Q31 31 28 36 Q26 27 23 22 Z" fill="url(#volcanoLava)" />
-                  <path d="M28 16 Q30 10 32 15 Q35 8 37 16" fill="none" stroke="#fde047" strokeWidth="2.5" strokeLinecap="round" />
-                  <circle cx="26" cy="12" r="2" fill="#fde047" />
-                  <circle cx="38" cy="10" r="1.6" fill="#fb923c" />
+                  <ellipse cx="45" cy="134" rx="12" ry="6" fill="#92400E" opacity="0.5" />
+                  <ellipse cx="75" cy="134" rx="12" ry="6" fill="#92400E" opacity="0.5" />
+                  <rect x="31" y="70" width="58" height="62" rx="22" fill="url(#streakBody)" stroke="#B45309" strokeWidth="2" />
+                  <circle cx="27" cy="102" r="10" fill="#FDE68A" stroke="#B45309" strokeWidth="2" />
+                  <circle cx="93" cy="102" r="10" fill="#FDE68A" stroke="#B45309" strokeWidth="2" />
+                  <circle cx="46" cy="96" r="8" fill="#FFFFFF" />
+                  <circle cx="74" cy="96" r="8" fill="#FFFFFF" />
+                  <circle cx="47" cy="97" r="3.4" fill="#1C1917" />
+                  <circle cx="75" cy="97" r="3.4" fill="#1C1917" />
+                  <ellipse cx="60" cy="114" rx="6" ry="7.5" fill="#7C2D12" />
+                  <g className="streak-flame">
+                    <path d="M60 6 C74 28 84 33 78 49 C74 59 64 60 60 54 C56 60 46 59 42 49 C36 33 46 28 60 6 Z" fill="url(#streakFlame)" />
+                    <path d="M60 24 C66 36 70 41 66 49 C63 55 57 55 54 49 C50 41 54 36 60 24 Z" fill="#FEF3C7" opacity="0.9" />
+                  </g>
                 </svg>
               </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[11px] font-extrabold text-orange-300">بركان الحماس</span>
-                  <span className="text-[9px] font-black px-2 py-0.5 rounded-full bg-orange-500/20 text-amber-200 border border-orange-400/30">
-                    {streakInfo.currentStreak >= 7
-                      ? "ثوران أسطوري"
-                      : streakInfo.currentStreak >= 3
-                        ? "بركان ملتهب"
-                        : streakInfo.currentStreak >= 1
-                          ? "حمم متوهجة"
-                          : "جاهز للانطلاق"}
-                  </span>
-                </div>
-                <span className="block font-black text-2xl text-white leading-tight mt-0.5">
-                  {formatDaysCount(streakInfo.currentStreak)}
-                </span>
-                <span className="block text-[11px] text-orange-200/70 font-medium">
-                  أعلى ثوران: {formatDaysCount(streakInfo.longestStreak)}
-                </span>
-              </div>
             </div>
-            <span className="text-[11px] font-black text-stone-950 bg-gradient-to-r from-amber-300 via-orange-400 to-red-500 px-3 py-1.5 rounded-full shadow-[0_0_18px_rgba(249,115,22,0.5)] shrink-0 flex items-center gap-1">
-              {streakInfo.thisWeekDays[6] ? (
-                <>
-                  <CheckCircle2 className="w-3.5 h-3.5 inline" />
-                  <span>البركان مشتعل</span>
-                </>
-              ) : (
-                "أشعل اليوم"
-              )}
-            </span>
+            <h3 className="mt-1 text-center text-2xl font-black text-white drop-shadow-[0_2px_6px_rgba(124,45,18,0.55)]">
+              سلسلة الحماس!
+            </h3>
+            <p className="text-center text-[11px] font-bold text-orange-50/90">
+              {streakInfo.thisWeekDays[6]
+                ? "أحسنت! بركانك مشتعل النهاردة — واصل التلاوة"
+                : "اقرأ أو استمع لآية النهاردة عشان تشعل السلسلة"}
+            </p>
           </div>
 
-          {/* شريط أيام الأسبوع: فوهات بركانية متوهجة بالحمم */}
-          <div className="relative z-10 grid grid-cols-7 gap-1.5 pt-1" dir="rtl">
+          {/* أيام الأسبوع — مربّعات تأكيد مثل بطاقة السلسلة الأسطورية */}
+          <div className="relative z-10 grid grid-cols-7 gap-1.5" dir="rtl">
             {[0, 1, 2, 3, 4, 5, 6].map((idx) => {
               const active = streakInfo.thisWeekDays[idx];
               const isToday = idx === 6;
               return (
-                <div key={idx} className="flex flex-col items-center gap-1.5">
+                <div key={idx} className="flex flex-col items-center gap-1">
                   <div
-                    className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center font-black text-[13px] transition-all duration-300 ${
+                    className={`flex h-9 w-9 items-center justify-center rounded-xl text-[13px] font-black transition-all sm:h-10 sm:w-10 ${!active && isToday ? "streak-today " : ""}${
                       active
-                        ? "bg-gradient-to-b from-amber-300 via-orange-500 to-red-600 text-white ring-4 ring-orange-500/25 shadow-[0_0_16px_rgba(239,68,68,0.6)]"
+                        ? "bg-[#FDF3E3] text-orange-600 shadow-[0_3px_10px_rgba(124,45,18,0.35)]"
                         : isToday
-                          ? "bg-stone-950 text-orange-300 ring-2 ring-orange-500/70"
-                          : "bg-stone-950/90 text-stone-500 ring-2 ring-stone-800"
+                          ? "border-2 border-dashed border-white/85 bg-white/15 text-white"
+                          : "bg-white/15 text-white/60"
                     }`}
                   >
-                    {active ? <Flame className="w-5 h-5 fill-white text-white" /> : (streakInfo.dayNamesArr[idx] || "").slice(0, 1)}
+                    {active ? <Check className="h-4 w-4" strokeWidth={4} /> : (shortDayName(streakInfo.dayNamesArr[idx]).slice(0, 1) || "•")}
                   </div>
-                  <span
-                    className={`text-[10px] font-bold truncate w-full text-center ${
-                      isToday ? "text-orange-300" : active ? "text-amber-200/85" : "text-stone-500"
-                    }`}
-                  >
-                    {isToday ? "اليوم" : (streakInfo.dayNamesArr[idx] || "").replace("ال", "")}
+                  <span className={`text-[9px] font-black ${isToday ? "text-white" : "text-orange-50/85"}`}>
+                    {isToday ? "اليوم" : shortDayName(streakInfo.dayNamesArr[idx])}
                   </span>
                 </div>
               );
             })}
           </div>
 
-          {/* درع حماية البركان وإحصائية الشهر */}
-          <div className="relative z-10 flex items-center justify-between gap-2 rounded-2xl bg-orange-950/45 border border-orange-500/25 px-3 py-2">
-            <span className="flex items-center gap-2 text-[11px] font-bold text-orange-100">
-              <ShieldCheck className="w-4 h-4 text-amber-400" /> درع حماية البركان
-            </span>
-            <span className="text-[10px] font-black text-amber-200/90">
-              {streakInfo.currentStreak >= 7 ? "مفعّل (لا ينطفئ)" : `يُفتح عند 7 أيام (باقٍ ${Math.max(0, 7 - streakInfo.currentStreak)})`}
-            </span>
+          {/* أهداف السلسلة — صفوف تقدّم زي البطاقة الأسطورية */}
+          <div className="relative z-10 space-y-2 rounded-2xl bg-[#FDF3E3] p-3 shadow-inner">
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex items-center gap-2 text-[12px] font-black text-stone-800">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-orange-500 text-white">
+                  <Flame className="h-4 w-4" />
+                </span>
+                <span>هدف 30 يوماً متتالية</span>
+              </span>
+              <span className="shrink-0 rounded-full bg-orange-500/15 px-2 py-0.5 text-[10px] font-black text-orange-700">+100 نجمة</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="h-2 flex-1 overflow-hidden rounded-full bg-stone-300/70">
+                <div
+                  className="relative h-full overflow-hidden rounded-full bg-gradient-to-l from-orange-500 to-amber-400 transition-all"
+                  style={{ width: `${Math.min(100, (streakInfo.currentStreak / 30) * 100)}%` }}
+                >
+                  <span aria-hidden className="streak-bar-shine" />
+                </div>
+              </div>
+              <span className="shrink-0 text-[10px] font-bold text-stone-600">
+                {streakInfo.currentStreak >= 30 ? "تم بنجاح!" : `باقي ${30 - streakInfo.currentStreak} يوم`}
+              </span>
+            </div>
+
+            <div className="h-px bg-stone-300/70" />
+
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex items-center gap-2 text-[12px] font-black text-stone-800">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500 text-white">
+                  <ShieldCheck className="h-4 w-4" />
+                </span>
+                <span>درع حماية السلسلة (7 أيام)</span>
+              </span>
+              <span
+                className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-black ${
+                  streakInfo.currentStreak >= 7 ? "bg-emerald-500/15 text-emerald-700" : "bg-stone-500/15 text-stone-600"
+                }`}
+              >
+                {streakInfo.currentStreak >= 7 ? "مفعّل" : "مقفول"}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="h-2 flex-1 overflow-hidden rounded-full bg-stone-300/70">
+                <div
+                  className="relative h-full overflow-hidden rounded-full bg-gradient-to-l from-emerald-500 to-lime-400 transition-all"
+                  style={{ width: `${Math.min(100, (streakInfo.currentStreak / 7) * 100)}%` }}
+                >
+                  <span aria-hidden className="streak-bar-shine" />
+                </div>
+              </div>
+              <span className="shrink-0 text-[10px] font-bold text-stone-600">
+                {streakInfo.currentStreak >= 7 ? "محفوظ" : `باقي ${7 - streakInfo.currentStreak} يوم`}
+              </span>
+            </div>
           </div>
 
-          <div className="pt-2.5 border-t border-orange-500/20 flex items-center justify-between gap-2.5 relative z-10">
-            <div className="flex items-center gap-2.5">
-              <span className="w-8 h-8 rounded-xl bg-orange-500/20 text-orange-300 flex items-center justify-center font-black text-sm border border-orange-500/35">
-                <Calendar className="w-4 h-4 text-orange-300" />
-              </span>
-              <div>
-                <span className="text-xs font-black text-white block">
-                  أيام توهج البركان هذا الشهر: <span className="text-orange-300">{formatDaysCount(Math.max(streakInfo.monthActiveCount, streakInfo.currentStreak, 1))}</span>
-                </span>
-                <span className="text-[10px] text-orange-100/70 font-medium">
-                  {streakInfo.thisWeekDays[6] ? "أحسنت! واصل تغذية البركان بالتلاوة يومياً" : "اقرأ أو استمع لآية اليوم ليبقى البركان مشتعلاً"}
-                </span>
-              </div>
-            </div>
-            <span className="text-[10px] font-black px-2.5 py-1 rounded-full shrink-0 border bg-stone-950/80 border-orange-500/35 text-orange-200">
-              {weekActiveCount} / 7 هذا الأسبوع
-            </span>
+          {/* إحصاءات أسفل البطاقة */}
+          <div className="relative z-10 flex items-center justify-between gap-2 text-[10px] font-black text-orange-50">
+            <span>أعلى سلسلة: {formatDaysCount(streakInfo.longestStreak)}</span>
+            <span>{weekActiveCount} / 7 هذا الأسبوع</span>
+            <span>هذا الشهر: {formatDaysCount(Math.max(streakInfo.monthActiveCount, streakInfo.currentStreak, 1))}</span>
           </div>
+
+          <button
+            onClick={onClose}
+            className="relative z-10 w-full rounded-2xl bg-[#FDF3E3] py-3 text-sm font-black text-orange-700 shadow-md transition hover:brightness-105 active:scale-[0.98]"
+          >
+            متابعة
+          </button>
         </div>
 
         {/* بطاقة موحّدة: نموذج واحد للتحميل وآخر للمشاركة */}

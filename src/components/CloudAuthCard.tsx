@@ -1,6 +1,10 @@
 import { useState } from "react";
 import {
   AlertCircle,
+  CheckCircle2,
+  Cloud,
+  Eye,
+  EyeOff,
   LogIn,
   Loader2,
   Mail,
@@ -27,12 +31,14 @@ export default function CloudAuthCard({
   onSignedIn?: (email: string) => void;
   note?: string;
 }) {
-  const [mode, setMode] = useState<Mode>("up");
+  const [mode, setMode] = useState<Mode>("in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState<Mode | null>(null);
   const [askPin, setAskPin] = useState<Mode | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [doneEmail, setDoneEmail] = useState<string | null>(null);
   const pinRequired = hasKidsPin();
 
   /** رسالة فشل موحّدة (tsconfig بلا strict، فلا يعمل تضييق الاتحاد على !result.ok). */
@@ -41,13 +47,16 @@ export default function CloudAuthCard({
 
   const finish = async (m: Mode, usedEmail: string) => {
     setPassword("");
+    setShowPassword(false);
     setError(null);
     const user = await getCloudUser();
+    const email = user?.email ?? usedEmail;
+    setDoneEmail(email);
     toast({
       title: m === "in" ? "تم تسجيل الدخول" : "أُنشئ الحساب",
-      description: user?.email ?? usedEmail,
+      description: email,
     });
-    onSignedIn?.(user?.email ?? usedEmail);
+    onSignedIn?.(email);
   };
 
   const run = async (m: Mode) => {
@@ -81,7 +90,7 @@ export default function CloudAuthCard({
         await finish("up", mail);
         return;
       }
-      setError("أُنشئ الحساب، لكن خادم Supabase يطلب تأكيد البريد. أوقف «Confirm email» ثم أعد المحاولة.");
+      setError("أُنشئ الحساب. افتح رسالة التأكيد في بريدك ثم اضغط «تسجيل الدخول».");
       return;
     }
 
@@ -90,6 +99,7 @@ export default function CloudAuthCard({
   };
 
   const submit = (m: Mode) => {
+    if (busy) return;
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
       setError("اكتب بريداً إلكترونياً صحيحاً.");
       return;
@@ -116,86 +126,183 @@ export default function CloudAuthCard({
       aria-pressed={mode === value}
       className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-xs font-extrabold transition-all ${
         mode === value
-          ? "bg-card text-accent shadow-sm ring-1 ring-accent/40"
-          : "text-muted-foreground active:scale-[0.98]"
+          ? "bg-white text-emerald-800 shadow-sm ring-1 ring-emerald-600/25 dark:bg-stone-800 dark:text-emerald-300"
+          : "text-emerald-900/60 hover:text-emerald-900 dark:text-stone-400 dark:hover:text-stone-200"
       }`}
     >
       <Icon className="h-4 w-4" /> {label}
     </button>
   );
 
-  return (
-    <div className="space-y-2.5 rounded-2xl border border-border bg-background/60 p-3">
-      {note ? (
-        <p className="px-0.5 text-[11px] leading-relaxed text-muted-foreground">{note}</p>
-      ) : null}
+  const field =
+    "flex items-center gap-2.5 rounded-2xl border border-emerald-700/15 bg-white px-3.5 py-3 transition-colors focus-within:border-emerald-600 focus-within:ring-2 focus-within:ring-emerald-500/20 dark:border-stone-700 dark:bg-stone-900";
 
-      <div className="flex gap-1 rounded-2xl bg-secondary/70 p-1">
-        {tab("up", "إنشاء حساب", UserPlus)}
-        {tab("in", "تسجيل الدخول", LogIn)}
+  // «إنشاء حساب» له هويّة دافئة (عسليّة) مختلفة عن الدخول، وبنفس ألوان التطبيق.
+  const signUp = mode === "up" && !doneEmail;
+
+  return (
+    <div
+      className={`overflow-hidden rounded-3xl border shadow-[0_10px_30px_-16px_rgba(4,120,87,0.45)] transition-colors ${
+        signUp
+          ? "border-amber-500/35 bg-[#fffdf6] dark:border-amber-400/25 dark:bg-stone-950"
+          : "border-emerald-700/20 bg-white dark:border-stone-700 dark:bg-stone-950"
+      }`}
+    >
+      {/* ترويسة زمردية للدخول / عسليّة دافئة للحساب الجديد */}
+      <div
+        className={`relative overflow-hidden px-4 pb-4 pt-4 text-white transition-colors ${
+          signUp
+            ? "bg-[linear-gradient(100deg,#0f766e_0%,#15803d_22%,#ca8a04_62%,#f59e0b_100%)]"
+            : "bg-gradient-to-l from-emerald-800 via-teal-700 to-emerald-600"
+        }`}
+      >
+        <span className="pointer-events-none absolute -left-8 -top-10 h-24 w-24 rounded-full bg-white/10" />
+        <span className="pointer-events-none absolute -bottom-12 right-6 h-24 w-24 rounded-full bg-white/5" />
+
+        <div className="relative flex items-center gap-3">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/15 ring-1 ring-white/30">
+            {doneEmail ? <CheckCircle2 className="h-5 w-5" /> : <Cloud className="h-5 w-5" />}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-black leading-tight">
+              {doneEmail ? "حسابك متصل" : signUp ? "حساب جديد في دقيقة" : "حسابك السحابي"}
+            </p>
+            <p className={`mt-0.5 truncate text-[11px] font-bold ${signUp ? "text-amber-50/95" : "text-emerald-50/90"}`}>
+              {doneEmail
+                ? doneEmail
+                : signUp
+                  ? "بريد وكلمة سر… ويُحفظ كل تقدّم أطفالك"
+                  : "تقدّم أطفالك محفوظ ومُستعاد على أي جهاز"}
+            </p>
+          </div>
+          <span className="shrink-0 rounded-full bg-white/15 px-2 py-1 text-[10px] font-black ring-1 ring-white/20">
+            {signUp ? "مجاني" : "مزامنة فورية"}
+          </span>
+        </div>
       </div>
 
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          submit(mode);
-        }}
-        className="space-y-2"
-      >
-        <label className="flex items-center gap-2.5 rounded-2xl border border-border bg-card px-3.5 py-3 transition-colors focus-within:border-accent focus-within:ring-1 focus-within:ring-accent/40">
-          <Mail className="h-4 w-4 shrink-0 text-accent" />
-          <input
-            type="email"
-            value={email}
-            onChange={(event) => {
-              setEmail(event.target.value);
-              setError(null);
-            }}
-            placeholder="البريد الإلكتروني"
-            dir="ltr"
-            autoComplete="email"
-            inputMode="email"
-            className="w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
-          />
-        </label>
-
-        <label className="flex items-center gap-2.5 rounded-2xl border border-border bg-card px-3.5 py-3 transition-colors focus-within:border-accent focus-within:ring-1 focus-within:ring-accent/40">
-          <ShieldCheck className="h-4 w-4 shrink-0 text-accent" />
-          <input
-            type="password"
-            value={password}
-            onChange={(event) => {
-              setPassword(event.target.value);
-              setError(null);
-            }}
-            placeholder="كلمة السر"
-            autoComplete={mode === "in" ? "current-password" : "new-password"}
-            className="w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
-          />
-        </label>
-
-        {error && (
-          <div className="flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2">
-            <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-destructive" />
-            <p className="text-[11px] font-bold leading-relaxed text-destructive">{error}</p>
+      <div className="space-y-3 p-3.5">
+        {doneEmail ? (
+          <div className="flex items-start gap-2 rounded-2xl border border-emerald-600/25 bg-emerald-50 px-3 py-2.5 text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+            <p className="text-[11px] font-bold leading-relaxed">
+              تم تسجيل الدخول بنجاح. أي تغيير في التقدّم سيُرفع تلقائياً إلى حسابك.
+            </p>
           </div>
-        )}
+        ) : (
+          <>
+            {note ? (
+              <p className="px-0.5 text-[11px] leading-relaxed text-stone-500 dark:text-stone-400">{note}</p>
+            ) : null}
 
-        <button
-          type="submit"
-          disabled={busy !== null}
-          className="btn-gold w-full py-3.5 text-sm disabled:opacity-50 disabled:active:scale-100"
-        >
-          {busy ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : mode === "in" ? (
-            <LogIn className="h-4 w-4" />
-          ) : (
-            <UserPlus className="h-4 w-4" />
-          )}
-          {busy === "in" ? "جارٍ الدخول…" : busy === "up" ? "جارٍ إنشاء الحساب…" : mode === "in" ? "دخول" : "إنشاء الحساب"}
-        </button>
-      </form>
+            <div
+              className={`flex gap-1 rounded-2xl p-1 transition-colors ${
+                signUp ? "bg-amber-100/70 dark:bg-stone-900" : "bg-emerald-50 dark:bg-stone-900"
+              }`}
+            >
+              {tab("in", "تسجيل الدخول", LogIn)}
+              {tab("up", "إنشاء حساب", UserPlus)}
+            </div>
+
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                submit(mode);
+              }}
+              className="space-y-2.5"
+            >
+              <label className={field}>
+                <Mail className="h-4 w-4 shrink-0 text-emerald-600" />
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(event) => {
+                    setEmail(event.target.value);
+                    setError(null);
+                  }}
+                  placeholder="البريد الإلكتروني"
+                  dir="ltr"
+                  autoComplete="email"
+                  inputMode="email"
+                  enterKeyHint="next"
+                  className="w-full bg-transparent text-sm text-stone-900 outline-none placeholder:text-stone-400 dark:text-stone-100"
+                />
+              </label>
+
+              <label className={field}>
+                <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
+                <input
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(event) => {
+                    setPassword(event.target.value);
+                    setError(null);
+                  }}
+                  placeholder="كلمة السر"
+                  autoComplete={mode === "in" ? "current-password" : "new-password"}
+                  enterKeyHint="go"
+                  className="w-full bg-transparent text-sm text-stone-900 outline-none placeholder:text-stone-400 dark:text-stone-100"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? "إخفاء كلمة السر" : "إظهار كلمة السر"}
+                  title={showPassword ? "إخفاء كلمة السر" : "إظهار كلمة السر"}
+                  className="shrink-0 rounded-lg p-1 text-stone-400 transition-colors hover:text-emerald-700"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </label>
+
+              {signUp && !error && (
+                <ul className="grid gap-1 rounded-2xl border border-amber-500/25 bg-amber-50/70 px-3 py-2 text-[10.5px] font-bold leading-relaxed text-amber-900 dark:border-amber-400/20 dark:bg-amber-400/10 dark:text-amber-200">
+                  {["نجوم الطفل وتقدّمه محفوظة في حسابك", "يُستعاد كل شيء على أي جهاز", "ترجع لملف الطفل من أي متصفح"].map((line) => (
+                    <li key={line} className="flex items-start gap-1.5">
+                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+                      <span>{line}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              {error && (
+                <div className="flex items-start gap-2 rounded-xl border border-red-300/70 bg-red-50 px-3 py-2 dark:border-red-500/30 dark:bg-red-500/10">
+                  <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-600 dark:text-red-400" />
+                  <p className="text-[11px] font-bold leading-relaxed text-red-700 dark:text-red-300">{error}</p>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={busy !== null}
+                className={`flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-l py-3.5 text-sm font-black shadow-md transition-all active:scale-[0.99] disabled:opacity-60 disabled:active:scale-100 ${
+                  signUp
+                    ? "from-amber-500 to-amber-400 text-amber-950 shadow-amber-600/25 dark:from-amber-400 dark:to-amber-300"
+                    : "from-emerald-700 to-teal-600 text-white shadow-emerald-700/20 dark:from-emerald-600 dark:to-teal-500"
+                }`}
+              >
+                {busy ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : mode === "in" ? (
+                  <LogIn className="h-4 w-4" />
+                ) : (
+                  <UserPlus className="h-4 w-4" />
+                )}
+                {busy === "in" ? "جارٍ الدخول…" : busy === "up" ? "جارٍ إنشاء الحساب…" : mode === "in" ? "دخول" : "إنشاء الحساب"}
+              </button>
+            </form>
+
+            <p className="flex items-start gap-1.5 px-0.5 text-[10px] leading-relaxed text-stone-500 dark:text-stone-400">
+              <ShieldCheck className="mt-0.5 h-3 shrink-0 text-emerald-600" />
+              <span>
+                {mode === "in"
+                  ? "اكتب نفس البريد وكلمة السر التي استخدمتها عند إنشاء الحساب."
+                  : "كلمة السر ٦ أحرف على الأقل. احفظها لتدخل بها من أي جهاز."}
+              </span>
+            </p>
+          </>
+        )}
+      </div>
 
       {askPin && (
         <PinModal

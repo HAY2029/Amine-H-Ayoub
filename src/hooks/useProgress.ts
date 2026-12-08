@@ -42,19 +42,29 @@ function loadProgress(): ProgressData {
       listenedAyahs[key] = new Set(arr);
     }
 
-    // مزامنة فورية: ما يوجد في الواجهة من نجوم (points) ينتقل مباشرة إلى حساب الطفل في ركن الأطفال
-    if (typeof parsed.points === "number") {
-      const alreadySynced = localStorage.getItem("mushaf:interface_stars_synced_v3");
-      if (!alreadySynced) {
-        try { localStorage.setItem("mushaf:interface_stars_synced_v3", "1"); } catch { /* ignore */ }
-        setCoins(parsed.points);
-      }
-    }
-
     return { points: getCoins(), listenedAyahs };
   } catch {
     return { points: getCoins(), listenedAyahs: {} };
   }
+}
+
+/**
+ * ترحيل قديم: نقل نجوم واجهة التلاوات إلى حساب الطفل مرة واحدة.
+ * كان يُنفَّذ داخل useState(loadProgress) — أي أثناء رسم Index — فيُطلق حدث
+ * "mushaf:activeprofile" ويُحدّث KidsModeGuard أثناء رسم مكوّن آخر (تحذير React:
+ * "Cannot update a component while rendering a different component").
+ * الآن يُنفَّذ بعد الرسم فقط، من داخل useEffect.
+ */
+function migrateInterfaceStarsOnce(): void {
+  try {
+    if (localStorage.getItem("mushaf:interface_stars_synced_v3")) return;
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw) as SerializedData;
+    if (typeof parsed.points !== "number") return;
+    localStorage.setItem("mushaf:interface_stars_synced_v3", "1");
+    setCoins(parsed.points);
+  } catch { /* ignore */ }
 }
 
 function saveProgress(data: ProgressData) {
@@ -88,6 +98,8 @@ export function useProgress() {
       setCoinsState(current);
       setData((prev) => ({ ...prev, points: current }));
     };
+    // بعد الرسم فقط: ترحيل النجوم القديمة (يُطلق أحداثاً عامة)
+    migrateInterfaceStarsOnce();
     sync();
     window.addEventListener("mushaf:coins", sync);
     window.addEventListener("mushaf:activeprofile", sync);

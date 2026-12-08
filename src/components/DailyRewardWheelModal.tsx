@@ -6,12 +6,49 @@ import {
   WheelSegment,
   canSpinWheelNow,
   claimWheelPrize,
+  getDailyWheelItems,
+  markWheelSeenToday,
   pickWeightedWheelSegment,
 } from "../data/dailyWheel";
 import { getCoins, getProfile, formatCoins, type ShopItem } from "../data/kidsProfile";
-import Avatar, { AvatarFrame } from "./Avatar";
+import Avatar, { AvatarFrame, getAvatarSrc } from "./Avatar";
 import { cn } from "../lib/utils";
 import { playWheelSpinSfx, playVictoryFanfareSfx } from "../utils/gameSfx";
+
+/** لون معاينة حلقة الإطار حسب نوعه — يعطي شكل الإطار داخل العجلة. */
+const FRAME_RING_COLORS: Array<[string, string]> = [
+  ["rose", "#FB7185"],
+  ["silver", "#C9D3DE"],
+  ["bronze", "#CD7F32"],
+  ["gold", "#F4C63B"],
+  ["emerald", "#34D399"],
+  ["ruby", "#F43F5E"],
+  ["sapphire", "#60A5FA"],
+  ["amethyst", "#A78BFA"],
+  ["galaxy", "#8B5CF6"],
+  ["diamond", "#7DD3FC"],
+  ["crescent", "#FACC15"],
+  ["crown", "#F59E0B"],
+  ["supernova", "#FB7185"],
+  ["sultan", "#EAB308"],
+  ["mihrab", "#10B981"],
+  ["aurora", "#22D3EE"],
+  ["mushaf", "#8B5CF6"],
+  ["fajr", "#FDBA74"],
+  ["kaaba", "#D4AF37"],
+  ["aqua", "#2DD4BF"],
+  ["phoenix", "#F97316"],
+  ["wings", "#F5D0A9"],
+  ["andalus", "#2DD4BF"],
+  ["starter", "#FDE047"],
+];
+
+const frameRingColor = (value?: string): string => {
+  if (!value) return "#F4C63B";
+  const v = value.toLowerCase();
+  const hit = FRAME_RING_COLORS.find(([key]) => v.includes(key));
+  return hit ? hit[1] : "#F4C63B";
+};
 
 interface DailyRewardWheelModalProps {
   isOpen: boolean;
@@ -48,11 +85,18 @@ export default function DailyRewardWheelModal({ isOpen, onClose }: DailyRewardWh
 
   const profile = getProfile();
   const coins = getCoins();
+  // جوائز اليوم — صور الأفاتار/الإطار الحقيقية التي ستُمنح عند الوقوف عليها، وتتبدل تلقائياً كل يوم.
+  const dailyItems = getDailyWheelItems();
+  // صورة معاينة آمنة للإطار: صورة الطفل إن كانت صورة فعلية، وإلا شخصية افتراضية حسب النوع.
+  const framePreviewAvatar = /^(data:|blob:|https?:|\/uploads\/|img-)/.test(profile.avatar || "")
+    ? getAvatarSrc(profile.avatar)
+    : `/avatars/img-${profile.gender === "girl" ? "girl" : "boy"}-1.jpg`;
   const spinStatus = WHEEL_OPEN_FOR_TESTING
     ? { canSpin: true, reason: "ready" as const }
     : canSpinWheelNow();
 
   useEffect(() => {
+    if (isOpen) markWheelSeenToday();
     if (!isOpen && wheelSoundRef.current) {
       wheelSoundRef.current.stop();
       wheelSoundRef.current = null;
@@ -310,30 +354,83 @@ export default function DailyRewardWheelModal({ isOpen, onClose }: DailyRewardWh
 
                       const pathData = `M 180 180 L ${x1} ${y1} A 174 174 0 0 1 ${x2} ${y2} Z`;
 
-                      const textR = 114;
-                      const tx = 180 + textR * Math.cos(midA);
-                      const ty = 180 + textR * Math.sin(midA);
-                      const textRot = midA * (180 / Math.PI) + 90;
+                      const dailyItem = dailyItems[seg.id];
+                      const avatarSrc = dailyItem
+                        ? dailyItem.type === "avatar"
+                          ? getAvatarSrc(dailyItem.value)
+                          : dailyItem.type === "frame"
+                            ? framePreviewAvatar
+                            : null
+                        : null;
 
-                      const starR = 152;
-                      const sx = 180 + starR * Math.cos(midA);
-                      const sy = 180 + starR * Math.sin(midA);
+                      const medR = 24;
+                      const medDist = 126;
+                      const mx = 180 + medDist * Math.cos(midA);
+                      const my = 180 + medDist * Math.sin(midA);
+                      const clipId = `wheelPrize-${seg.id}`;
+                      const ringColor = seg.type === "frame" ? frameRingColor(dailyItem?.value) : "#fef3c7";
 
                       return (
                         <g key={seg.id}>
                           <path d={pathData} fill={seg.color} stroke="#fef3c7" strokeWidth="2.2" />
-                          <circle cx={sx} cy={sy} r="4.5" fill="#fde047" opacity="0.9" />
-                          <g transform={`translate(${tx}, ${ty}) rotate(${textRot})`}>
-                            <text
-                              textAnchor="middle"
-                              fill={seg.textColor}
-                              fontSize="13.5"
-                              fontWeight="900"
-                              fontFamily="Cairo, Tahoma, sans-serif"
-                            >
-                              {seg.label}
-                            </text>
-                          </g>
+
+                          {avatarSrc ? (
+                            <g>
+                              <defs>
+                                <clipPath id={clipId}>
+                                  <circle cx={mx} cy={my} r={medR} />
+                                </clipPath>
+                              </defs>
+                              <circle cx={mx} cy={my} r={medR + 3.5} fill="rgba(0,0,0,0.3)" />
+                              <image
+                                href={avatarSrc}
+                                x={mx - medR}
+                                y={my - medR}
+                                width={medR * 2}
+                                height={medR * 2}
+                                preserveAspectRatio="xMidYMid slice"
+                                clipPath={`url(#${clipId})`}
+                              />
+                              <circle
+                                cx={mx}
+                                cy={my}
+                                r={medR}
+                                fill="none"
+                                stroke={ringColor}
+                                strokeWidth={seg.type === "frame" ? 4.5 : 2.5}
+                              />
+                              {seg.type === "frame" && (
+                                <circle cx={mx} cy={my} r={medR + 3.5} fill="none" stroke="#fde047" strokeWidth="1.4" opacity="0.9" />
+                              )}
+                            </g>
+                          ) : (
+                            <g>
+                              <circle cx={mx} cy={my} r={medR} fill="rgba(0,0,0,0.25)" stroke="#fde047" strokeWidth="3" />
+                              <text
+                                x={mx}
+                                y={my - 2}
+                                textAnchor="middle"
+                                dominantBaseline="middle"
+                                fill="#FFFFFF"
+                                fontSize={seg.type === "jackpot" ? 11.5 : 14}
+                                fontWeight="900"
+                                fontFamily="Cairo, Tahoma, sans-serif"
+                              >
+                                {seg.stars}
+                              </text>
+                              <text
+                                x={mx}
+                                y={my + 13}
+                                textAnchor="middle"
+                                fill="#FEF08A"
+                                fontSize="9"
+                                fontWeight="900"
+                                fontFamily="Cairo, Tahoma, sans-serif"
+                              >
+                                ★
+                              </text>
+                            </g>
+                          )}
                         </g>
                       );
                     })}
