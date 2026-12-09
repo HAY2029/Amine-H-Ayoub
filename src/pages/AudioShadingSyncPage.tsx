@@ -1967,34 +1967,39 @@ export default function AudioShadingSyncPage() {
             {formatTimestamp(currentTime)}
           </span>
 
-          <button
-            onClick={stampCurrentBoxStart}
-            className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-black flex items-center gap-1.5 active:scale-95 transition-all"
-            title="وسم بداية الآية الحالية (B)"
-          >
-            <span className="w-4 h-4 rounded bg-black/25 text-[9px] flex items-center justify-center font-mono">1</span>
-            بداية الآية
-          </button>
-          <button
-            onClick={stampCurrentBoxEnd}
-            className={`px-3 py-2 rounded-xl text-stone-950 text-[11px] font-black flex items-center gap-1.5 active:scale-95 transition-all ${
-              activeSyncSpeaker === "kids" ? "bg-sky-400 hover:bg-sky-300" : "bg-amber-400 hover:bg-amber-300"
-            }`}
-            title="وسم النهاية ووصل بداية التالية (E)"
-          >
-            <span className="w-4 h-4 rounded bg-black/20 text-[9px] flex items-center justify-center font-mono">2</span>
-            نهاية + التالية
-          </button>
-          <button
-            onClick={stampCutInAyah}
-            className={`px-3 py-2 rounded-xl text-[11px] font-black flex items-center gap-1.5 active:scale-95 transition-all ${
-              awaitingPartStart ? "bg-fuchsia-500 text-white" : "bg-white/5 text-stone-300 border border-white/10 hover:bg-white/10"
-            }`}
-            title="قطع داخل نفس الآية (Shift+H)"
-          >
-            <span className="w-4 h-4 rounded bg-black/25 text-[9px] flex items-center justify-center font-mono">3</span>
-            {awaitingPartStart ? "بداية المقطع" : "نهاية المقطع"}
-          </button>
+          {/* سلسلة الوسم — خطوات متّصلة (١→٢→٣) */}
+          <div className="flex items-stretch rounded-2xl overflow-hidden border border-white/10 bg-black/30">
+            <button
+              onClick={stampCurrentBoxStart}
+              className="group px-4 py-2.5 text-white text-[11px] font-black flex items-center gap-2 active:scale-95 transition-all bg-emerald-600 hover:bg-emerald-500"
+              title="وسم بداية الآية الحالية (B)"
+            >
+              <span className="w-5 h-5 rounded-md bg-black/25 text-[10px] flex items-center justify-center font-mono">1</span>
+              <span>بداية</span>
+            </button>
+            <span className="flex items-center px-1 text-stone-500 text-xs select-none">›</span>
+            <button
+              onClick={stampCurrentBoxEnd}
+              className={`group px-4 py-2.5 text-stone-950 text-[11px] font-black flex items-center gap-2 active:scale-95 transition-all ${
+                activeSyncSpeaker === "kids" ? "bg-sky-400 hover:bg-sky-300" : "bg-amber-400 hover:bg-amber-300"
+              }`}
+              title="وسم النهاية ووصل بداية التالية (E)"
+            >
+              <span className="w-5 h-5 rounded-md bg-black/20 text-[10px] flex items-center justify-center font-mono">2</span>
+              <span>نهاية + التالية</span>
+            </button>
+            <span className="flex items-center px-1 text-stone-500 text-xs select-none">›</span>
+            <button
+              onClick={stampCutInAyah}
+              className={`group px-4 py-2.5 text-[11px] font-black flex items-center gap-2 active:scale-95 transition-all ${
+                awaitingPartStart ? "bg-fuchsia-500 text-white" : "bg-white/5 text-stone-300 hover:bg-white/10"
+              }`}
+              title="قطع داخل نفس الآية (Shift+H)"
+            >
+              <span className={`w-5 h-5 rounded-md text-[10px] flex items-center justify-center font-mono ${awaitingPartStart ? "bg-black/25 text-white" : "bg-white/10 text-stone-400"}`}>3</span>
+              <span>{awaitingPartStart ? "بداية المقطع" : "نهاية المقطع"}</span>
+            </button>
+          </div>
 
           <div className="flex-1" />
 
