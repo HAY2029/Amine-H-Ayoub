@@ -791,7 +791,7 @@ export default function QuranReader() {
   const [shadingSettings, setShadingSettings] = useState<ShadingSettings>(() => getLocalShadingSettings());
   const [hideShading, setHideShading] = useState<boolean>(() => getLocalShadingSettings().hidden);
   const [shadingOpacity, setShadingOpacity] = useState<number>(() => getLocalShadingSettings().opacity);
-  const [activeSpeaker, setActiveSpeaker] = useState<Speaker>(() => getLocalShadingSettings().speaker as Speaker);
+  const [activeSpeaker, setActiveSpeaker] = useState<Speaker>("teacher");
   const [shadingTheme, setShadingThemeState] = useState<ShadingTheme>(() => {
     const s = getLocalShadingSettings();
     return SHADING_THEMES.find(t => t.key === s.theme) || SHADING_THEMES[0];
