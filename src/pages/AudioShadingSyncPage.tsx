@@ -94,6 +94,59 @@ interface DetectionPreview {
   includeBasmalah: boolean;
 }
 
+/**
+ * حقل توقيت بوحدات الثانية: لا يعدّل القيمة إلا بعد التأكيد (Enter أو الخروج من الحقل).
+ * الحقل القديم كان يحفظ كل ضغطة مفتاح، فيتغير التوقيت بمجرد اللمس أو الكتابة الناقصة.
+ */
+function TimingNumberInput({
+  value,
+  onCommit,
+  className,
+  placeholder,
+}: {
+  value: number | undefined;
+  onCommit: (next: number) => void;
+  className?: string;
+  placeholder?: string;
+}) {
+  const asText = (v: number | undefined) => (v === undefined || Number.isNaN(v) ? "" : String(v));
+  const [draft, setDraft] = useState<string>(asText(value));
+  const editingRef = useRef(false);
+
+  useEffect(() => {
+    if (!editingRef.current) setDraft(asText(value));
+  }, [value]);
+
+  const revert = () => setDraft(asText(value));
+
+  const commit = () => {
+    editingRef.current = false;
+    const text = draft.trim().replace(",", ".");
+    if (!text) { revert(); return; }
+    const num = Number(text);
+    if (!Number.isFinite(num) || num < 0) { revert(); return; }
+    const rounded = Number(num.toFixed(2));
+    if (rounded !== value) onCommit(rounded);
+  };
+
+  return (
+    <input
+      type="number"
+      step="0.05"
+      value={draft}
+      placeholder={placeholder}
+      onFocus={() => { editingRef.current = true; }}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") { e.preventDefault(); (e.target as HTMLInputElement).blur(); }
+        else if (e.key === "Escape") { e.preventDefault(); revert(); (e.target as HTMLInputElement).blur(); }
+      }}
+      className={className}
+    />
+  );
+}
+
 export default function AudioShadingSyncPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -744,19 +797,36 @@ export default function AudioShadingSyncPage() {
     const stampTime = Number(currentTime.toFixed(2));
     const isKid = activeSyncSpeaker === "kids";
     const currentAyah = selectedBox.ayah;
+    const currentStart = isKid ? selectedBox.kidsStart : selectedBox.audioStart;
+
+    // منع النهاية أن تسبق البداية (كان ينتج توقيتاً معكوساً عند الضغط قبل بداية الآية)
+    if (currentStart !== undefined && stampTime <= currentStart) {
+      toast({
+        title: "النهاية قبل البداية",
+        description: `بداية ${selectedBox.label || `الآية ${currentAyah}`} هي ${formatTimestamp(currentStart)}. قدّم الصوت بعدها ثم اضغط E.`,
+        variant: "destructive",
+      });
+      return;
+    }
 
     // 1. تسجيل نهاية الآية الحالية
-    updateBoxTiming(activePageSrc, selectedBoxIndex, isKid ? selectedBox.kidsStart : selectedBox.audioStart, stampTime, activeSyncSpeaker);
+    updateBoxTiming(activePageSrc, selectedBoxIndex, currentStart, stampTime, activeSyncSpeaker);
 
-    // 2. البحث عن الآية التالية (قد تكون في الصفحة الثانية من السورة)
-    const nextItem = surahBoxes.find(({ box }) => box.ayah > currentAyah);
+    // 2. البحث عن الآية التالية كوحدة كاملة (كل أسطرها في كل صفحاتها)
+    const nextGroup = [...groupedSurahBoxes]
+      .sort((a, b) => a.box.ayah - b.box.ayah)
+      .find((g) => g.box.ayah > currentAyah);
+    const nextTarget = nextGroup?.targets[0];
+    const nextEnd = nextGroup ? (isKid ? nextGroup.box.kidsEnd : nextGroup.box.audioEnd) : undefined;
 
     // 3. الربط المتسلسل التلقائي (ربط نهاية هذه الآية مع بداية الآية التالية فوراً دون أي فراغ زمني)
-    if (autoChain && nextItem) {
-      updateBoxTiming(nextItem.page, nextItem.originalIndex, stampTime, isKid ? nextItem.box.kidsEnd : nextItem.box.audioEnd, activeSyncSpeaker);
+    if (autoChain && nextGroup && nextTarget) {
+      // نُبقي نهاية الآية التالية صالحة: إن كانت قبل البداية الجديدة نحذفها
+      const safeNextEnd = nextEnd !== undefined && nextEnd > stampTime ? nextEnd : undefined;
+      updateBoxTiming(nextTarget.page, nextTarget.index, stampTime, safeNextEnd, activeSyncSpeaker);
       toast({
         title: isKid ? "ربط متسلسل للطفل" : "ربط متسلسل للمعلم",
-        description: `تم وسم نهاية آية ${currentAyah} وربط بداية آية ${nextItem.box.ayah} تلقائياً عند ${formatTimestamp(stampTime)} (فاصل 0ms)`,
+        description: `تم وسم نهاية آية ${currentAyah} وربط بداية آية ${nextGroup.box.ayah} تلقائياً عند ${formatTimestamp(stampTime)} (فاصل 0ms)`,
       });
     } else {
       toast({
@@ -766,8 +836,8 @@ export default function AudioShadingSyncPage() {
     }
 
     // 4. الانتقال التلقائي للآية التالية — مع الانتقال لصفحتها إن كانت في الصفحة الأخرى
-    if (nextItem) {
-      selectBox(nextItem.page, nextItem.originalIndex);
+    if (nextGroup && nextTarget) {
+      selectBox(nextTarget.page, nextTarget.index);
     }
   };
 
@@ -859,34 +929,67 @@ export default function AudioShadingSyncPage() {
       return;
     }
 
-    let bridgedCount = 0;
-    for (let i = 0; i < groups.length - 1; i++) {
-      const curBox = groups[i].box;
-      const nextGroup = groups[i + 1];
-      const nextBox = nextGroup.box;
-      const nextTarget = nextGroup.targets[0];
+    const getStart = (b: AyahBox) => (isKid ? b.kidsStart : b.audioStart);
+    const getEnd = (b: AyahBox) => (isKid ? b.kidsEnd : b.audioEnd);
 
-      const curEnd = isKid ? curBox.kidsEnd : curBox.audioEnd;
-      const curStart = isKid ? curBox.kidsStart : curBox.audioStart;
-      const nextStart = isKid ? nextBox.kidsStart : nextBox.audioStart;
-
-      if (curEnd !== undefined && curEnd > 0) {
-        if (nextStart === undefined || Math.abs(nextStart - curEnd) > 0.01) {
-          // سد الفاصل: بداية الآية التالية = نهاية الآية الحالية تماماً (في أي صفحة)
-          updateBoxTiming(nextTarget.page, nextTarget.index, curEnd, isKid ? nextBox.kidsEnd : nextBox.audioEnd, activeSyncSpeaker);
-          bridgedCount++;
-        }
-      } else if (curEnd === undefined && nextStart !== undefined && curStart !== undefined && nextStart > curStart) {
-        // إذا كانت بداية التالية محددة ونهاية الحالية فارغة: إكمال النهاية
-        const curTarget = groups[i].targets[0];
-        updateBoxTiming(curTarget.page, curTarget.index, curStart, nextStart, activeSyncSpeaker);
-        bridgedCount++;
+    // خطة واحدة محسوبة من لقطة واحدة، ثم تُطبَّق مرة واحدة.
+    // (الطريقة القديمة كانت تقرأ قيماً قديمة أثناء الحلقة فيتكوّن فاصل أو توقيت معكوس)
+    const plan = groups.map((g) => ({ ayah: g.box.ayah, start: getStart(g.box), end: getEnd(g.box) }));
+    for (let i = 0; i < plan.length - 1; i++) {
+      const cur = plan[i];
+      const next = plan[i + 1];
+      // نهاية الآية فارغة وبداية التالية معروفة: نكمل النهاية عند بداية التالية
+      if (cur.end === undefined && next.start !== undefined) cur.end = next.start;
+      // سد الفاصل: بداية التالية = نهاية الحالية تماماً
+      if (cur.end !== undefined && cur.end > 0 && (next.start === undefined || Math.abs(next.start - cur.end) > 0.01)) {
+        next.start = cur.end;
       }
+      // لا نترك نهاية قبل بدايتها
+      if (cur.start !== undefined && cur.end !== undefined && cur.end < cur.start) cur.end = cur.start;
     }
+    // آخر آية في السورة: نصلح نهايتها إن كانت قبل بدايتها
+    const lastPlan = plan[plan.length - 1];
+    if (lastPlan.start !== undefined && lastPlan.end !== undefined && lastPlan.end < lastPlan.start) {
+      lastPlan.end = lastPlan.start;
+    }
+
+    const byAyah = new Map(plan.map((p) => [p.ayah, p]));
+    const snapshot = pageBoxMapRef.current;
+    const nextMap: Record<string, AyahBox[]> = {};
+    let changedAyahs = 0;
+    const changedKeys = new Set<string>();
+
+    Object.keys(snapshot).forEach((page) => {
+      nextMap[page] = (snapshot[page] ?? []).map((b) => {
+        if (b.surah !== selectedSurahNum) return b;
+        const p = byAyah.get(b.ayah);
+        if (!p) return b;
+        const updated: AyahBox = isKid
+          ? { ...b, ...(p.start !== undefined ? { kidsStart: p.start } : {}), ...(p.end !== undefined ? { kidsEnd: p.end } : {}) }
+          : { ...b, ...(p.start !== undefined ? { audioStart: p.start } : {}), ...(p.end !== undefined ? { audioEnd: p.end } : {}) };
+        if (updated.audioStart === b.audioStart && updated.audioEnd === b.audioEnd
+          && updated.kidsStart === b.kidsStart && updated.kidsEnd === b.kidsEnd) return b;
+        changedKeys.add(`${b.surah}:${b.ayah}`);
+        return updated;
+      });
+    });
+
+    changedAyahs = changedKeys.size;
+    if (changedAyahs === 0) {
+      toast({
+        title: "الآيات متصلة بالفعل",
+        description: `كل آيات سورة ${selectedSurah?.name || selectedSurahNum} متصلة بفواصل صفرية — لا شيء لتعديله.`,
+      });
+      return;
+    }
+
+    dirtySyncRef.current = true;
+    pageBoxMapRef.current = nextMap;
+    setPageBoxMap(nextMap);
 
     toast({
       title: "تم سد الفواصل والربط التلقائي بنجاح!",
-      description: `تم ربط ومحاذاة ${bridgedCount} فاصل بين آيات سورة ${selectedSurah?.name || selectedSurahNum} لسماع متصل بلا انقطاع!`,
+      description: `تم ربط ومحاذاة ${changedAyahs} آية في سورة ${selectedSurah?.name || selectedSurahNum} لسماع متصل بلا انقطاع!`,
     });
   };
 
@@ -2787,21 +2890,17 @@ export default function AudioShadingSyncPage() {
                             : "bg-black/40 border-white/5 text-stone-400"
                         }`}>
                           <span className="text-[10px] font-bold">المعلم:</span>
-                          <input
-                            type="number"
-                            step="0.05"
-                            value={box.audioStart ?? ""}
+                          <TimingNumberInput
+                            value={box.audioStart}
                             placeholder="بدء"
-                            onChange={(e) => updateBoxTiming(rowPage, originalIndex, parseFloat(e.target.value) || 0, box.audioEnd, "teacher")}
+                            onCommit={(n) => updateBoxTiming(rowPage, originalIndex, n, box.audioEnd, "teacher")}
                             className="w-14 bg-transparent text-amber-300 font-bold outline-none text-left"
                           />
                           <span>→</span>
-                          <input
-                            type="number"
-                            step="0.05"
-                            value={box.audioEnd ?? ""}
+                          <TimingNumberInput
+                            value={box.audioEnd}
                             placeholder="نهاية"
-                            onChange={(e) => updateBoxTiming(rowPage, originalIndex, box.audioStart, parseFloat(e.target.value) || 0, "teacher")}
+                            onCommit={(n) => updateBoxTiming(rowPage, originalIndex, box.audioStart, n, "teacher")}
                             className="w-14 bg-transparent text-amber-300 font-bold outline-none text-left"
                           />
                         </div>
@@ -2813,21 +2912,17 @@ export default function AudioShadingSyncPage() {
                             : "bg-black/40 border-white/5 text-stone-400"
                         }`}>
                           <span className="text-[10px] font-bold">الطفل:</span>
-                          <input
-                            type="number"
-                            step="0.05"
-                            value={box.kidsStart ?? ""}
+                          <TimingNumberInput
+                            value={box.kidsStart}
                             placeholder="بدء"
-                            onChange={(e) => updateBoxTiming(rowPage, originalIndex, parseFloat(e.target.value) || 0, box.kidsEnd, "kids")}
+                            onCommit={(n) => updateBoxTiming(rowPage, originalIndex, n, box.kidsEnd, "kids")}
                             className="w-14 bg-transparent text-sky-300 font-bold outline-none text-left"
                           />
                           <span>→</span>
-                          <input
-                            type="number"
-                            step="0.05"
-                            value={box.kidsEnd ?? ""}
+                          <TimingNumberInput
+                            value={box.kidsEnd}
                             placeholder="نهاية"
-                            onChange={(e) => updateBoxTiming(rowPage, originalIndex, box.kidsStart, parseFloat(e.target.value) || 0, "kids")}
+                            onCommit={(n) => updateBoxTiming(rowPage, originalIndex, box.kidsStart, n, "kids")}
                             className="w-14 bg-transparent text-sky-300 font-bold outline-none text-left"
                           />
                         </div>
