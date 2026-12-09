@@ -676,11 +676,12 @@ export default function AudioShadingSyncPage() {
 
   // تحديث وقت المربع: عند وجود نفس رقم الآية والسورة يعمم التوقيت على جميع مربعات تلك الآية
   const dirtySyncRef = useRef(false);
+  // null في start/end يعني "امسح هذه القيمة" — undefined يعني "لا تغيّرها"
   const updateBoxTiming = (
     page: string,
     index: number,
-    start?: number,
-    end?: number,
+    start?: number | null,
+    end?: number | null,
     speakerOverride?: "teacher" | "kids",
   ) => {
     dirtySyncRef.current = true;
@@ -689,8 +690,8 @@ export default function AudioShadingSyncPage() {
     if (!targetBox) return;
     const targetSurah = targetBox.surah;
     const targetAyah = targetBox.ayah;
-    const s = start !== undefined ? Number(start.toFixed(2)) : undefined;
-    const e = end !== undefined ? Number(end.toFixed(2)) : undefined;
+    const s = start === null ? null : start !== undefined ? Number(start.toFixed(2)) : undefined;
+    const e = end === null ? null : end !== undefined ? Number(end.toFixed(2)) : undefined;
 
     // التعميم يشمل كل صفحات السورة: الآية الممتدة على صفحتين لها التوقيت نفسه
     setPageBoxMap((prev) => {
@@ -701,8 +702,12 @@ export default function AudioShadingSyncPage() {
         const boxes = prev[key].map((b) => {
           if (b.surah !== targetSurah || b.ayah !== targetAyah) return b;
           const updated: AyahBox = sp === "kids"
-            ? { ...b, ...(s !== undefined ? { kidsStart: s } : {}), ...(e !== undefined ? { kidsEnd: e } : {}) }
-            : { ...b, ...(s !== undefined ? { audioStart: s } : {}), ...(e !== undefined ? { audioEnd: e } : {}) };
+            ? { ...b,
+                ...(s === null ? { kidsStart: undefined } : s !== undefined ? { kidsStart: s } : {}),
+                ...(e === null ? { kidsEnd: undefined } : e !== undefined ? { kidsEnd: e } : {}) }
+            : { ...b,
+                ...(s === null ? { audioStart: undefined } : s !== undefined ? { audioStart: s } : {}),
+                ...(e === null ? { audioEnd: undefined } : e !== undefined ? { audioEnd: e } : {}) };
           const differs = updated.audioStart !== b.audioStart || updated.audioEnd !== b.audioEnd
             || updated.kidsStart !== b.kidsStart || updated.kidsEnd !== b.kidsEnd;
           if (!differs) return b;
@@ -788,6 +793,56 @@ export default function AudioShadingSyncPage() {
     toast({
       title: isKid ? "تم تسجيل بداية تلاوة الطفل" : "تم تسجيل بداية تلاوة المعلم",
       description: `${selectedBox.label || `الآية ${selectedBox.ayah}`} بدأت عند ${formatTimestamp(stampTime)} (مطبقة على كل مقاطع الآية)`,
+    });
+  };
+
+  /**
+   * النقر على رقم الآية يوسم توقيتها من الصوت الحالي للوضع النشط (المعلم أو الطفل):
+   * الضغطة الأولى = البداية، الثانية = النهاية، والثالثة = إعادة وسم البداية من جديد.
+   */
+  const stampAyahNumber = (page: string, index: number) => {
+    const box = (pageBoxMapRef.current[page] ?? [])[index];
+    if (!box) return;
+    const isKid = activeSyncSpeaker === "kids";
+    const stampTime = Number(currentTime.toFixed(2));
+    const start = isKid ? box.kidsStart : box.audioStart;
+    const end = isKid ? box.kidsEnd : box.audioEnd;
+    const ayahName = box.label || (box.ayah === 0 ? "البسملة" : `الآية ${box.ayah}`);
+    const speakerName = isKid ? "الطفل" : "المعلم";
+
+    selectBox(page, index);
+
+    if (start === undefined) {
+      updateBoxTiming(page, index, stampTime, end !== undefined && end <= stampTime ? null : undefined, activeSyncSpeaker);
+      toast({
+        title: `بداية ${speakerName} لـ${ayahName}`,
+        description: `وُضعت البداية عند ${formatTimestamp(stampTime)}. انقر الرقم مرة أخرى عند نهاية التلاوة لوضع النهاية.`,
+      });
+      return;
+    }
+
+    if (end === undefined) {
+      if (stampTime <= start) {
+        toast({
+          title: "النهاية قبل البداية",
+          description: `بداية ${ayahName} هي ${formatTimestamp(start)}. قدّم الصوت بعدها ثم انقر الرقم مرة أخرى.`,
+          variant: "destructive",
+        });
+        return;
+      }
+      updateBoxTiming(page, index, undefined, stampTime, activeSyncSpeaker);
+      toast({
+        title: `نهاية ${speakerName} لـ${ayahName}`,
+        description: `وُضعت النهاية عند ${formatTimestamp(stampTime)}. صارت الآية موسمة كاملة.`,
+      });
+      return;
+    }
+
+    // موسمة بالكامل: النقرة التالية تعيد بدء الوسم من وقت الصوت الحالي
+    updateBoxTiming(page, index, stampTime, stampTime < end ? undefined : null, activeSyncSpeaker);
+    toast({
+      title: `إعادة وسم ${ayahName}`,
+      description: `البداية الآن ${formatTimestamp(stampTime)}. انقر الرقم عند النهاية لوضعها من جديد.`,
     });
   };
 
@@ -2759,6 +2814,9 @@ export default function AudioShadingSyncPage() {
                 <Layers className="w-4 h-4 text-amber-400" />
                 <span>آيات السورة ({syncStats.totalAyahs} آية · {surahBoxes.length} مربع · {surahPagesList.length} صفحة):</span>
                 <span className="text-[10px] font-bold text-stone-400">صفّ واحد لكل آية</span>
+                <span className="text-[10px] text-amber-300/80 font-bold">
+                  انقر رقم الآية: الضغطة الأولى بداية، والثانية نهاية من وقت الصوت الحالي
+                </span>
               </span>
               <span className="text-[10px] text-stone-400 font-mono">
                 المتحدث النشط: {activeSyncSpeaker === "kids" ? "الطفل" : "المعلم"}
@@ -2846,7 +2904,14 @@ export default function AudioShadingSyncPage() {
                         <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${isSynced ? "bg-emerald-400" : "bg-stone-500"}`} />
                         <div>
                           <div className="text-xs font-bold text-white flex items-center gap-1.5">
-                            <span>{box.label || (box.ayah === 0 ? "بسملة" : `الآية ${box.ayah}`)}</span>
+                            <button
+                              type="button"
+                              onClick={(e) => { e.stopPropagation(); stampAyahNumber(rowPage, originalIndex); }}
+                              className="rounded-md px-1.5 -mx-0.5 hover:bg-white/15 active:bg-white/25 transition-colors text-right"
+                              title={`انقر على رقم الآية لتوسم توقيت ${activeSyncSpeaker === "kids" ? "الطفل" : "المعلم"} من الصوت الحالي: الضغطة الأولى بداية، والثانية نهاية`}
+                            >
+                              {box.label || (box.ayah === 0 ? "بسملة" : `الآية ${box.ayah}`)}
+                            </button>
                             {(box.parts?.length ?? 0) > 1 && (
                               <span
                                 className="text-[9px] font-mono font-black px-1.5 py-0.5 rounded-full bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/30"
