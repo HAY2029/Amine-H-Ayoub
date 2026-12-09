@@ -6,7 +6,7 @@ import {
   ChevronRight, Scissors, Upload, Download, RefreshCw, Zap, CheckCircle2,
   Clock, FastForward, Rewind, Layers, Sliders, Music, FileAudio, Bookmark,
   SlidersHorizontal, Radio, Sun, Moon, GraduationCap, Baby, Link2, HardDrive,
-  Cloud, Info, CheckCheck, Repeat, Headphones, Wand2
+  Info, CheckCheck, Repeat, Headphones, Wand2
 } from "lucide-react";
 import { getAllSurahs, getSurahByNumber, SurahInfo } from "@/data/quranData";
 import { getSurahAudioUrl, getFallbackAudioUrl } from "@/data/audioUrls";
