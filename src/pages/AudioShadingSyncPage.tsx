@@ -1725,8 +1725,8 @@ export default function AudioShadingSyncPage() {
 
       if (!silent) {
         toast({
-          title: "تم الحفظ الشامل في الحاسوب والسيرفر!",
-          description: `تم حفظ ${teacherSyncedAyahs.length} آية للمعلم و ${kidsSyncedAyahs.length} آية للطفل، مع حفظ معلومات سورة ${selectedSurah?.name || selectedSurahNum} في ملفات المشروع وسيرفر التخزين.`,
+          title: "تم الحفظ في ملفات الحاسوب المحلية",
+          description: `تم حفظ ${teacherSyncedAyahs.length} آية للمعلم و ${kidsSyncedAyahs.length} آية للطفل، مع معلومات سورة ${selectedSurah?.name || selectedSurahNum} في ملفات المشروع المحلية.`,
         });
       }
     } catch (e) {
@@ -1792,8 +1792,10 @@ export default function AudioShadingSyncPage() {
     cutPhase.mode === "awaitStart";
 
   return (
-    <div className="sync-studio min-h-screen bg-[#0a0f0d] text-stone-200 font-sans select-none flex flex-col" dir="rtl">
+    <div className="sync-studio min-h-screen bg-[#070d14] text-stone-200 font-sans select-none flex flex-col" dir="rtl">
       <AppNav />
+      {/* خلفية الاستوديو: توهّج علوي هادئ يعطي عمقاً بدون تشتيت */}
+      <div className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(900px_420px_at_88%_-8%,rgba(34,211,238,0.10),transparent),radial-gradient(700px_360px_at_6%_4%,rgba(245,158,11,0.07),transparent)]" />
 
       {/* عنصر الصوت المباشر مع استمرارية التشغيل والتحكم الحصري بالملفات */}
       <audio
@@ -1851,8 +1853,9 @@ export default function AudioShadingSyncPage() {
         }}
       />
 
-      {/* شريط الرأس الفاخر */}
-      <header className="border-b border-white/10 bg-black/60 backdrop-blur-md px-4 py-3 sticky top-0 z-40 flex items-center justify-between gap-3 flex-wrap">
+      {/* 🎛️ رأس الاستوديو: هوية جديدة + اللاعب وأزرار الوسم في صفّ واحد */}
+      <header className="sticky top-0 z-40 border-b border-cyan-400/15 bg-[#070d14]/95 backdrop-blur-xl shadow-[0_10px_40px_-20px_rgba(34,211,238,0.45)]">
+      <div className="max-w-[1700px] mx-auto px-4 pt-14 sm:pt-3 pb-2 flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-3">
           <button
             onClick={() => navigate("/surah-shading")}
@@ -1861,27 +1864,23 @@ export default function AudioShadingSyncPage() {
             <ArrowRight className="w-4 h-4" />
             <span>لوحة التظليل</span>
           </button>
-          <div className="flex items-center gap-2">
-            <div className={`w-9 h-9 rounded-xl flex items-center justify-center border transition-all ${
+          <div className="flex items-center gap-2.5">
+            <div className={`w-10 h-10 rounded-2xl flex items-center justify-center border transition-all ${
               activeSyncSpeaker === "kids"
-                ? "bg-sky-500/15 border-sky-500/30 text-sky-400"
-                : "bg-amber-500/15 border-amber-500/30 text-amber-400"
+                ? "bg-sky-500/15 border-sky-400/40 text-sky-300 shadow-lg shadow-sky-500/20"
+                : "bg-amber-500/15 border-amber-400/40 text-amber-300 shadow-lg shadow-amber-500/20"
             }`}>
               {activeSyncSpeaker === "kids" ? <Baby className="w-5 h-5" /> : <GraduationCap className="w-5 h-5" />}
             </div>
             <div>
-              <h1 className="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
-                <span>استوديو ربط التظليل بموقع الصوت</span>
-                <span className={`text-[10px] px-2 py-0.5 rounded-full font-mono border ${
-                  activeSyncSpeaker === "kids"
-                    ? "bg-sky-500/20 text-sky-300 border-sky-500/30"
-                    : "bg-amber-500/20 text-amber-300 border-amber-500/30"
-                }`}>
-                  {activeSyncSpeaker === "kids" ? "Kid Sync" : "Teacher Sync"}
+              <h1 className="text-sm sm:text-base font-black text-white tracking-tight">
+                استوديو المزامنة
+                <span className="ms-2 text-[11px] font-mono font-normal text-cyan-300/80">
+                  {selectedSurah?.name ? `سورة ${selectedSurah.name}` : `سورة ${selectedSurahNum}`} · صفحة {activePageSrc.replace("/pages/", "").replace(".jpg", "")}
                 </span>
               </h1>
-              <p className="text-[11px] text-stone-400">
-                حفظ متزامن في الحاسوب والسيرفر مع توحيد توقيتات الآيات المتكررة
+              <p className="text-[10px] text-stone-400">
+                التظليل والتوقيت يُحفظان في ملفات الحاسوب المحلية
               </p>
             </div>
           </div>
@@ -1892,42 +1891,7 @@ export default function AudioShadingSyncPage() {
           {/* شارات الحفظ على الحاسوب والسيرفر */}
           <div className="hidden sm:flex items-center gap-1.5 text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-1.5 rounded-xl border border-emerald-500/30">
             <HardDrive className="w-3.5 h-3.5" />
-            <span>حاسوب</span>
-            <span>+</span>
-            <Cloud className="w-3.5 h-3.5" />
-            <span>سيرفر</span>
-          </div>
-
-          {/* أزرار سريعة تبقى في الأعلى أثناء التمرير: تشغيل، بداية، نهاية، تكرار */}
-          <div className="flex items-center bg-black/50 p-1 rounded-xl border border-white/10">
-            <button
-              onClick={togglePlay}
-              title="تشغيل / إيقاف (مسافة)"
-              className="px-2 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 text-stone-300 hover:text-white"
-            >
-              {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-            </button>
-            <button
-              onClick={stampCurrentBoxStart}
-              title="وسم بداية الآية الحالية (B)"
-              className="px-2 py-1.5 rounded-lg text-[11px] font-black text-amber-300 hover:bg-white/10"
-            >
-              بداية
-            </button>
-            <button
-              onClick={stampCurrentBoxEnd}
-              title="وسم النهاية والانتقال للآية التالية (E)"
-              className="px-2 py-1.5 rounded-lg text-[11px] font-black text-sky-300 hover:bg-white/10"
-            >
-              نهاية
-            </button>
-            <button
-              onClick={() => selectedBox && toggleLoopSelectedBox(selectedBox)}
-              title="تكرار الآية الحالية (L)"
-              className={`px-2 py-1.5 rounded-lg text-[11px] font-black hover:bg-white/10 ${isLooping ? "text-emerald-400" : "text-stone-400"}`}
-            >
-              تكرار
-            </button>
+            <span>ملفات محلية</span>
           </div>
 
           {/* تبديل المعلم / الطفل */}
@@ -1965,9 +1929,87 @@ export default function AudioShadingSyncPage() {
             }`}
           >
             <Save className="w-4 h-4" />
-            <span>{isSaving ? "جاري الحفظ..." : "حفظ الكل (حاسوب + سيرفر)"}</span>
+            <span>{isSaving ? "جاري الحفظ..." : "حفظ الكل (محلي)"}</span>
           </button>
         </div>
+
+        {/* الصف الثاني: اللاعب + خطوات الوسم الثلاث بضغطة واحدة */}
+        <div className="max-w-[1700px] mx-auto px-4 pb-3 flex items-center gap-2 flex-nowrap overflow-x-auto sm:flex-wrap sm:overflow-visible">
+          <div className="flex items-center gap-1 bg-black/50 border border-white/10 rounded-xl p-1">
+            <button
+              onClick={() => seek(currentTime - 1)}
+              className="px-2 py-1.5 rounded-lg text-[11px] font-bold text-stone-400 hover:text-white"
+              title="تراجع ثانية"
+            >
+              -1s
+            </button>
+            <button
+              onClick={togglePlay}
+              className={`w-9 h-9 rounded-lg flex items-center justify-center text-black ${
+                activeSyncSpeaker === "kids" ? "bg-sky-400" : "bg-amber-400"
+              }`}
+              title="تشغيل / إيقاف (Space)"
+            >
+              {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+            </button>
+            <button
+              onClick={() => seek(currentTime + 1)}
+              className="px-2 py-1.5 rounded-lg text-[11px] font-bold text-stone-400 hover:text-white"
+              title="تقديم ثانية"
+            >
+              +1s
+            </button>
+          </div>
+
+          <span className={`px-3 py-2 rounded-xl font-mono font-bold text-sm bg-black/60 border ${
+            activeSyncSpeaker === "kids" ? "text-sky-300 border-sky-500/25" : "text-amber-300 border-amber-500/25"
+          }`}>
+            {formatTimestamp(currentTime)}
+          </span>
+
+          <button
+            onClick={stampCurrentBoxStart}
+            className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-black flex items-center gap-1.5 active:scale-95 transition-all"
+            title="وسم بداية الآية الحالية (B)"
+          >
+            <span className="w-4 h-4 rounded bg-black/25 text-[9px] flex items-center justify-center font-mono">1</span>
+            بداية الآية
+          </button>
+          <button
+            onClick={stampCurrentBoxEnd}
+            className={`px-3 py-2 rounded-xl text-stone-950 text-[11px] font-black flex items-center gap-1.5 active:scale-95 transition-all ${
+              activeSyncSpeaker === "kids" ? "bg-sky-400 hover:bg-sky-300" : "bg-amber-400 hover:bg-amber-300"
+            }`}
+            title="وسم النهاية ووصل بداية التالية (E)"
+          >
+            <span className="w-4 h-4 rounded bg-black/20 text-[9px] flex items-center justify-center font-mono">2</span>
+            نهاية + التالية
+          </button>
+          <button
+            onClick={stampCutInAyah}
+            className={`px-3 py-2 rounded-xl text-[11px] font-black flex items-center gap-1.5 active:scale-95 transition-all ${
+              awaitingPartStart ? "bg-fuchsia-500 text-white" : "bg-white/5 text-stone-300 border border-white/10 hover:bg-white/10"
+            }`}
+            title="قطع داخل نفس الآية (Shift+H)"
+          >
+            <span className="w-4 h-4 rounded bg-black/25 text-[9px] flex items-center justify-center font-mono">3</span>
+            {awaitingPartStart ? "بداية المقطع" : "نهاية المقطع"}
+          </button>
+
+          <div className="flex-1" />
+
+          <div className="flex items-center gap-2 text-[10px] font-mono text-stone-400">
+            <span className="flex items-center gap-1">
+              <span className="w-2 h-2 rounded-full bg-amber-400" />
+              {syncStats.teacherSyncedCount}/{syncStats.totalAyahs}
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="w-2 h-2 rounded-full bg-sky-400" />
+              {syncStats.kidsSyncedCount}/{syncStats.totalAyahs}
+            </span>
+          </div>
+        </div>
+      </div>
       </header>
 
       {/* المحتوى الرئيسي */}
@@ -2925,25 +2967,39 @@ export default function AudioShadingSyncPage() {
                     <div
                       key={`sync-row-${box.surah}-${box.ayah}-${rowPage}`}
                       onClick={() => selectBox(rowPage, originalIndex)}
-                      className={`p-3 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-3 ${
+                      className={`relative overflow-hidden p-3 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-3 ${
                         isSelected
-                          ? (activeSyncSpeaker === "kids" ? "bg-sky-500/15 border-sky-400 shadow-lg ring-1 ring-sky-400/40" : "bg-amber-500/15 border-amber-400 shadow-lg ring-1 ring-amber-400/40")
+                          ? (activeSyncSpeaker === "kids"
+                              ? "bg-sky-500/12 border-sky-400/80 shadow-[0_12px_30px_-18px_rgba(56,189,248,0.9)]"
+                              : "bg-amber-500/12 border-amber-400/80 shadow-[0_12px_30px_-18px_rgba(245,158,11,0.9)]")
                           : isCurrentlyPlaying
-                          ? "bg-emerald-500/20 border-emerald-400 shadow-md ring-1 ring-emerald-400"
+                          ? "bg-emerald-500/12 border-emerald-400/70"
                           : isSynced
-                          ? "bg-white/5 border-white/10 hover:bg-white/10"
-                          : "bg-red-500/5 border-red-500/20 hover:bg-red-500/10"
+                          ? "bg-white/[0.03] border-white/10 hover:border-white/20 hover:bg-white/[0.06]"
+                          : "bg-rose-500/[0.06] border-rose-500/25 hover:bg-rose-500/10"
                       }`}
                     >
+                      <span className={`absolute inset-y-2 right-0 w-1 rounded-full ${
+                        isSelected
+                          ? (activeSyncSpeaker === "kids" ? "bg-sky-400" : "bg-amber-400")
+                          : isCurrentlyPlaying
+                          ? "bg-emerald-400"
+                          : isSynced
+                          ? "bg-emerald-400/40"
+                          : "bg-rose-400/50"
+                      }`} />
                       {/* معلومات المربع ورقم الآية */}
-                      <div className="flex items-center gap-2.5 min-w-[130px]">
-                        <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${isSynced ? "bg-emerald-400" : "bg-stone-500"}`} />
+                      <div className="flex items-center gap-2.5 min-w-[150px]">
                         <div>
                           <div className="text-xs font-bold text-white flex items-center gap-1.5">
                             <button
                               type="button"
                               onClick={(e) => { e.stopPropagation(); stampAyahNumber(rowPage, originalIndex); }}
-                              className="rounded-md px-1.5 -mx-0.5 hover:bg-white/15 active:bg-white/25 transition-colors text-right"
+                              className={`min-w-[34px] h-8 px-2 rounded-xl text-[13px] font-black text-center transition-all active:scale-95 border ${
+                                isSynced
+                                  ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-200 hover:bg-emerald-500/25"
+                                  : "bg-white/5 border-white/15 text-stone-200 hover:bg-white/15"
+                              }`}
                               title={`انقر على رقم الآية لتوسم توقيت ${activeSyncSpeaker === "kids" ? "الطفل" : "المعلم"} من الصوت الحالي: الضغطة الأولى بداية، والثانية نهاية`}
                             >
                               {box.label || (box.ayah === 0 ? "بسملة" : `الآية ${box.ayah}`)}

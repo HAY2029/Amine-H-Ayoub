@@ -605,6 +605,136 @@ const writeSavedCoordinates = (saved: Record<string, AyahBox[]>) => {
   } catch { /* ignore */ }
 };
 
+/** آخر نسخة سحابية كاملة، تُحفظ قبل كل كتابة جديدة حتى يمكن الاسترجاع */
+const CLOUD_BACKUP_KEY = "mushaf:ayahCoordinates:backup:v1";
+const CLOUD_BACKUP_AT_KEY = "mushaf:ayahCoordinates:backupAt:v1";
+const CLOUD_BACKUP_EVERY_MS = 60 * 1000;
+
+/** السحابة تخزّن أحياناً {version, pages} وأحياناً الخريطة مباشرة — نوحّد الشكل */
+const splitCloudValue = (raw: unknown): Record<string, AyahBox[]> | null => {
+  if (!raw || typeof raw !== "object") return null;
+  const wrapped = raw as { pages?: unknown };
+  const pages = wrapped.pages && typeof wrapped.pages === "object" ? wrapped.pages : raw;
+  return pages as Record<string, AyahBox[]>;
+};
+
+/** قراءة نسخة السيرفر (بدون شرط الإصدار — للاسترجاع وللدمج قبل الكتابة) */
+export const readCloudCoordinates = async (): Promise<Record<string, AyahBox[]> | null> => {
+  if (!hasValidSupabaseKey()) return null;
+  try {
+    const { data } = await supabase.from("store").select("value").eq("key", CALIBRATION_STORAGE_KEY).maybeSingle();
+    const pages = splitCloudValue(data?.value as unknown);
+    if (!pages || Object.keys(pages).length === 0) return null;
+    return pages;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * 🛡️ رفع التظليل إلى السحابة دون فقدان أي صفحة:
+ * نقرأ النسخة السحابية أولاً، ونُبقي أي صفحة موجودة عليها وغير موجودة في النسخة المحلية،
+ * ونحفظ السابقة في نسخة احتياطية. كان الرفع يستبدل السحابة بنسخة المتصفح، فتُمسح
+ * صفحات ظُلِّلت على جهاز آخر أو بعد تصفير المتصفح.
+ */
+export const pushCoordinatesToCloud = async (pages: Record<string, AyahBox[]>): Promise<boolean> => {
+  if (!hasValidSupabaseKey()) return false;
+  try {
+    const cloud = await readCloudCoordinates();
+    const merged: Record<string, AyahBox[]> = {};
+    for (const [src, boxes] of Object.entries(pages)) {
+      if (Array.isArray(boxes) && boxes.length > 0) merged[src] = boxes;
+    }
+    if (cloud) {
+      for (const [src, boxes] of Object.entries(cloud)) {
+        if (!Array.isArray(boxes) || boxes.length === 0) continue;
+        if (!merged[src] || merged[src].length === 0) merged[src] = boxes;
+      }
+      // نسخة احتياطية من القيمة السابقة (كل دقيقة كحد أقصى، حتى لا نبطئ الحفظ)
+      let backupDue = true;
+      try {
+        const last = Number(localStorage.getItem(CLOUD_BACKUP_AT_KEY) || 0);
+        backupDue = !last || Date.now() - last > CLOUD_BACKUP_EVERY_MS;
+      } catch { /* ignore */ }
+      if (backupDue) {
+        try {
+          await supabase.from("store").upsert(
+            { key: CLOUD_BACKUP_KEY, value: { version: COORDINATES_DATA_VERSION, pages: cloud } },
+            { onConflict: "key" },
+          );
+          localStorage.setItem(CLOUD_BACKUP_AT_KEY, String(Date.now()));
+        } catch { /* ignore */ }
+      }
+    }
+    if (Object.keys(merged).length === 0) return false;
+    const { error } = await supabase.from("store").upsert(
+      { key: CALIBRATION_STORAGE_KEY, value: { version: COORDINATES_DATA_VERSION, pages: merged } },
+      { onConflict: "key" },
+    );
+    return !error;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * استرجاع التظليل من السيرفر إلى المتصفح (بعد فقدان محلي أو على جهاز جديد).
+ * جرّب النسخة الأساسية ثم النسخة الاحتياطية.
+ */
+/** قراءة التظليل من ملفات المشروع المحلية (`ملف_التظليل/shading_data.json` عبر /api/save-boxes) */
+export const readLocalProjectCoordinates = async (): Promise<Record<string, AyahBox[]> | null> => {
+  if (typeof window === "undefined" || typeof fetch !== "function") return null;
+  try {
+    const res = await fetch("/api/save-boxes", { cache: "no-store" });
+    if (!res.ok) return null;
+    const ct = res.headers.get("content-type") || "";
+    if (!ct.includes("application/json")) return null;
+    const parsed = await res.json();
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    const pages = splitCloudValue(parsed);
+    if (!pages || Object.keys(pages).length === 0) return null;
+    return pages;
+  } catch {
+    return null;
+  }
+};
+
+export const restoreCoordinatesFromServer = async (): Promise<{ pages: number; boxes: number; source: "local" | "cloud" } | null> => {
+  if (typeof window === "undefined") return null;
+  // الملفات المحلية أولاً (هي المرجع في هذا المشروع)
+  let cloud: Record<string, AyahBox[]> | null = await readLocalProjectCoordinates();
+  let source: "local" | "cloud" = "local";
+  if (!cloud) {
+    cloud = await readCloudCoordinates();
+    source = "cloud";
+  }
+  if (!cloud && hasValidSupabaseKey()) {
+    try {
+      const { data } = await supabase.from("store").select("value").eq("key", CLOUD_BACKUP_KEY).maybeSingle();
+      cloud = splitCloudValue(data?.value as unknown);
+      source = "cloud";
+    } catch { /* ignore */ }
+  }
+  if (!cloud) return null;
+
+  const cleaned: Record<string, AyahBox[]> = {};
+  let total = 0;
+  for (const [src, boxes] of Object.entries(cloud)) {
+    if (!Array.isArray(boxes)) continue;
+    const kept = sanitizePageBoxes(src, boxes);
+    if (kept.length === 0) continue;
+    cleaned[src] = cloneBoxes(kept);
+    total += kept.length;
+  }
+  if (total === 0) return null;
+
+  cachedAyahCoords = cleaned;
+  lastCacheTime = Date.now();
+  writeSavedCoordinates(cleaned);
+  window.dispatchEvent(new Event("mushaf:sync_complete"));
+  return { pages: Object.keys(cleaned).length, boxes: total, source };
+};
+
 /**
  * حفظ مربعات الآية لصفحة معينة في السيرفر.
  * إذا كان لأي مربع حقل `pages`، يتم نسخه تلقائياً إلى كل الصفحات المذكورة.
@@ -688,9 +818,9 @@ export const savePageAyahBoxes = async (rawPageSrc: string, boxes: AyahBox[]) =>
     console.debug("Local server save error:", err);
   }
 
-  // 2. الحفظ في Supabase السحابي
+  // 2. الحفظ في Supabase السحابي (بدمج النسخة السحابية حتى لا تُفقد أي صفحة)
   try {
-    await supabase.from("store").upsert({ key: CALIBRATION_STORAGE_KEY, value: saved });
+    await pushCoordinatesToCloud(saved);
   } catch (e) {
     console.error("Supabase save error:", e);
   }
@@ -729,7 +859,7 @@ export const savePagesAyahBoxes = async (updates: Array<{ src: string; boxes: Ay
   }
 
   try {
-    await supabase.from("store").upsert({ key: CALIBRATION_STORAGE_KEY, value: saved });
+    await pushCoordinatesToCloud(saved);
   } catch (e) {
     console.error("Supabase save error:", e);
   }
@@ -826,8 +956,7 @@ export const saveAllAyahBoxesToServer = async (): Promise<{
   let cloudOk = false;
   if (hasValidSupabaseKey()) {
     try {
-      const { error } = await supabase.from("store").upsert({ key: CALIBRATION_STORAGE_KEY, value: cleaned });
-      cloudOk = !error;
+      cloudOk = await pushCoordinatesToCloud(cleaned);
     } catch (e) {
       console.debug("Supabase bulk save error:", e);
     }

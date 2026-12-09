@@ -11,7 +11,7 @@ import {
   getPageAyahBoxes, savePageAyahBoxes, AyahBox, getAllPageSources,
   PAGE_IMAGE_SIZE, AYAH_COORDINATES, syncCoordinatesFromServer,
   getPageSections, getSurahFirstPage, getSurahPageList, generateDefaultBoxesForPage,
-  isSurahOnPage, getSavedAyahCoordinates, getSavedPageBoxes, saveAllAyahBoxesToServer
+  isSurahOnPage, getSavedAyahCoordinates, getSavedPageBoxes, saveAllAyahBoxesToServer, restoreCoordinatesFromServer
 } from "@/data/ayahCoordinates";
 import {
   SurahRegion, getSurahRegistry, getSurahRegistryEntry,
@@ -114,6 +114,7 @@ export default function SurahShadingPage() {
   const [history, setHistory] = useState<AyahBox[][]>([]);
   const [isSaving, setIsSaving] = useState(false);
   const [isUploadingAll, setIsUploadingAll] = useState(false);
+  const [isRestoringServer, setIsRestoringServer] = useState(false);
   const [serverSavedStatus, setServerSavedStatus] = useState<boolean>(true);
 
   // مؤشر التعديلات غير المحفوظة — يظهر فور تعديل المربعات حتى يضغط المستخدم «حفظ في السيرفر»
@@ -1304,8 +1305,8 @@ export default function SurahShadingPage() {
       setPagesVersion((v) => v + 1);
 
       toast({
-        title: "تم الحفظ في السيرفر بنجاح",
-        description: `تم حفظ ${boxes.length} مربع تظليل في السيرفر المحلي (boxes-dump.json) والمزامنة بنجاح.`
+        title: "تم الحفظ في الملفات المحلية",
+        description: `تم حفظ ${boxes.length} مربع تظليل في ملف المشروع المحلي (ملف_التظليل و boxes-dump.json).`
       });
     } catch (err: any) {
       toast({
@@ -1315,6 +1316,38 @@ export default function SurahShadingPage() {
       });
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  // ⬇️ استرجاع التظليل من السيرفر إلى المتصفح (بعد فقدان محلي أو على جهاز جديد)
+  const handleRestoreFromServer = async () => {
+    setIsRestoringServer(true);
+    try {
+      const res = await restoreCoordinatesFromServer();
+      if (!res) {
+        toast({
+          title: "لا توجد نسخة محفوظة",
+          description: "شغّل السيرفر المحلي أولاً ثم أعد المحاولة — أو احفظ التظليل بزر الحفظ.",
+          variant: "destructive",
+        });
+        return;
+      }
+      setBoxes(getSavedPageBoxes(activePageSrc));
+      setServerSavedStatus(true);
+      computeSurahBoxCounts();
+      setPagesVersion((v) => v + 1);
+      toast({
+        title: res.source === "local" ? "تم الاسترجاع من الملفات المحلية" : "تم الاسترجاع من النسخة السحابية",
+        description: `${res.pages} صفحة و ${res.boxes} مربع — حُفظت في المتصفح وأُعيد رسمها.`,
+      });
+    } catch (err: any) {
+      toast({
+        title: "تعذر الاسترجاع",
+        description: err?.message || "أعد المحاولة بعد التأكد من الاتصال",
+        variant: "destructive",
+      });
+    } finally {
+      setIsRestoringServer(false);
     }
   };
 
@@ -1661,6 +1694,15 @@ export default function SurahShadingPage() {
           >
             <Upload className="w-3.5 h-3.5 text-sky-400" />
             {isUploadingAll ? "جاري رفع كل التظليل..." : "رفع كل التظليل إلى السيرفر"}
+          </button>
+          <button
+            onClick={handleRestoreFromServer}
+            disabled={isRestoringServer}
+            className="w-full py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-bold flex items-center justify-center gap-2 transition-all hover:text-white disabled:opacity-50"
+            title="يقرأ ملف التظليل المحلي في المشروع ويعيده إلى المتصفح — استخدمه إذا اختفى تظليلك"
+          >
+            <RotateCcw className="w-3.5 h-3.5 text-emerald-400" />
+            {isRestoringServer ? "جاري الاسترجاع..." : "استرجاع التظليل من الملفات المحلية"}
           </button>
           <button 
             onClick={() => navigate(`/sync-audio?surah=${selectedSurahNum}`)}
