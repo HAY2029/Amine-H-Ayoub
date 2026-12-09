@@ -2361,49 +2361,83 @@ export default function AudioShadingSyncPage() {
               </button>
             </div>
 
-            {/* أدوات الربط الهندسي وسد الفواصل */}
-            <div className="pt-3 border-t border-white/10 flex items-center justify-between gap-2 flex-wrap">
-              <button
-                onClick={() => setAutoChain(v => !v)}
-                className={`px-3 py-2 rounded-xl border text-xs font-extrabold flex items-center gap-2 transition-all active:scale-95 shadow-sm ${
-                  autoChain
-                    ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40 shadow-emerald-500/10 ring-1 ring-emerald-500/30"
-                    : "bg-white/5 text-stone-400 border-white/10 hover:text-white"
-                }`}
-                title="عند وسم نهاية أي آية، يتم تلقائياً ضبط بداية الآية التالية لتكون مطابقة لنفس التوقيت (فاصل 0ms)"
-              >
-                <Link2 className={`w-4 h-4 ${autoChain ? "text-emerald-400 animate-pulse" : ""}`} />
-                <span>الربط المتسلسل التلقائي: {autoChain ? "مُفعّل (0ms فاصل)" : "معطّل"}</span>
-              </button>
+            {/* 🔗 لوحة واحدة لكل أدوات الربط: مفتاح تلقائي + ثلاثة إجراءات — بدل أزرار مبعثرة */}
+            <div className="rounded-2xl border border-white/10 bg-black/30 p-3 space-y-2.5">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <span className="text-xs font-extrabold text-stone-100 flex items-center gap-1.5">
+                  <Link2 className="w-4 h-4 text-amber-400" />
+                  <span>ربط السورة كاملة</span>
+                  <span className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-full border ${
+                    activeSyncSpeaker === "kids"
+                      ? "bg-sky-500/10 border-sky-500/30 text-sky-300"
+                      : "bg-amber-500/10 border-amber-500/30 text-amber-300"
+                  }`}>
+                    {activeSyncSpeaker === "kids" ? "الطفل" : "المعلم"} {activeSyncSpeaker === "kids" ? syncStats.kidsSyncedCount : syncStats.teacherSyncedCount}/{syncStats.totalAyahs}
+                  </span>
+                </span>
 
-              <button
-                onClick={bridgeAllAyahs}
-                className="px-3.5 py-2 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/40 text-xs font-extrabold flex items-center gap-1.5 transition-all active:scale-95 shadow-lg shadow-purple-500/10"
-                title="سد كافة الفواصل بين الآيات المتتالية وجعل نهاية كل آية مطابقة لبداية الآية التالية"
-              >
-                <Zap className="w-4 h-4 text-purple-400" />
-                <span>سد فواصل السورة والربط الشامل</span>
-              </button>
+                <button
+                  onClick={() => setAutoChain(v => !v)}
+                  aria-pressed={autoChain}
+                  className={`flex items-center gap-2 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition-all active:scale-95 ${
+                    autoChain
+                      ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-300"
+                      : "bg-white/5 border-white/10 text-stone-400 hover:text-white"
+                  }`}
+                  title="عند وسم نهاية أي آية تُضبط بداية الآية التالية على نفس اللحظة تلقائياً (فاصل 0ms)"
+                >
+                  <span className={`w-8 h-4 rounded-full p-0.5 flex items-center transition-all ${autoChain ? "bg-emerald-500 justify-end" : "bg-stone-600 justify-start"}`}>
+                    <span className="w-3 h-3 rounded-full bg-white shadow" />
+                  </span>
+                  <span>ربط تلقائي عند وسم النهاية</span>
+                </button>
+              </div>
 
-              <button
-                onClick={detectSilenceAndAlign}
-                disabled={isDetecting}
-                className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-fuchsia-600/30 to-purple-600/30 hover:from-fuchsia-600/50 hover:to-purple-600/50 text-fuchsia-200 border border-fuchsia-500/40 text-xs font-extrabold flex items-center gap-1.5 transition-all active:scale-95 shadow-lg shadow-fuchsia-900/20 disabled:opacity-60"
-                title="يحلل تسجيل السورة ويكتشف فترات الصمت بين الآيات تلقائياً ثم يوزع بداية/نهاية كل آية على الصوت"
-              >
-                <Wand2 className={`w-4 h-4 text-fuchsia-300 ${isDetecting ? "animate-pulse" : ""}`} />
-                <span>{isDetecting ? "جاري تحليل الصوت..." : "اكتشاف الصمت وربط الآيات تلقائياً"}</span>
-              </button>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <button
+                  onClick={bridgeAllAyahs}
+                  className="text-right rounded-xl bg-purple-600 hover:bg-purple-500 text-white p-2.5 shadow-md shadow-purple-900/20 transition-all active:scale-[0.98]"
+                  title="سد كافة الفواصل بين الآيات المتتالية وجعل نهاية كل آية مطابقة لبداية الآية التالية"
+                >
+                  <span className="flex items-center gap-1.5 text-[11px] font-black">
+                    <Zap className="w-3.5 h-3.5" />
+                    سد كل الفواصل
+                  </span>
+                  <span className="block mt-1 text-[10px] leading-relaxed font-bold text-white/80">
+                    نهاية كل آية = بداية التالية (0ms) — للآيات الموسومة.
+                  </span>
+                </button>
 
-              <button
-                onClick={autoLinkWholeSurah}
-                disabled={isAutoLinking}
-                className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-600/30 to-teal-600/30 hover:from-emerald-600/50 hover:to-teal-600/50 text-emerald-200 border border-emerald-500/40 text-xs font-extrabold flex items-center gap-1.5 transition-all active:scale-95 shadow-lg shadow-emerald-900/20 disabled:opacity-60"
-                title="يحلّل الصوت، يوزّع توقيتات كل آيات السورة على مربّعاتها في جميع صفحاتها، ثم يحفظ الكل فوراً بلا معاينة يدوية"
-              >
-                <Zap className={`w-4 h-4 text-emerald-300 ${isAutoLinking ? "animate-pulse" : ""}`} />
-                <span>{isAutoLinking ? "جاري ربط الآيات..." : "ربط الآيات الناقصة بضغطة"}</span>
-              </button>
+                <button
+                  onClick={autoLinkWholeSurah}
+                  disabled={isAutoLinking}
+                  className="text-right rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white p-2.5 shadow-md shadow-emerald-900/20 transition-all active:scale-[0.98] disabled:opacity-50"
+                  title="يحلّل الصوت، يوزّع توقيتات آيات السورة الناقصة على مربّعاتها في جميع صفحاتها، ثم يحفظ الكل فوراً"
+                >
+                  <span className="flex items-center gap-1.5 text-[11px] font-black">
+                    <Zap className={`w-3.5 h-3.5 ${isAutoLinking ? "animate-pulse" : ""}`} />
+                    {isAutoLinking ? "جاري ربط الآيات..." : "ربط الآيات الناقصة"}
+                  </span>
+                  <span className="block mt-1 text-[10px] leading-relaxed font-bold text-white/80">
+                    يحلّل التسجيل ويضع التوقيت للآيات بلا توقيت، ثم يحفظ.
+                  </span>
+                </button>
+
+                <button
+                  onClick={detectSilenceAndAlign}
+                  disabled={isDetecting}
+                  className="text-right rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white p-2.5 shadow-md shadow-fuchsia-900/20 transition-all active:scale-[0.98] disabled:opacity-50"
+                  title="يحلل تسجيل السورة ويكتشف فترات الصمت بين الآيات ثم يعرض توقيتات مقترحة تراجعها قبل الحفظ"
+                >
+                  <span className="flex items-center gap-1.5 text-[11px] font-black">
+                    <Wand2 className={`w-3.5 h-3.5 ${isDetecting ? "animate-pulse" : ""}`} />
+                    {isDetecting ? "جاري تحليل الصوت..." : "اكتشاف الصمت (معاينة)"}
+                  </span>
+                  <span className="block mt-1 text-[10px] leading-relaxed font-bold text-white/80">
+                    يقترح التوقيتات من الصمت بين الآيات — تراجعها قبل الحفظ.
+                  </span>
+                </button>
+              </div>
             </div>
 
             {/* نتيجة الربط الكامل: ما رُبط فعلاً وما يحتاج ضبطاً يدوياً */}
@@ -2809,19 +2843,21 @@ export default function AudioShadingSyncPage() {
 
           {/* جدول مربعات التظليل وتوقيتاتها الخاصة بالسورة */}
           <div className="bg-stone-900/80 border border-white/10 rounded-2xl p-4 shadow-xl space-y-3 flex-1 flex flex-col">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               <span className="text-xs font-bold text-white flex items-center gap-1.5">
                 <Layers className="w-4 h-4 text-amber-400" />
                 <span>آيات السورة ({syncStats.totalAyahs} آية · {surahBoxes.length} مربع · {surahPagesList.length} صفحة):</span>
                 <span className="text-[10px] font-bold text-stone-400">صفّ واحد لكل آية</span>
-                <span className="text-[10px] text-amber-300/80 font-bold">
-                  انقر رقم الآية: الضغطة الأولى بداية، والثانية نهاية من وقت الصوت الحالي
-                </span>
               </span>
               <span className="text-[10px] text-stone-400 font-mono">
                 المتحدث النشط: {activeSyncSpeaker === "kids" ? "الطفل" : "المعلم"}
               </span>
             </div>
+
+            <p className="text-[10px] font-bold text-amber-300/80 flex items-center gap-1.5">
+              <Link2 className="w-3 h-3 shrink-0" />
+              <span>انقر رقم الآية: الضغطة الأولى بداية، والثانية نهاية من وقت الصوت الحالي.</span>
+            </p>
 
             {/* 🗂️ صفحات السورة: قد تمتد السورة على صفحتين — بدّل بضغطة واحدة */}
             {surahPagesList.length > 1 && (
