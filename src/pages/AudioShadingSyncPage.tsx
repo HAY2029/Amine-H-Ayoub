@@ -920,7 +920,7 @@ export default function AudioShadingSyncPage() {
       if (now - phase.start < 0.1) {
         toast({
           title: "المقطع فارغ",
-          description: "حرّك الصوت قليلاً ثم اضغط Shift+H مرة أخرى.",
+          description: "حرّك الصوت قليلاً ثم اضغط 3 مرة أخرى.",
           variant: "destructive",
         });
         return;
@@ -935,7 +935,7 @@ export default function AudioShadingSyncPage() {
       setCutPhase({ key, mode: "awaitStart" });
       toast({
         title: `سُجّل المقطع ${parts.length + 1} لـ${speakerName}`,
-        description: `${ayahName}: ${formatTimestamp(phase.start)} → ${formatTimestamp(now)} — اضغط Shift+H عند بداية المقطع التالي، و E عند نهاية الآية.`,
+        description: `${ayahName}: ${formatTimestamp(phase.start)} → ${formatTimestamp(now)} — اضغط 3 عند بداية المقطع التالي، و 2 عند نهاية الآية.`,
       });
       return;
     }
@@ -945,7 +945,7 @@ export default function AudioShadingSyncPage() {
       setCutPhase({ key, mode: "open", start: now });
       toast({
         title: `بدأ المقطع ${parts.length + 1} لـ${speakerName}`,
-        description: `${ayahName} — من ${formatTimestamp(now)}. اضغط Shift+H عند انتهائه.`,
+        description: `${ayahName} — من ${formatTimestamp(now)}. اضغط 3 عند انتهائه.`,
       });
       return;
     }
@@ -955,7 +955,7 @@ export default function AudioShadingSyncPage() {
       setCutPhase({ key, mode: "open", start: now });
       toast({
         title: `بدأ المقطع 1 لـ${speakerName}`,
-        description: `${ayahName} — من ${formatTimestamp(now)}. اضغط Shift+H عند انتهائه.`,
+        description: `${ayahName} — من ${formatTimestamp(now)}. اضغط 3 عند انتهائه.`,
       });
       return;
     }
@@ -968,7 +968,7 @@ export default function AudioShadingSyncPage() {
     setCutPhase({ key, mode: "awaitStart" });
     toast({
       title: `نهاية المقطع ${parts.length} لـ${speakerName}`,
-      description: `${ayahName} انتهى عند ${formatTimestamp(now)} — بقيت الآية الحالية محددة. اضغط Shift+H عند بداية المقطع التالي.`,
+      description: `${ayahName} انتهى عند ${formatTimestamp(now)} — بقيت الآية الحالية محددة. اضغط 3 عند بداية المقطع التالي.`,
     });
   };
 
@@ -1759,6 +1759,15 @@ export default function AudioShadingSyncPage() {
       if (e.code === "Space") {
         e.preventDefault();
         togglePlay();
+      } else if (e.key === "1") {
+        e.preventDefault();
+        stampCurrentBoxStart();
+      } else if (e.key === "2") {
+        e.preventDefault();
+        stampCurrentBoxEnd();
+      } else if (e.key === "3") {
+        e.preventDefault();
+        stampCutInAyah();
       } else if (e.key === "b" || e.key === "B" || e.key === "لا") {
         e.preventDefault();
         stampCurrentBoxStart();
@@ -1972,7 +1981,7 @@ export default function AudioShadingSyncPage() {
             <button
               onClick={stampCurrentBoxStart}
               className="group px-4 py-2.5 text-white text-[11px] font-black flex items-center gap-2 active:scale-95 transition-all bg-emerald-600 hover:bg-emerald-500"
-              title="وسم بداية الآية الحالية (B)"
+              title="وسم بداية الآية الحالية (1)"
             >
               <span className="w-5 h-5 rounded-md bg-black/25 text-[10px] flex items-center justify-center font-mono">1</span>
               <span>بداية</span>
@@ -1983,7 +1992,7 @@ export default function AudioShadingSyncPage() {
               className={`group px-4 py-2.5 text-stone-950 text-[11px] font-black flex items-center gap-2 active:scale-95 transition-all ${
                 activeSyncSpeaker === "kids" ? "bg-sky-400 hover:bg-sky-300" : "bg-amber-400 hover:bg-amber-300"
               }`}
-              title="وسم النهاية ووصل بداية التالية (E)"
+              title="وسم النهاية ووصل بداية التالية (2)"
             >
               <span className="w-5 h-5 rounded-md bg-black/20 text-[10px] flex items-center justify-center font-mono">2</span>
               <span>نهاية + التالية</span>
@@ -1994,7 +2003,7 @@ export default function AudioShadingSyncPage() {
               className={`group px-4 py-2.5 text-[11px] font-black flex items-center gap-2 active:scale-95 transition-all ${
                 awaitingPartStart ? "bg-fuchsia-500 text-white" : "bg-white/5 text-stone-300 hover:bg-white/10"
               }`}
-              title="قطع داخل نفس الآية (Shift+H)"
+              title="قطع داخل نفس الآية (3)"
             >
               <span className={`w-5 h-5 rounded-md text-[10px] flex items-center justify-center font-mono ${awaitingPartStart ? "bg-black/25 text-white" : "bg-white/10 text-stone-400"}`}>3</span>
               <span>{awaitingPartStart ? "بداية المقطع" : "نهاية المقطع"}</span>
@@ -2706,7 +2715,7 @@ export default function AudioShadingSyncPage() {
                       <span className="w-5 h-5 rounded-full bg-black/40 text-[10px] flex items-center justify-center font-mono">٣</span>
                       {awaitingPartStart ? "بداية المقطع التالي" : "نهاية المقطع"}
                     </span>
-                    <span className="text-[10px] bg-black/40 text-stone-200 px-2 py-0.5 rounded font-mono">Shift+H</span>
+                    <span className="text-[10px] bg-black/40 text-stone-200 px-2 py-0.5 rounded font-mono">3</span>
                   </span>
                   <span className="block mt-1 text-[10px] leading-relaxed font-bold opacity-70">
                     للآية الطويلة: الضغطة الأولى تُنهي المقطع الحالي، والتالية تفتح المقطع التالي في نفس الآية — لا تنتقل للآية التالية (E وحدها تنتقل).
@@ -2724,11 +2733,11 @@ export default function AudioShadingSyncPage() {
                       { k: "Space", d: "تشغيل / إيقاف التلاوة" },
                       { k: "B", d: "وسم بداية الآية الحالية" },
                       { k: "E", d: "وسم النهاية وربط بداية الآية التالية" },
-                      { k: "Shift+H", d: "نهاية/بداية مقطع داخل نفس الآية" },
+                      { k: "3", d: "نهاية/بداية مقطع داخل نفس الآية" },
                       { k: "L", d: "تكرار الآية المحددة للاختبار" },
                       { k: "← / →", d: "تقديم أو تأخير الصوت ثانية واحدة" },
                       { k: "Alt + ← / →", d: "تحريك دقيق ٠٫٠٥ ثانية" },
-                      { k: "لوحة عربية", d: "ث = E · ا = Shift+H · م = L" },
+                      { k: "1 / 2 / 3", d: "بداية · نهاية+التالية · مقطع" },
                     ].map((row) => (
                       <div key={row.k} className="flex items-center gap-1.5 min-w-0">
                         <span className="font-mono text-[9.5px] bg-white/10 text-white px-1.5 py-0.5 rounded shrink-0">{row.k}</span>
