@@ -17,7 +17,8 @@ import {
   SurahRegion, getSurahRegistry, getSurahRegistryEntry,
   upsertSurahRegistryEntry, syncSurahRegistryFromServer, SurahRegistryEntry
 } from "@/data/surahRegions";
-import { getCustomPages, syncAllPageImagesFromServer, saveShadingCustomColorToServer, syncShadingCustomColorFromServer } from "@/data/customPages";
+import { getCustomPages, syncAllPageImagesFromServer, saveShadingCustomColorToServer, syncShadingCustomColorFromServer, getLocalShadingCustomColor } from "@/data/customPages";
+import { applyAndSaveShading, getLocalShadingSettings, DEFAULT_SETTINGS } from "@/services/shadingSyncService";
 import { surahPageMap } from "@/data/surahPages";
 import { toast } from "@/hooks/use-toast";
 
@@ -128,11 +129,13 @@ export default function SurahShadingPage() {
 
   // مظهر التظليل المحدد من المستخدم بالكامل
   const [customColor, setCustomColor] = useState<string>(() => {
-    try {
-      return localStorage.getItem("mushaf:shading:customColor") || "#eab308";
-    } catch {
-      return "#eab308";
-    }
+    // اللون يأتي من المفتاح المنفصل الذي يحدده المستخدم، ثم من إعدادات التظليل.
+    // (كان الافتراضي "#eab308" — ذهبي — فيرجع اللون الذهبي عند أول فتح)
+    const saved = getLocalShadingCustomColor();
+    if (saved?.color) return saved.color;
+    const settings = getLocalShadingSettings();
+    if (settings.teacherColor) return settings.teacherColor;
+    return DEFAULT_SETTINGS.teacherColor;
   });
   const [opacity, setOpacity] = useState<number>(0.35);
   const [glowEnabled, setGlowEnabled] = useState(true);
@@ -202,6 +205,8 @@ export default function SurahShadingPage() {
       localStorage.setItem("mushaf:shading:customColor", newColor);
     } catch {}
     saveShadingCustomColorToServer(newColor);
+    // حفظ في إعدادات التظليل أيضاً حتى يقرأه القارئ مباشرة
+    applyAndSaveShading({ teacherColor: newColor });
   };
 
   // مزامنة لون التظليل الذي حدده المستخدم من السيرفر عند فتح الصفحة

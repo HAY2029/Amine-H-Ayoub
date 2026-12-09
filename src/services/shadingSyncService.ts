@@ -1,6 +1,7 @@
 import { supabase, hasValidSupabaseKey } from "../lib/supabase";
 
 const SHADING_STORAGE_KEY = "mushaf:shadingSettings:v2";
+export const SHADING_CUSTOM_COLOR_KEY = "mushaf:shadingCustomColor:v1";
 
 export interface PresetColor {
   key: string;
@@ -122,6 +123,10 @@ export const saveLocalShadingSettings = (settings: Partial<ShadingSettings>): Sh
       else localStorage.removeItem("mushaf:hideShading");
     }
     if (updated.theme) localStorage.setItem("mushaf:shadingTheme:v1", updated.theme);
+    // اللون المخصص للمعلّم يُحفظ أيضاً في المفتاح المنفصل الذي تقرأه صفحة المعايرة
+    if (typeof updated.teacherColor === "string" && updated.teacherColor) {
+      localStorage.setItem(SHADING_CUSTOM_COLOR_KEY, JSON.stringify({ color: updated.teacherColor, updatedAt: updated.updatedAt }));
+    }
   } catch { /* ignore */ }
 
   window.dispatchEvent(new CustomEvent("mushaf:shading_changed", { detail: updated }));
@@ -148,7 +153,11 @@ export const syncShadingFromServer = async (): Promise<ShadingSettings> => {
       const local = getLocalShadingSettings();
       const localTime = local.updatedAt ? new Date(local.updatedAt).getTime() : 0;
       const serverTime = serverSettings.updatedAt ? new Date(serverSettings.updatedAt).getTime() : 0;
-      if (localTime > serverTime) return local;
+      if (localTime > serverTime) {
+        // المحلي أحدث: ارفعه للسيرفر حتى لا يعود اللون القديم في التشغيل القادم
+        persistShadingValue(SHADING_STORAGE_KEY, local);
+        return local;
+      }
       // حفظ محلياً أيضاً
       localStorage.setItem(SHADING_STORAGE_KEY, JSON.stringify(serverSettings));
       return { ...DEFAULT_SETTINGS, ...serverSettings };
@@ -160,25 +169,33 @@ export const syncShadingFromServer = async (): Promise<ShadingSettings> => {
   }
 };
 
-let shadingSyncTimer: any = null;
+/** كتابة مباشرة للسيرفر مع 3 محاولات عند الفشل (بلا تأخير يضيّع آخر تغيير) */
+const persistShadingValue = (key: string, value: unknown, attempt = 0) => {
+  if (typeof navigator !== "undefined" && !navigator.onLine) return;
+  if (!hasValidSupabaseKey()) return;
+  supabase
+    .from("store")
+    .upsert({ key, value }, { onConflict: "key" })
+    .then(
+      ({ error }) => {
+        if (!error) return;
+        if (attempt < 3) setTimeout(() => persistShadingValue(key, value, attempt + 1), 1200 * (attempt + 1));
+        else console.debug("Shading cloud sync failed:", key, error);
+      },
+      (err: unknown) => {
+        if (attempt < 3) setTimeout(() => persistShadingValue(key, value, attempt + 1), 1200 * (attempt + 1));
+        else console.debug("Shading cloud sync error:", key, err);
+      }
+    );
+};
 
-/** ─── حفظ فوري محلياً وعبر السيرفر في الخلفية (تحديث فوري لـ state بدون انتظار) ─── */
+/** ─── حفظ فوري محلياً وعبر السيرفر (تحديث فوري لـ state بدون انتظار) ─── */
 export const applyAndSaveShading = (settings: Partial<ShadingSettings>): ShadingSettings => {
   const updated = saveLocalShadingSettings(settings);
-  if (typeof window !== "undefined" && typeof navigator !== "undefined" && navigator.onLine && hasValidSupabaseKey()) {
-    if (shadingSyncTimer) clearTimeout(shadingSyncTimer);
-    shadingSyncTimer = setTimeout(() => {
-      supabase
-        .from("store")
-        .upsert(
-          { key: SHADING_STORAGE_KEY, value: updated },
-          { onConflict: "key" }
-        )
-        .then(
-          () => {},
-          (err: unknown) => console.debug("Shading cloud sync:", err)
-        );
-    }, 1000);
+  // كتابة فورية بلا debounce: أي تأخير كان يُسقط آخر لون اختاره المستخدم
+  persistShadingValue(SHADING_STORAGE_KEY, updated);
+  if (typeof updated.teacherColor === "string" && updated.teacherColor) {
+    persistShadingValue(SHADING_CUSTOM_COLOR_KEY, { color: updated.teacherColor, updatedAt: updated.updatedAt });
   }
   return updated;
 };
@@ -220,10 +237,11 @@ export const syncShadingBidirectional = async (
 
     // المحلي أحدث أو لا يوجد سيرفر — رفعه
     if (localSettings.updatedAt) {
-      await supabase.from("store").upsert(
+      const { error } = await supabase.from("store").upsert(
         { key: SHADING_STORAGE_KEY, value: localSettings },
         { onConflict: "key" }
       );
+      if (error) console.debug("Shading upload error:", error);
     }
 
     return localSettings;

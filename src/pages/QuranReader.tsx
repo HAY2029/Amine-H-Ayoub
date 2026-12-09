@@ -13,7 +13,7 @@ import AppNav from "@/components/AppNav";
 import { getSavedTimings, getSurahTimings, getAyahTimeBounds, AYAH_TIMINGS, syncTimingsFromServer } from "@/data/ayahTimings";
 import { getSurahServerUrl, getSavedLinks, getSurahLink, saveSurahLink, initDefaultLinks, syncLinksFromServer } from "@/data/surahLink";
 import { getSurahSegments, SurahSegment, getOrderedSegments, createAlternatingSegments, saveSurahSegments } from "@/data/surahSegments";
-import { getCustomPages, getAllPageImages, getPageOrder, getPageOrderSrcs, savePageOrder, normalizeImageKey, isBogusSrc, sanitizePageOrder, pageNumForKey, syncCustomPagesFromServer, syncAllPageImagesFromServer } from "@/data/customPages";
+import { getCustomPages, getAllPageImages, getPageOrder, getPageOrderSrcs, savePageOrder, normalizeImageKey, isBogusSrc, sanitizePageOrder, pageNumForKey, syncCustomPagesFromServer, syncAllPageImagesFromServer, getLocalShadingCustomColor } from "@/data/customPages";
 import { getPageSurahRegions } from "@/data/surahRegions";
 import { addReadingMinutes, addCoins, kidsEnabled as getKidsEnabled, getProfile, getProgress, isPureMode, setAppMode, isGamesLocked } from "@/data/kidsProfile";
 import { recordTodayActivity } from "@/data/kidsBadges";
@@ -802,6 +802,11 @@ export default function QuranReader() {
   useEffect(() => {
     const syncShading = async () => {
       const synced = await syncShadingFromServer();
+      // اللون الذي حدده المستخدم في صفحة التظليل له الأولوية على أي نسخة قديمة من السيرفر
+      const customColor = getLocalShadingCustomColor();
+      if (customColor?.color) {
+        synced.teacherColor = customColor.color;
+      }
       setShadingSettings(synced);
       setHideShading(synced.hidden);
       setShadingOpacity(synced.opacity);

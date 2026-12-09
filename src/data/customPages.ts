@@ -39,9 +39,25 @@ export const normalizeImageKey = (raw: string): string | null => {
   return name ? `/pages/${name}` : null;
 };
 
-const upsert = (key: string, value: unknown) => {
+// كتابة مع onConflict صريح على المفتاح + محاولة إضافية عند الخطأ (كان الخطأ يُبتلع بصمت)
+const upsertWithRetry = (key: string, value: unknown, attempt = 0) => {
   if (!hasValidSupabaseKey()) return;
-  supabase.from("store").upsert({ key, value }).then(() => { }, () => { });
+  if (typeof navigator !== "undefined" && !navigator.onLine) return;
+  supabase.from("store").upsert({ key, value }, { onConflict: "key" }).then(
+    ({ error }) => {
+      if (!error) return;
+      if (attempt < 2) setTimeout(() => upsertWithRetry(key, value, attempt + 1), 1200 * (attempt + 1));
+      else console.debug("Store upsert failed:", key, error);
+    },
+    (err: unknown) => {
+      if (attempt < 2) setTimeout(() => upsertWithRetry(key, value, attempt + 1), 1200 * (attempt + 1));
+      else console.debug("Store upsert error:", key, err);
+    }
+  );
+};
+
+const upsert = (key: string, value: unknown) => {
+  upsertWithRetry(key, value);
 };
 
 const upsertAsync = async (key: string, value: unknown): Promise<boolean> => {
@@ -560,23 +576,54 @@ const SHADING_OPACITY_KEY = "mushaf:shadingOpacity:v1";
 const SHADING_HIDE_KEY = "mushaf:hideShading";
 const SHADING_CUSTOM_COLOR_KEY = "mushaf:shadingCustomColor:v1";
 
+/** قراءة اللون المخصص المحلي (يدعم الصيغة القديمة: نص، والجديدة: { color, updatedAt }) */
+export const getLocalShadingCustomColor = (): { color: string; updatedAt: string } | null => {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = localStorage.getItem(SHADING_CUSTOM_COLOR_KEY);
+    if (!raw) return null;
+    if (raw.trim().startsWith("{")) {
+      const parsed = JSON.parse(raw) as { color?: string; updatedAt?: string };
+      if (typeof parsed.color === "string" && parsed.color) {
+        return { color: parsed.color, updatedAt: parsed.updatedAt || "" };
+      }
+      return null;
+    }
+    return { color: raw, updatedAt: "" };
+  } catch {
+    return null;
+  }
+};
+
 /** حفظ لون التظليل الذي يحدده المستخدم على السيرفر (مفتاح مخصص منفصل عن ثيم القارئ) */
 export const saveShadingCustomColorToServer = (color: string) => {
   if (typeof window === "undefined") return;
-  try { localStorage.setItem(SHADING_CUSTOM_COLOR_KEY, color); } catch { /* ignore */ }
-  upsert(SHADING_CUSTOM_COLOR_KEY, { color });
+  if (!color) return;
+  const updatedAt = new Date().toISOString();
+  try {
+    localStorage.setItem(SHADING_CUSTOM_COLOR_KEY, JSON.stringify({ color, updatedAt }));
+  } catch { /* ignore */ }
+  upsert(SHADING_CUSTOM_COLOR_KEY, { color, updatedAt });
 };
 
-/** جلب لون التظليل الذي يحدده المستخدم من السيرفر */
+/** جلب لون التظليل الذي يحدده المستخدم من السيرفر (لا يطمس لوناً محلياً أحدث) */
 export const syncShadingCustomColorFromServer = async (): Promise<string | null> => {
   if (typeof window === "undefined") return null;
   if (!hasValidSupabaseKey()) return null;
   try {
     const { data } = await supabase.from("store").select("value").eq("key", SHADING_CUSTOM_COLOR_KEY).maybeSingle();
-    if (data?.value && typeof (data.value as { color?: string }).color === "string") {
-      const color = (data.value as { color: string }).color;
-      localStorage.setItem(SHADING_CUSTOM_COLOR_KEY, color);
-      return color;
+    const value = data?.value as { color?: string; updatedAt?: string } | string | undefined;
+    const serverColor = typeof value === "string" ? value : value?.color;
+    if (typeof serverColor === "string" && serverColor) {
+      const serverTime = typeof value === "string" ? 0 : (value?.updatedAt ? new Date(value.updatedAt).getTime() : 0);
+      const local = getLocalShadingCustomColor();
+      const localTime = local?.updatedAt ? new Date(local.updatedAt).getTime() : 0;
+      // اللون المحلي أحدث (تعديل لم يُرفع) — لا نرجعه للقديم
+      if (local?.color && localTime > serverTime) return local.color;
+      try {
+        localStorage.setItem(SHADING_CUSTOM_COLOR_KEY, JSON.stringify({ color: serverColor, updatedAt: value && typeof value !== "string" ? (value.updatedAt || "") : "" }));
+      } catch { /* ignore */ }
+      return serverColor;
     }
   } catch (e) {
     console.debug("Supabase sync shading custom color info:", e);
@@ -665,6 +712,7 @@ export const syncAllShadingFromServer = async () => {
     syncShadingThemeFromServer(),
     syncShadingOpacityFromServer(),
     syncHideShadingFromServer(),
+    syncShadingCustomColorFromServer(),
   ]);
   window.dispatchEvent(new Event("mushaf:shading_sync_complete"));
 };
