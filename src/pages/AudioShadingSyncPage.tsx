@@ -896,6 +896,81 @@ export default function AudioShadingSyncPage() {
     }
   };
 
+  /**
+   * ⚡ نظام ١ / ٢ / ٣ — سلسلة واحدة داخل ملف الصوت نفسه:
+   * ١ = بداية المعلم · ٢ = نهاية المعلم وبداية الطفل فوراً · ٣ = نهاية الطفل وبداية الآية التالية للمعلم.
+   * لا يغيّر المتحدّث النشط، فلا ينقطع الصوت أثناء العمل.
+   */
+  const chainTeacherStart = () => {
+    if (!selectedBox) return;
+    const now = Number(currentTime.toFixed(2));
+    updateBoxTiming(
+      activePageSrc,
+      selectedBoxIndex,
+      now,
+      selectedBox.audioEnd !== undefined && selectedBox.audioEnd <= now ? null : undefined,
+      "teacher",
+    );
+    toast({
+      title: `١ · بداية المعلم — ${selectedBox.label || `الآية ${selectedBox.ayah}`}`,
+      description: `البداية عند ${formatTimestamp(now)}. اضغط ٢ عند نهاية تلاوة المعلم.`,
+    });
+  };
+
+  const chainTeacherEndKidStart = () => {
+    if (!selectedBox) return;
+    const now = Number(currentTime.toFixed(2));
+    const ayahName = selectedBox.label || `الآية ${selectedBox.ayah}`;
+    const start = selectedBox.audioStart;
+    if (start === undefined) {
+      toast({ title: "لا توجد بداية للمعلم", description: `اضغط ١ عند بداية ${ayahName} أولاً.`, variant: "destructive" });
+      return;
+    }
+    if (now <= start) {
+      toast({ title: "النهاية قبل البداية", description: `بداية المعلم عند ${formatTimestamp(start)}. قدّم الصوت ثم اضغط ٢.`, variant: "destructive" });
+      return;
+    }
+    updateBoxTiming(activePageSrc, selectedBoxIndex, undefined, now, "teacher");
+    updateBoxTiming(
+      activePageSrc,
+      selectedBoxIndex,
+      now,
+      selectedBox.kidsEnd !== undefined && selectedBox.kidsEnd <= now ? null : undefined,
+      "kids",
+    );
+    toast({
+      title: `٢ · نهاية المعلم وبداية الطفل — ${ayahName}`,
+      description: `المعلم انتهى والطفل بدأ عند ${formatTimestamp(now)}. اضغط ٣ عند نهاية الطفل.`,
+    });
+  };
+
+  const chainKidEndNext = () => {
+    if (!selectedBox) return;
+    const now = Number(currentTime.toFixed(2));
+    const ayahName = selectedBox.label || `الآية ${selectedBox.ayah}`;
+    if (selectedBox.kidsStart !== undefined && now <= selectedBox.kidsStart) {
+      toast({ title: "النهاية قبل البداية", description: `بداية الطفل عند ${formatTimestamp(selectedBox.kidsStart)}. قدّم الصوت ثم اضغط ٣.`, variant: "destructive" });
+      return;
+    }
+    updateBoxTiming(activePageSrc, selectedBoxIndex, undefined, now, "kids");
+
+    const nextGroup = [...groupedSurahBoxes]
+      .sort((a, b) => a.box.ayah - b.box.ayah)
+      .find((g) => g.box.ayah > selectedBox.ayah);
+    const nextTarget = nextGroup?.targets[0];
+    if (!nextGroup || !nextTarget) {
+      toast({ title: `٣ · نهاية الطفل — ${ayahName}`, description: "هذه آخر آية في السورة." });
+      return;
+    }
+    const safeNextEnd = nextGroup.box.audioEnd !== undefined && nextGroup.box.audioEnd > now ? nextGroup.box.audioEnd : undefined;
+    updateBoxTiming(nextTarget.page, nextTarget.index, now, safeNextEnd, "teacher");
+    selectBox(nextTarget.page, nextTarget.index);
+    toast({
+      title: `٣ · نهاية الطفل وبداية ${nextGroup.box.label || `الآية ${nextGroup.box.ayah}`} للمعلم`,
+      description: `${ayahName} انتهت عند ${formatTimestamp(now)}. تابع بالرقم ١ عند الحاجة.`,
+    });
+  };
+
   /** حالة زر القطع داخل الآية: لم يبدأ شيء، أو مقطع مفتوح، أو في انتظار بداية المقطع التالي */
   const [cutPhase, setCutPhase] = useState<{ key: string; mode: "awaitStart" } | { key: string; mode: "open"; start: number } | null>(null);
 
@@ -1761,13 +1836,13 @@ export default function AudioShadingSyncPage() {
         togglePlay();
       } else if (e.key === "1") {
         e.preventDefault();
-        stampCurrentBoxStart();
+        chainTeacherStart();
       } else if (e.key === "2") {
         e.preventDefault();
-        stampCurrentBoxEnd();
+        chainTeacherEndKidStart();
       } else if (e.key === "3") {
         e.preventDefault();
-        stampCutInAyah();
+        chainKidEndNext();
       } else if (e.key === "b" || e.key === "B" || e.key === "لا") {
         e.preventDefault();
         stampCurrentBoxStart();
@@ -1979,34 +2054,32 @@ export default function AudioShadingSyncPage() {
           {/* سلسلة الوسم — خطوات متّصلة (١→٢→٣) */}
           <div className="flex items-stretch rounded-2xl overflow-hidden border border-white/10 bg-black/30">
             <button
-              onClick={stampCurrentBoxStart}
+              onClick={chainTeacherStart}
               className="group px-4 py-2.5 text-white text-[11px] font-black flex items-center gap-2 active:scale-95 transition-all bg-emerald-600 hover:bg-emerald-500"
-              title="وسم بداية الآية الحالية (1)"
+              title="بداية تلاوة المعلم (1)"
             >
               <span className="w-5 h-5 rounded-md bg-black/25 text-[10px] flex items-center justify-center font-mono">1</span>
-              <span>بداية</span>
+              <span>بداية المعلم</span>
             </button>
             <span className="flex items-center px-1 text-stone-500 text-xs select-none">›</span>
             <button
-              onClick={stampCurrentBoxEnd}
+              onClick={chainTeacherEndKidStart}
               className={`group px-4 py-2.5 text-stone-950 text-[11px] font-black flex items-center gap-2 active:scale-95 transition-all ${
                 activeSyncSpeaker === "kids" ? "bg-sky-400 hover:bg-sky-300" : "bg-amber-400 hover:bg-amber-300"
               }`}
-              title="وسم النهاية ووصل بداية التالية (2)"
+              title="نهاية المعلم وبداية الطفل (2)"
             >
               <span className="w-5 h-5 rounded-md bg-black/20 text-[10px] flex items-center justify-center font-mono">2</span>
-              <span>نهاية + التالية</span>
+              <span>نهاية المعلم + بداية الطفل</span>
             </button>
             <span className="flex items-center px-1 text-stone-500 text-xs select-none">›</span>
             <button
-              onClick={stampCutInAyah}
-              className={`group px-4 py-2.5 text-[11px] font-black flex items-center gap-2 active:scale-95 transition-all ${
-                awaitingPartStart ? "bg-fuchsia-500 text-white" : "bg-white/5 text-stone-300 hover:bg-white/10"
-              }`}
-              title="قطع داخل نفس الآية (3)"
+              onClick={chainKidEndNext}
+              className="group px-4 py-2.5 text-[11px] font-black flex items-center gap-2 active:scale-95 transition-all bg-white/5 text-stone-200 hover:bg-white/10"
+              title="نهاية الطفل وبداية الآية التالية (3)"
             >
-              <span className={`w-5 h-5 rounded-md text-[10px] flex items-center justify-center font-mono ${awaitingPartStart ? "bg-black/25 text-white" : "bg-white/10 text-stone-400"}`}>3</span>
-              <span>{awaitingPartStart ? "بداية المقطع" : "نهاية المقطع"}</span>
+              <span className="w-5 h-5 rounded-md bg-white/10 text-[10px] flex items-center justify-center font-mono">3</span>
+              <span>نهاية الطفل + التالية</span>
             </button>
           </div>
 
@@ -2715,7 +2788,7 @@ export default function AudioShadingSyncPage() {
                       <span className="w-5 h-5 rounded-full bg-black/40 text-[10px] flex items-center justify-center font-mono">٣</span>
                       {awaitingPartStart ? "بداية المقطع التالي" : "نهاية المقطع"}
                     </span>
-                    <span className="text-[10px] bg-black/40 text-stone-200 px-2 py-0.5 rounded font-mono">3</span>
+                    <span className="text-[10px] bg-black/40 text-stone-200 px-2 py-0.5 rounded font-mono">Shift+H</span>
                   </span>
                   <span className="block mt-1 text-[10px] leading-relaxed font-bold opacity-70">
                     للآية الطويلة: الضغطة الأولى تُنهي المقطع الحالي، والتالية تفتح المقطع التالي في نفس الآية — لا تنتقل للآية التالية (E وحدها تنتقل).
@@ -2737,7 +2810,7 @@ export default function AudioShadingSyncPage() {
                       { k: "L", d: "تكرار الآية المحددة للاختبار" },
                       { k: "← / →", d: "تقديم أو تأخير الصوت ثانية واحدة" },
                       { k: "Alt + ← / →", d: "تحريك دقيق ٠٫٠٥ ثانية" },
-                      { k: "1 / 2 / 3", d: "بداية · نهاية+التالية · مقطع" },
+                      { k: "1 / 2 / 3", d: "بداية المعلم · نهاية المعلم+بداية الطفل · نهاية الطفل+التالية" },
                     ].map((row) => (
                       <div key={row.k} className="flex items-center gap-1.5 min-w-0">
                         <span className="font-mono text-[9.5px] bg-white/10 text-white px-1.5 py-0.5 rounded shrink-0">{row.k}</span>
