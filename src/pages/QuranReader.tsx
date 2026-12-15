@@ -1,10 +1,10 @@
 import { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo, startTransition } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Play, Pause, Maximize2, Minimize2, X, Shuffle, Pencil, Check, Settings, SplitSquareHorizontal, SplitSquareVertical, Volume2, VolumeX, Menu, Eye, EyeOff, List, Lock, Baby, Bookmark as BookmarkIcon, Trash2, Plus, Wrench, Headphones, Download, Mic, Repeat, Palette, LayoutGrid, GripVertical, SkipForward, SkipBack, Sun, Moon, Layers, Search, Sparkles, ToggleRight, GraduationCap, Square, BookmarkCheck, RefreshCw, Users, BookOpen, SlidersHorizontal, HelpCircle } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Play, Pause, Maximize2, Minimize2, X, Shuffle, Pencil, Check, Settings, SplitSquareHorizontal, SplitSquareVertical, Volume2, VolumeX, Menu, Eye, EyeOff, List, Lock, Baby, Bookmark as BookmarkIcon, Trash2, Plus, Wrench, Headphones, Download, Mic, Repeat, Palette, LayoutGrid, GripVertical, SkipForward, SkipBack, Sun, Moon, Layers, Search, Sparkles, ToggleRight, GraduationCap, Square, BookmarkCheck, RefreshCw, Users, BookOpen, SlidersHorizontal, HelpCircle, ImageOff } from "lucide-react";
 import { createPortal } from "react-dom";
 import { getAudioPath as audioPath, getFallbackAudioUrl, getArchiveGatewayAudioUrl, reportHuggingFaceFailure, getSurahAudioUrl, getCustomAudioUrl } from "@/data/audioUrls";
 import { supabase, hasValidSupabaseKey } from "@/lib/supabase";
-import { getPageAyahBoxes, PAGE_IMAGE_SIZE, AyahBox, getSavedAyahCoordinates, boxToPercentRect } from "@/data/ayahCoordinates";
+import { getPageAyahBoxes, PAGE_IMAGE_SIZE, AyahBox, getSavedAyahCoordinates, boxToPercentRect, AYAH_COORDINATES } from "@/data/ayahCoordinates";
 import { partSequence, type PartStep } from "@/data/ayahParts";
 import { getTheme, toggleTheme, setTheme } from "@/utils/theme";
 import DayNightSwitch from "@/components/ui/DayNightSwitch";
@@ -17,6 +17,7 @@ import { getCustomPages, getAllPageImages, getPageOrder, getPageOrderSrcs, saveP
 import { getPageSurahRegions } from "@/data/surahRegions";
 import { addReadingMinutes, addCoins, kidsEnabled as getKidsEnabled, getProfile, getProgress, isPureMode, setAppMode, isGamesLocked } from "@/data/kidsProfile";
 import { recordTodayActivity } from "@/data/kidsBadges";
+import { awardReadingStars } from "@/data/readingStars";
 
 import { getBookmarks, addBookmark, removeBookmark, Bookmark } from "@/data/bookmarks";
 import { isKidsMode, setKidsLocked, hasKidsPin, unlockParentSession } from "@/data/kidsLock";
@@ -44,6 +45,7 @@ import AyahRangePlayer from "@/components/AyahRangePlayer";
 import ReaderAudioHud from "@/components/ReaderAudioHud";
 import { getReaderPrefs, saveReaderPrefs, type ReaderRange } from "@/data/readerPrefs";
 import { updateMediaSession, setMediaPlaybackState, isBackgroundAudioEnabled } from "@/utils/backgroundAudio";
+import { downloadShadedMushafZip } from "@/utils/shadingHtmlExport";
 
 // ألوان التظليل — الثيمات الجاهزة أدناه تحمل القيم (ذهبي/نعناعي/وردي)
 const SHADING_HIDE_KEY = "mushaf:hideShading";
@@ -315,6 +317,9 @@ export default function QuranReader() {
     if (custom && (custom.startsWith("data:") || custom.startsWith("http") || custom.startsWith("blob:"))) {
       return custom;
     }
+    // صفحة مخصّصة بلا صورة متاحة: معرّفها (custom:…) ليس رابطاً، فتحميله كصورة
+    // يُنتج خطأ net::ERR_UNKNOWN_URL_SCHEME في الطرفية. نُرجع فراغاً بدلاً منه.
+    if (src.startsWith("custom:") || src.startsWith("/custom:")) return "";
     return src;
   };
 
@@ -330,13 +335,14 @@ export default function QuranReader() {
     let accumulatedSecs = 0;
     const flushMinutes = (silent = false) => {
       if (accumulatedSecs >= 5) {
-        const mins = Math.round((accumulatedSecs / 60) * 10) / 10;
+        const elapsed = accumulatedSecs;
+        const mins = Math.round((elapsed / 60) * 10) / 10;
         accumulatedSecs = 0;
         if (mins > 0) {
           const { justUnlocked } = addReadingMinutes(mins);
-          // نقاط القراءة (المال): نجومتان لكل دقيقة — قليلة لكنها أكثر من نقاط الألعاب
-          const stars = Math.max(1, Math.floor(mins / 5));
-          addCoins(stars);
+          recordTodayActivity();
+          // نقاط القراءة: نفس نظام الرئيسية — تُحسب بدقة حسب الثواني الفعلية بلا فقدان أي جزء
+          const stars = awardReadingStars(elapsed);
           // نقاط مجانية يومية: +5 نجوم مرة واحدة كل يوم عند قراءة/استماع 5 دقائق
           try {
             const bonusKey = `mushaf:readingFreeBonus:${new Date().toISOString().slice(0, 10)}`;
@@ -346,13 +352,12 @@ export default function QuranReader() {
               if (!silent) toast({ title: "+5 نقاط مجانية يومية للقراءة!" });
             }
           } catch { /* ignore */ }
-          recordTodayActivity();
           if (justUnlocked) {
             toast({ title: "أحسنت! اكتمل وقت الاستماع وفتحت الألعاب" });
             if (!silent && getProfile().autoOpenGames !== false) {
               navigate("/games", { replace: true });
             }
-          } else if (!silent) {
+          } else if (!silent && stars > 0) {
             toast({ title: `+${stars} نقاط من القراءة` });
           }
         }
@@ -735,7 +740,7 @@ export default function QuranReader() {
   const repeatCountRef = useRef(repeatCount);
   const hideShadingRef = useRef(false);
   // سرعة التلاوة في مرجع ثابت: `load()` يعيد السرعة إلى 1 فندرّجها يدوياً
-  const playbackSpeedRef = useRef<number>(getReaderPrefs().speed);
+  const playbackSpeedRef = useRef<number>(1);
 
   // Wrapper setters that keep refs in sync
   const setPlayMode = useCallback((v: PlayMode | ((prev: PlayMode) => PlayMode)) => {
@@ -841,6 +846,24 @@ export default function QuranReader() {
     setHideShading(v);
     if (v) { setActiveAyahNum(-1); setActiveSurahNum(-1); }
     saveShadingToServer({ hidden: v });
+  }, []);
+
+  // تصدير المصحف المظلَّل: ملف ZIP فيه صفحة HTML + صور المصحف + التظليل (قراءة فقط — لا يعدّل البيانات)
+  const handleExportShading = useCallback(async () => {
+    try {
+      toast({ title: "جارٍ تجهيز المصحف المظلَّل…", description: "يتم تجميع صور الصفحات والتظليل" });
+      const { result } = await downloadShadedMushafZip();
+      if (!result.pages) {
+        toast({ title: "لا توجد صفحات للتظليل", description: "لم يُعثر على صور أو مربعات تظليل للتصدير", variant: "destructive" });
+        return;
+      }
+      toast({
+        title: "تم تصدير المصحف المظلَّل",
+        description: `${result.pages} صفحة • ${result.boxes} مربّع — فُكّ الضغط وافتح index.html${result.missing ? ` (${result.missing} صفحة بلا صورة)` : ""}`,
+      });
+    } catch (e) {
+      toast({ title: "تعذّر التصدير", description: String(e), variant: "destructive" });
+    }
   }, []);
 
   // مرجع الحالة يجب أن يطابق الإعداد المحفوظ (وإلا فشل إظهار التظليل عند البحث)
@@ -1082,11 +1105,18 @@ export default function QuranReader() {
   // ── قائمة كل السور للانتقال المباشر ──
   const allSurahsList = useMemo(() => {
     const seen = new Set<number>();
-    const out: { number: number; name: string; pageIdx: number; surahIdx: number }[] = [];
+    const out: { number: number; name: string; pageIdx: number; surahIdx: number; ayahCount: number }[] = [];
     pages.forEach((p, pi) => p.surahs.forEach((s, si) => {
       if (!seen.has(s.number)) {
         seen.add(s.number);
-        out.push({ number: s.number, name: s.name, pageIdx: pi, surahIdx: si });
+        const meta = ALL_SURAHS.find((x) => x.number === s.number);
+        out.push({
+          number: s.number,
+          name: s.name,
+          pageIdx: pi,
+          surahIdx: si,
+          ayahCount: meta?.ayahCount || s.ayahCount || 0,
+        });
       }
     }));
     return out;
@@ -1839,6 +1869,23 @@ export default function QuranReader() {
     return Math.max(...surahBoxes.map(b => b.ayah));
   }, []);
 
+  // تحميل مسبق لصوت المتحدث (معلم/طفل) في عنصر standby (audioRef2) لتسخين ذاكرة HTTP
+  // وجعل انتقال teacher↔child (أجزاء الآية) سلساً (بدون تقطيع ملحوظ).
+  const preloadAudioForSpeaker = useCallback(async (surahNum: number, speaker: Speaker) => {
+    try {
+      const url = await resolveMushafAudioUrl(surahNum, speaker);
+      if (!url) return;
+      const el = audioRef2.current;
+      if (el) {
+        if (el.src !== url) { el.src = url; }
+        el.preload = "auto";
+        try { el.load(); } catch { /* ignore */ }
+      }
+      // تسخين ذاكرة HTTP (best-effort)
+      try { fetch(url, { cache: "force-cache" }).catch(() => {}); } catch { /* ignore */ }
+    } catch { /* ignore */ }
+  }, []);
+
   const playAyah = useCallback(async (surah: SurahAudio, ayahNum: number, forceSpeaker?: Speaker, boxIndex?: number, partStep?: PartStep) => {
     const a = audioRef.current; if (!a) return;
     const reqSeq = ++playRequestSeqRef.current;
@@ -1869,6 +1916,11 @@ export default function QuranReader() {
 
     const targetSrc = await resolveAudioSrc(surah, sp);
     if (isAborted()) return;
+    // تسخين ذاكرة الصوت للمتحدث المعاكس (معلم↔طفل) لجعل التناوب سلساً
+    if (playModeRef.current === "both") {
+      const opposite: Speaker = sp === "teacher" ? "kids" : "teacher";
+      void preloadAudioForSpeaker(surah.number, opposite);
+    }
 
     // وضع الطفل بلا صوت طفل مربوط: لا نشغّل صوت المعلم مكانه، بل نُعلم المستخدم بوضوح
     if (!targetSrc) {
@@ -1968,6 +2020,8 @@ export default function QuranReader() {
           partBoxIndexRef.current = boxIndex;
           currentSpeakerRef.current = steps[0].speaker;
           setActiveSpeaker(steps[0].speaker);
+          const _nextStep = partQueueRef.current[0];
+          if (_nextStep) void preloadAudioForSpeaker(surah.number, _nextStep.speaker);
           playAyah(surah, ayahNum, steps[0].speaker, boxIndex, steps[0]);
           return;
         }
@@ -2220,7 +2274,7 @@ export default function QuranReader() {
       const isSeamlessNext =
         sameSrc &&
         !a.paused &&
-        startT >= a.currentTime - 0.08 &&
+        startT >= a.currentTime - 0.25 &&
         startT <= a.currentTime + 1.25;
       if (isSeamlessNext) {
         isSeekingRef.current = false;
@@ -2296,7 +2350,7 @@ export default function QuranReader() {
       targetSrc.startsWith("asset:") ||
       targetSrc.startsWith("tauri:") ||
       targetSrc.startsWith("http://asset.") ||
-      targetSrc.startsWith("/local-disk-audio/");
+      targetSrc.startsWith("/local-disk-audio/") || targetSrc.startsWith("/__local_audio__/");
     const sourceChain = isOfflineOrLocalSrc
       ? [targetSrc]
       : [targetSrc, getFallbackAudioUrl(surah.number), getArchiveGatewayAudioUrl(surah.number)]
@@ -2355,7 +2409,7 @@ export default function QuranReader() {
       a.addEventListener("playing", stopWatchdog, { once: true });
       a.addEventListener("loadedmetadata", stopWatchdog, { once: true });
     }
-  }, [actualPage, resolveAudioSrc, isShuffled, shuffledPageOrder, customPageOrder]);
+  }, [actualPage, resolveAudioSrc, isShuffled, shuffledPageOrder, customPageOrder, preloadAudioForSpeaker]);
 
   const advanceSurah = useCallback((sp: Speaker) => {
     if (!activeSurah) return;
@@ -2439,6 +2493,9 @@ export default function QuranReader() {
     // ── أجزاء الآية الطويلة: أكمل الجزء التالي من نفس الآية قبل أي انتقال ──
     const pendingPart = partQueueRef.current.shift();
     if (pendingPart) {
+      // تحميل مسبق للمقطع التالي (إن وُجد) لتقليل فجوة teacher↔child
+      const _nextPending = partQueueRef.current[0];
+      if (_nextPending && activeSurah) void preloadAudioForSpeaker(activeSurah.number, _nextPending.speaker);
       currentSpeakerRef.current = pendingPart.speaker;
       setActiveSpeaker(pendingPart.speaker);
       playAyah(activeSurah, currentAyahRef.current, pendingPart.speaker, partBoxIndexRef.current, pendingPart);
@@ -2574,7 +2631,7 @@ export default function QuranReader() {
         setIsPlaying(false);
       }
     }
-  }, [activeSurah, playAyah, actualPage, advanceSurah, clearAllHighlights, pages, hasKidsRecitation]);
+  }, [activeSurah, playAyah, actualPage, advanceSurah, clearAllHighlights, pages, hasKidsRecitation, preloadAudioForSpeaker]);
 
   const trackAudio = useCallback(() => {
     trackAliveRef.current = performance.now();
@@ -2930,7 +2987,7 @@ export default function QuranReader() {
 
   const progressBarRef = useRef<HTMLDivElement | null>(null);
   const audioDurationRef = useRef(0);
-  const [playbackSpeed, setPlaybackSpeed] = useState<number>(() => getReaderPrefs().speed);
+  const [playbackSpeed] = useState<number>(1);
 
   const syncProgressBar = useCallback((curTime: number, durTime?: number) => {
     const bar = progressBarRef.current;
@@ -2979,18 +3036,10 @@ export default function QuranReader() {
     };
   }, [audioRef, syncProgressBar]);
 
-  const handleSpeedChange = (speed: number) => {
-    setPlaybackSpeed(speed);
-    playbackSpeedRef.current = speed;
-    saveReaderPrefs({ speed });
-    if (audioRef.current) {
-      audioRef.current.playbackRate = speed;
-      try {
-        audioRef.current.preservesPitch = true;
-      } catch {
-        /* ignore */
-      }
-    }
+  // أُزيل اختيار السرعة من التطبيق: التلاوة تعمل دائماً بالسرعة العادية 1×
+  const handleSpeedChange = (_speed: number) => {
+    playbackSpeedRef.current = 1;
+    if (audioRef.current) audioRef.current.playbackRate = 1;
   };
 
   const cyclePlaybackSpeed = useCallback(() => {
@@ -3638,6 +3687,7 @@ export default function QuranReader() {
     <div className="fixed inset-y-0 left-0 right-0 z-50 flex h-[100dvh] w-full flex-col bg-gradient-to-b from-[#ede1c3] via-[#faf4e4] to-[#ede1c3] dark:from-stone-950 dark:via-stone-900 dark:to-stone-950 overflow-hidden select-none">
       <audio
         ref={audioRef}
+        preload="auto"
         onPlay={() => setIsPlaying(true)}
         onPause={() => setIsPlaying(false)}
         onEnded={() => {
@@ -3700,6 +3750,7 @@ export default function QuranReader() {
       {/* Second audio for simultaneous teacher+kids playback */}
       <audio 
         ref={audioRef2} 
+        preload="auto"
         onPlay={() => setIsSimultaneousPlaying(true)}
         onPause={() => setIsSimultaneousPlaying(false)}
       />
@@ -4019,7 +4070,7 @@ export default function QuranReader() {
                     : { aspectRatio: `${frameFor(page.src).dims.width}/${frameFor(page.src).dims.height}`, width: 'auto', height: 'auto', maxWidth: '100%', maxHeight: '100%' }
                 }
               >
-                <img src={imgSrcFor(page.src)} alt={page.name}
+                {imgSrcFor(page.src) && (<img src={imgSrcFor(page.src)} alt={page.name}
                   data-page-src={page.src}
                   // نخفض أولوية بقية الصور فقط، مع تمرير الخاصية بحروف صغيرة لمنع تحذير React
                   {...(idx === 0 ? { fetchpriority: "high" } : {})}
@@ -4044,7 +4095,13 @@ export default function QuranReader() {
                       return;
                     }
                     markLoaded(page.src);
-                  }} />
+                  }} />)}
+                {!imgSrcFor(page.src) && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-muted/20 px-4 text-center text-[11px] font-bold text-muted-foreground">
+                    <ImageOff className="h-6 w-6" />
+                    صورة هذه الصفحة غير متوفرة على هذا الجهاز
+                  </div>
+                )}
                 {/* بلا شاشة تحميل: تُكشف الصفحة عند جاهزيتها وفك ترميزها فقط.
                     طبقة التظليل موحّدة على نظام الإحداثيات المعياري (PAGE_IMAGE_SIZE) داخل غلاف الصورة تماماً. */}
                 {(!hideShading && (loadedImgs.has(page.src) || activeAyahNum > 0)) && (
@@ -4112,6 +4169,29 @@ export default function QuranReader() {
                             className="animate-pulse"
                           />
                         )}
+                      </g>
+                    );
+                  })}
+                  {/* 🔗 علامة الآيات المرتبطة بمقاطع من استوديو المزامنة (معلم ← طفل) */}
+                  {(boxesByPageSrc.get(page.src) ?? []).map((box, i) => {
+                    const count = box.parts?.length ?? 0;
+                    if (count === 0) return null;
+                    const cx = Math.min(PAGE_IMAGE_SIZE.width - 16, box.x + box.width - 16);
+                    const cy = Math.max(box.y + 16, 16);
+                    return (
+                      <g key={`parts-badge-${box.surah}-${box.ayah}-${i}`} className="parts-badge pointer-events-none">
+                        <circle cx={cx} cy={cy} r={14} fill="#f59e0b" opacity={0.95} />
+                        <text
+                          x={cx}
+                          y={cy}
+                          textAnchor="middle"
+                          dominantBaseline="central"
+                          fontSize={17}
+                          fontWeight={700}
+                          fill="#1c1917"
+                        >
+                          {count.toLocaleString("ar-EG")}
+                        </text>
                       </g>
                     );
                   })}
@@ -4359,7 +4439,7 @@ export default function QuranReader() {
                     <button
                       type="button"
                       onClick={() => setMobileToolsOpen((v) => !v)}
-                      title="خيارات التلاوة والسرعة والتكرار"
+                      title="خيارات التكرار"
                       aria-label="خيارات"
                       className={`md:hidden w-7 h-7 rounded-lg border flex items-center justify-center cursor-pointer ${
                         mobileToolsOpen || repeatCount > 0 || playbackSpeed !== 1
@@ -4426,19 +4506,6 @@ export default function QuranReader() {
                 {/* شريط الخيارات (يظهر دائماً على الحاسوب، وبنقرة واحدة على الهاتف ليحافظ على كِبر الصفحة) */}
                 <div className={`${mobileToolsOpen ? "flex" : "hidden"} md:flex items-center justify-between gap-1.5 pt-1 border-t border-stone-200/70 dark:border-stone-800/80 text-[11px] font-bold flex-wrap`}>
                   <div className="flex items-center gap-1 flex-wrap">
-                    <button
-                      type="button"
-                      onClick={cyclePlaybackSpeed}
-                      className={`h-7 px-2 rounded-lg border whitespace-nowrap cursor-pointer ${
-                        playbackSpeed !== 1
-                          ? "bg-emerald-500/15 border-emerald-500/35 text-emerald-700 dark:text-emerald-300"
-                          : "bg-stone-100 dark:bg-stone-800 border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300"
-                      }`}
-                      title="سرعة التلاوة"
-                    >
-                      {playbackSpeed}×
-                    </button>
-
                     <button
                       type="button"
                       onClick={cycleRepeatCount}
@@ -4658,18 +4725,41 @@ export default function QuranReader() {
 
       {/* لوحة التنقّل — السور ونظام المربعات والعلامات المرجعية */}
       {surahListOpen && (
-        <div className="absolute inset-0 z-[55] flex items-end justify-center bg-black/60 backdrop-blur-sm animate-fade-in" onClick={() => setSurahListOpen(false)}>
-          <div className="w-full max-w-md max-h-[78dvh] overflow-y-auto rounded-t-3xl p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] shadow-2xl border-t border-white/40 dark:border-white/10 bg-white/95 dark:bg-[#121915]/95 backdrop-blur-2xl text-foreground"
+        <div className="absolute inset-0 z-[55] flex items-start justify-center bg-black/60 backdrop-blur-sm animate-fade-in sm:p-4 sm:pt-5" onClick={() => setSurahListOpen(false)}>
+          <div className="w-full h-full sm:h-auto sm:max-h-[86dvh] sm:max-w-3xl flex flex-col overflow-hidden bg-gradient-to-b from-white via-amber-50/40 to-white dark:from-[#121915] dark:via-[#0f1613] dark:to-stone-950 sm:rounded-3xl sm:border sm:border-amber-500/30 shadow-2xl text-foreground"
             onClick={e => e.stopPropagation()} dir="rtl">
-            <div className="flex items-center justify-between mb-3.5">
-              <div className="flex flex-wrap gap-1 bg-foreground/5 dark:bg-white/5 rounded-xl p-1">
-                <button onClick={() => setNavTab("surahs")} className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${navTab === "surahs" ? "bg-amber-400 text-black shadow-sm" : "text-foreground/70 dark:text-stone-300"}`}><List className="w-3.5 h-3.5" /> السور</button>
-                <button onClick={() => setNavTab("boxes")} className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${navTab === "boxes" ? "bg-amber-400 text-black shadow-sm" : "text-foreground/70 dark:text-stone-300"}`}><Layers className="w-3.5 h-3.5" /> نظام المربعات</button>
-                <button onClick={() => setNavTab("search")} className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${navTab === "search" ? "bg-amber-400 text-black shadow-sm" : "text-foreground/70 dark:text-stone-300"}`}><Search className="w-3.5 h-3.5" /> بحث الكلمات</button>
-                <button onClick={() => setNavTab("bookmarks")} className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${navTab === "bookmarks" ? "bg-amber-400 text-black shadow-sm" : "text-foreground/70 dark:text-stone-300"}`}><BookmarkIcon className="w-3.5 h-3.5" /> العلامات</button>
+            {/* رأس اللوحة */}
+            <div className="shrink-0 flex items-center justify-between gap-3 px-4 pt-[calc(0.75rem+env(safe-area-inset-top,0px))] pb-2.5 sm:px-5 sm:pt-4 sm:pb-3 border-b border-amber-500/20 bg-gradient-to-l from-amber-500/15 via-amber-400/5 to-transparent">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-9 h-9 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 text-stone-950 flex items-center justify-center shadow-sm shrink-0">
+                  <BookOpen className="w-4 h-4" />
+                </span>
+                <div className="min-w-0">
+                  <h3 className="font-amiri font-black text-base sm:text-xl leading-tight text-stone-900 dark:text-stone-50 truncate">
+                    {activeSurah?.name || selectedSurah?.name || currentPageSurahs[0]?.name || "المصحف الشريف"}
+                  </h3>
+                  <p className="text-[10px] sm:text-[11px] font-bold text-muted-foreground truncate">
+                    ابحث باسم السورة أو رقمها واختر السورة
+                  </p>
+                </div>
               </div>
-              <button onClick={() => setSurahListOpen(false)} aria-label="إغلاق" className="w-8 h-8 rounded-full bg-foreground/10 hover:bg-foreground/20 text-foreground flex items-center justify-center transition-colors"><X className="w-4 h-4" /></button>
+              <button onClick={() => setSurahListOpen(false)} aria-label="إغلاق" className="w-9 h-9 rounded-full bg-white/90 dark:bg-white/10 border border-amber-500/30 hover:bg-amber-500/15 text-foreground flex items-center justify-center transition-colors shrink-0 cursor-pointer">
+                <X className="w-4 h-4" />
+              </button>
             </div>
+
+            {/* تبويبات اللوحة */}
+            <div className="shrink-0 px-3 sm:px-5 pt-2.5 sm:pt-3">
+              <div className="grid grid-cols-4 gap-1 rounded-2xl bg-foreground/5 dark:bg-white/5 p-1">
+                <button onClick={() => setNavTab("surahs")} className={`px-1.5 py-2 rounded-xl text-[10px] sm:text-xs font-bold flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer ${navTab === "surahs" ? "bg-gradient-to-b from-amber-400 to-amber-500 text-stone-950 shadow-sm" : "text-foreground/70 dark:text-stone-300 hover:bg-white/60 dark:hover:bg-white/5"}`}><List className="w-3.5 h-3.5 shrink-0" /> السور</button>
+                <button onClick={() => setNavTab("boxes")} className={`px-1.5 py-2 rounded-xl text-[10px] sm:text-xs font-bold flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer ${navTab === "boxes" ? "bg-gradient-to-b from-amber-400 to-amber-500 text-stone-950 shadow-sm" : "text-foreground/70 dark:text-stone-300 hover:bg-white/60 dark:hover:bg-white/5"}`}><Layers className="w-3.5 h-3.5 shrink-0" /> <span className="truncate">المربعات</span></button>
+                <button onClick={() => setNavTab("search")} className={`px-1.5 py-2 rounded-xl text-[10px] sm:text-xs font-bold flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer ${navTab === "search" ? "bg-gradient-to-b from-amber-400 to-amber-500 text-stone-950 shadow-sm" : "text-foreground/70 dark:text-stone-300 hover:bg-white/60 dark:hover:bg-white/5"}`}><Search className="w-3.5 h-3.5 shrink-0" /> <span className="truncate">بحث الكلمات</span></button>
+                <button onClick={() => setNavTab("bookmarks")} className={`px-1.5 py-2 rounded-xl text-[10px] sm:text-xs font-bold flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer ${navTab === "bookmarks" ? "bg-gradient-to-b from-amber-400 to-amber-500 text-stone-950 shadow-sm" : "text-foreground/70 dark:text-stone-300 hover:bg-white/60 dark:hover:bg-white/5"}`}><BookmarkIcon className="w-3.5 h-3.5 shrink-0" /> العلامات</button>
+              </div>
+            </div>
+
+            {/* محتوى التبويب — هو الوحيد الذي يُمرَّر */}
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:px-5 sm:py-4 custom-scrollbar">
 
             {navTab === "search" ? (
               <div className="space-y-3">
@@ -4736,7 +4826,7 @@ export default function QuranReader() {
                     اكتب كلمة أو عبارة لعرض جميع مواضعها في المصحف.
                   </p>
                 ) : (
-                  <div className="space-y-1.5 max-h-[50vh] overflow-y-auto pr-0.5 custom-scrollbar">
+                  <div className="space-y-1.5 pr-0.5">
                     {wordHits.map((hit, i) => {
                       const pNo = wordHitPageMap.get(`${hit.app}:${hit.ayah}`) ?? wordHitPageMap.get(`${hit.app}:0`);
                       return (
@@ -4796,7 +4886,7 @@ export default function QuranReader() {
                     <p className="text-[10px] text-muted-foreground">يمكنك إضافة وتسمية مربعات جديدة من محرر التظليل.</p>
                   </div>
                 ) : (
-                  <div className="space-y-1.5 max-h-[50vh] overflow-y-auto pr-0.5 custom-scrollbar">
+                  <div className="space-y-1.5 pr-0.5">
                     {filteredMushafBoxes.map((item, idx) => {
                       const isCurrentBoxActive = activeSurahNum === item.box.surah && activeAyahNum === item.box.ayah;
                       return (
@@ -4845,7 +4935,7 @@ export default function QuranReader() {
                     value={surahSearchQuery}
                     onChange={(e) => setSurahSearchQuery(e.target.value)}
                     placeholder="ابحث باسم السورة أو رقمها (مثل: الفاتحة، النبأ، 114)..."
-                    className="w-full bg-foreground/5 dark:bg-white/5 border border-border/40 rounded-xl px-3 py-2 pr-9 text-xs font-bold text-foreground outline-none focus:border-amber-500/50"
+                    className="w-full bg-white dark:bg-white/5 border-2 border-amber-500/30 rounded-2xl px-3 py-2.5 pr-10 text-xs sm:text-sm font-bold text-foreground outline-none focus:border-amber-500 shadow-xs transition-colors"
                   />
                   {surahSearchQuery && (
                     <button onClick={() => setSurahSearchQuery("")} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
@@ -4856,7 +4946,7 @@ export default function QuranReader() {
 
                 <div className="flex items-center justify-between text-[11px] text-muted-foreground px-1">
                   <span>السور ({filteredSurahsList.length})</span>
-                  <span>اختر السورة أو اضغط صوت المعلم / الطفل للتشغيل المباشر</span>
+                  <span>اضغط على السورة للانتقال إليها</span>
                 </div>
 
                 {filteredSurahsList.length === 0 ? (
@@ -4866,10 +4956,8 @@ export default function QuranReader() {
                     <p className="text-[10px] text-muted-foreground">تأكد من كتابة اسم السورة بشكل صحيح.</p>
                   </div>
                 ) : (
-                  <div className="space-y-2 max-h-[52vh] overflow-y-auto pr-0.5 custom-scrollbar">
+                  <div className="space-y-2 pr-0.5">
                     {filteredSurahsList.map((s, i) => {
-                      const bCount = surahBoxMap[s.number]?.count || 0;
-                      const hasKids = hasKidsRecitation(s.number);
                       const isCurrentSurahActive = (activeSurah?.number || selectedSurah?.number || currentPageSurahs[0]?.number) === s.number;
                       return (
                         <div
@@ -4893,38 +4981,13 @@ export default function QuranReader() {
                               <span className="font-amiri font-bold text-sm text-foreground truncate">
                                 سورة {s.name}
                               </span>
-                              {bCount > 0 && (
+                              {s.ayahCount > 0 && (
                                 <span className="text-[10px] text-amber-600 dark:text-amber-400 font-sans font-medium flex items-center gap-1">
-                                  <Layers className="w-2.5 h-2.5" /> {bCount} مربع
+                                  <Layers className="w-2.5 h-2.5" /> {s.ayahCount} آية
                                 </span>
                               )}
                             </div>
                           </button>
-
-                          {/* أزرار التشغيل المباشر بصوت المعلم أو الطفل */}
-                          <div className="flex items-center gap-1 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => jumpToSurah(s.pageIdx, s.surahIdx, "teacher")}
-                              title="تشغيل مباشر بصوت المعلم"
-                              className="px-2 py-1 rounded-xl bg-amber-500 hover:bg-amber-600 text-stone-950 font-black text-[10px] flex items-center gap-1 shadow-xs active:scale-95 transition-all cursor-pointer"
-                            >
-                              <Play className="w-3 h-3 fill-current" />
-                              <span>المعلم</span>
-                            </button>
-
-                            {hasKids ? (
-                              <button
-                                type="button"
-                                onClick={() => jumpToSurah(s.pageIdx, s.surahIdx, "kids")}
-                                title="تشغيل مباشر بصوت الطفل وترديده"
-                                className="px-2 py-1 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-black text-[10px] flex items-center gap-1 shadow-xs active:scale-95 transition-all cursor-pointer"
-                              >
-                                <Baby className="w-3 h-3" />
-                                <span>الطفل</span>
-                              </button>
-                            ) : null}
-                          </div>
                         </div>
                       );
                     })}
@@ -4946,6 +5009,7 @@ export default function QuranReader() {
                 ))}
               </div>
             )}
+            </div>
           </div>
         </div>
       )}
@@ -5001,7 +5065,13 @@ export default function QuranReader() {
                       >
                         <span className="text-[10px] font-bold text-muted-foreground bg-muted/50 w-6 h-6 rounded-full flex items-center justify-center">{idx + 1}</span>
                         <div className="w-12 h-16 rounded-lg bg-muted/30 overflow-hidden shrink-0">
-                          <img src={imgSrcFor(page.src)} alt="" className="w-full h-full object-cover" loading="lazy" />
+                          {imgSrcFor(page.src) ? (
+                            <img src={imgSrcFor(page.src)} alt="" className="w-full h-full object-cover" loading="lazy" />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center text-muted-foreground/70">
+                              <ImageOff className="h-4 w-4" />
+                            </div>
+                          )}
                         </div>
                         <div className="flex-1 min-w-0">
                           <span className="block font-bold text-sm text-foreground truncate">{page.name}</span>
@@ -5318,8 +5388,8 @@ export default function QuranReader() {
               </div>
             </div>
 
-            {/* أدوات سريعة أسفل اللوحة: التحكم بالتظليل + العلامة المرجعية + الإعدادات */}
-            <div className="flex items-center gap-2 pt-2 border-t border-border/40">
+            {/* أدوات سريعة أسفل اللوحة: التحكم بالتظليل + تصدير التظليل + العلامة المرجعية + الإعدادات */}
+            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-border/40">
               <button
                 onClick={() => persistHideShading(!hideShading)}
                className={`flex-1 py-2 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 border transition-all active:scale-95 ${
@@ -5331,6 +5401,15 @@ export default function QuranReader() {
               >
                 {hideShading ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                 <span>{hideShading ? "إظهار التظليل" : "إخفاء التظليل"}</span>
+              </button>
+
+              <button
+                onClick={handleExportShading}
+                className="flex-1 py-2 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 border border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300 hover:bg-sky-500/20 transition-all active:scale-95"
+                title="تنزيل ملف ZIP فيه المصحف المظلَّل: صفحات HTML + صور المصحف + التظليل"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>تصدير التظليل</span>
               </button>
 
               <button

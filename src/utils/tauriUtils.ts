@@ -138,13 +138,9 @@ export async function closeTauriApp(): Promise<void> {
       }
     }
   }
-  if (typeof window !== "undefined") {
-    try {
-      window.close();
-    } catch {
-      /* ignore */
-    }
-  }
+  // في المتصفح لا يمكن إغلاق نافذة لم يفتحها السكربت ("Scripts may close only the windows
+  // that were opened by them")، لذا لا نستدعي window.close() خارج Tauri.
+  // (في Tauri تمّت المحاولة أعلاه عبر exit_app / destroy.)
 }
 
 /**

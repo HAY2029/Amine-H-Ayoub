@@ -1,13 +1,14 @@
 import { isTauri, checkOfflineStatus as checkTauriOffline, getOfflineAudioUrl as getTauriOfflineUrl } from "@/utils/tauriUtils";
-import { getSurahAudioUrl, getSurahAudioCandidates, getAudioPath, getCustomAudioUrl } from "./audioUrls";
+import { getSurahAudioUrl, getSurahAudioCandidates, getAudioPath, getCustomAudioUrl, getLocalAudioUrl } from "./audioUrls";
 import { getSavedTimings } from "./ayahTimings";
-import { getSurahLink } from "./surahLink";
+import { getSurahLink, isSurahAudioBlocked } from "./surahLink";
+import { hfQuotaExhausted } from "./hfQuota";
 
 let localDiskSurahsPromise: Promise<Set<number>> | null = null;
 async function getLocalDiskSurahs(): Promise<Set<number>> {
   if (!import.meta.env.DEV || typeof fetch === "undefined") return new Set();
   if (!localDiskSurahsPromise) {
-    localDiskSurahsPromise = fetch("/local-disk-audio/index.json")
+    localDiskSurahsPromise = fetch("/__local_audio__/index.json")
       .then((r) => (r.ok ? r.json() : []))
       .then((arr) => new Set<number>(Array.isArray(arr) ? arr.filter((n) => typeof n === "number") : []))
       .catch(() => new Set<number>());
@@ -136,6 +137,58 @@ export async function saveAudioToCache(url: string, surahNumber: number, blob: B
 }
 
 /**
+ * حذف صوت سورة من ذاكرة الجهاز (IndexedDB و Cache Storage).
+ * لا يمسّ التوقيتات ولا التظليل — يحذف ملفات الصوت وحدها.
+ */
+export async function deleteAudioFromCache(surahNumber: number, extraUrls: string[] = []): Promise<void> {
+  const keys = [`surah_${surahNumber}`, `surah_${surahNumber}_teacher`, `surah_${surahNumber}_kids`];
+  try {
+    const db = await getAudioIDB();
+    await new Promise<void>((resolve) => {
+      const tx = db.transaction(STORE_NAME, "readwrite");
+      const store = tx.objectStore(STORE_NAME);
+      keys.forEach((key) => store.delete(key));
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+      tx.onabort = () => resolve();
+    });
+  } catch {
+    /* ignore */
+  }
+
+  // الذاكرة الحية: مفتاح المعلم = surah*10+1، ومفتاح الطفل = surah*10+2، والتوقيع القديم = surah
+  for (const key of [surahNumber, surahNumber * 10 + 1, surahNumber * 10 + 2]) {
+    const oldUrl = activeObjectUrls.get(key);
+    if (oldUrl) {
+      try { URL.revokeObjectURL(oldUrl); } catch { /* ignore */ }
+    }
+    activeObjectUrls.delete(key);
+  }
+
+  if (typeof caches !== "undefined") {
+    try {
+      const urls = new Set<string>(extraUrls.filter(Boolean));
+      const timings = getSavedTimings()[surahNumber];
+      if (timings?.teacherAudioUrl) urls.add(timings.teacherAudioUrl);
+      if (timings?.kidsAudioUrl) urls.add(timings.kidsAudioUrl);
+      const link = getSurahLink(surahNumber);
+      if (link?.teacherUrl) urls.add(link.teacherUrl);
+      if (link?.kidsUrl) urls.add(link.kidsUrl);
+      if (link?.audioUrl) urls.add(link.audioUrl);
+      const defaults = [getSurahAudioUrl(surahNumber), ...getSurahAudioCandidates(surahNumber)].filter(Boolean);
+      defaults.forEach((u) => urls.add(u));
+      const cacheNames = Array.from(new Set([CACHE_NAME, ...(await caches.keys())]));
+      for (const cacheName of cacheNames) {
+        const cache = await caches.open(cacheName);
+        for (const url of urls) await cache.delete(url);
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
+/**
  * التحقق مما إذا كانت السورة محملة وجاهزة للتشغيل دون اتصال
  */
 export async function isAudioCachedOffline(surahNumber: number, url?: string): Promise<boolean> {
@@ -193,6 +246,13 @@ export async function isAudioCachedOffline(surahNumber: number, url?: string): P
  * يُعطي الأولوية القصوى للملف المحمّل محلياً لضمان سرعة تشغيل 0ms وثبات تام
  */
 export async function resolvePlayableAudioUrl(surahNumber: number, remoteUrl: string, speaker?: "teacher" | "kids"): Promise<string> {
+  // 0. 🧪 وضع التطوير فقط: القرص المحلي H:\Amine_Audio يتقدم على الكاش والسحابة
+  //    يعمل فقط عند تعيين VITE_LOCAL_AUDIO_DIR، ويُتجاهَل في بناء الإنتاج.
+  if (import.meta.env.DEV) {
+    const localDiskUrl = getLocalAudioUrl(surahNumber);
+    if (localDiskUrl && (await getLocalDiskSurahs()).has(surahNumber)) return localDiskUrl;
+  }
+
   // 1. ملف محلي في نظام توري (Tauri Native)
   if (isTauri()) {
     try {
@@ -288,19 +348,9 @@ export async function resolvePlayableAudioUrl(surahNumber: number, remoteUrl: st
     }
   }
 
-  // 5. ملفات الصوت المحلية على الجهاز (H:\Amine_Audio) أثناء التشغيل المحلي (بدون إنترنت)
-  if (import.meta.env.DEV && speaker !== "kids") {
-    try {
-      const localSet = await getLocalDiskSurahs();
-      if (localSet.has(surahNumber)) {
-        return `/local-disk-audio/${surahNumber}.mp3`;
-      }
-    } catch {
-      /* ignore */
-    }
-  }
-
-  // 6. إذا لم يكن محملاً محلياً: الرجوع لرابط البث الخارجي
+  // 5. لا تفضيل لملفات القرص المحلي: صوت القرآن يُقرأ من سيرفر القرآن العام
+  // (Hugging Face) عبر remoteUrl، إلا إذا كانت السورة محمّلة أوفلاين فعلاً
+  // (الخطوات 1–4 أعلاه).
   return remoteUrl;
 }
 
@@ -309,12 +359,26 @@ const isLocalOrCachedAudioUrl = (u?: string | null): boolean =>
   (u.startsWith("blob:") ||
     u.startsWith("data:") ||
     u.startsWith("/local-disk-audio/") ||
+    u.startsWith("/__local_audio__/") ||
     u.startsWith("asset:") ||
     u.startsWith("http://asset.") ||
     u.startsWith("tauri:"));
 
+/** روابط محلية فقط (ملفات القرص/مجلدات التطبيق) — لا تصلح رابطاً دائماً على جهاز آخر */
+const isLocalOnlyAudioUrl = (u: string): boolean =>
+  u.startsWith("/local-disk-audio/") ||
+  u.startsWith("/__local_audio__/") ||
+  u.startsWith("/audio/teacher/") ||
+  u.startsWith("/audio/kids/") ||
+  u.startsWith("/audio/surahs/");
+
 const cleanPersistentAudioUrl = (u?: string | null): string => {
   if (!u || u.startsWith("blob:") || u.includes("your-server.com")) return "";
+  // رابط محلي لا يُعتمد: نُكمل إلى سيرفر القرآن العام بدله
+  if (isLocalOnlyAudioUrl(u)) return "";
+  // رابط Hugging Face محفوظ من جلسة سابقة: عند نفاد الحصة نُسقطه
+  // ليُختار بدله رابط Archive من getAudioPath.
+  if (u.includes("huggingface.co") && hfQuotaExhausted()) return "";
   return u;
 };
 
@@ -328,6 +392,9 @@ export async function resolveMushafAudioUrl(
   speaker: "teacher" | "kids" = "teacher",
   fallbackSrc?: string,
 ): Promise<string> {
+  // السورة التي حُذف صوتها لا يُشغَّل لها أي صوت حتى يُرفع ملف جديد
+  if (isSurahAudioBlocked(surahNumber)) return "";
+
   const savedTimings = getSavedTimings()[surahNumber];
   const link = getSurahLink(surahNumber);
 

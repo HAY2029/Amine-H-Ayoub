@@ -235,14 +235,6 @@ export default function ShadingPage() {
     setTimeout(() => setSaved(false), 2500);
   }, [teacher, kids, kidsStart, segments, surah, audioFile]);
 
-  // حفظ تلقائي مباشر في الحاسوب والسيرفر بدون ضغط زر الحفظ
-  useEffect(() => {
-    if (loading || !dirtyRef.current) return;
-    const timer = window.setTimeout(() => {
-      void doSave();
-    }, 500);
-    return () => window.clearTimeout(timer);
-  }, [teacher, kids, kidsStart, loading, doSave]);
 
   const resetAll = () => {
     dirtyRef.current = true;

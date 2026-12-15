@@ -28,6 +28,7 @@ import {
   LogOut,
 } from "lucide-react";
 import { getSavedTimings, getSurahTimings, getAyahTimeBounds, getAyahStartTime, hasKidsSection } from "@/data/ayahTimings";
+import { partSequence, type PartStep } from "@/data/ayahParts";
 import { getPageAyahBoxes, PAGE_IMAGE_SIZE, AyahBox, getSavedAyahCoordinates } from "@/data/ayahCoordinates";
 import { CODE_QURAN_PAGES } from "@/data/staticPages";
 import { supabase } from "@/lib/supabase";
@@ -164,6 +165,9 @@ const MushafPage = ({ onBack }: Props) => {
   const handleAyahSegmentEndRef = useRef<(() => void) | null>(null);
   const isSeekingRef = useRef(false);
   const expectedStartTimeRef = useRef(0);
+  // طابور أجزاء الآية المقسمة: معلم1 ← طفل1 ← معلم2 ← طفل2 (نفس الآية، قبل الانتقال)
+  const partQueueRef = useRef<PartStep[]>([]);
+  const partBoxIndexRef = useRef<number | undefined>(undefined);
 
   const [syncTrigger, setSyncTrigger] = useState(0);
   const [activeMenuAyah, setActiveMenuAyah] = useState<{ surah: SurahAudio; ayah: number; label?: string; boxIndex?: number } | null>(null);
@@ -370,9 +374,29 @@ const MushafPage = ({ onBack }: Props) => {
     });
   }, []);
 
+  /**
+   * 🎬 مدى *الجزء الحالي* فقط داخل أجزاء الآية:
+   * الآية المقسمة (معلم 1 ← طفل 1 ← معلم 2 ← طفل 2) لها عدة مقاطع متداخلة بالتبادل،
+   * فلا ندمج مقاطع المتحدث الواحد في مدى واحد من أول مقطع لآخر مقطع — ذلك المدى
+   * المدموج يمرّ فوق صوت المتحدث الآخر في المنتصف (طفل 1) كأنه صامت.
+   * بدلاً من ذلك نأخذ خطوة واحدة من `partSequence` ونكمل الباقي من الطابور
+   * عند نهاية كل جزء (انظر `handleAyahSegmentEnd`).
+   */
+  const partsSpan = (_box: AyahBox, _speaker: Speaker): { start: number; end: number } | null => null;
+
+  /** المتحدث الذي يقرأ الآن داخل أجزاء الآية (أو null إن كان الوقت خارج الأجزاء) */
+  const partSpeakerAt = (box: AyahBox, time: number): Speaker | null => {
+    for (const p of box.parts || []) {
+      if (p.tStart !== undefined && p.tEnd !== undefined && time >= p.tStart && time <= p.tEnd) return "teacher";
+      if (p.kStart !== undefined && p.kEnd !== undefined && time >= p.kStart && time <= p.kEnd) return "kids";
+    }
+    return null;
+  };
+
   // ---- Ayah-by-ayah playback ----
   // forceSpeaker: override speaker for this particular play call (used in "both" mode)
-  const playAyah = useCallback((surah: SurahAudio, ayahNum: number, forceSpeaker?: Speaker, boxIndex?: number) => {
+  // partStep: خطوة واحدة من أجزاء الآية المقسمة (معلم 1 ← طفل 1 ← معلم 2 ← طفل 2)
+  const playAyah = useCallback((surah: SurahAudio, ayahNum: number, forceSpeaker?: Speaker, boxIndex?: number, partStep?: PartStep) => {
     const a = audioRef.current; if (!a) return;
     const sameSrc = a.src && a.src.endsWith(surah.src.split("/").pop() || surah.src);
 
@@ -380,6 +404,11 @@ const MushafPage = ({ onBack }: Props) => {
     currentAyahRef.current = ayahNum;
     currentBoxIndexRef.current = boxIndex ?? -1;
     stopAtRef.current = null;
+    // أي طلب تشغيل جديد (غير استكمال أجزاء الآية) يُلغي طابور الأجزاء السابق
+    if (!partStep) {
+      partQueueRef.current = [];
+      partBoxIndexRef.current = undefined;
+    }
 
     const startPlayback = () => {
       const sp: Speaker = forceSpeaker ?? "teacher";
@@ -397,7 +426,32 @@ const MushafPage = ({ onBack }: Props) => {
       const box = surahBoxes.find(b => b.ayah === ayahNum);
 
       if (box) {
-         if (sp === "teacher" && box.audioStart !== undefined && box.audioEnd !== undefined) {
+         // ── أجزاء الآية الطويلة أو التناوب داخل الآية (معلم ← طفل) ──
+         // عند طلب جديد (لا استكمال جزء) نبني الطابور كاملاً ونُشغّل أول خطوة فقط؛
+         // كل خطوة تنتهي عند|نهاية مقطعها بالضبط، ثم يكمل الطابور الخطوة التالية
+         // (معلم 1 ← طفل 1 ← معلم 2 ← طفل 2) بدل مدى مدموج يبتلع المنتصف.
+         if (!partStep && box.parts && box.parts.length > 0) {
+           const allSteps = partSequence(box, { kids: true });
+           const steps = playModeRef.current === "teacher" || playModeRef.current === "kids"
+             ? allSteps.filter(s => s.speaker === playModeRef.current)
+             : allSteps;
+           if (steps.length > 1) {
+             partQueueRef.current = steps.slice(1);
+             partBoxIndexRef.current = boxIndex;
+             currentSpeakerRef.current = steps[0].speaker;
+             setActiveSpeaker(steps[0].speaker);
+             highlightAyah(surah.number, ayahNum, steps[0].speaker);
+             playAyah(surah, ayahNum, steps[0].speaker, boxIndex, steps[0]);
+             return;
+           }
+         }
+
+         if (partStep) {
+           // مدى الجزء المطلوب فقط (معلم أو طفل) — لا يمتد فوق الجزء التالي
+           startT = partStep.start;
+           nextT = partStep.end;
+           foundTimingInBox = true;
+         } else if (sp === "teacher" && box.audioStart !== undefined && box.audioEnd !== undefined) {
              startT = box.audioStart;
              nextT = box.audioEnd;
              foundTimingInBox = true;
@@ -547,6 +601,15 @@ const MushafPage = ({ onBack }: Props) => {
       const box = pageBoxes[i];
       if (box.surah !== activeSurah.number) continue;
 
+      // أجزاء الآية المقسمة أولاً: التظليل يستمر عبر معلم 1 ← طفل 1 ← معلم 2 ← طفل 2
+      const partsSpeaker = box.parts && box.parts.length ? partSpeakerAt(box, a.currentTime) : null;
+      if (partsSpeaker) {
+        activeBox = box;
+        foundSpeaker = partsSpeaker;
+        activeBoxGlobalIndex = i;
+        break;
+      }
+
       if (box.audioStart !== undefined && box.audioEnd !== undefined && a.currentTime >= box.audioStart && a.currentTime <= box.audioEnd) {
         activeBox = box;
         foundSpeaker = "teacher";
@@ -689,6 +752,19 @@ const MushafPage = ({ onBack }: Props) => {
     stopAtRef.current = null;
     isHandlingSegmentEndRef.current = false;
     const a = audioRef.current; if (!a || !activeSurah) return;
+
+    // ── أجزاء الآية الطويلة: أكمل الجزء التالي من نفس الآية قبل أي انتقال ──
+    // (معلم 1 ← طفل 1 ← معلم 2 ← طفل 2): لا ننتقل للآية التالية ولا نكرّر
+    // قبل أن تنتهي كل أجزاء هذه الآية بترتيبها.
+    const pendingPart = partQueueRef.current.shift();
+    if (pendingPart) {
+      currentSpeakerRef.current = pendingPart.speaker;
+      setActiveSpeaker(pendingPart.speaker);
+      highlightAyah(activeSurah.number, currentAyahRef.current, pendingPart.speaker);
+      playAyah(activeSurah, currentAyahRef.current, pendingPart.speaker, partBoxIndexRef.current, pendingPart);
+      return;
+    }
+    partBoxIndexRef.current = undefined;
 
     // === READ FROM REFS to always get the latest values (not stale closures) ===
     const mode = playModeRef.current;

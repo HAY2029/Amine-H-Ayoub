@@ -40,6 +40,15 @@ const SHORT = { minSurah: 38 };
 const MID = { minSurah: 114, maxSurah: 20 };
 const FULL = { minSurah: 114 };
 
+// ألعاب مكررة أو ضعيفة أُزيلت من الفهرس (تُمنع نسخها المخزّنة أو المرفوعة من العودة)
+const REMOVED_DUPLICATE_IDS = new Set([
+  "quiz",        // اختبار السور — يكرر «عدّ الآيات» و«رقم السورة»
+  "count",       // عدّ الآيات — مكرر مع اختبار السور
+  "which",       // السورة الأطول — مكرر مع «أي آية أطول»
+  "surahnum",    // رقم السورة — مكرر مع «عدّ الآيات»
+  "quran-book",  // كنز الآيات — بلا سؤال واضح
+]);
+
 // قائمة الألعاب غير القرآنية والمكررة المحظورة نهائياً
 const BANNED_NON_QURAN_IDS = new Set([
   "odd-square", "catch-star", "falling-stars", "count-stars",
@@ -60,7 +69,7 @@ const BANNED_NON_QURAN_IDS = new Set([
 export const OUT_OF_SCOPE_GAME_IDS = new Set(["catchstar"]);
 
 const isBlockedGame = (id: string): boolean =>
-  BANNED_NON_QURAN_IDS.has(id) || OUT_OF_SCOPE_GAME_IDS.has(id);
+  BANNED_NON_QURAN_IDS.has(id) || OUT_OF_SCOPE_GAME_IDS.has(id) || REMOVED_DUPLICATE_IDS.has(id);
 
 // تنظيف التخزين المؤقت فورياً من أي لعبة غير قرآنية
 if (typeof window !== "undefined") {
@@ -212,11 +221,13 @@ export const getGameCatalog = (): GameDef[] => {
   for (const g of BUILTIN_GAMES) {
     if (!isBlockedGame(g.id)) map.set(g.id, g);
   }
+  // الألعاب المدمجة تحتفظ بعنوانها الجديد: لا يغلبه عنوان قديم محفوظ في الجهاز أو السيرفر
+  const builtinIds = new Set(BUILTIN_GAMES.map((g) => g.id));
   for (const g of remoteServerGames) {
-    if (!isBlockedGame(g.id)) map.set(g.id, g);
+    if (!isBlockedGame(g.id) && !builtinIds.has(g.id)) map.set(g.id, g);
   }
   for (const g of server) {
-    if (!isBlockedGame(g.id)) map.set(g.id, { tint: "bg-slate-500/20 text-slate-200", icon: "Gamepad2", ageMin: 6, ...g, custom: true });
+    if (!isBlockedGame(g.id) && !builtinIds.has(g.id)) map.set(g.id, { tint: "bg-slate-500/20 text-slate-200", icon: "Gamepad2", ageMin: 6, ...g, custom: true });
   }
   // جميع الألعاب مجانية تماماً ومفتوحة (cost: 0)
   //
@@ -322,37 +333,34 @@ const G = (id: string, title: string, engine: GameEngine, ageMin: number, ageMax
 // ═══════════════════════════════════════════════════════════════════════════════
 export const BUILTIN_GAMES: GameDef[] = [
   // ── ألعاب الاستماع ──
-  G("surahaudio", "اسمع السورة", "surahaudio", 6, 16, 0, "Headphones", null, 0),
-  G("listenkids", "استمع وأكمِل", "listenkids", 6, 16, 0, "Headphones", FULL, 4),
+  G("surahaudio", "أصداء السورة", "surahaudio", 6, 16, 0, "Headphones", null, 0),
+  G("listenkids", "همس الآية", "listenkids", 6, 16, 0, "Headphones", FULL, 4),
 
   // ── ألعاب الذاكرة والاكتشاف ──
-  G("memory", "بطاقات السور الذكية", "memory", 6, 16, 0, "LayoutGrid", { pairs: 6 }, 1),
-  G("whichsurah", "اكتشف السورة", "whichsurah", 6, 16, 0, "Sparkles", FULL, 2),
+  G("memory", "مصابيح السور", "memory", 6, 16, 0, "LayoutGrid", { pairs: 6 }, 1),
+  G("memory-legend", "تاج السور", "memory", 6, 16, 0, "Crown", { pairs: 10 }, 7),
+  G("whichsurah", "سرّ السورة", "whichsurah", 6, 16, 0, "Sparkles", FULL, 2),
 
   // ── ألعاب الترتيب والعد ──
-  G("order", "ترتيب الآيات", "order", 6, 16, 0, "ListOrdered", FULL, 3),
-  G("surahorder", "ترتيب السور", "surahorder", 6, 16, 0, "ListOrdered", FULL, 4),
-  G("count", "عدّ الآيات", "count", 6, 16, 0, "Hash", FULL, 5),
+  G("order", "عِقد الآيات", "order", 6, 16, 0, "ListOrdered", FULL, 3),
+  G("order-long", "لآلئ الآيات الطوال", "order", 6, 16, 0, "ListOrdered", { minAyah: 5 }, 5),
+  G("surahorder", "سُلّم السور", "surahorder", 6, 16, 0, "ListOrdered", FULL, 4),
 
   // ── ألعاب الكلمات والإكمال ──
-  G("missingword", "الكلمة الضائعة", "missingword", 6, 16, 0, "Puzzle", FULL, 0),
-  G("nextayah", "أكمل الآية", "nextayah", 6, 16, 0, "BookOpen", FULL, 4),
-  G("prevayah", "الآية التي قبلها", "prevayah", 6, 16, 0, "BookOpen", FULL, 5),
-  G("wordbuilder", "رتّب كلمات القرآن", "wordbuilder", 6, 16, 0, "Puzzle", FULL, 1),
-  G("surah-open", "مفتاح السورة", "surahopen", 6, 16, 0, "KeyRound", FULL, 6),
-  G("ayah-final", "خاتمة الآية", "ayahfinal", 6, 16, 0, "Feather", FULL, 7),
+  G("missingword", "درّة الكلمة", "missingword", 6, 16, 0, "Puzzle", FULL, 0),
+  G("nextayah", "خيط الآية", "nextayah", 6, 16, 0, "BookOpen", FULL, 4),
+  G("prevayah", "أثر الآية", "prevayah", 6, 16, 0, "BookOpen", FULL, 5),
+  G("wordbuilder", "فسيفساء الآيات", "wordbuilder", 6, 16, 0, "Puzzle", FULL, 1),
+  G("surah-open", "مفتاح الكنز", "surahopen", 6, 16, 0, "KeyRound", FULL, 6),
+  G("ayah-final", "خاتمة المعنى", "ayahfinal", 6, 16, 0, "Feather", FULL, 7),
 
   // ── ألعاب الاختبار والتحدي القرآني ──
-  G("quiz", "اختبار السور", "quiz", 6, 16, 0, "Trophy", FULL, 1),
-  G("server_quiz", "أسئلة السيرفر الذكية", "server_quiz", 6, 16, 0, "Brain", FULL, 2),
-  G("which", "السورة الأطول", "which", 6, 16, 0, "Scale", FULL, 2),
-  G("ayahlonger", "أي آية أطول؟", "ayahlonger", 6, 16, 0, "Scale", FULL, 3),
-  G("ayahsurah", "من أي سورة؟", "ayahsurah", 6, 16, 0, "BookOpen", FULL, 6),
-  G("surahnum", "رقم السورة", "surahnum", 6, 16, 0, "Hash", FULL, 7),
-  G("detective", "المحقق القرآني", "detective", 6, 16, 0, "Sparkles", FULL, 0),
-  G("ayahmath", "أرقام وحساب الآيات", "ayahmath", 6, 16, 0, "Hash", FULL, 3),
-  G("makkimadani", "سفينة السور: مكية أم مدنية؟", "makkimadani", 6, 16, 0, "Landmark", FULL, 4),
-  G("oddword", "الكلمة القرآنية المختلفة", "oddword", 6, 16, 0, "Sparkles", FULL, 5),
-  G("orchard", "بستان معاني القرآن", "orchard", 6, 16, 0, "Trees", FULL, 3),
-  G("quran-book", "كنز الآيات القرآنية", "values", 6, 16, 0, "BookMarked", null, 0),
+  G("server_quiz", "مشكاة الحكمة", "server_quiz", 6, 16, 0, "Brain", FULL, 2),
+  G("ayahlonger", "ميزان الآيات", "ayahlonger", 6, 16, 0, "Scale", FULL, 3),
+  G("ayahsurah", "دليل السورة", "ayahsurah", 6, 16, 0, "BookOpen", FULL, 6),
+  G("detective", "فارس البيان", "detective", 6, 16, 0, "Sparkles", FULL, 0),
+  G("ayahmath", "نجوم الأعداد", "ayahmath", 6, 16, 0, "Hash", FULL, 3),
+  G("makkimadani", "سفينة الهجرة: مكية أم مدنية؟", "makkimadani", 6, 16, 0, "Landmark", FULL, 4),
+  G("oddword", "اللؤلؤة الشاردة", "oddword", 6, 16, 0, "Sparkles", FULL, 5),
+  G("orchard", "بستان المعاني", "orchard", 6, 16, 0, "Trees", FULL, 3),
 ];

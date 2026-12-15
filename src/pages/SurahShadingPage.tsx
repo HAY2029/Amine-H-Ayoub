@@ -1394,13 +1394,13 @@ export default function SurahShadingPage() {
 
   return (
     <div
-      className="min-h-[100dvh] bg-[#09090b] text-stone-200 flex overflow-hidden select-none font-sans"
+      className="min-h-[100dvh] bg-[#09090b] text-stone-200 flex flex-col lg:flex-row overflow-hidden select-none font-sans"
       dir="rtl"
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
     >
       {/* الشريط الجانبي (الأدوات والإعدادات) */}
-      <aside className="w-[340px] flex-shrink-0 bg-[#111113] border-l border-white/5 flex flex-col h-[100dvh] shadow-2xl relative z-40">
+      <aside className="w-full lg:w-[340px] flex-shrink-0 bg-[#111113] border-b lg:border-b-0 lg:border-l border-white/5 flex flex-col max-h-[46dvh] lg:max-h-none lg:h-[100dvh] shadow-2xl relative z-40 order-2 lg:order-1">
         {/* Header */}
         <div className="p-4 border-b border-white/5 bg-black/40 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -1718,7 +1718,7 @@ export default function SurahShadingPage() {
       </aside>
 
       {/* Main Canvas Area */}
-      <main className="flex-1 relative flex items-center justify-center bg-stone-950/80 overflow-auto bg-grid-pattern" id="canvas-container">
+      <main className="flex-1 min-h-[54dvh] lg:min-h-0 relative flex bg-stone-950/80 overflow-auto bg-grid-pattern order-1 lg:order-2" id="canvas-container">
         
         {/* Floating Controls */}
         <div className="absolute top-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 bg-black/60 backdrop-blur-md border border-white/10 p-2 rounded-2xl shadow-2xl">
@@ -1737,7 +1737,7 @@ export default function SurahShadingPage() {
         <div
           ref={canvasRef}
           onPointerDown={handleCanvasPointerDown}
-          className="relative shadow-[0_0_40px_rgba(0,0,0,0.4)] rounded-xl overflow-hidden ring-1 ring-white/10 transition-transform cursor-crosshair"
+          className="relative m-auto shadow-[0_0_40px_rgba(0,0,0,0.4)] rounded-xl overflow-hidden ring-1 ring-white/10 transition-transform cursor-crosshair"
           style={{ width: PAGE_IMAGE_SIZE.width * scale, height: PAGE_IMAGE_SIZE.height * scale, transformOrigin: 'center center' }}
         >
           <img

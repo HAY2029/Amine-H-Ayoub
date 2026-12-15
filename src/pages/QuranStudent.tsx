@@ -225,7 +225,7 @@ function LibraryTool() {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [cur, setCur] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
-  const [rate, setRate] = useState(1);
+  const [rate] = useState(1);
   const [pos, setPos] = useState({ cur: 0, dur: 0 });
   const [devices, setDevices] = useState<{ id: string; label: string }[]>([]);
   const [sink, setSink] = useState("");
@@ -292,17 +292,11 @@ function LibraryTool() {
         <div className="card-nour p-3 space-y-2">
           <div className="flex items-center justify-between text-xs text-muted-foreground tabular-nums">
             <span>{fmt(pos.cur)}</span>
-            <span className="flex items-center gap-1"><Gauge className="w-3.5 h-3.5" /> {rate}×</span>
+            <span />
             <span>{fmt(pos.dur)}</span>
           </div>
           <input type="range" min={0} max={100} value={pos.dur ? (pos.cur / pos.dur) * 100 : 0} onChange={e => seek(Number(e.target.value))}
             className="w-full accent-accent" dir="ltr" />
-          <div className="flex items-center justify-center gap-2">
-            {RATES.map(r => (
-              <button key={r} onClick={() => setRate(r)}
-                className={`px-2.5 py-1 rounded-full text-xs font-bold border ${rate === r ? "bg-accent/15 text-accent border-accent/50" : "bg-secondary text-secondary-foreground border-border"}`}>{r}×</button>
-            ))}
-          </div>
         </div>
       )}
 

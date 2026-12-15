@@ -243,6 +243,74 @@ export default defineConfig(({ mode }) => ({
           next();
         });
 
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        server.middlewares.use('/local-audio', (req: any, res: any, next: any) => {
+          try {
+            const diskAudioDir = 'H:\\Amine_Audio';
+            if (!fs.existsSync(diskAudioDir)) return next();
+
+            const reqUrl = decodeURIComponent((req.url || '').split('?')[0]);
+            if (reqUrl === '/index.json') {
+              const surahNums = fs
+                .readdirSync(diskAudioDir)
+                .map((f: string) => {
+                  const m = f.match(/^(\d+)\.mp3$/i);
+                  return m ? parseInt(m[1], 10) : 0;
+                })
+                .filter((n: number) => n >= 1 && n <= 114);
+              res.setHeader('Content-Type', 'application/json');
+              res.setHeader('Cache-Control', 'no-cache');
+              res.statusCode = 200;
+              res.end(JSON.stringify(surahNums));
+              return;
+            }
+
+            const m = reqUrl.match(/^\/(\d+\.mp3)$/i);
+            if (!m) return next();
+            if (serveLocalDiskMp3(req, res, m[1])) return;
+            res.statusCode = 404;
+            res.end('Not Found');
+            return;
+          } catch {
+            // fallback
+          }
+          next();
+        });
+
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        server.middlewares.use('/__local_audio__', (req: any, res: any, next: any) => {
+          try {
+            const diskAudioDir = 'H:\\Amine_Audio';
+            if (!fs.existsSync(diskAudioDir)) return next();
+
+            const reqUrl = decodeURIComponent((req.url || '').split('?')[0]);
+            if (reqUrl === '/index.json') {
+              const surahNums = fs
+                .readdirSync(diskAudioDir)
+                .map((f: string) => {
+                  const m = f.match(/^(\d+)\.mp3$/i);
+                  return m ? parseInt(m[1], 10) : 0;
+                })
+                .filter((n: number) => n >= 1 && n <= 114);
+              res.setHeader('Content-Type', 'application/json');
+              res.setHeader('Cache-Control', 'no-cache');
+              res.statusCode = 200;
+              res.end(JSON.stringify(surahNums));
+              return;
+            }
+
+            const m = reqUrl.match(/^\/(\d+\.mp3)$/i);
+            if (!m) return next();
+            if (serveLocalDiskMp3(req, res, m[1])) return;
+            res.statusCode = 404;
+            res.end('Not Found');
+            return;
+          } catch {
+            // fallback
+          }
+          next();
+        });
+
         // تغذية أدوات التقسيم (/audio/surahs/<n>.mp3 و/audio/teacher/<n>.mp3) من H:\Amine_Audio إن لم توجد في public/
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         server.middlewares.use('/audio', (req: any, res: any, next: any) => {

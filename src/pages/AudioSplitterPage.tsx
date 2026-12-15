@@ -6,6 +6,7 @@ import { saveSurahTimings, SurahTimings, AudioSegment } from "../data/ayahTiming
 import { getPageAyahBoxes, savePageAyahBoxes, getAllPageSources } from "../data/ayahCoordinates";
 import { getCustomPages } from "../data/customPages";
 import { supabase } from "../lib/supabase";
+import { CLOUD_STORAGE_SHADING_ONLY } from "../data/cloudScope";
 import { getSurahName } from "../data/quranData";
 import { getSurahAudioUrl } from "../data/audioUrls";
 import { saveAudioToCache } from "../data/offlineAudioCache";
@@ -123,6 +124,15 @@ export default function AudioSplitterPage() {
             const blob = b64ToBlob(payload.audioBase64, payload.audioMime || "audio/mpeg");
             const fallbackUrl = getSurahAudioUrl(surahNumber);
             await saveAudioToCache(fallbackUrl, surahNumber, blob, "teacher").catch(() => {});
+            if (CLOUD_STORAGE_SHADING_ONLY) {
+              // سيرفر Supabase لملفات التظليل فقط: الحفظ محلي، بلا رفع للسحابة.
+              const localMsg = " (حُفظ محلياً فقط)";
+              const localMsgText = `سورة ${getSurahName(surahNumber)}: حفظ ${segs.length} مقطع${linked ? ` وربط ${linked} آية بالتظليل` : ""}${localMsg}`;
+              setLastSaved(localMsgText);
+              toast({ title: "تم الحفظ بنجاح", description: localMsgText });
+              ack(true, localMsgText);
+              return;
+            }
             const ext = (payload.audioMime || "").includes("wav") ? "wav" : "mp3";
             const path = `surahs/${surahNumber}.${ext}`;
             const { error } = await supabase.storage.from("quran-audio").upload(path, blob, { upsert: true, contentType: payload.audioMime || "audio/mpeg" });

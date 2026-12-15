@@ -28,9 +28,25 @@ export const getSurahAudioUrl = (number: number): string => {
 
 /**
  * رابط احتياطي عبر بوابة التحميل العامة.
- */
-export const getFallbackAudioUrl = (number: number): string => {
+ */ export const getFallbackAudioUrl = (number: number): string => {
   return archiveUrls(number)[0];
+};
+
+/**
+ * رابط جودة محلية للتطوير: يقرأ من المسار المحلي عند تشغيل dev server
+ * يقرأ من H:\\Amine_Audio\\Audio\\<surah>.mp3 عند تعيين VITE_LOCAL_AUDIO_DIR
+ * يعمل فقط في وضع التطوير (DEV mode) عبر Vite middleware /__local_audio__/*
+ * في الإنتاج (Production Build / Vercel / التطبيق المنشور للمستخدمين)،
+ * يرجع null فوراً ليعيد التطبيق استخدام الروابط السحابية الأصلية 100% دون تغيير.
+ */ export const getLocalAudioUrl = (number: number): string | null => {
+// العودة للسحابة دائماً في الوضع غير التطويري (production, vercel, المستخدم النهائي)
+if (!import.meta.env.DEV) return null;
+// في وضع التطوير: التحقق من وجود مسار محلي مُحدد
+const localDir = import.meta.env.VITE_LOCAL_AUDIO_DIR;
+if (!localDir) return null;
+// الإرجاع المسار المتوقع فقط - actual serving done by Vite middleware at /__local_audio__/<filename>
+// الملفات الموجودة في H:\\Amine_Audio\\Audio\\<surah>.mp3 ستُستخدم عبر المسار /__local_audio__/<surah>.mp3
+return `/__local_audio__/${number}.mp3`;
 };
 
 export const getArchiveGatewayAudioUrl = (number: number): string => archiveUrls(number)[1];
@@ -295,10 +311,22 @@ export const setCustomAudioUrl = (number: number, url: string, speaker: "teacher
 
 /**
  * Get the final audio path for playback. Prioritizes custom audio if set.
+ * In development mode with VITE_LOCAL_AUDIO_DIR set, returns /__local_audio__/<surah>.mp3
+ * which is served by Vite middleware from H:\\Amine_Audio\\Audio\\<surah>.mp3.
+ * In production, always returns cloud URLs normally 100%.
  */
 export const getAudioPath = (number: number, speaker: "teacher" | "kids" = "teacher"): string => {
   const custom = getCustomAudioUrl(number, speaker);
   if (custom) return custom;
+  // In development mode: check for local audio directory
+  if (import.meta.env.DEV) {
+    const localDir = import.meta.env.VITE_LOCAL_AUDIO_DIR;
+    if (localDir) {
+      // Return the path that Vite middleware will serve from /__local_audio__/*
+      return `/__local_audio__/${number}.mp3`;
+    }
+  }
+  // Production: use cloud URLs normally 100%
   return getSurahAudioUrl(number);
 };
 

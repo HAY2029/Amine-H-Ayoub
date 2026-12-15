@@ -28,6 +28,8 @@ import { getCustomPages } from "@/data/customPages";
 import { toast } from "@/hooks/use-toast";
 import AppNav from "@/components/AppNav";
 import PartsStudio from "@/components/PartsStudio";
+import SegmentsStudio from "@/components/SegmentsStudio";
+import { downloadShadedMushafZip } from "@/utils/shadingHtmlExport";
 import "./sync-audio-light.css";
 
 // مساعدة لتنسيق الوقت بصيغة الدقائق والثواني والأجزاء: 00:00.00
@@ -351,7 +353,7 @@ export default function AudioShadingSyncPage() {
     } else {
       resolvePlayableAudioUrl(selectedSurahNum, "", "teacher").then((resolved) => {
         if (!alive) return;
-        if (resolved && (resolved.startsWith("blob:") || resolved.startsWith("/local-disk-audio/"))) {
+        if (resolved && (resolved.startsWith("blob:") || resolved.startsWith("/local-disk-audio/") || resolved.startsWith("/__local_audio__/"))) {
           setTeacherCustomUrl(resolved);
           setTeacherSourceType("custom");
         }
@@ -366,7 +368,7 @@ export default function AudioShadingSyncPage() {
     } else {
       resolvePlayableAudioUrl(selectedSurahNum, "", "kids").then((resolved) => {
         if (!alive) return;
-        if (resolved && (resolved.startsWith("blob:") || resolved.startsWith("/local-disk-audio/"))) {
+        if (resolved && (resolved.startsWith("blob:") || resolved.startsWith("/local-disk-audio/") || resolved.startsWith("/__local_audio__/"))) {
           setKidsCustomUrl(resolved);
           setKidsSourceType("custom");
         }
@@ -766,6 +768,112 @@ export default function AudioShadingSyncPage() {
     setPageBoxes((prev) => prev.map((b) => (
       b.surah === targetSurah && b.ayah === targetAyah ? boxWithParts(b, parts) : b
     )));
+  };
+
+  /**
+   * المرحلة 2: ربط مقطع أو أكثر بآية.
+   * يُكتب الربط في `parts` لكل مربّعات الآية وفي كل صفحات السورة (مثل التوقيتات)،
+   * فيعمل التناوب معلم ← طفل لكل الأجزاء في المشغّل مباشرة.
+   */
+  const applyPartsToAyah = (ayah: number, parts: AyahPart[]) => {
+    if (!Number.isFinite(ayah) || ayah <= 0) return;
+    dirtySyncRef.current = true;
+    setPageBoxMap((prev) => {
+      let changed = false;
+      const next: Record<string, AyahBox[]> = {};
+      Object.keys(prev).forEach((page) => {
+        let pageChanged = false;
+        next[page] = prev[page].map((b) => {
+          if (b.surah !== selectedSurahNum || b.ayah !== ayah) return b;
+          pageChanged = true;
+          return boxWithParts(b, parts);
+        });
+        if (pageChanged) changed = true;
+      });
+      if (!changed) return prev;
+      pageBoxMapRef.current = next;
+      return next;
+    });
+  };
+
+  /** الآيات الفريدة في السورة — قائمة الاختيار في استوديو المقاطع */
+  const studioAyahs = useMemo(
+    () => groupedSurahBoxes
+      .filter((g) => g.box.ayah > 0)
+      .map((g) => ({ ayah: g.box.ayah, partsCount: g.box.parts?.length ?? 0 })),
+    [groupedSurahBoxes],
+  );
+
+  /** اختيار آية من الاستوديو: نحدّد أول مربّع لها في الصفحة النشطة، وإلا نفتح صفحتها */
+  const selectAyahForStudio = (ayah: number) => {
+    const inActive = pageBoxes.findIndex((b) => b.surah === selectedSurahNum && b.ayah === ayah);
+    if (inActive >= 0) {
+      setSelectedBoxIndex(inActive);
+      return;
+    }
+    const other = surahBoxes.find((row) => row.box.surah === selectedSurahNum && row.box.ayah === ayah);
+    if (other) selectBox(other.page, other.originalIndex);
+  };
+
+  const [exportingMushafZip, setExportingMushafZip] = useState(false);
+
+  /** تصدير المصحف المظلَّل من صفحة ربط الصوت: نفس ZIP المصحف (HTML + صور + تظليل) */
+  const exportShadedMushafZip = async () => {
+    setExportingMushafZip(true);
+    try {
+      toast({ title: "جارٍ تجهيز المصحف المظلَّل…", description: "يتم تجميع صور الصفحات والتظليل" });
+      const { result } = await downloadShadedMushafZip();
+      if (!result.pages) {
+        toast({ title: "لا توجد صفحات للتظليل", description: "لم يُعثر على صور أو مربعات تظليل للتصدير", variant: "destructive" });
+        return;
+      }
+      toast({
+        title: "تم تصدير المصحف المظلَّل",
+        description: `${result.pages} صفحة • ${result.boxes} مربّع — فُكّ الضغط وافتح index.html${result.missing ? ` (${result.missing} صفحة بلا صورة)` : ""}`,
+      });
+    } catch (e) {
+      toast({ title: "تعذّر التصدير", description: String(e), variant: "destructive" });
+    } finally {
+      setExportingMushafZip(false);
+    }
+  };
+
+  /** تصدير JSON نظيف: مقاطع المعلم والطفل المتسلسلة + أجزاء كل آية */
+  const exportSegmentsJson = (segments: {
+    teacher: { start: number; end: number }[];
+    kids: { start: number; end: number }[];
+  }) => {
+    const payload = {
+      surah: selectedSurahNum,
+      surahName: selectedSurah?.name || "",
+      exportedAt: new Date().toISOString(),
+      segments: {
+        teacher: segments.teacher.map((s, i) => ({ id: `segment_${i + 1}`, start: s.start, end: s.end })),
+        kids: segments.kids.map((s, i) => ({ id: `segment_${i + 1}`, start: s.start, end: s.end })),
+      },
+      ayahs: studioAyahs.map((a) => {
+        const row = groupedSurahBoxes.find((g) => g.box.ayah === a.ayah);
+        const parts = row?.box.parts ?? [];
+        return {
+          ayah: a.ayah,
+          label: row?.box.label,
+          parts: parts.map((p) => ({
+            id: p.id,
+            tStart: p.tStart,
+            tEnd: p.tEnd,
+            ...(p.kStart !== undefined ? { kStart: p.kStart } : {}),
+            ...(p.kEnd !== undefined ? { kEnd: p.kEnd } : {}),
+          })),
+        };
+      }),
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `sync-segments-${selectedSurahNum}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const patchSelectedBoxPart = (partId: string, patch: Partial<AyahPart>) => {
@@ -2380,23 +2488,6 @@ export default function AudioShadingSyncPage() {
                   </span>
                 )}
 
-                {/* أزرار سرعة التلاوة لتسهيل التقسيم والوسم الدقيق */}
-                <div className="flex items-center gap-1 bg-black/40 p-0.5 rounded-lg border border-white/10 text-[10px] font-mono">
-                  {[0.5, 0.75, 1.0, 1.25].map((rate) => (
-                    <button
-                      key={`rate-${rate}`}
-                      onClick={() => handlePlaybackRateChange(rate)}
-                      className={`px-1.5 py-0.5 rounded transition-all font-bold ${
-                        playbackRate === rate
-                          ? "bg-amber-500 text-black shadow"
-                          : "text-stone-400 hover:text-white"
-                      }`}
-                      title={`سرعة التلاوة ${rate}x`}
-                    >
-                      {rate}x
-                    </button>
-                  ))}
-                </div>
               </div>
 
               {/* عداد التوقيت الدقيق */}
@@ -2489,6 +2580,23 @@ export default function AudioShadingSyncPage() {
                 +5s
               </button>
             </div>
+
+            {/* 📼 استوديو المقاطع: المرحلة 1 تسجيل حر · المرحلة 2 ربط المقاطع بالآية */}
+            <SegmentsStudio
+              surahNum={selectedSurahNum}
+              surahName={selectedSurah?.name}
+              speaker={activeSyncSpeaker}
+              currentTime={currentTime}
+              ayahs={studioAyahs}
+              selectedAyah={selectedBox?.ayah ?? null}
+              onSelectAyah={selectAyahForStudio}
+              onPlayRange={playPartRange}
+              onSeek={seek}
+              onApplyParts={applyPartsToAyah}
+              onExport={exportSegmentsJson}
+              onExportMushaf={exportShadedMushafZip}
+              exportingMushaf={exportingMushafZip}
+            />
 
             {/* 🔗 لوحة واحدة لكل أدوات الربط: مفتاح تلقائي + ثلاثة إجراءات — بدل أزرار مبعثرة */}
             <div className="rounded-2xl border border-white/10 bg-black/30 p-3 space-y-2.5">

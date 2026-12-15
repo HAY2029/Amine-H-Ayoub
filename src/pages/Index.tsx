@@ -18,6 +18,7 @@ import { isTimeAllowed } from "@/data/kidsSchedule";
 import { kidsEnabled as getKidsEnabled, addReadingMinutes, addCoins, setAppMode, getProgress, getProfile, isPureMode, setKidsHidden, kidsHidden } from "@/data/kidsProfile";
 
 import { checkAndUnlockBadges, recordTodayActivity } from "@/data/kidsBadges";
+import { awardReadingStars } from "@/data/readingStars";
 import { toast } from "@/hooks/use-toast";
 import { captureEvent } from "@/utils/posthog";
 
@@ -62,15 +63,16 @@ const Index = () => {
   const [isShuffled, setIsShuffled] = useState(false);
   const [shuffledSurahs, setShuffledSurahs] = useState<SurahItem[]>([]);
   // ترتيب قائمة السور ومسار التشغيل المتسلسل
-  const [sortMode, setSortMode] = useState<"mushaf" | "yas" | "nas" | "reverse">(() => {
+  const [sortMode, setSortMode] = useState<"mushaf" | "yas" | "reverse">(() => {
     try {
       const saved = localStorage.getItem("audio:sortMode");
-      return saved === "yas" || saved === "nas" || saved === "reverse" ? saved : "mushaf";
+      if (saved === "nas") return "reverse";
+      return saved === "yas" || saved === "reverse" ? saved : "mushaf";
     } catch {
       return "mushaf";
     }
   });
-  const changeSortMode = (m: "mushaf" | "yas" | "nas" | "reverse") => {
+  const changeSortMode = (m: "mushaf" | "yas" | "reverse") => {
     setSortMode(m);
     try { localStorage.setItem("audio:sortMode", m); } catch { /* ignore */ }
   };
@@ -190,20 +192,20 @@ const Index = () => {
     let accumulatedSecs = 0;
     const flushMinutes = () => {
       if (accumulatedSecs >= 5) {
-        const mins = Math.round((accumulatedSecs / 60) * 10) / 10;
+        const elapsed = accumulatedSecs;
+        const mins = Math.round((elapsed / 60) * 10) / 10;
         accumulatedSecs = 0;
         if (mins > 0) {
           const { justUnlocked } = addReadingMinutes(mins);
-          // نقاط القراءة (المال): نجومتان لكل دقيقة — قليلة لكنها أكثر من نقاط الألعاب
-          const stars = Math.max(1, Math.round(mins * 2));
-          addCoins(stars);
           recordTodayActivity();
           checkAndUnlockBadges();
+          // نقاط القراءة: تُحسب بدقة حسب الثواني الفعلية بلا فقدان أي جزء
+          const stars = awardReadingStars(elapsed);
           if (justUnlocked) {
             toast({ title: "أحسنت! اكتمل وقت الاستماع وفتحت الألعاب" });
             // يفتح الألعاب مباشرة عندما يتوفر الوقت — إلا إذا اختار وليّ الأمر إيقاف الفتح التلقائي
             if (getProfile().autoOpenGames !== false) navigate("/games", { replace: true });
-          } else {
+          } else if (stars > 0) {
             toast({ title: `+${stars} نجمة من القراءة`, description: "واصل الاستماع لتربح المزيد" });
           }
         }
@@ -373,12 +375,6 @@ const Index = () => {
         const rank = (n: number) => (n >= 36 && n <= 114 ? n - 1000 : n);
         return rank(a.number) - rank(b.number);
       });
-    } else if (sortMode === "nas") {
-      // من الناس إلى يس (عكس المسار السابق)، ثم من سبأ إلى الفاتحة
-      copy.sort((a, b) => {
-        const rank = (n: number) => (n >= 36 && n <= 114 ? 1000 - n : 2000 - n);
-        return rank(a.number) - rank(b.number);
-      });
     } else if (sortMode === "reverse") {
       copy.sort((a, b) => b.number - a.number);
     }
@@ -387,8 +383,23 @@ const Index = () => {
 
   const displaySurahs = useMemo(() => {
     let base = isShuffled ? shuffledSurahs : sortedSurahs;
-    if (search.trim()) {
-      base = base.filter((s) => s.name.includes(search.trim()));
+    const q = search.trim();
+    if (q) {
+      // تحويل الأرقام العربية/الفارسية إلى أرقام لاتينية حتى يُبحث برقم السورة بأي شكل
+      const toLatinDigits = (t: string) =>
+        t.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+          .replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
+      const digits = toLatinDigits(q);
+      const isNumberQuery = /^\d+$/.test(digits);
+      const nameQuery = q.replace(/^سورة\s*/, "").trim();
+      base = base.filter((s) => {
+        if (isNumberQuery) {
+          // مطابقة الأسماء/الأرقام التي تحتوي على الرقم المدخل (مثل 5 → 5، 15، 25، 45، 55)
+          // باستخدام الأرقام الجزائرية (0123456789)
+          return String(s.number).includes(digits);
+        }
+        return s.name.includes(nameQuery) || s.name.includes(q);
+      });
     }
     if (filterCategory === "juz_amma") {
       base = base.filter((s) => s.number >= 78 || s.revelationType === "custom");
@@ -607,8 +618,7 @@ const Index = () => {
     }
     if (sortMode === "mushaf") changeSortMode("reverse");
     else if (sortMode === "reverse") changeSortMode("mushaf");
-    else if (sortMode === "yas") changeSortMode("nas");
-    else changeSortMode("yas");
+    else changeSortMode("reverse");
   };
 
   const handlePlayNext = useCallback(() => {
@@ -733,7 +743,7 @@ const Index = () => {
               التاج العلوي الأندلسي المقوّس (Curved Islamic Arch Canopy)
               شريط علوي منحني دائري غير مستقيم يجمع التنقل والبحث والأدوات
               ═══════════════════════════════════════════════════════════════ */}
-          <div className="relative shrink-0 z-20 bg-gradient-to-b from-white/95 via-amber-50/65 to-white/90 dark:from-stone-900/95 dark:to-stone-900/85 backdrop-blur-xl border-b-2 border-amber-400/35 shadow-[0_12px_28px_rgba(212,175,55,0.12)] rounded-b-[32px] sm:rounded-b-[40px] px-2 sm:px-4 pt-1 sm:pt-2.5 pb-3 sm:pb-3.5 space-y-2 sm:space-y-2.5">
+          <div className={`relative shrink-0 z-20 bg-gradient-to-b from-white/95 via-amber-50/65 to-white/90 dark:from-stone-900/95 dark:to-stone-900/85 backdrop-blur-xl border-b-2 border-amber-400/35 shadow-[0_12px_28px_rgba(212,175,55,0.12)] rounded-b-[32px] sm:rounded-b-[40px] px-2 sm:px-4 pt-1 sm:pt-2.5 pb-3 sm:pb-3.5 space-y-2 sm:space-y-2.5 ${plannerOpen ? "max-h-[62dvh] sm:max-h-[92dvh] overflow-y-auto overscroll-contain" : ""}`}>
             {/* شريط التنقل الذكي داخل التاج المقوّس */}
             {navPosition === "inside" && (
               <div className="w-full">
@@ -804,7 +814,7 @@ const Index = () => {
 
             {/* أزرار تصنيف السور كبسولية دائرية سريعة */}
             {/* لوحة التصنيف والترتيب — مطويّة على الهاتف لتوسيع مساحة السور */}
-            <div className={`${filtersOpen ? "block" : "hidden"} sm:block max-h-[38vh] overflow-y-auto overscroll-contain pr-1 sm:max-h-none sm:overflow-visible sm:pr-0 space-y-2 rounded-2xl sm:rounded-none border border-amber-400/25 sm:border-0 bg-amber-50/70 dark:bg-stone-800/40 sm:bg-transparent p-2 sm:p-0`}>
+            <div className={`${filtersOpen ? "block" : "hidden"} sm:block pr-1 sm:pr-0 space-y-2 rounded-2xl sm:rounded-none border border-amber-400/25 sm:border-0 bg-amber-50/70 dark:bg-stone-800/40 sm:bg-transparent p-2 sm:p-0`}>
             <div className="grid grid-cols-2 gap-1.5 sm:flex sm:items-center sm:gap-1.5 sm:overflow-x-auto no-scrollbar">
               <button
                 onClick={() => setFilterCategory("all")}
@@ -854,54 +864,29 @@ const Index = () => {
             </div>
 
             {/* ترتيب قائمة السور ومسار التشغيل المتسلسل */}
-            <div className="grid grid-cols-2 gap-1.5 sm:flex sm:items-center sm:gap-1.5 sm:overflow-x-auto no-scrollbar">
-              <span className="col-span-2 sm:col-span-1 shrink-0 inline-flex items-center justify-center sm:justify-start gap-1 px-1 py-0.5 sm:py-0 text-[10px] font-black text-amber-950/70 dark:text-amber-200/70">
-                <ListOrdered className="w-3.5 h-3.5" /> الترتيب:
+            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+              <span className="shrink-0 inline-flex items-center gap-1 px-1 text-[10px] font-black text-amber-950/70 dark:text-amber-200/70">
+                <ListOrdered className="w-3 h-3" /> الترتيب:
               </span>
-              <button
-                onClick={() => changeSortMode("mushaf")}
-                className={`inline-flex items-center justify-center gap-1 h-9 sm:h-8 px-2.5 sm:px-3 rounded-xl sm:rounded-full text-[11px] sm:text-xs font-bold transition-all duration-300 border text-center whitespace-nowrap ${
-                  sortMode === "mushaf"
-                    ? "bg-gradient-to-b from-amber-400 to-amber-500 text-stone-950 border-amber-600 shadow-sm"
-                    : "bg-white/90 dark:bg-stone-800/90 text-stone-700 dark:text-stone-300 border-amber-400/25 hover:border-amber-400"
-                }`}
-              >
-                <span className="sm:hidden">المصحف</span>
-                <span className="hidden sm:inline">المصحف ١ ← ١١٤</span>
-              </button>
-              <button
-                onClick={() => changeSortMode("yas")}
-                className={`inline-flex items-center justify-center gap-1 h-9 sm:h-8 px-2.5 sm:px-3 rounded-xl sm:rounded-full text-[11px] sm:text-xs font-bold transition-all duration-300 border text-center whitespace-nowrap ${
-                  sortMode === "yas"
-                    ? "bg-gradient-to-b from-amber-400 to-amber-500 text-stone-950 border-amber-600 shadow-sm"
-                    : "bg-white/90 dark:bg-stone-800/90 text-stone-700 dark:text-stone-300 border-amber-400/25 hover:border-amber-400"
-                }`}
-              >
-                <span className="sm:hidden">يس ← الناس</span>
-                <span className="hidden sm:inline">من يس إلى الناس</span>
-              </button>
-              <button
-                onClick={() => changeSortMode("nas")}
-                className={`inline-flex items-center justify-center gap-1 h-9 sm:h-8 px-2.5 sm:px-3 rounded-xl sm:rounded-full text-[11px] sm:text-xs font-bold transition-all duration-300 border text-center whitespace-nowrap ${
-                  sortMode === "nas"
-                    ? "bg-gradient-to-b from-amber-400 to-amber-500 text-stone-950 border-amber-600 shadow-sm"
-                    : "bg-white/90 dark:bg-stone-800/90 text-stone-700 dark:text-stone-300 border-amber-400/25 hover:border-amber-400"
-                }`}
-              >
-                <span className="sm:hidden">الناس ← يس</span>
-                <span className="hidden sm:inline">من الناس إلى يس</span>
-              </button>
-              <button
-                onClick={() => changeSortMode("reverse")}
-                className={`inline-flex items-center justify-center gap-1 h-9 sm:h-8 px-2.5 sm:px-3 rounded-xl sm:rounded-full text-[11px] sm:text-xs font-bold transition-all duration-300 border text-center whitespace-nowrap ${
-                  sortMode === "reverse"
-                    ? "bg-gradient-to-b from-amber-400 to-amber-500 text-stone-950 border-amber-600 shadow-sm"
-                    : "bg-white/90 dark:bg-stone-800/90 text-stone-700 dark:text-stone-300 border-amber-400/25 hover:border-amber-400"
-                }`}
-              >
-                <span className="sm:hidden">عكسي</span>
-                <span className="hidden sm:inline">عكسي: الناس ← الفاتحة</span>
-              </button>
+              {([
+                { id: "mushaf", label: "المصحف", sub: "١ ← ١١٤", title: "ترتيب المصحف: الفاتحة ← الناس" },
+                { id: "yas", label: "يس ← الناس", sub: "", title: "من يس إلى الناس" },
+                { id: "reverse", label: "عكسي", sub: "١١٤ ← ١", title: "عكسي: الناس ← الفاتحة" },
+              ] as const).map((item) => (
+                <button
+                  key={item.id}
+                  onClick={() => changeSortMode(item.id)}
+                  title={item.title}
+                  className={`inline-flex items-center justify-center gap-1 shrink-0 h-7 px-2 rounded-full text-[10px] font-bold transition-all duration-300 border whitespace-nowrap ${
+                    sortMode === item.id
+                      ? "bg-gradient-to-b from-amber-400 to-amber-500 text-stone-950 border-amber-600 shadow-sm"
+                      : "bg-white/90 dark:bg-stone-800/90 text-stone-700 dark:text-stone-300 border-amber-400/25 hover:border-amber-400"
+                  }`}
+                >
+                  <span>{item.label}</span>
+                  {item.sub && <span className="font-mono opacity-80">{item.sub}</span>}
+                </button>
+              ))}
             </div>
 
             </div>
@@ -922,27 +907,27 @@ const Index = () => {
                     </span>
 
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5 text-[9px] font-black text-stone-500 dark:text-stone-400">
-                        <span>{playPlanMode === "range" ? "من ← إلى" : playPlanMode === "custom" ? "ترتيب مخصّص" : "مسار التشغيل"}</span>
+                      <div className="flex flex-wrap items-center gap-1 text-[9px] font-black text-stone-500 dark:text-stone-400">
+                        <span className="whitespace-nowrap">{playPlanMode === "range" ? "من ← إلى" : playPlanMode === "custom" ? "ترتيب مخصّص" : "مسار التشغيل"}</span>
                         {playPlanMode !== "all" && (
                           <span className="px-1.5 py-px rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
-                            {playRoute.count} سورة ثم يتوقف
+                            <span className="whitespace-nowrap">{playRoute.count} سورة ثم يتوقف</span>
                           </span>
                         )}
                         {(surahRepeat !== 1 || sectionRepeat !== 1) && (
                           <span className="px-1.5 py-px rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300">
-                            ×{surahRepeat === 0 ? "∞" : surahRepeat} · ×{sectionRepeat === 0 ? "∞" : sectionRepeat}
+                            <span className="whitespace-nowrap">×{surahRepeat === 0 ? "∞" : surahRepeat} · ×{sectionRepeat === 0 ? "∞" : sectionRepeat}</span>
                           </span>
                         )}
                       </div>
-                      <div className="flex items-center gap-1 min-w-0 text-[11px] sm:text-xs font-black text-stone-900 dark:text-stone-50">
+                      <div className="flex min-w-0 items-center gap-1 text-[11px] font-black text-stone-900 dark:text-stone-50 sm:text-xs">
                         {isShuffled && playPlanMode === "all" ? (
                           <span className="truncate">عشوائي — بلا مسار ثابت</span>
                         ) : (
                           <>
-                            <span className="truncate">سورة {playRoute.from}</span>
-                            <ArrowLeft className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                            <span className="truncate">سورة {playRoute.to}</span>
+                            <span className="truncate">{playRoute.from}</span>
+                            <ArrowLeft className="w-3.5 h-3.5 shrink-0 text-amber-500" />
+                            <span className="truncate">{playRoute.to}</span>
                           </>
                         )}
                       </div>
@@ -975,8 +960,8 @@ const Index = () => {
 
                 {/* لوحة منظّم التشغيل */}
                 {plannerOpen && (
-                  <div className="rounded-2xl border border-amber-500/30 bg-white/95 dark:bg-stone-900/95 overflow-hidden shadow-lg animate-fade-in">
-                    <div className="flex items-center justify-between gap-2 px-3 py-2 bg-gradient-to-l from-amber-500/12 to-transparent border-b border-amber-500/15">
+                  <div className="flex max-h-[52dvh] flex-col overflow-hidden rounded-2xl border border-amber-500/30 bg-white/95 shadow-lg animate-fade-in dark:bg-stone-900/95 sm:max-h-none">
+                    <div className="flex shrink-0 items-center justify-between gap-2 border-b border-amber-500/15 bg-gradient-to-l from-amber-500/12 to-transparent px-3 py-2">
                       <span className="text-[11px] font-black text-stone-800 dark:text-stone-100 inline-flex items-center gap-1.5">
                         <ListMusic className="w-3.5 h-3.5 text-amber-500" /> منظّم التشغيل
                       </span>
@@ -995,13 +980,13 @@ const Index = () => {
                       </div>
                     </div>
 
-                    <div className="p-3 space-y-3">
+                    <div className="flex-1 space-y-2.5 overflow-y-auto overscroll-contain p-2.5 pb-2 sm:p-3">
                     {/* أوضاع التشغيل */}
                     <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-stone-100 dark:bg-stone-950/70 border border-border/60">
                       {[
-                        { id: "all", label: "كل السور" },
-                        { id: "range", label: "من سورة ← إلى سورة" },
-                        { id: "custom", label: "ترتيب مخصص" },
+                        { id: "all", label: "كل السور", short: "الكل" },
+                        { id: "range", label: "من سورة ← إلى سورة", short: "من ← إلى" },
+                        { id: "custom", label: "ترتيب مخصص", short: "مخصص" },
                       ].map((tab) => (
                         <button
                           key={tab.id}
@@ -1013,7 +998,8 @@ const Index = () => {
                               : "text-stone-600 dark:text-stone-300 hover:bg-white/70 dark:hover:bg-stone-800/70"
                           }`}
                         >
-                          {tab.label}
+                          <span className="sm:hidden">{tab.short}</span>
+                          <span className="hidden sm:inline">{tab.label}</span>
                         </button>
                       ))}
                     </div>
@@ -1114,8 +1100,8 @@ const Index = () => {
                     {/* وضع الترتيب المخصص (مثال: الفاتحة ثم الناس ثم الفلق) */}
                     {playPlanMode === "custom" && (
                       <div className="space-y-2 p-2.5 rounded-xl bg-emerald-500/5 dark:bg-emerald-500/10 border border-emerald-500/25">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <div className="relative flex-1 min-w-[160px] rounded-xl bg-white dark:bg-stone-800/90 border border-border/80 px-3 py-1.5">
+                        <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2">
+                          <div className="relative w-full sm:flex-1 sm:min-w-[160px] rounded-xl bg-white dark:bg-stone-800/90 border border-border/80 px-3 py-1.5">
                             <select
                               value={customPickSurah}
                               onChange={(e) => setCustomPickSurah(Number(e.target.value))}
@@ -1136,14 +1122,14 @@ const Index = () => {
                                 setCustomQueueIds((prev) => [...prev, customPickSurah]);
                               }
                             }}
-                            className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black inline-flex items-center gap-1 active:scale-95 shadow-xs"
+                            className="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black inline-flex items-center justify-center gap-1 active:scale-95 shadow-xs"
                           >
                             <Plus className="w-3.5 h-3.5" /> إضافة للقائمة
                           </button>
                           <button
                             type="button"
                             onClick={() => setCustomQueueIds([1, 114, 113])}
-                            className="px-2.5 py-2 rounded-xl bg-white/80 dark:bg-stone-800 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-[10px] font-black hover:bg-emerald-500/10"
+                            className="w-full sm:w-auto px-2.5 py-2 rounded-xl bg-white/80 dark:bg-stone-800 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-[10px] font-black hover:bg-emerald-500/10"
                           >
                             مثال: الفاتحة ← الناس ← الفلق
                           </button>
@@ -1151,7 +1137,7 @@ const Index = () => {
                             <button
                               type="button"
                               onClick={() => setCustomQueueIds([])}
-                              className="px-2.5 py-2 rounded-xl bg-destructive/15 text-destructive text-[11px] font-bold"
+                              className="w-full sm:w-auto px-2.5 py-2 rounded-xl bg-destructive/15 text-destructive text-[11px] font-bold"
                             >
                               مسح الكل
                             </button>
@@ -1209,10 +1195,10 @@ const Index = () => {
                     {/* التكرار — صفّان مضغوطان بتصميم موحّد */}
                     <div className="rounded-xl border border-border/70 bg-stone-50/70 dark:bg-stone-800/40 divide-y divide-border/50 overflow-hidden">
                       <div className="flex items-center gap-2 px-2 py-1.5">
-                        <span className="inline-flex items-center gap-1 w-[66px] shrink-0 text-[10px] font-black text-foreground">
+                        <span className="inline-flex items-center gap-1 w-[52px] sm:w-[66px] shrink-0 text-[10px] font-black text-foreground">
                           <Repeat className="w-3 h-3 text-amber-500" /> السورة
                         </span>
-                        <div className="grid grid-cols-6 gap-1 flex-1">
+                        <div className="grid grid-cols-3 sm:grid-cols-6 gap-1 flex-1">
                           {[
                             { v: 1, label: "1×" },
                             { v: 2, label: "2×" },
@@ -1241,10 +1227,10 @@ const Index = () => {
                       </div>
 
                       <div className="flex items-center gap-2 px-2 py-1.5">
-                        <span className="inline-flex items-center gap-1 w-[66px] shrink-0 text-[10px] font-black text-foreground">
+                        <span className="inline-flex items-center gap-1 w-[52px] sm:w-[66px] shrink-0 text-[10px] font-black text-foreground">
                           <Repeat className="w-3 h-3 text-emerald-500" /> القائمة
                         </span>
-                        <div className="grid grid-cols-5 gap-1 flex-1">
+                        <div className="grid grid-cols-3 sm:grid-cols-5 gap-1 flex-1">
                           {[
                             { v: 1, label: "1×" },
                             { v: 2, label: "2×" },
@@ -1272,7 +1258,10 @@ const Index = () => {
                       </div>
                     </div>
 
-                    {/* زر بدء التشغيل مباشرة */}
+                    </div>
+
+                    {/* زر بدء التشغيل مباشرة — ثابت أسفل اللوحة حتى يبقى في متناول اليد */}
+                    <div className="shrink-0 border-t border-border/50 bg-white/95 px-3 pb-3 pt-1.5 dark:bg-stone-900/95">
                     <button
                       type="button"
                       onClick={startPlannedPlayback}

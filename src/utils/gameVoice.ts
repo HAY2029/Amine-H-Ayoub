@@ -19,16 +19,18 @@ export const PRAISE_AUDIO: Record<string, string | null> = {
   "رائع!": "raea.mp3",                        // موجود
   "رائع جداً!": "raea.mp3",                   // تم
   "أنت ذكي!": "anta-dhaki.mp3",               // موجود
-  "أنت ذكي ومميز!": "anta-dhaki.mp3",         // تم
-  "صحيح، إجابة موفقة!": "ijaba-daqiqa.mp3",   // تم
+  "أنت ذكي ومميز!": "anta-dhaki-mumayyaz.mp3", // صوت جديد
+  "صحيح، إجابة موفقة!": "sah-ijaba-muwaffaqa.mp3", // صوت جديد
   "عمل رائع ومتقن!": "raea.mp3",              // تم
-  "بارك الله فيك!": "mashaallah.mp3",         // تم
+  "بارك الله فيك!": "barakallah.mp3",           // صوت جديد
   "واصل يا بطل القرآن!": "wasel.mp3",         // تم
 
   // ═══ إجابات صحيحة — جيد ═══
   "ممتاز جداً!": "mumtaz-jiddan.mp3",         // موجود
   "أداء مذهل!": "adaa-muthil.mp3",            // موجود
   "أداء مذهل ومبهر!": "adaa-muthil.mp3",       // تم
+  "ما شاء الله، إتقان رائع!": "itqan-raea.mp3", // صوت جديد
+  "أنت فنان في الحفظ!": "fannan-hifz.mp3",       // صوت جديد
   "عمل رائع!": "raea.mp3",                    // تم
   "ممتاز!": "mumtaz-jiddan.mp3",              // تم
   "أنت مبدع!": "mubdi.mp3",                   // تم
@@ -89,17 +91,17 @@ export const PRAISE_AUDIO: Record<string, string | null> = {
   "أسطورة": "ustura-word.mp3",                  // أسطورة
   "شكراً": "shukran.mp3",                       // شكراً
   "ركّز": "rakkiz.mp3",                         // ركّز
-  "الأول": null,                                // الأول    → al-awwal.mp3
+  "الأول": "al-awwal.mp3",                      // صوت جديد
   "بالتوفيق": "bittawfiq.mp3",                  // بالتوفيق
   "طيب": "tayyib.mp3",                          // طيب
   "سهل": "sahl.mp3",                            // سهل
-  "جاهز": null,                                // جاهز     → jahiz.mp3
+  "جاهز": "jahiz.mp3",                          // صوت جديد
   "الأفضل": "al-afdal.mp3",                     // الأفضل
   "مبدع": "mubdi.mp3",                          // مبدع
-  "حاول": null,                                 // حاول     → hawil.mp3
-  "فائز": null,                                 // فائز     → faiz.mp3
-  "نجم": null,                                  // نجم      → najm.mp3
-  "هيا": null,                                  // هيا      → hayya.mp3
+  "حاول": "hawil.mp3",                          // صوت جديد
+  "فائز": "faiz.mp3",                           // صوت جديد
+  "نجم": "najm.mp3",                            // صوت جديد
+  "هيا": "hayya.mp3",                           // صوت جديد
 };
 
 /**

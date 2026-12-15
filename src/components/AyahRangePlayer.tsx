@@ -109,7 +109,7 @@ export default function AyahRangePlayer({
   const [fromSurah, setFromSurah] = useState(surahNumber);
   const [toSurah, setToSurah] = useState(surahNumber);
   const [repeats, setRepeats] = useState(3);
-  const [speed, setSpeed] = useState(1);
+  const [speed] = useState(1);
   const [playing, setPlaying] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loopIdx, setLoopIdx] = useState(1);
@@ -295,7 +295,6 @@ export default function AyahRangePlayer({
     setFromAyah(initialAyah);
     setToAyah(initialAyah);
     setRepeats(3);
-    setSpeed(1);
     setPlaying(false);
     setLoopIdx(1);
     setSegIdx(0);
@@ -849,20 +848,6 @@ export default function AyahRangePlayer({
               {REPEAT_OPTIONS.map((r) => (
                 <option key={r} value={r}>
                   {r === 0 ? "∞" : `×${r}`}
-                </option>
-              ))}
-            </select>
-
-            <span className="text-[10px] font-bold text-muted-foreground">السرعة</span>
-            <select
-              value={speed}
-              onChange={(e) => setSpeed(Number(e.target.value))}
-              className={selectCls}
-              title="سرعة التشغيل"
-            >
-              {SPEED_OPTIONS.map((s) => (
-                <option key={s} value={s}>
-                  {s}×
                 </option>
               ))}
             </select>

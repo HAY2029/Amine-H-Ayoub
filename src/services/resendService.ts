@@ -60,10 +60,9 @@ export function createWhatsAppSupportLink(report?: Partial<SupportReportData> | 
   }
 
   const encodedMessage = encodeURIComponent(message);
-  // الهاتف يفتح تطبيق واتساب، والحاسوب يفتح WhatsApp Web/المتصفح.
-  return isMobileDevice()
-    ? `whatsapp://send?phone=${SUPPORT_WHATSAPP_NUMBER}&text=${encodedMessage}`
-    : `https://wa.me/${SUPPORT_WHATSAPP_NUMBER}?text=${encodedMessage}`;
+  // استخدم https://wa.me/ دائماً: يعمل على الهاتف (يفتح التطبيق إن كان مثبتاً) وسطح المكتب،
+  // ولا يطلق خطأ "scheme does not have a registered handler" عندما لا يكون واتساب مثبتاً.
+  return `https://wa.me/${SUPPORT_WHATSAPP_NUMBER}?text=${encodedMessage}`;
 }
 
 async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs = 2500): Promise<Response> {

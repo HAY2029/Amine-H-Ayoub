@@ -10,6 +10,16 @@ const SFX_PATHS = {
   starCollect: "/audio/sfx/star-collect.mp3",
   victoryFanfare: "/audio/sfx/victory-fanfare.mp3",
   wheelSpin: "/audio/sfx/wheel-spin.mp3",
+  mismatch: "/audio/sfx/mismatch.mp3",
+  levelUp: "/audio/sfx/level-up.mp3",
+  pop: "/audio/sfx/pop.mp3",
+  coin: "/audio/sfx/coin.mp3",
+  bell: "/audio/sfx/bell.mp3",
+  sparkle: "/audio/sfx/sparkle.mp3",
+  waterSplash: "/audio/sfx/water-splash.mp3",
+  whoosh: "/audio/sfx/whoosh.mp3",
+  drumroll: "/audio/sfx/drumroll.mp3",
+  bubble: "/audio/sfx/bubble.mp3",
 } as const;
 
 /* ═══════════════════ إعدادات الصوت ═══════════════════ */
@@ -196,8 +206,13 @@ export function playMatchSuccessSfx() {
 
 /** نغمة محاولة خاطئة لطيفة ومحفّزة (ليست منفرة للطفل) */
 export function playMismatchSfx() {
-  tone({ freq: 330, type: "sine", duration: 0.16, volume: 0.12 });
-  tone({ freq: 277, type: "sine", duration: 0.16, volume: 0.12, delay: 0.1 });
+  playSfxClip(SFX_PATHS.mismatch, {
+    volume: 0.7,
+    fallback: () => {
+      tone({ freq: 330, type: "sine", duration: 0.16, volume: 0.12 });
+      tone({ freq: 277, type: "sine", duration: 0.16, volume: 0.12, delay: 0.1 });
+    },
+  });
 }
 
 /** رنين النجمة والمكافأة (رنين كريستالي متلألئ) */
@@ -242,12 +257,17 @@ export function playComboStreakSfx(streak: number) {
 
 /** صوت قطرات الماء وسقاية الشجرة المباركة (فقاعات ونغمات مائية لطيفة) */
 export function playWaterSplashSfx() {
-  [
-    { f1: 580, f2: 880, delay: 0 },
-    { f1: 720, f2: 1100, delay: 0.08 },
-    { f1: 640, f2: 950, delay: 0.16 },
-  ].forEach(({ f1, f2, delay }) => {
-    tone({ freq: f1, to: f2, type: "sine", duration: 0.12, volume: 0.2, delay });
+  playSfxClip(SFX_PATHS.waterSplash, {
+    volume: 0.7,
+    fallback: () => {
+      [
+        { f1: 580, f2: 880, delay: 0 },
+        { f1: 720, f2: 1100, delay: 0.08 },
+        { f1: 640, f2: 950, delay: 0.16 },
+      ].forEach(({ f1, f2, delay }) => {
+        tone({ freq: f1, to: f2, type: "sine", duration: 0.12, volume: 0.2, delay });
+      });
+    },
   });
 }
 
@@ -255,84 +275,125 @@ export function playWaterSplashSfx() {
 
 /** نقرة خشبية قصيرة لكل زر */
 export function playTapSfx() {
-  tone({ freq: 260, to: 190, type: "square", duration: 0.05, volume: 0.1 });
+  playSfxClip(SFX_PATHS.tapChime, {
+    volume: 0.6,
+    fallback: () => tone({ freq: 260, to: 190, type: "square", duration: 0.05, volume: 0.1 }),
+  });
 }
 
 /** فرقعة لطيفة عند ظهور عنصر */
 export function playPopSfx() {
-  tone({ freq: 420, to: 900, type: "sine", duration: 0.09, volume: 0.18 });
-  tone({ freq: 1100, to: 700, type: "triangle", duration: 0.06, volume: 0.08, delay: 0.05 });
+  playSfxClip(SFX_PATHS.pop, {
+    volume: 0.65,
+    fallback: () => {
+      tone({ freq: 420, to: 900, type: "sine", duration: 0.09, volume: 0.18 });
+      tone({ freq: 1100, to: 700, type: "triangle", duration: 0.06, volume: 0.08, delay: 0.05 });
+    },
+  });
 }
 
 /** صوت مرور سريع (انتقال / سحب) */
 export function playWhooshSfx() {
-  const ctx = getAudioContext();
-  const gainValue = outVolume(0.18);
-  if (!ctx || gainValue <= 0) return;
-  try {
-    const now = ctx.currentTime;
-    const dur = 0.22;
-    const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < data.length; i++) {
-      data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
-    }
-    const srcNode = ctx.createBufferSource();
-    srcNode.buffer = buffer;
-    const filter = ctx.createBiquadFilter();
-    filter.type = "bandpass";
-    filter.frequency.setValueAtTime(700, now);
-    filter.frequency.exponentialRampToValueAtTime(2400, now + dur);
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(gainValue, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-    srcNode.connect(filter);
-    filter.connect(gain);
-    gain.connect(ctx.destination);
-    srcNode.start(now);
-  } catch {
-    /* ignore */
-  }
+  playSfxClip(SFX_PATHS.whoosh, {
+    volume: 0.6,
+    fallback: () => {
+      const ctx = getAudioContext();
+      const gainValue = outVolume(0.18);
+      if (!ctx || gainValue <= 0) return;
+      try {
+        const now = ctx.currentTime;
+        const dur = 0.22;
+        const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < data.length; i++) {
+          data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+        }
+        const srcNode = ctx.createBufferSource();
+        srcNode.buffer = buffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.frequency.setValueAtTime(700, now);
+        filter.frequency.exponentialRampToValueAtTime(2400, now + dur);
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(gainValue, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        srcNode.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        srcNode.start(now);
+      } catch {
+        /* ignore */
+      }
+    },
+  });
 }
 
 /** جرس صغير لطيف */
 export function playBellSfx() {
-  [880, 1320, 1760].forEach((freq, idx) => {
-    tone({ freq, type: "sine", duration: 0.5 - idx * 0.1, volume: 0.12 / (idx + 1), delay: idx * 0.03 });
+  playSfxClip(SFX_PATHS.bell, {
+    volume: 0.65,
+    fallback: () => {
+      [880, 1320, 1760].forEach((freq, idx) => {
+        tone({ freq, type: "sine", duration: 0.5 - idx * 0.1, volume: 0.12 / (idx + 1), delay: idx * 0.03 });
+      });
+    },
   });
 }
 
 /** ترقية مستوى / فتح إنجاز */
 export function playLevelUpSfx() {
-  [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((freq, idx) => {
-    tone({ freq, type: "triangle", duration: 0.22, volume: 0.18, delay: idx * 0.07 });
+  playSfxClip(SFX_PATHS.levelUp, {
+    volume: 0.7,
+    fallback: () => {
+      [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((freq, idx) => {
+        tone({ freq, type: "triangle", duration: 0.22, volume: 0.18, delay: idx * 0.07 });
+      });
+      tone({ freq: 1567.98, type: "sine", duration: 0.5, volume: 0.14, delay: 0.38 });
+    },
   });
-  tone({ freq: 1567.98, type: "sine", duration: 0.5, volume: 0.14, delay: 0.38 });
 }
 
 /** رنين نجمة/عملة معدنية */
 export function playCoinSfx() {
-  tone({ freq: 1318.51, type: "square", duration: 0.06, volume: 0.09 });
-  tone({ freq: 1760, type: "square", duration: 0.18, volume: 0.09, delay: 0.06 });
+  playSfxClip(SFX_PATHS.coin, {
+    volume: 0.65,
+    fallback: () => {
+      tone({ freq: 1318.51, type: "square", duration: 0.06, volume: 0.09 });
+      tone({ freq: 1760, type: "square", duration: 0.18, volume: 0.09, delay: 0.06 });
+    },
+  });
 }
 
 /** تطاير شرارات sparkling */
 export function playSparkleSfx() {
-  [1568, 1976, 2349, 2637].forEach((freq, idx) => {
-    tone({ freq, type: "sine", duration: 0.18, volume: 0.07, delay: idx * 0.04 });
+  playSfxClip(SFX_PATHS.sparkle, {
+    volume: 0.65,
+    fallback: () => {
+      [1568, 1976, 2349, 2637].forEach((freq, idx) => {
+        tone({ freq, type: "sine", duration: 0.18, volume: 0.07, delay: idx * 0.04 });
+      });
+    },
   });
 }
 
 /** طبلة تشويق قصيرة قبل الكشف عن النتيجة */
 export function playDrumrollSfx() {
-  for (let i = 0; i < 10; i++) {
-    tone({ freq: 140 + (i % 2) * 30, to: 90, type: "triangle", duration: 0.05, volume: 0.12, delay: i * 0.045 });
-  }
+  playSfxClip(SFX_PATHS.drumroll, {
+    volume: 0.7,
+    fallback: () => {
+      for (let i = 0; i < 10; i++) {
+        tone({ freq: 140 + (i % 2) * 30, to: 90, type: "triangle", duration: 0.05, volume: 0.12, delay: i * 0.045 });
+      }
+    },
+  });
 }
 
 /** فقاعة مائية عند اللمس */
 export function playBubbleSfx() {
-  tone({ freq: 500, to: 1200, type: "sine", duration: 0.11, volume: 0.16 });
+  playSfxClip(SFX_PATHS.bubble, {
+    volume: 0.65,
+    fallback: () => tone({ freq: 500, to: 1200, type: "sine", duration: 0.11, volume: 0.16 }),
+  });
 }
 
 /* ═══════════════════ قائمة الأصوات للوحة التحكم ═══════════════════ */

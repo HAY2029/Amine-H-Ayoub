@@ -108,6 +108,21 @@ const makeBoxes = (
 export const PAGE_IMAGE_SIZE = { width: 1260, height: 1929 };
 
 import defaultBoxes from "./shading/boxes-dump.json";
+import { getCustomPages, isCustomPageDeleted } from "./customPages";
+
+/**
+ * صفحة مخصصة غير مسجَّلة في قائمة الصفحات = صفحة تالفة بلا صورة ولا اسم.
+ * كانت تظهر كصفحة "تالفة" وتُعيد توقيتات قديمة للسورة بعد حذفها، فتُستبعد نهائياً.
+ */
+export const isOrphanCustomPage = (src: string): boolean => {
+  if (!src.startsWith("custom:")) return false;
+  if (isCustomPageDeleted(src)) return true;
+  try {
+    return !getCustomPages().some((p) => p.src === src);
+  } catch {
+    return false;
+  }
+};
 
 export interface PageSectionInfo {
   surah: number;
@@ -315,6 +330,7 @@ export const syncCoordinatesFromServer = async (opts: { force?: boolean } = {}) 
     const out: Record<string, AyahBox[]> = {};
     for (const [src, boxes] of Object.entries(data)) {
       if (!Array.isArray(boxes)) continue;
+      if (isOrphanCustomPage(src)) continue;
       const kept = sanitizePageBoxes(src, boxes);
       // صفحة معروفة بلا أي مربع صحيح: نحذف مفتاحها لتُولَّد مربعاتها الصحيحة عند القراءة
       if (kept.length === 0 && getPageSurahNumbers(src).length > 0) continue;
@@ -485,7 +501,17 @@ export const getSavedAyahCoordinates = (): Record<string, AyahBox[]> => {
       localStorage.setItem(CALIBRATION_VERSION_KEY, String(COORDINATES_DATA_VERSION));
     }
     const raw = localStorage.getItem(CALIBRATION_STORAGE_KEY) ?? migrateLegacyCalibration();
-    cachedAyahCoords = raw ? JSON.parse(raw) : {};
+    const parsed = raw ? (JSON.parse(raw) as Record<string, AyahBox[]>) : {};
+    // 🧹 صفحة تالفة (custom: بلا تسجيل) تُحذف من النسخة المحلية نهائياً
+    const orphanKeys = Object.keys(parsed).filter(isOrphanCustomPage);
+    if (orphanKeys.length > 0) {
+      orphanKeys.forEach((k) => delete parsed[k]);
+      try {
+        localStorage.setItem(CALIBRATION_STORAGE_KEY, JSON.stringify(parsed));
+        localStorage.setItem(CALIBRATION_VERSION_KEY, String(COORDINATES_DATA_VERSION));
+      } catch { /* ignore */ }
+    }
+    cachedAyahCoords = parsed;
     lastCacheTime = now;
     return cachedAyahCoords!;
   } catch {
@@ -500,6 +526,8 @@ export const getSavedAyahCoordinates = (): Record<string, AyahBox[]> => {
  * 2. المربعات التي تشير إلى هذه الصفحة عبر حقل `pages` (مربعات مشتركة بين صفحات)
  */
 const collectSavedPageBoxes = (pageSrc: string): AyahBox[] => {
+  // صفحة مخصصة محذوفة/تالفة: لا مربعات لها إطلاقاً (كانت تُعيد توقيتات قديمة بعد الحذف)
+  if (isOrphanCustomPage(pageSrc)) return [];
   const allSaved = getSavedAyahCoordinates();
   const result: AyahBox[] = [];
   const seen = new Set<string>();

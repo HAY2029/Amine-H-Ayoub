@@ -76,12 +76,12 @@ describe("sendSupportReportEmail", () => {
     expect(emptyLink).toContain("https://wa.me/213658188644");
   });
 
-  it("opens the WhatsApp app link on mobile devices", () => {
+  it("uses the web WhatsApp link on mobile devices (no scheme-handler error)", () => {
     vi.stubGlobal("navigator", { userAgent: "Mozilla/5.0 (Linux; Android 14; Mobile)" });
 
     const link = createWhatsAppSupportLink("رسالة من الهاتف");
 
-    expect(link).toContain("whatsapp://send?phone=213658188644");
+    expect(link).toContain("https://wa.me/213658188644");
     vi.unstubAllGlobals();
   });
 });

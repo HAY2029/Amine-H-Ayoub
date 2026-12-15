@@ -1,6 +1,7 @@
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
 import { getDeviceId } from "@/utils/deviceInfo";
 import { supabaseUrl, supabaseAnonKey, hasValidSupabaseKey } from "./supabaseEnv";
+import { CLOUD_STORAGE_SHADING_ONLY, isShadingCloudKey } from "@/data/cloudScope";
 
 // يُعاد تصديره هنا للتوافق مع من كان يستورده من هذا الملف؛
 // أما من يحتاج الفحص فقط فيستورد من supabaseEnv كي لا يجذب حزمة Supabase كاملة.
@@ -54,6 +55,36 @@ function mockSupabaseResponse(init?: RequestInit): Response {
   });
 }
 
+/**
+ * هل نمنع هذا الطلب من الوصول إلى السيرفر؟
+ * - أي رفع ملف إلى Storage ممنوع.
+ * - الكتابة في جدول store مسموحة فقط لمفاتيح التظليل وربط التظليل بالصوت.
+ * - المصادقة (auth) لا تُمسّ أبداً.
+ */
+function isBlockedCloudWrite(input: RequestInfo | URL, init?: RequestInit): boolean {
+  const fallbackMethod = typeof Request !== "undefined" && input instanceof Request ? input.method : "GET";
+  const method = (init?.method || fallbackMethod).toUpperCase();
+  if (method === "GET" || method === "HEAD" || method === "OPTIONS") return false;
+
+  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  if (!url.includes("/rest/v1/") && !url.includes("/storage/v1/")) return false;
+
+  // لا رفع صوت أو صور إلى Storage.
+  if (url.includes("/storage/v1/")) return true;
+
+  const table = url.split("/rest/v1/")[1]?.split("?")[0] ?? "";
+  if (table !== "store") return true;
+
+  const rawBody = typeof init?.body === "string" ? init.body : "";
+  try {
+    const parsed: unknown = JSON.parse(rawBody || "{}");
+    const rows = Array.isArray(parsed) ? parsed : [parsed];
+    return !rows.every((row) => isShadingCloudKey((row as { key?: unknown } | null)?.key));
+  } catch {
+    return true;
+  }
+}
+
 function createSupabaseFetch(supabaseKey: string): typeof fetch {
   return async (input, init) => {
     // If device is offline, safely return empty response to prevent network failures
@@ -77,6 +108,11 @@ function createSupabaseFetch(supabaseKey: string): typeof fetch {
     // New Supabase API keys are opaque strings, not bearer JWTs.
     if (isNewSupabaseApiKey(supabaseKey) && headers.get('Authorization') === `Bearer ${supabaseKey}`) {
       headers.delete('Authorization');
+    }
+
+    if (CLOUD_STORAGE_SHADING_ONLY && isBlockedCloudWrite(input, init)) {
+      // السيرفر مخصص لملفات التظليل وربطها بالصوت: أي كتابة أخرى تبقى محلية.
+      return mockSupabaseResponse(init);
     }
 
     headers.set('apikey', supabaseKey);

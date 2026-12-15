@@ -63,7 +63,9 @@ function migrateInterfaceStarsOnce(): void {
     const parsed = JSON.parse(raw) as SerializedData;
     if (typeof parsed.points !== "number") return;
     localStorage.setItem("mushaf:interface_stars_synced_v3", "1");
-    setCoins(parsed.points);
+    // لا نخفض رصيد الطفل أبداً: نضيف الفرق فقط إن كان أعلى من رصيده الحالي
+    const current = getCoins();
+    if (parsed.points > current) setCoins(parsed.points);
   } catch { /* ignore */ }
 }
 

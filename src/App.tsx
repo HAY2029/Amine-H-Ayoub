@@ -58,6 +58,7 @@ import { claimDailyRewards, incrementStreak } from "./data/dailyRewards";
 import { setupRemoteControlListeners } from "./utils/controllerNavigation";
 import NetworkStatusBar from "./components/NetworkStatusBar";
 import ChildProfileGate from "./components/ChildProfileGate";
+import AppGuide from "./components/AppGuide";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -305,6 +306,19 @@ function KidsModeGuard({ children }: { children: ReactNode }) {
   );
 }
 
+/** جولة شرح التطبيق: تُعرض من جذر التطبيق حتى تبقى مفتوحة أثناء تنقّلها بين الصفحات. */
+function AppGuideHost() {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const onOpen = () => setOpen(true);
+    window.addEventListener("mushaf:open_app_guide", onOpen);
+    return () => window.removeEventListener("mushaf:open_app_guide", onOpen);
+  }, []);
+  return open ? <AppGuide onClose={() => setOpen(false)} /> : null;
+}
+
+const TEACHER_TOOLS_ENABLED = import.meta.env.VITE_TEACHER_TOOLS !== "false";
+
 const App = () => {
   const [showSiteLinks, setShowSiteLinks] = useState(false);
   // الدخول مباشرة إلى التطبيق: بلا شاشات ترحيب أو تعريف أو اختيار ملف.
@@ -488,7 +502,7 @@ const App = () => {
                   <Route path="/releases" element={<PageTransition><LegendaryDownloadHub /></PageTransition>} />
                   <Route path="/error" element={<PageTransition><ErrorPage /></PageTransition>} />
                   <Route path="/admin/releases" element={<PageTransition><AdminReleasesPanel /></PageTransition>} />
-                  {/* ===== أدوات المعلّم (بدون كلمة مرور — للوالدين والمعلّم) ===== */}
+                  {TEACHER_TOOLS_ENABLED && (<>
                   <Route path="/teacher-tools" element={<PageTransition><TeacherTools /></PageTransition>} />
                   <Route path="/student" element={<PageTransition><QuranStudent /></PageTransition>} />
                   <Route path="/quiz" element={<PageTransition><QuizPage /></PageTransition>} />
@@ -512,6 +526,7 @@ const App = () => {
                   <Route path="/shading-box" element={<PageTransition><SurahShadingPage /></PageTransition>} />
                   <Route path="/sync-audio" element={<PageTransition><AudioShadingSyncPage /></PageTransition>} />
                   <Route path="/audio-shading-sync" element={<PageTransition><AudioShadingSyncPage /></PageTransition>} />
+                  </>)}
                   {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                   <Route path="*" element={<PageTransition><NotFound /></PageTransition>} />
                 </Routes>
@@ -521,6 +536,7 @@ const App = () => {
               <SiteLinksOverlay open={showSiteLinks} onClose={() => setShowSiteLinks(false)} />
               {cloudPrompt && <CloudLoginPrompt kind={cloudPrompt} onClose={() => setCloudPrompt(null)} />}
             </Suspense>
+            <AppGuideHost />
             {showExitGate && (
               <ParentalGateModal
                 title="إغلاق التطبيق (حماية وضع الأطفال)"

@@ -104,13 +104,59 @@ export const addCustomPage = (page: CustomPage): CustomPage[] => {
   const key = normalizeImageKey(page.src) || page.src;
   if (!all.some(p => p.src === key)) all.push({ ...page, src: key });
   saveCustomPages(all);
+  unmarkCustomPageDeleted(key);
   if (typeof window !== "undefined") window.dispatchEvent(new Event("mushaf:sync_complete"));
   return all;
+};
+
+// ─────────────── حذف نهائي للصفحات المخصصة ───────────────
+// قائمة «محذوفة» محلية: بدونها كانت الصفحة تعود بعد الحذف من قائمة السيرفر أو من
+// صورة قديمة في IndexedDB، فيظن المستخدم أن الحذف لم يعمل.
+const DELETED_KEY = "mushaf:customPagesDeleted:v1";
+
+export const getDeletedCustomPages = (): string[] => {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(DELETED_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    return Array.isArray(list) ? list.map(String) : [];
+  } catch {
+    return [];
+  }
+};
+
+// قائمة الحذف تُرفع للسيرفر أيضاً حتى لا تعود الصفحة على جهاز آخر ما زالت
+// صورتها في IndexedDB عنده بلا شاهد حذف محلي.
+const saveDeletedList = (list: string[]) => {
+  try { localStorage.setItem(DELETED_KEY, JSON.stringify(list)); } catch { /* ignore */ }
+  upsert(DELETED_KEY, list);
+};
+
+export const markCustomPageDeleted = (src: string) => {
+  if (typeof window === "undefined") return;
+  const list = getDeletedCustomPages();
+  if (!list.includes(src)) {
+    list.push(src);
+    saveDeletedList(list);
+  }
+};
+
+export const unmarkCustomPageDeleted = (src: string) => {
+  if (typeof window === "undefined") return;
+  const list = getDeletedCustomPages().filter((s) => s !== src);
+  saveDeletedList(list);
+};
+
+export const isCustomPageDeleted = (src: string): boolean => {
+  if (!src.startsWith("custom:")) return false;
+  return getDeletedCustomPages().includes(src);
 };
 
 export const removeCustomPage = (src: string): CustomPage[] => {
   const all = getCustomPages().filter(p => p.src !== src);
   saveCustomPages(all);
+  markCustomPageDeleted(src);
+  void deletePageImage(src).catch(() => { /* ignore */ });
   if (typeof window !== "undefined") window.dispatchEvent(new Event("mushaf:sync_complete"));
   return all;
 };
@@ -729,6 +775,17 @@ export const syncCustomPagesFromServer = async () => {
       if (meta && Array.isArray(meta.value)) serverPages = meta.value as CustomPage[];
     }
 
+    // شواهد الحذف السحابية: صفحة حُذفت على جهاز آخر لا تعود هنا
+    if (hasValidSupabaseKey()) {
+      try {
+        const { data: del } = await supabase.from("store").select("value").eq("key", DELETED_KEY).maybeSingle();
+        const remote = Array.isArray(del?.value) ? (del.value as string[]).map(String) : [];
+        const local = getDeletedCustomPages();
+        const all = Array.from(new Set([...local, ...remote]));
+        if (all.length !== local.length) saveDeletedList(all);
+      } catch { /* ignore */ }
+    }
+
     // دمج آمن: السيرفر + المحلي — لا نمسح المحلي أبداً بقائمة فارغة
     const bySrc = new Map<string, CustomPage>();
     [...serverPages, ...localPages].forEach(p => { if (p && p.src) bySrc.set(p.src, { ...bySrc.get(p.src), ...p }); });
@@ -736,13 +793,15 @@ export const syncCustomPagesFromServer = async () => {
     // استرجاع: أي صورة في IndexedDB لصفحة مفقودة من القائمة تُعاد (الاسم من منطقة سورتها)
     const imgs = await getAllPageImages().catch(() => ({} as Record<string, string>));
     Object.keys(imgs).forEach(src => {
-      if (src.startsWith("custom:") && !bySrc.has(src)) {
+      if (src.startsWith("custom:") && !bySrc.has(src) && !getDeletedCustomPages().includes(src)) {
         const regs = getPageSurahRegions(src);
         bySrc.set(src, { src, name: regs[0]?.name || "صفحة مستعادة" });
       }
     });
 
-    const merged = Array.from(bySrc.values());
+    // الصفحات المحذوفة نهائياً لا تعود من السيرفر ولا من الصور القديمة
+    const deletedSet = new Set(getDeletedCustomPages());
+    const merged = Array.from(bySrc.values()).filter((p) => !deletedSet.has(p.src));
     localStorage.setItem(META_KEY, JSON.stringify(merged));
     // ارفع القائمة للسيرفر فقط إذا تغيّرت عن آخر ما رُفع (يمنع إعادة إرسال
     // نفس البيانات في كل مزامنة — خصوصاً عندما يفشل السيرفر بـ 500).

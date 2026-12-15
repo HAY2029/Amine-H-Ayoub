@@ -6,6 +6,7 @@ import {
   Github, Eye, EyeOff, CloudDownload, RotateCcw, AlertCircle,
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
+import { downloadShadedMushafZip } from "@/utils/shadingHtmlExport";
 import {
   applyShadingBackup,
   buildShadingBackup,
@@ -53,7 +54,7 @@ const field =
   "w-full rounded-xl border border-border/70 bg-background px-3 py-2 text-xs font-bold text-foreground outline-none focus:border-emerald-500/60 focus:ring-1 focus:ring-emerald-500/30";
 
 export default function ShadingToolsPage() {
-  const [busy, setBusy] = useState<"export" | "import" | null>(null);
+  const [busy, setBusy] = useState<"export" | "import" | "zip" | null>(null);
   const [stats, setStats] = useState<{ pages: number; boxes: number; surahs: number } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -92,6 +93,26 @@ export default function ShadingToolsPage() {
       setTimeout(() => URL.revokeObjectURL(url), 4000);
       setSnapshot(saveLocalSnapshot());
       toast({ title: "تم تنزيل النسخة", description: "حُفظت نسخة كاملة من التظليل وربط الصوت على جهازك" });
+    } catch (e) {
+      toast({ title: "تعذّر التصدير", description: String(e), variant: "destructive" });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  /** تصدير المصحف المظلَّل: ZIP فيه index.html + صور المصحف + التظليل (يُفتح مباشرة) */
+  const handleExportMushafZip = async () => {
+    setBusy("zip");
+    try {
+      const { result } = await downloadShadedMushafZip();
+      if (!result.pages) {
+        toast({ title: "لا توجد صفحات للتظليل", description: "لم يُعثر على صور أو مربعات تظليل للتصدير", variant: "destructive" });
+        return;
+      }
+      toast({
+        title: "تم تصدير المصحف المظلَّل",
+        description: `${result.pages} صفحة • ${result.boxes} مربّع — فُكّ الضغط وافتح index.html${result.missing ? ` (${result.missing} صفحة بلا صورة)` : ""}`,
+      });
     } catch (e) {
       toast({ title: "تعذّر التصدير", description: String(e), variant: "destructive" });
     } finally {
@@ -410,12 +431,21 @@ export default function ShadingToolsPage() {
           </div>
           <div className="flex flex-wrap gap-2">
             <button
+              onClick={handleExportMushafZip}
+              disabled={busy !== null}
+              className="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-500 disabled:opacity-60 flex items-center gap-1.5"
+              title="تنزيل ملف ZIP فيه صفحة HTML + صور المصحف + التظليل — افتح index.html بعد فك الضغط"
+            >
+              {busy === "zip" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+              تصدير المصحف المظلَّل (HTML + صور)
+            </button>
+            <button
               onClick={handleExport}
               disabled={busy !== null}
               className="px-3 py-2 rounded-xl text-xs font-bold bg-amber-500 text-black hover:bg-amber-400 disabled:opacity-60 flex items-center gap-1.5"
             >
               {busy === "export" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-              تنزيل نسخة إلى حاسوبي
+              تنزيل نسخة JSON إلى حاسوبي
             </button>
             <button
               onClick={() => fileRef.current?.click()}

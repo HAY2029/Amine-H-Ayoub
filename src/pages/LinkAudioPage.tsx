@@ -9,6 +9,7 @@ import { toast } from "../hooks/use-toast";
 import { supabase } from "../integrations/supabase/client";
 import { setCustomAudioUrl } from "../data/audioUrls";
 import { saveCalibrationCjsSnapshot, downloadCalibrationCjsSnapshot } from "../data/calibrationBackup";
+import { CLOUD_STORAGE_SHADING_ONLY } from "../data/cloudScope";
 
 const DEFAULT_SERVICE_URL = "https://hammoualiyoucef20-quran-audio.hf.space";
 const SERVICE_URL_KEY = "quran:splitServiceUrl";
@@ -110,19 +111,25 @@ export default function LinkAudioPage() {
     setSavedServer(false);
 
     try {
-      setStatus("رفع الصوت إلى السيرفر...");
-      const sessionId = `session_${Date.now()}`;
-      const filename = `${sessionId}_${file.name}`;
-      const filepath = `audio-uploads/${sessionId}/${filename}`;
+      if (CLOUD_STORAGE_SHADING_ONLY) {
+        // سيرفر Supabase مخصص لملفات التظليل فقط: لا نرفع الصوت، ونعمل على الملف المحلي.
+        setCustomAudioUrl(surahNum, URL.createObjectURL(file));
+        setStatus("الصوت محلي فقط — لا رفع إلى السحابة");
+      } else {
+        setStatus("رفع الصوت إلى السيرفر...");
+        const sessionId = `session_${Date.now()}`;
+        const filename = `${sessionId}_${file.name}`;
+        const filepath = `audio-uploads/${sessionId}/${filename}`;
 
-      const { error: uploadError } = await supabase.storage.from("quran-audio").upload(filepath, file, { cacheControl: "3600", upsert: false });
-      if (uploadError) throw new Error(`فشل الرفع: ${uploadError.message}`);
+        const { error: uploadError } = await supabase.storage.from("quran-audio").upload(filepath, file, { cacheControl: "3600", upsert: false });
+        if (uploadError) throw new Error(`فشل الرفع: ${uploadError.message}`);
 
-      const { data: urlData } = supabase.storage.from("quran-audio").getPublicUrl(filepath);
-      const storageUrl = urlData?.publicUrl;
-      if (!storageUrl) throw new Error("فشل الحصول على رابط التخزين");
+        const { data: urlData } = supabase.storage.from("quran-audio").getPublicUrl(filepath);
+        const storageUrl = urlData?.publicUrl;
+        if (!storageUrl) throw new Error("فشل الحصول على رابط التخزين");
 
-      setCustomAudioUrl(surahNum, storageUrl);
+        setCustomAudioUrl(surahNum, storageUrl);
+      }
 
       setStatus(engine === "gemini" ? "Gemini يقسّم الصوت..." : "الخدمة تقسم الصوت...");
       const form = new FormData();
@@ -172,11 +179,11 @@ export default function LinkAudioPage() {
       <div className="mx-auto max-w-5xl px-4 py-5 space-y-4">
         <header className="flex flex-col gap-3 rounded-2xl border border-border bg-card/80 p-4 shadow-soft sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-violet-500/15 text-violet-300">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-700">
               <UploadCloud className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-[10px] font-black uppercase tracking-[0.25em] text-violet-300/80">Studio</p>
+              <p className="text-[10px] font-black uppercase tracking-[0.25em] text-amber-700/80">Studio</p>
               <h1 className="text-xl font-black text-gradient-gold">رفع الصوت وربطه بالتظليل</h1>
             </div>
           </div>
@@ -185,7 +192,7 @@ export default function LinkAudioPage() {
             <button onClick={() => { window.location.hash = "/calibrate"; }} className="flex items-center gap-1 rounded-full border border-border bg-secondary px-3 py-2 text-xs font-bold text-secondary-foreground">
               <ArrowRight className="h-3.5 w-3.5" /> المعايرة
             </button>
-            <button onClick={exportBackup} className="flex items-center gap-1 rounded-full bg-violet-600 px-3 py-2 text-xs font-black text-white">
+            <button onClick={exportBackup} className="flex items-center gap-1 rounded-full bg-emerald-700 px-3 py-2 text-xs font-black text-white">
               <Save className="h-3.5 w-3.5" /> .cjs
             </button>
           </div>
@@ -194,29 +201,29 @@ export default function LinkAudioPage() {
         <div className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
           <div className="rounded-2xl border border-border bg-card p-4 shadow-soft space-y-4">
             <div className="flex items-center gap-2 text-sm font-black text-foreground">
-              <FileAudio2 className="h-4 w-4 text-violet-300" />
+              <FileAudio2 className="h-4 w-4 text-emerald-700" />
               رفع الصوت وتوزيع التوقيتات
             </div>
 
             <label className="block">
               <span className="mb-1 block text-[11px] text-muted-foreground">السورة</span>
-              <select value={surahNum} onChange={(e) => setSurahNum(parseInt(e.target.value, 10))} className="w-full rounded-xl border border-border bg-secondary p-2.5 text-sm text-secondary-foreground outline-none focus:border-violet-500">
+              <select value={surahNum} onChange={(e) => setSurahNum(parseInt(e.target.value, 10))} className="w-full rounded-xl border border-border bg-secondary p-2.5 text-sm text-secondary-foreground outline-none focus:border-emerald-600">
                 {surahs.map((s) => <option key={s.number} value={s.number}>{s.number} — {s.name}</option>)}
               </select>
             </label>
 
             <label className="block">
               <span className="mb-1 block text-[11px] text-muted-foreground">اسم السورة (اختياري)</span>
-              <input value={surahName} onChange={(e) => setSurahName(e.target.value)} placeholder="مثل: النبأ" className="w-full rounded-xl border border-border bg-secondary p-2.5 text-sm text-secondary-foreground outline-none focus:border-violet-500" />
+              <input value={surahName} onChange={(e) => setSurahName(e.target.value)} placeholder="مثل: النبأ" className="w-full rounded-xl border border-border bg-secondary p-2.5 text-sm text-secondary-foreground outline-none focus:border-emerald-600" />
             </label>
 
             <label className="block">
               <span className="mb-1 block text-[11px] text-muted-foreground">ملف الصوت</span>
-              <input type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.aac" onChange={(e) => setFile(e.target.files?.[0] || null)} className="w-full rounded-xl border border-dashed border-border bg-secondary p-2.5 text-[12px] text-muted-foreground file:mr-2 file:rounded-md file:border-0 file:bg-violet-600 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white" />
+              <input type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.aac" onChange={(e) => setFile(e.target.files?.[0] || null)} className="w-full rounded-xl border border-dashed border-border bg-secondary p-2.5 text-[12px] text-muted-foreground file:mr-2 file:rounded-md file:border-0 file:bg-emerald-700 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white" />
             </label>
 
             <div className="grid grid-cols-2 gap-2">
-              <button onClick={() => setEngine("vad")} className={`rounded-xl p-2.5 text-xs font-black ${engine === "vad" ? "bg-violet-600 text-white" : "bg-secondary text-secondary-foreground"}`}>
+              <button onClick={() => setEngine("vad")} className={`rounded-xl p-2.5 text-xs font-black ${engine === "vad" ? "bg-emerald-700 text-white" : "bg-secondary text-secondary-foreground"}`}>
                 <span className="flex items-center justify-center gap-1"><Zap className="h-3.5 w-3.5" /> الخدمة</span>
               </button>
               <button onClick={() => setEngine("gemini")} className={`rounded-xl p-2.5 text-xs font-black ${engine === "gemini" ? "bg-emerald-600 text-white" : "bg-secondary text-secondary-foreground"}`}>
@@ -224,14 +231,14 @@ export default function LinkAudioPage() {
               </button>
             </div>
 
-            <button onClick={run} disabled={busy || !file} className="w-full rounded-xl bg-gradient-to-r from-violet-600 to-emerald-600 p-3 text-sm font-black text-white shadow-lg shadow-violet-900/20 disabled:opacity-40">
+            <button onClick={run} disabled={busy || !file} className="w-full rounded-xl bg-gradient-to-l from-emerald-700 to-emerald-600 p-3 text-sm font-black text-white shadow-lg shadow-emerald-900/20 disabled:opacity-50">
               <span className="flex items-center justify-center gap-2">
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Scissors className="h-4 w-4" />}
                 {busy ? status || "جارٍ..." : "قسّم الصوت واربطه بالتظليل"}
               </span>
             </button>
 
-            <div className="flex items-center justify-between rounded-xl border border-violet-500/30 bg-violet-500/10 px-3 py-2 text-xs text-violet-100">
+            <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-900">
               <span>حالة السيرفر</span>
               <span className="font-black">{savedServer ? "تم الحفظ" : "قيد المعالجة"}</span>
             </div>
@@ -239,36 +246,36 @@ export default function LinkAudioPage() {
 
           <div className="rounded-2xl border border-border bg-card p-4 shadow-soft space-y-4">
             <div className="flex items-center gap-2 text-sm font-black text-foreground">
-              <Link2 className="h-4 w-4 text-emerald-300" />
+              <Link2 className="h-4 w-4 text-emerald-700" />
               النتيجة والربط
             </div>
 
             {segments.length > 0 ? (
               <div className="space-y-3">
                 <div className="rounded-xl bg-emerald-500/10 p-3 text-center">
-                  <div className="text-3xl font-black text-emerald-300">{segments.length}</div>
+                  <div className="text-3xl font-black text-emerald-700">{segments.length}</div>
                   <div className="text-xs text-muted-foreground">مقطع صوتي تم اكتشافه</div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 text-xs">
                   <div className="rounded-xl bg-secondary p-3">
                     <div className="text-muted-foreground">المعلم</div>
-                    <div className="mt-1 text-lg font-black text-emerald-300">{segments.filter((s) => s.speaker === "teacher").length}</div>
+                    <div className="mt-1 text-lg font-black text-emerald-700">{segments.filter((s) => s.speaker === "teacher").length}</div>
                   </div>
                   <div className="rounded-xl bg-secondary p-3">
                     <div className="text-muted-foreground">الطفل</div>
-                    <div className="mt-1 text-lg font-black text-amber-300">{segments.filter((s) => s.speaker === "kids").length}</div>
+                    <div className="mt-1 text-lg font-black text-amber-700">{segments.filter((s) => s.speaker === "kids").length}</div>
                   </div>
                 </div>
 
                 <div className="rounded-xl bg-secondary p-3 text-sm">
                   <div className="flex items-center justify-between">
                     <span className="text-muted-foreground">تم الربط بالتظليل</span>
-                    <strong className="text-emerald-300">{linkedCount}</strong>
+                    <strong className="text-emerald-700">{linkedCount}</strong>
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-100">
+                <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-900">
                   <div className="flex items-center gap-2 font-black">
                     <CheckCircle2 className="h-4 w-4" />
                     البيانات محفوظة في السيرفر
@@ -278,7 +285,7 @@ export default function LinkAudioPage() {
               </div>
             ) : (
               <div className="rounded-2xl border border-dashed border-border bg-secondary/40 p-6 text-center">
-                <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-violet-500/10 text-violet-300">
+                <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-700">
                   <UploadCloud className="h-7 w-7" />
                 </div>
                 <div className="text-sm font-black text-foreground">لا توجد بيانات بعد</div>

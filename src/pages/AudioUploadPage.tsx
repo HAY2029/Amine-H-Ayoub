@@ -5,6 +5,7 @@ import { supabase } from "../integrations/supabase/client";
 import { useAudioSegmentation } from "../hooks/useAudioSegmentation";
 import { getSurahName, getSurahAyahCount, getAllSurahs } from "../data/quranData";
 import { savePageImage } from "../data/customPages";
+import { CLOUD_STORAGE_SHADING_ONLY } from "../data/cloudScope";
 
 interface SegmentResult {
   start: number;
@@ -144,6 +145,17 @@ export function AudioUploadPage() {
   const handleProcess = async () => {
     if (!audioFile) {
       setState(prev => ({ ...prev, status: "error", error: "اختر ملف صوتي أولاً" }));
+      return;
+    }
+
+    if (CLOUD_STORAGE_SHADING_ONLY) {
+      // سيرفر Supabase لملفات التظليل فقط: لا رفع للصوت أو الصور.
+      setState(prev => ({
+        ...prev,
+        status: "error",
+        progress: 0,
+        error: "الرفع إلى Supabase متوقف: السيرفر مخصص لملفات التظليل فقط. افتح استوديو المزامنة واختر ملف الصوت من جهازك.",
+      }));
       return;
     }
 

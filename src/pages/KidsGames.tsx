@@ -36,7 +36,6 @@ import RemoteGameFrame from "../components/RemoteGameFrame";
 import Avatar, { getAvatarSrc } from "../components/Avatar";
 import { drawQRCodeOnCanvas } from "../utils/qrCode";
 import BadgesModal from "../components/BadgesModal";
-import GameSoundPanel from "../components/GameSoundPanel";
 import QuranLockGateModal from "../components/QuranLockGateModal";
 import ExternalHtmlBlock from "../components/ExternalHtmlBlock";
 import { toast } from "../hooks/use-toast";
@@ -2098,6 +2097,7 @@ const GAME_CATEGORY_MAP: Record<string, Exclude<GameCategoryKey, "all">> = {
   listenkids: "listening",
   whichsurah: "listening",
   order: "ayahs",
+  "order-long": "ayahs",
   missingword: "ayahs",
   nextayah: "ayahs",
   prevayah: "ayahs",
@@ -2106,6 +2106,7 @@ const GAME_CATEGORY_MAP: Record<string, Exclude<GameCategoryKey, "all">> = {
   "ayah-final": "ayahs",
   ayahsurah: "ayahs",
   memory: "challenge",
+  "memory-legend": "challenge",
   quiz: "challenge",
   server_quiz: "challenge",
   detective: "challenge",
@@ -2123,10 +2124,10 @@ const GAME_CATEGORY_MAP: Record<string, Exclude<GameCategoryKey, "all">> = {
 
 const CATEGORY_TABS: { key: GameCategoryKey; label: string }[] = [
   { key: "all", label: "الكل" },
-  { key: "listening", label: "الاستماع والحفظ" },
-  { key: "ayahs", label: "الآيات والكلمات" },
-  { key: "challenge", label: "الذكاء والمعاني" },
-  { key: "numbers", label: "الأرقام والترتيب" },
+  { key: "listening", label: "همسات الحفظ" },
+  { key: "ayahs", label: "عوالم الآيات" },
+  { key: "challenge", label: "أسرار المعاني" },
+  { key: "numbers", label: "ميزان الأرقام" },
 ];
 
 const categoryForGame = (g: GameDef): Exclude<GameCategoryKey, "all"> => {
@@ -2335,7 +2336,6 @@ export default function KidsGames() {
   useEffect(() => { precacheGameVoice(); }, []);
 
   const [showBadges, setShowBadges] = useState(false);
-  const [showSoundPanel, setShowSoundPanel] = useState(false);
   const [showTimeModal, setShowTimeModal] = useState(false);
   const [showLockGateModal, setShowLockGateModal] = useState(false);
 
@@ -3225,7 +3225,7 @@ export default function KidsGames() {
           ) : (
             <h1 className="font-extrabold text-base sm:text-lg text-gradient-gold order-first w-full text-center sm:w-auto sm:order-none inline-flex items-center justify-center gap-1.5">
               <Crown className="w-4 h-4 text-amber-500 arena-crown-bob" />
-              <span>مملكة الأبطال</span>
+              <span>تحديات الأبطال</span>
             </h1>
           )}
 
@@ -3259,7 +3259,6 @@ export default function KidsGames() {
                   <Sparkles className="w-4 h-4" />
                 </button>
                 <button onClick={() => setShowBadges(true)} aria-label="الأوسمة والإنجازات" title="الأوسمة والإنجازات" className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full bg-amber-500/15 text-amber-500 hover:brightness-95 flex items-center justify-center active:scale-95 border border-amber-500/30 shadow-sm"><Trophy className="w-5 h-5" /></button>
-                <button onClick={() => setShowSoundPanel(true)} aria-label="أصوات الألعاب" title="أصوات الألعاب" className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full bg-sky-500/15 text-sky-500 hover:brightness-95 flex items-center justify-center active:scale-95 border border-sky-500/30 shadow-sm"><Volume2 className="w-5 h-5" /></button>
                 <button onClick={openParent} aria-label="إعدادات ولي الأمر" title="إعدادات ولي الأمر" className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full bg-secondary text-secondary-foreground hover:brightness-95 flex items-center justify-center active:scale-95"><Settings className="w-5 h-5" /></button>
                 <button onClick={openCertificate} aria-label="شهادة التقدم" title="شهادة التقدم" className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full bg-rose-500/15 text-rose-500 hover:brightness-95 flex items-center justify-center active:scale-95 border border-rose-500/30 shadow-sm"><Award className="w-5 h-5" /></button>
               </>
@@ -3513,7 +3512,7 @@ export default function KidsGames() {
                         </span>
                         <div>
                           <h3 className="font-black text-base sm:text-xl text-foreground flex flex-wrap items-center gap-2">
-                            <span className="arena-title-glow">مملكة تحديات القرآن الأسطورية</span>
+                            <span className="arena-title-glow">تحديات القرآن الأسطورية</span>
                             <span className="rounded-full bg-accent/15 border border-accent/30 px-2 py-0.5 text-[10px] sm:text-xs font-extrabold text-accent">
                               {myGames.length} لعبة سحرية
                             </span>
@@ -3696,7 +3695,6 @@ export default function KidsGames() {
       )}
 
       {showBadges && <BadgesModal onClose={() => setShowBadges(false)} />}
-      {showSoundPanel && <GameSoundPanel onClose={() => setShowSoundPanel(false)} />}
 
       {/* رسالة التشجيع بعد إنجاز وقت الدراسة (عند الدخول للألعاب) */}
       {showEncourage && !tilesLocked && !active && (
@@ -3939,7 +3937,7 @@ export default function KidsGames() {
       <QuranLockGateModal
         isOpen={showLockGateModal}
         onClose={() => setShowLockGateModal(false)}
-        targetName="المملكة"
+        targetName="تحديات"
       />
 
       {/* عجلة البركة اليومية */}

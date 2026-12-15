@@ -101,7 +101,17 @@ export const firstPartIndex = (box: AyahBox | null | undefined, speaker: Speaker
 let partIdSeed = 0;
 const nextPartId = () => `part_${Date.now().toString(36)}_${(partIdSeed += 1)}`;
 
-/** يعيد ضبط المدى الكامل للمربّع من أجزائه (لتوافق الأدوات القديمة) */
+/**
+ * يعيد ضبط المدى الكامل للمربّع من أجزائه (لتوافق الأدوات القديمة).
+ *
+ * المبدأ: `audioStart/audioEnd` (والطفل مثلهما) يعبّران عن ***أول*** مقطع فقط
+ * للمتحدث، لا عن المدى المدموج من أول مقطع لآخر مقطع.
+ * لأن المدى المدموج يمرّ فوق مقطع المتحدث الآخر في المنتصف:
+ * معلم1 (10→15) ← طفل1 (18→22) ← معلم2 (25→30)
+ * المدموج (10→30) يجعل التشغيل والتظليل يعاملان طفل1 كأنه جزء من صوت المعلم.
+ * أما الأدوات التي تحتاج نهاية تلاوة المتحدث الكاملة فتقرأ الأجزاء نفسها
+ * (`boxParts`/`partSequence`) وتصل لآخر مقطع من هناك.
+ */
 export const boxWithParts = (box: AyahBox, parts: AyahPart[]): AyahBox => {
   const clean = parts
     .filter((p) => validRange(p.tStart, p.tEnd) || validRange(p.kStart, p.kEnd))
@@ -118,9 +128,11 @@ export const boxWithParts = (box: AyahBox, parts: AyahPart[]): AyahBox => {
     ...box,
     parts: clean,
     audioStart: teacherParts.length ? teacherParts[0].tStart : box.audioStart,
-    audioEnd: teacherParts.length ? teacherParts[teacherParts.length - 1].tEnd : box.audioEnd,
+    // أول مقطع للمعلم فقط — لا ندمج معلم1 ومعلم2 عبر طفل1 في المنتصف
+    audioEnd: teacherParts.length ? teacherParts[0].tEnd : box.audioEnd,
     kidsStart: kidsParts.length ? kidsParts[0].kStart : box.kidsStart,
-    kidsEnd: kidsParts.length ? kidsParts[kidsParts.length - 1].kEnd : box.kidsEnd,
+    // أول مقطع للطفل فقط — نفس المبدأ، حتى لا يبتلع طفل2 صوتَ معلم2 بينهما
+    kidsEnd: kidsParts.length ? kidsParts[0].kEnd : box.kidsEnd,
   };
 };
 

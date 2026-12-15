@@ -301,16 +301,6 @@ export default function ReaderAudioHud({
 
               <button
                 type="button"
-                onClick={onCycleSpeed}
-                aria-label="سرعة التلاوة"
-                title={`سرعة التلاوة: ${speed}×`}
-                className={`${btnCls} text-[11px] font-extrabold tabular-nums`}
-              >
-                {speed}×
-              </button>
-
-              <button
-                type="button"
                 onClick={onToggleShading}
                 aria-label={shadingHidden ? "إظهار التظليل" : "إخفاء التظليل"}
                 aria-pressed={shadingHidden}

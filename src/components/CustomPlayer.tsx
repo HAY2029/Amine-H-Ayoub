@@ -568,11 +568,6 @@ const CustomPlayer = forwardRef<CustomPlayerHandle, Props>(
 
     const toggleMute = () => setIsMuted((prev) => !prev);
 
-    const cycleSpeed = () => {
-      const speeds = [0.75, 1, 1.25, 1.5, 2];
-      setPlaybackRate((r) => speeds[(speeds.indexOf(r) + 1) % speeds.length]);
-    };
-
     const handleClosePlayer = (e?: React.MouseEvent) => {
       if (e) {
         e.stopPropagation();
@@ -713,8 +708,8 @@ const CustomPlayer = forwardRef<CustomPlayerHandle, Props>(
               </div>
             </div>
 
-            {/* Right Controls: Download, Play/Pause, Expand, Close */}
-            <div className="flex items-center gap-1.5 shrink-0">
+            {/* Right Controls: Download, Prev/Next, Play/Pause, Expand, Close */}
+            <div className="flex items-center gap-0.5 sm:gap-1.5 shrink-0">
               {!isCustom && (
                 <button
                   onClick={handleOfflineDownload}
@@ -726,13 +721,26 @@ const CustomPlayer = forwardRef<CustomPlayerHandle, Props>(
                   {isDownloading ? <Loader2 className="w-4 h-4 animate-spin" /> : offlineSaved ? <Check className="w-4 h-4" /> : downloadError ? <AlertCircle className="w-4 h-4 text-red-500" /> : <Download className="w-4 h-4" />}
                 </button>
               )}
+              {onPlayPrev && (
+                <button
+                  onClick={onPlayPrev}
+                  aria-label="السورة السابقة"
+                  className="w-8 h-8 rounded-full flex items-center justify-center text-stone-600 dark:text-stone-300 hover:bg-amber-100 dark:hover:bg-amber-900/30 transition-all active:scale-95"
+                  title="السورة السابقة"
+                >
+                  {/* في واجهة عربية (RTL): السابق إلى اليمين */}
+                  <SkipBack className="w-4 h-4 -scale-x-100" />
+                </button>
+              )}
               {onPlayNext && (
                 <button
                   onClick={onPlayNext}
+                  aria-label="السورة التالية"
                   className="w-8 h-8 rounded-full flex items-center justify-center text-stone-600 dark:text-stone-300 hover:bg-amber-100 dark:hover:bg-amber-900/30 transition-all active:scale-95"
                   title="السورة التالية"
                 >
-                  <SkipForward className="w-4 h-4" />
+                  {/* في واجهة عربية (RTL): التالي إلى اليسار */}
+                  <SkipForward className="w-4 h-4 -scale-x-100" />
                 </button>
               )}
 
@@ -999,20 +1007,6 @@ const CustomPlayer = forwardRef<CustomPlayerHandle, Props>(
               
               {/* Left Group: Speed, Loop, Volume */}
               <div className="flex items-center gap-1.5 sm:gap-2">
-                {/* Speed Cycle */}
-                <button
-                  onClick={cycleSpeed}
-                  className={`h-10 px-2.5 sm:px-3 flex items-center justify-center text-xs font-bold rounded-xl transition-all border ${
-                    playbackRate !== 1
-                      ? "bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-900/40 dark:text-amber-300 dark:border-amber-700"
-                      : "bg-stone-100/80 text-stone-700 border-transparent dark:bg-stone-800/50 dark:text-stone-300 hover:bg-stone-200/80 dark:hover:bg-stone-700/60"
-                  }`}
-                  title="سرعة التلاوة"
-                >
-                  <Gauge className="w-3.5 h-3.5 ml-1" />
-                  <span>{playbackRate}x</span>
-                </button>
-
                 {/* Repeat Loop & Count Cycle */}
                 {mode === "audio-list" ? (
                   <button
@@ -1097,7 +1091,7 @@ const CustomPlayer = forwardRef<CustomPlayerHandle, Props>(
                     className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl flex items-center justify-center bg-stone-100/90 dark:bg-stone-800 hover:bg-amber-100 dark:hover:bg-amber-900/40 text-stone-700 dark:text-stone-200 transition-all active:scale-95"
                     title="السورة السابقة"
                   >
-                    <SkipBack className="w-5 h-5" />
+                    <SkipBack className="w-5 h-5 -scale-x-100" />
                   </button>
                 )}
 
@@ -1150,7 +1144,7 @@ const CustomPlayer = forwardRef<CustomPlayerHandle, Props>(
                     className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl flex items-center justify-center bg-stone-100/90 dark:bg-stone-800 hover:bg-amber-100 dark:hover:bg-amber-900/40 text-stone-700 dark:text-stone-200 transition-all active:scale-95"
                     title="السورة التالية"
                   >
-                    <SkipForward className="w-5 h-5" />
+                    <SkipForward className="w-5 h-5 -scale-x-100" />
                   </button>
                 )}
               </div>

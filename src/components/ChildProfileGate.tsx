@@ -45,7 +45,7 @@ export default function ChildProfileGate({ routeLabel }: { routeLabel?: string }
             بعده تُفتح لك:
           </span>
           <ul className="list-disc space-y-1 pr-4">
-            <li>مملكة الألعاب والتحديات والمتجر بالنجوم.</li>
+            <li>الألعاب والتحديات والمتجر بالنجوم.</li>
             <li>إعدادات وليّ الأمر كاملة (الأوقات، الورد، الحماية، النسخ الاحتياطي).</li>
           </ul>
         </div>

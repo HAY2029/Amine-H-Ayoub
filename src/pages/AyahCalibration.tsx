@@ -90,11 +90,16 @@ const AyahCalibration = () => {
 
   const [history, setHistory] = useState<AyahBox[][]>([]);
   const canvasRef = useRef<HTMLDivElement>(null);
+  // آخر لقطة محمّلة للصفحة (src + مربعات + مناطق) — تُستخدم لمقارنة التغييرات غير المحفوظة
+  const lastSnapshotRef = useRef<string>("");
   const selected = boxes[selectedIndex];
 
   // ─────────── تحميل ومساعدات (مدمجة: لا تُحمّل الصور مرتين) ───────────
 
-  const imgSrcFor = (src: string) => customImages[src] || hfImagesMap[src] || src;
+  // معرّف الصفحة المخصّصة (custom:…) ليس رابطاً؛ بلا صورة متاحة نُرجع فراغاً
+  // حتى لا يُطلب كصورة ويظهر خطأ net::ERR_UNKNOWN_URL_SCHEME.
+  const imgSrcFor = (src: string) =>
+    customImages[src] || hfImagesMap[src] || (src.startsWith("custom:") ? "" : src);
   const pageLabel = (src: string) => {
     const cp = customPages.find(p => p.src === src);
     return cp ? `${cp.name}` : src.replace("/pages/", "");
@@ -440,24 +445,8 @@ const AyahCalibration = () => {
     return ok;
   }, [pageSrc, boxes, regions, serverState]);
 
-  // حفظ تلقائي فوري في الحاسوب والسيرفر عند أي تعديل، وعند الخروج
-  const stateRef = useRef({ pageSrc, boxes, regions });
-  const lastSnapshotRef = useRef(JSON.stringify({ src: pageSrc, boxes, regions }));
-  useEffect(() => { stateRef.current = { pageSrc, boxes, regions }; }, [pageSrc, boxes, regions]);
-  useEffect(() => {
-    const snap = JSON.stringify({ src: pageSrc, boxes, regions });
-    if (snap === lastSnapshotRef.current) return;
-    const timer = window.setTimeout(() => {
-      lastSnapshotRef.current = snap;
-      void saveAll(true);
-    }, 600);
-    return () => window.clearTimeout(timer);
-  }, [pageSrc, boxes, regions, saveAll]);
-  useEffect(() => () => {
-    const s = stateRef.current;
-    savePageAyahBoxes(s.pageSrc, s.boxes);
-    savePageSurahRegions(s.pageSrc, s.regions);
-  }, []);
+  // لا حفظ تلقائي للتظليل: التعديلات تبقى غير محفوظة حتى يضغط المستخدم «حفظ».
+  // (أُزيل الحفظ التلقائي بناءً على طلب المستخدم.)
 
   const isCustom = customPages.some(p => p.src === pageSrc);
   // رابط صورة صالح فقط: صفحة مرفوعة بلا صورة → فارغ (نعرض بديلاً موجّهاً بدل صورة مكسورة)
@@ -772,7 +761,11 @@ const AyahCalibration = () => {
             {draftSrcOrder.map((src, pos) => (
               <div key={src} className="flex items-center gap-2 rounded-lg bg-muted p-2 border border-border">
                 <span className="text-xs text-muted-foreground w-5">{pos + 1}</span>
-                <img src={imgSrcFor(src)} alt={src} className="w-10 h-14 object-cover rounded-md border border-border shrink-0" loading="lazy" />
+                {imgSrcFor(src) ? (
+                  <img src={imgSrcFor(src)} alt={src} className="w-10 h-14 object-cover rounded-md border border-border shrink-0" loading="lazy" />
+                ) : (
+                  <div className="w-10 h-14 rounded-md border border-border bg-muted shrink-0" />
+                )}
                 <span className="flex-1 min-w-0 font-bold text-sm text-foreground truncate">{pageLabel(src)}</span>
                 <button onClick={() => moveInOrder(pos, -1)} disabled={pos === 0} className="p-1.5 rounded-md bg-muted text-foreground disabled:opacity-30 active:scale-95"><ChevronUp className="h-4 w-4" /></button>
                 <button onClick={() => moveInOrder(pos, 1)} disabled={pos === draftSrcOrder.length - 1} className="p-1.5 rounded-md bg-muted text-foreground disabled:opacity-30 active:scale-95"><ChevronDown className="h-4 w-4" /></button>

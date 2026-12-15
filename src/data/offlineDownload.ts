@@ -5,6 +5,7 @@
  */
 import { getAllSurahs } from "./quranData";
 import { fetchAudioWithRetry, fetchSurahAudio, getSurahAudioCandidates, reportHuggingFaceFailure } from "./audioUrls";
+import { noteHfBytes } from "./hfQuota";
 import { isAudioCachedOffline, saveAudioToCache } from "./offlineAudioCache";
 import { downloadSurah as downloadTauriSurah, isTauri, listenToDownloadProgress } from "@/utils/tauriUtils";
 
@@ -162,6 +163,8 @@ export async function downloadSurahOffline(
       if (!blob.size) throw new Error("Downloaded audio file is empty");
       if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
       await saveAudioToCache(resolvedUrl, surahNumber, blob);
+      // نحسب بايتات Hugging Face فقط: هي التي تخصّ حصتها اليومية.
+      if (resolvedUrl.includes("huggingface.co")) noteHfBytes(received);
       if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
       onProgress?.({
         progress: 100,

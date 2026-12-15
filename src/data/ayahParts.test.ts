@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { AyahBox } from "./ayahCoordinates";
 import {
   boxParts,
+  boxWithParts,
+  partSequence,
   splitBoxParts,
   splitBoxPartsSmart,
   suggestedPartCount,
@@ -124,6 +126,48 @@ describe("suggestedPartCount", () => {
     expect(suggestedPartCount(makeBox({ audioStart: 10, audioEnd: 20 }))).toBe(2); // 10s
     expect(suggestedPartCount(makeBox({ audioStart: 10, audioEnd: 27 }))).toBe(3); // 17s
     expect(suggestedPartCount(null)).toBeNull();
+  });
+});
+
+describe("boxWithParts — معلم 1 ← طفل 1 ← معلم 2 ← طفل 2", () => {
+  // التسجيل الفعلي: معلم1 (10→15) ← طفل1 (18→22) ← معلم2 (25→30) ← طفل2 (33→38)
+  const makeSplitBox = () =>
+    boxWithParts(makeBox(), [
+      { id: "p1", tStart: 10, tEnd: 15, kStart: 18, kEnd: 22 },
+      { id: "p2", tStart: 25, tEnd: 30, kStart: 33, kEnd: 38 },
+    ]);
+
+  it("يخزّن مدى أول مقطع فقط للمعلم والطفل، لا المدى المدموج عبر المنتصف", () => {
+    const box = makeSplitBox();
+    // لو كان المدى مدموجاً لكان audioEnd=30، أي يُعامل طفل1 (18→22) كأنه صوت معلم
+    expect(box.audioStart).toBe(10);
+    expect(box.audioEnd).toBe(15);
+    expect(box.kidsStart).toBe(18);
+    expect(box.kidsEnd).toBe(22);
+    // الأجزاء نفسها محفوظة كاملة كما هي
+    expect(box.parts).toHaveLength(2);
+  });
+
+  it("يرتّب التشغيل معلم1 ← طفل1 ← معلم2 ← طفل2 بمدى كل جزء على حدة", () => {
+    const steps = partSequence(makeSplitBox(), { kids: true });
+    expect(steps.map((s) => [s.speaker, s.start, s.end])).toEqual([
+      ["teacher", 10, 15],
+      ["kids", 18, 22],
+      ["teacher", 25, 30],
+      ["kids", 33, 38],
+    ]);
+    // لا ينتقل أي جزء فوق الجزء الذي يليه: نهاية معلم1 قبل بداية طفل1، وهكذا
+    for (let i = 1; i < steps.length; i++) {
+      expect(steps[i].start).toBeGreaterThanOrEqual(steps[i - 1].end);
+    }
+  });
+
+  it("يعمل وضع المعلم وحده: معلم1 ثم معلم2، دون مدى يبتلع طفل1 بينهما", () => {
+    const steps = partSequence(makeSplitBox(), { kids: false });
+    expect(steps.map((s) => [s.speaker, s.start, s.end])).toEqual([
+      ["teacher", 10, 15],
+      ["teacher", 25, 30],
+    ]);
   });
 });
 

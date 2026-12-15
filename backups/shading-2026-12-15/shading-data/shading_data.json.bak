@@ -1,0 +1,8385 @@
+{
+  "/pages/0.jpg": [
+    {
+      "x": 337,
+      "y": 523,
+      "ayah": 0,
+      "color": "#eab308",
+      "label": "بسملة",
+      "surah": 1,
+      "width": 597,
+      "height": 85,
+      "kidsStart": 21.05,
+      "kidsEnd": 26.89,
+      "audioStart": 0.32,
+      "audioEnd": 6.82
+    },
+    {
+      "x": 413,
+      "y": 662,
+      "ayah": 1,
+      "color": "#eab308",
+      "label": "الآية 1",
+      "surah": 1,
+      "width": 598,
+      "height": 95,
+      "audioEnd": 33.37,
+      "audioStart": 27.8,
+      "kidsStart": 33.8,
+      "kidsEnd": 39.64
+    },
+    {
+      "x": 256,
+      "y": 662,
+      "ayah": 2,
+      "color": "#eab308",
+      "label": "الآية 2",
+      "surah": 1,
+      "width": 151,
+      "height": 95,
+      "audioEnd": 43.99,
+      "audioStart": 40.28,
+      "kidsStart": 44.15,
+      "kidsEnd": 48.14
+    },
+    {
+      "x": 744,
+      "y": 803,
+      "ayah": 2,
+      "color": "#eab308",
+      "label": "الآية 2",
+      "surah": 1,
+      "width": 245,
+      "height": 95,
+      "audioEnd": 43.99,
+      "audioStart": 40.28,
+      "kidsStart": 44.15,
+      "kidsEnd": 48.14
+    },
+    {
+      "x": 270,
+      "y": 802,
+      "ayah": 3,
+      "color": "#eab308",
+      "label": "الآية 3",
+      "surah": 1,
+      "width": 459,
+      "height": 95,
+      "audioEnd": 52.23,
+      "audioStart": 49.04,
+      "kidsStart": 52.67,
+      "kidsEnd": 56.66
+    },
+    {
+      "x": 276,
+      "y": 938,
+      "ayah": 4,
+      "color": "#eab308",
+      "label": "الآية 4",
+      "surah": 1,
+      "width": 727,
+      "height": 95,
+      "audioEnd": 62.56,
+      "audioStart": 56.72,
+      "kidsStart": 63.04,
+      "kidsEnd": 69.41
+    },
+    {
+      "x": 414,
+      "y": 1088,
+      "ayah": 5,
+      "color": "#eab308",
+      "label": "الآية 5",
+      "surah": 1,
+      "width": 585,
+      "height": 95,
+      "audioEnd": 74.52,
+      "audioStart": 69.72,
+      "kidsStart": 74.73,
+      "kidsEnd": 79.77
+    },
+    {
+      "x": 258,
+      "y": 1084,
+      "ayah": 6,
+      "color": "#eab308",
+      "label": "الآية 6",
+      "surah": 1,
+      "width": 143,
+      "height": 95,
+      "audioEnd": 84.89,
+      "audioStart": 80.11,
+      "kidsStart": 85.09,
+      "kidsEnd": 90.12
+    },
+    {
+      "x": 541,
+      "y": 1221,
+      "ayah": 6,
+      "color": "#eab308",
+      "label": "الآية 6",
+      "surah": 1,
+      "width": 481,
+      "height": 95,
+      "audioEnd": 84.89,
+      "audioStart": 80.11,
+      "kidsStart": 85.09,
+      "kidsEnd": 90.12
+    },
+    {
+      "x": 252,
+      "y": 1222,
+      "ayah": 7,
+      "color": "#eab308",
+      "label": "الآية 7",
+      "surah": 1,
+      "width": 282,
+      "height": 95,
+      "audioEnd": 100.56,
+      "audioStart": 90.21,
+      "kidsStart": 101.02,
+      "kidsEnd": 111.16
+    },
+    {
+      "x": 371,
+      "y": 1360,
+      "ayah": 7,
+      "color": "#eab308",
+      "label": "الآية 7",
+      "surah": 1,
+      "width": 501,
+      "height": 95,
+      "audioEnd": 100.56,
+      "audioStart": 90.21,
+      "kidsStart": 101.02,
+      "kidsEnd": 111.16
+    }
+  ],
+  "/pages/582.jpg": [
+    {
+      "surah": 78,
+      "ayah": 31,
+      "x": 803,
+      "y": 81,
+      "width": 401,
+      "height": 104,
+      "label": "الآية 31",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 32,
+      "x": 537,
+      "y": 81,
+      "width": 266,
+      "height": 104,
+      "label": "الآية 32",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 33,
+      "x": 313,
+      "y": 81,
+      "width": 224,
+      "height": 104,
+      "label": "الآية 33",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 34,
+      "x": 56,
+      "y": 81,
+      "width": 257,
+      "height": 104,
+      "label": "الآية 34",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 34,
+      "x": 979,
+      "y": 190,
+      "width": 227,
+      "height": 110,
+      "label": "الآية 34",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 35,
+      "x": 312,
+      "y": 190,
+      "width": 667,
+      "height": 110,
+      "label": "الآية 35",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 36,
+      "x": 54,
+      "y": 190,
+      "width": 258,
+      "height": 110,
+      "label": "الآية 36",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 36,
+      "x": 947,
+      "y": 312,
+      "width": 259,
+      "height": 99,
+      "label": "الآية 36",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 37,
+      "x": 53,
+      "y": 312,
+      "width": 894,
+      "height": 99,
+      "label": "الآية 37",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 37,
+      "x": 931,
+      "y": 421,
+      "width": 275,
+      "height": 112,
+      "label": "الآية 37",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 38,
+      "x": 54,
+      "y": 421,
+      "width": 877,
+      "height": 112,
+      "label": "الآية 38",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 38,
+      "x": 414,
+      "y": 533,
+      "width": 790,
+      "height": 113,
+      "label": "الآية 38",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 39,
+      "x": 54,
+      "y": 533,
+      "width": 360,
+      "height": 113,
+      "label": "الآية 39",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 39,
+      "x": 598,
+      "y": 653,
+      "width": 609,
+      "height": 114,
+      "label": "الآية 39",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 40,
+      "x": 54,
+      "y": 653,
+      "width": 544,
+      "height": 114,
+      "label": "الآية 40",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 40,
+      "x": 57,
+      "y": 780,
+      "width": 1148,
+      "height": 100,
+      "label": "الآية 40",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 0,
+      "x": 308,
+      "y": 1033,
+      "width": 655,
+      "height": 85,
+      "label": "البسملة",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 1,
+      "x": 800,
+      "y": 1126,
+      "width": 406,
+      "height": 103,
+      "label": "الآية 1",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 2,
+      "x": 424,
+      "y": 1126,
+      "width": 376,
+      "height": 103,
+      "label": "الآية 2",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 3,
+      "x": 54,
+      "y": 1126,
+      "width": 370,
+      "height": 103,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 3,
+      "x": 1125,
+      "y": 1245,
+      "width": 79,
+      "height": 103,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 4,
+      "x": 720,
+      "y": 1245,
+      "width": 405,
+      "height": 103,
+      "label": "الآية 4",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 5,
+      "x": 336,
+      "y": 1245,
+      "width": 384,
+      "height": 103,
+      "label": "الآية 5",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 6,
+      "x": 53,
+      "y": 1245,
+      "width": 283,
+      "height": 103,
+      "label": "الآية 6",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 6,
+      "x": 1126,
+      "y": 1348,
+      "width": 77,
+      "height": 124,
+      "label": "الآية 6",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 7,
+      "x": 764,
+      "y": 1348,
+      "width": 362,
+      "height": 124,
+      "label": "الآية 7",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 8,
+      "x": 250,
+      "y": 1348,
+      "width": 514,
+      "height": 124,
+      "label": "الآية 8",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 9,
+      "x": 57,
+      "y": 1348,
+      "width": 193,
+      "height": 124,
+      "label": "الآية 9",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 9,
+      "x": 988,
+      "y": 1472,
+      "width": 218,
+      "height": 108,
+      "label": "الآية 9",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 10,
+      "x": 243,
+      "y": 1472,
+      "width": 745,
+      "height": 108,
+      "label": "الآية 10",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 11,
+      "x": 55,
+      "y": 1472,
+      "width": 188,
+      "height": 108,
+      "label": "الآية 11",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 11,
+      "x": 885,
+      "y": 1585,
+      "width": 320,
+      "height": 112,
+      "label": "الآية 11",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 12,
+      "x": 325,
+      "y": 1585,
+      "width": 560,
+      "height": 112,
+      "label": "الآية 12",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 13,
+      "x": 67,
+      "y": 1585,
+      "width": 258,
+      "height": 112,
+      "label": "الآية 13",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 13,
+      "x": 1007,
+      "y": 1712,
+      "width": 198,
+      "height": 101,
+      "label": "الآية 13",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 14,
+      "x": 591,
+      "y": 1712,
+      "width": 416,
+      "height": 101,
+      "label": "الآية 14",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 15,
+      "x": 57,
+      "y": 1712,
+      "width": 534,
+      "height": 101,
+      "label": "الآية 15",
+      "color": "#eab308"
+    }
+  ],
+  "/pages/599.jpg": [
+    {
+      "surah": 100,
+      "ayah": 10,
+      "x": 623,
+      "y": 78,
+      "width": 582,
+      "height": 104,
+      "label": "الآية 10",
+      "color": "#eab308"
+    },
+    {
+      "surah": 100,
+      "ayah": 11,
+      "x": 56,
+      "y": 78,
+      "width": 567,
+      "height": 104,
+      "label": "الآية 11",
+      "color": "#eab308"
+    },
+    {
+      "surah": 101,
+      "ayah": 0,
+      "x": 308,
+      "y": 328,
+      "width": 655,
+      "height": 86,
+      "label": "البسملة",
+      "color": "#eab308"
+    },
+    {
+      "surah": 101,
+      "ayah": 1,
+      "x": 589,
+      "y": 417,
+      "width": 616,
+      "height": 125,
+      "label": "الآية 1",
+      "color": "#eab308"
+    },
+    {
+      "surah": 101,
+      "ayah": 2,
+      "x": 59,
+      "y": 417,
+      "width": 530,
+      "height": 125,
+      "label": "الآية 2",
+      "color": "#eab308"
+    },
+    {
+      "surah": 101,
+      "ayah": 2,
+      "x": 1121,
+      "y": 542,
+      "width": 85,
+      "height": 108,
+      "label": "الآية 2",
+      "color": "#eab308"
+    },
+    {
+      "surah": 101,
+      "ayah": 3,
+      "x": 56,
+      "y": 542,
+      "width": 1065,
+      "height": 108,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 101,
+      "ayah": 4,
+      "x": 146,
+      "y": 654,
+      "width": 1061,
+      "height": 108,
+      "label": "الآية 4",
+      "color": "#eab308"
+    },
+    {
+      "surah": 101,
+      "ayah": 5,
+      "x": 53,
+      "y": 654,
+      "width": 93,
+      "height": 108,
+      "label": "الآية 5",
+      "color": "#eab308"
+    },
+    {
+      "surah": 101,
+      "ayah": 5,
+      "x": 618,
+      "y": 768,
+      "width": 589,
+      "height": 109,
+      "label": "الآية 5",
+      "color": "#eab308"
+    },
+    {
+      "surah": 101,
+      "ayah": 6,
+      "x": 53,
+      "y": 768,
+      "width": 565,
+      "height": 109,
+      "label": "الآية 6",
+      "color": "#eab308"
+    },
+    {
+      "surah": 101,
+      "ayah": 6,
+      "x": 1122,
+      "y": 878,
+      "width": 82,
+      "height": 123,
+      "label": "الآية 6",
+      "color": "#eab308"
+    },
+    {
+      "surah": 101,
+      "ayah": 7,
+      "x": 441,
+      "y": 878,
+      "width": 681,
+      "height": 123,
+      "label": "الآية 7",
+      "color": "#eab308"
+    },
+    {
+      "surah": 101,
+      "ayah": 8,
+      "x": 53,
+      "y": 878,
+      "width": 388,
+      "height": 123,
+      "label": "الآية 8",
+      "color": "#eab308"
+    },
+    {
+      "surah": 101,
+      "ayah": 8,
+      "x": 999,
+      "y": 1003,
+      "width": 81,
+      "height": 107,
+      "label": "الآية 8",
+      "color": "#eab308"
+    },
+    {
+      "surah": 101,
+      "ayah": 9,
+      "x": 497,
+      "y": 1003,
+      "width": 502,
+      "height": 107,
+      "label": "الآية 9",
+      "color": "#eab308"
+    },
+    {
+      "surah": 101,
+      "ayah": 10,
+      "x": 157,
+      "y": 1003,
+      "width": 340,
+      "height": 107,
+      "label": "الآية 10",
+      "color": "#eab308"
+    },
+    {
+      "surah": 101,
+      "ayah": 11,
+      "x": 772,
+      "y": 1352,
+      "width": 434,
+      "height": 119,
+      "label": "الآية 11",
+      "color": "#eab308"
+    },
+    {
+      "surah": 102,
+      "ayah": 0,
+      "x": 291,
+      "y": 1352,
+      "width": 481,
+      "height": 119,
+      "label": "البسملة",
+      "color": "#eab308",
+      "audioStart": 0.69,
+      "audioEnd": 3.81,
+      "kidsStart": 6.23,
+      "kidsEnd": 8.06,
+      "speaker": "teacher"
+    },
+    {
+      "surah": 102,
+      "ayah": 1,
+      "x": 55,
+      "y": 1352,
+      "width": 236,
+      "height": 119,
+      "label": "الآية 1",
+      "color": "#eab308",
+      "audioStart": 18.38,
+      "audioEnd": 20.34,
+      "kidsStart": 26.89,
+      "kidsEnd": 29.01,
+      "speaker": "teacher"
+    },
+    {
+      "surah": 102,
+      "ayah": 1,
+      "x": 942,
+      "y": 1474,
+      "width": 263,
+      "height": 106,
+      "label": "الآية 1",
+      "color": "#eab308",
+      "audioStart": 18.38,
+      "audioEnd": 20.34,
+      "kidsStart": 26.89,
+      "kidsEnd": 29.01,
+      "speaker": "teacher"
+    },
+    {
+      "surah": 102,
+      "ayah": 2,
+      "x": 451,
+      "y": 1474,
+      "width": 491,
+      "height": 106,
+      "label": "الآية 2",
+      "color": "#eab308",
+      "audioStart": 34.51,
+      "audioEnd": 36.49,
+      "kidsStart": 36.76,
+      "kidsEnd": 38.45,
+      "speaker": "teacher"
+    },
+    {
+      "surah": 102,
+      "ayah": 3,
+      "x": 54,
+      "y": 1474,
+      "width": 397,
+      "height": 106,
+      "label": "الآية 3",
+      "color": "#eab308",
+      "audioStart": 39.77,
+      "audioEnd": 43.31,
+      "kidsStart": 43.87,
+      "kidsEnd": 49.18,
+      "speaker": "teacher"
+    },
+    {
+      "surah": 102,
+      "ayah": 3,
+      "x": 231,
+      "y": 1592,
+      "width": 91,
+      "height": 109,
+      "label": "الآية 3",
+      "color": "#eab308",
+      "audioStart": 39.77,
+      "audioEnd": 43.31,
+      "kidsStart": 43.87,
+      "kidsEnd": 49.18,
+      "speaker": "teacher"
+    },
+    {
+      "surah": 102,
+      "ayah": 3,
+      "x": 854,
+      "y": 1592,
+      "width": 350,
+      "height": 109,
+      "label": "الآية 3",
+      "color": "#eab308",
+      "audioStart": 39.77,
+      "audioEnd": 43.31,
+      "kidsStart": 43.87,
+      "kidsEnd": 49.18,
+      "speaker": "teacher"
+    },
+    {
+      "surah": 102,
+      "ayah": 4,
+      "x": 322,
+      "y": 1592,
+      "width": 532,
+      "height": 109,
+      "label": "الآية 4",
+      "color": "#eab308",
+      "audioStart": 49.76,
+      "audioEnd": 53.37,
+      "kidsStart": 55.09,
+      "kidsEnd": 57.51,
+      "speaker": "teacher"
+    },
+    {
+      "surah": 102,
+      "ayah": 5,
+      "x": 64,
+      "y": 1592,
+      "width": 167,
+      "height": 109,
+      "label": "الآية 5",
+      "color": "#eab308",
+      "audioStart": 63.85,
+      "audioEnd": 68.55,
+      "kidsStart": 70.29,
+      "kidsEnd": 74.87,
+      "speaker": "teacher"
+    },
+    {
+      "surah": 102,
+      "ayah": 5,
+      "x": 816,
+      "y": 1707,
+      "width": 388,
+      "height": 109,
+      "label": "الآية 5",
+      "color": "#eab308",
+      "audioStart": 63.85,
+      "audioEnd": 68.55,
+      "kidsStart": 70.29,
+      "kidsEnd": 74.87,
+      "speaker": "teacher"
+    },
+    {
+      "surah": 102,
+      "ayah": 6,
+      "x": 58,
+      "y": 1707,
+      "width": 239,
+      "height": 109,
+      "label": "الآية 6",
+      "color": "#eab308",
+      "audioStart": 76.36,
+      "audioEnd": 78,
+      "kidsStart": 78.29,
+      "kidsEnd": 80.51,
+      "speaker": "teacher"
+    },
+    {
+      "surah": 102,
+      "ayah": 7,
+      "x": 297,
+      "y": 1707,
+      "width": 263,
+      "height": 109,
+      "label": "الآية 7",
+      "color": "#eab308"
+    },
+    {
+      "surah": 102,
+      "ayah": 8,
+      "x": 560,
+      "y": 1707,
+      "width": 256,
+      "height": 109,
+      "label": "الآية 8",
+      "color": "#eab308"
+    }
+  ],
+  "/pages/600.jpg": [
+    {
+      "surah": 103,
+      "ayah": 1,
+      "x": 55,
+      "y": 309,
+      "width": 1149,
+      "height": 112,
+      "label": "الآية 1",
+      "color": "#eab308"
+    },
+    {
+      "surah": 103,
+      "ayah": 1,
+      "x": 504,
+      "y": 422,
+      "width": 673,
+      "height": 109,
+      "label": "الآية 1",
+      "color": "#eab308"
+    },
+    {
+      "surah": 103,
+      "ayah": 2,
+      "x": 86,
+      "y": 422,
+      "width": 418,
+      "height": 109,
+      "label": "الآية 2",
+      "color": "#eab308"
+    },
+    {
+      "surah": 103,
+      "ayah": 2,
+      "x": 509,
+      "y": 544,
+      "width": 723,
+      "height": 129,
+      "label": "الآية 2",
+      "color": "#eab308"
+    },
+    {
+      "surah": 103,
+      "ayah": 3,
+      "x": 84,
+      "y": 544,
+      "width": 419,
+      "height": 129,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 104,
+      "ayah": 1,
+      "x": 305,
+      "y": 689,
+      "width": 659,
+      "height": 92,
+      "label": "الآية 1",
+      "color": "#eab308"
+    },
+    {
+      "surah": 104,
+      "ayah": 1,
+      "x": 614,
+      "y": 781,
+      "width": 592,
+      "height": 111,
+      "label": "الآية 1",
+      "color": "#eab308"
+    },
+    {
+      "surah": 104,
+      "ayah": 2,
+      "x": 58,
+      "y": 781,
+      "width": 556,
+      "height": 111,
+      "label": "الآية 2",
+      "color": "#eab308"
+    },
+    {
+      "surah": 104,
+      "ayah": 3,
+      "x": 655,
+      "y": 892,
+      "width": 549,
+      "height": 104,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 104,
+      "ayah": 4,
+      "x": 59,
+      "y": 892,
+      "width": 596,
+      "height": 104,
+      "label": "الآية 4",
+      "color": "#eab308"
+    },
+    {
+      "surah": 104,
+      "ayah": 5,
+      "x": 680,
+      "y": 1000,
+      "width": 526,
+      "height": 117,
+      "label": "الآية 5",
+      "color": "#eab308"
+    },
+    {
+      "surah": 104,
+      "ayah": 6,
+      "x": 55,
+      "y": 1000,
+      "width": 625,
+      "height": 117,
+      "label": "الآية 6",
+      "color": "#eab308"
+    },
+    {
+      "surah": 104,
+      "ayah": 7,
+      "x": 804,
+      "y": 1121,
+      "width": 402,
+      "height": 116,
+      "label": "الآية 7",
+      "color": "#eab308"
+    },
+    {
+      "surah": 104,
+      "ayah": 8,
+      "x": 374,
+      "y": 1121,
+      "width": 430,
+      "height": 116,
+      "label": "الآية 8",
+      "color": "#eab308"
+    },
+    {
+      "surah": 104,
+      "ayah": 9,
+      "x": 52,
+      "y": 1121,
+      "width": 322,
+      "height": 116,
+      "label": "الآية 9",
+      "color": "#eab308"
+    },
+    {
+      "surah": 105,
+      "ayah": 1,
+      "x": 899,
+      "y": 1595,
+      "width": 302,
+      "height": 110,
+      "label": "الآية 1",
+      "color": "#eab308"
+    },
+    {
+      "surah": 105,
+      "ayah": 2,
+      "x": 56,
+      "y": 1595,
+      "width": 843,
+      "height": 110,
+      "label": "الآية 2",
+      "color": "#eab308"
+    },
+    {
+      "surah": 105,
+      "ayah": 3,
+      "x": 727,
+      "y": 1717,
+      "width": 476,
+      "height": 105,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 105,
+      "ayah": 4,
+      "x": 57,
+      "y": 1717,
+      "width": 307,
+      "height": 105,
+      "label": "الآية 4",
+      "color": "#eab308"
+    },
+    {
+      "surah": 105,
+      "ayah": 5,
+      "x": 364,
+      "y": 1717,
+      "width": 363,
+      "height": 105,
+      "label": "الآية 5",
+      "color": "#eab308"
+    },
+    {
+      "surah": 103,
+      "ayah": 0,
+      "x": 308,
+      "y": 220,
+      "width": 656,
+      "height": 86,
+      "label": "البسملة",
+      "color": "#eab308"
+    },
+    {
+      "surah": 104,
+      "ayah": 0,
+      "x": 335,
+      "y": 544,
+      "width": 581,
+      "height": 129,
+      "label": "البسملة",
+      "color": "#eab308"
+    },
+    {
+      "surah": 105,
+      "ayah": 0,
+      "x": 54,
+      "y": 1478,
+      "width": 1153,
+      "height": 100,
+      "label": "البسملة",
+      "color": "#eab308"
+    }
+  ],
+  "/pages/601.jpg": [
+    {
+      "surah": 106,
+      "ayah": 0,
+      "x": 308,
+      "y": 223,
+      "width": 655,
+      "height": 86,
+      "label": "البسملة",
+      "color": "#eab308"
+    },
+    {
+      "surah": 106,
+      "ayah": 1,
+      "x": 743,
+      "y": 318,
+      "width": 463,
+      "height": 106,
+      "label": "الآية 1",
+      "color": "#eab308"
+    },
+    {
+      "surah": 106,
+      "ayah": 2,
+      "x": 51,
+      "y": 318,
+      "width": 692,
+      "height": 106,
+      "label": "الآية 2",
+      "color": "#eab308"
+    },
+    {
+      "surah": 106,
+      "ayah": 2,
+      "x": 1126,
+      "y": 427,
+      "width": 77,
+      "height": 104,
+      "label": "الآية 2",
+      "color": "#eab308"
+    },
+    {
+      "surah": 106,
+      "ayah": 3,
+      "x": 413,
+      "y": 427,
+      "width": 713,
+      "height": 104,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 106,
+      "ayah": 4,
+      "x": 52,
+      "y": 427,
+      "width": 361,
+      "height": 104,
+      "label": "الآية 4",
+      "color": "#eab308"
+    },
+    {
+      "surah": 106,
+      "ayah": 4,
+      "x": 742,
+      "y": 557,
+      "width": 282,
+      "height": 104,
+      "label": "الآية 4",
+      "color": "#eab308"
+    },
+    {
+      "surah": 107,
+      "ayah": 0,
+      "x": 253,
+      "y": 557,
+      "width": 489,
+      "height": 104,
+      "label": "البسملة",
+      "color": "#eab308"
+    },
+    {
+      "surah": 107,
+      "ayah": 1,
+      "x": 308,
+      "y": 814,
+      "width": 897,
+      "height": 86,
+      "label": "الآية 1",
+      "color": "#eab308"
+    },
+    {
+      "surah": 107,
+      "ayah": 1,
+      "x": 417,
+      "y": 900,
+      "width": 787,
+      "height": 99,
+      "label": "الآية 1",
+      "color": "#eab308"
+    },
+    {
+      "surah": 107,
+      "ayah": 2,
+      "x": 54,
+      "y": 900,
+      "width": 363,
+      "height": 99,
+      "label": "الآية 2",
+      "color": "#eab308"
+    },
+    {
+      "surah": 107,
+      "ayah": 2,
+      "x": 805,
+      "y": 1007,
+      "width": 400,
+      "height": 112,
+      "label": "الآية 2",
+      "color": "#eab308"
+    },
+    {
+      "surah": 107,
+      "ayah": 3,
+      "x": 56,
+      "y": 1007,
+      "width": 749,
+      "height": 112,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 107,
+      "ayah": 4,
+      "x": 697,
+      "y": 1135,
+      "width": 507,
+      "height": 104,
+      "label": "الآية 4",
+      "color": "#eab308"
+    },
+    {
+      "surah": 107,
+      "ayah": 5,
+      "x": 51,
+      "y": 1135,
+      "width": 646,
+      "height": 104,
+      "label": "الآية 5",
+      "color": "#eab308"
+    },
+    {
+      "surah": 107,
+      "ayah": 6,
+      "x": 113,
+      "y": 1249,
+      "width": 1046,
+      "height": 106,
+      "label": "الآية 6",
+      "color": "#eab308"
+    },
+    {
+      "surah": 107,
+      "ayah": 7,
+      "x": 571,
+      "y": 1597,
+      "width": 95,
+      "height": 115,
+      "label": "الآية 7",
+      "color": "#eab308"
+    },
+    {
+      "surah": 108,
+      "ayah": 0,
+      "x": 308,
+      "y": 1510,
+      "width": 655,
+      "height": 86,
+      "label": "البسملة",
+      "color": "#eab308"
+    },
+    {
+      "surah": 108,
+      "ayah": 1,
+      "x": 56,
+      "y": 1597,
+      "width": 374,
+      "height": 115,
+      "label": "الآية 1",
+      "color": "#eab308"
+    },
+    {
+      "surah": 108,
+      "ayah": 2,
+      "x": 430,
+      "y": 1597,
+      "width": 141,
+      "height": 115,
+      "label": "الآية 2",
+      "color": "#eab308"
+    },
+    {
+      "surah": 108,
+      "ayah": 3,
+      "x": 666,
+      "y": 1597,
+      "width": 542,
+      "height": 115,
+      "label": "الآية 3",
+      "color": "#eab308"
+    }
+  ],
+  "/pages/602.jpg": [
+    {
+      "surah": 109,
+      "ayah": 0,
+      "x": 308,
+      "y": 219,
+      "width": 655,
+      "height": 86,
+      "label": "البسملة",
+      "color": "#eab308"
+    },
+    {
+      "surah": 109,
+      "ayah": 1,
+      "x": 578,
+      "y": 312,
+      "width": 628,
+      "height": 101,
+      "label": "الآية 1",
+      "color": "#eab308"
+    },
+    {
+      "surah": 109,
+      "ayah": 2,
+      "x": 59,
+      "y": 312,
+      "width": 519,
+      "height": 101,
+      "label": "الآية 2",
+      "color": "#eab308"
+    },
+    {
+      "surah": 109,
+      "ayah": 3,
+      "x": 582,
+      "y": 417,
+      "width": 622,
+      "height": 112,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 109,
+      "ayah": 4,
+      "x": 62,
+      "y": 417,
+      "width": 520,
+      "height": 112,
+      "label": "الآية 4",
+      "color": "#eab308"
+    },
+    {
+      "surah": 109,
+      "ayah": 5,
+      "x": 576,
+      "y": 529,
+      "width": 630,
+      "height": 119,
+      "label": "الآية 5",
+      "color": "#eab308"
+    },
+    {
+      "surah": 109,
+      "ayah": 6,
+      "x": 55,
+      "y": 529,
+      "width": 521,
+      "height": 119,
+      "label": "الآية 6",
+      "color": "#eab308"
+    },
+    {
+      "surah": 110,
+      "ayah": 0,
+      "x": 308,
+      "y": 802,
+      "width": 655,
+      "height": 85,
+      "label": "البسملة",
+      "color": "#eab308"
+    },
+    {
+      "surah": 110,
+      "ayah": 1,
+      "x": 432,
+      "y": 890,
+      "width": 775,
+      "height": 117,
+      "label": "الآية 1",
+      "color": "#eab308"
+    },
+    {
+      "surah": 110,
+      "ayah": 2,
+      "x": 55,
+      "y": 890,
+      "width": 377,
+      "height": 117,
+      "label": "الآية 2",
+      "color": "#eab308"
+    },
+    {
+      "surah": 110,
+      "ayah": 2,
+      "x": 559,
+      "y": 1008,
+      "width": 647,
+      "height": 120,
+      "label": "الآية 2",
+      "color": "#eab308"
+    },
+    {
+      "surah": 110,
+      "ayah": 3,
+      "x": 55,
+      "y": 1008,
+      "width": 504,
+      "height": 120,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 110,
+      "ayah": 3,
+      "x": 236,
+      "y": 1128,
+      "width": 785,
+      "height": 101,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 111,
+      "ayah": 0,
+      "x": 308,
+      "y": 1386,
+      "width": 655,
+      "height": 86,
+      "label": "البسملة",
+      "color": "#eab308"
+    },
+    {
+      "surah": 111,
+      "ayah": 1,
+      "x": 572,
+      "y": 1514,
+      "width": 632,
+      "height": 80,
+      "label": "الآية 1",
+      "color": "#eab308"
+    },
+    {
+      "surah": 111,
+      "ayah": 2,
+      "x": 55,
+      "y": 1514,
+      "width": 517,
+      "height": 80,
+      "label": "الآية 2",
+      "color": "#eab308"
+    },
+    {
+      "surah": 111,
+      "ayah": 2,
+      "x": 893,
+      "y": 1594,
+      "width": 312,
+      "height": 107,
+      "label": "الآية 2",
+      "color": "#eab308"
+    },
+    {
+      "surah": 111,
+      "ayah": 3,
+      "x": 395,
+      "y": 1594,
+      "width": 498,
+      "height": 107,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 111,
+      "ayah": 4,
+      "x": 100,
+      "y": 1594,
+      "width": 295,
+      "height": 107,
+      "label": "الآية 4",
+      "color": "#eab308"
+    },
+    {
+      "surah": 111,
+      "ayah": 4,
+      "x": 735,
+      "y": 1709,
+      "width": 469,
+      "height": 114,
+      "label": "الآية 4",
+      "color": "#eab308"
+    },
+    {
+      "surah": 111,
+      "ayah": 5,
+      "x": 57,
+      "y": 1709,
+      "width": 678,
+      "height": 114,
+      "label": "الآية 5",
+      "color": "#eab308"
+    }
+  ],
+  "/pages/603.jpg": [
+    {
+      "surah": 112,
+      "ayah": 0,
+      "x": 308,
+      "y": 223,
+      "width": 655,
+      "height": 85,
+      "label": "البسملة",
+      "color": "#eab308",
+      "audioStart": 0.74,
+      "audioEnd": 7.97
+    },
+    {
+      "surah": 112,
+      "ayah": 1,
+      "x": 692,
+      "y": 312,
+      "width": 512,
+      "height": 108,
+      "label": "الآية 1",
+      "color": "#eab308",
+      "audioStart": 7.97,
+      "audioEnd": 13.93
+    },
+    {
+      "surah": 112,
+      "ayah": 2,
+      "x": 276,
+      "y": 312,
+      "width": 416,
+      "height": 108,
+      "label": "الآية 2",
+      "color": "#eab308",
+      "audioStart": 13.93,
+      "audioEnd": 23.61
+    },
+    {
+      "surah": 112,
+      "ayah": 3,
+      "x": 53,
+      "y": 312,
+      "width": 223,
+      "height": 108,
+      "label": "الآية 3",
+      "color": "#eab308",
+      "audioStart": 23.61,
+      "audioEnd": 30.16
+    },
+    {
+      "surah": 112,
+      "ayah": 3,
+      "x": 836,
+      "y": 423,
+      "width": 369,
+      "height": 114,
+      "label": "الآية 3",
+      "color": "#eab308",
+      "audioStart": 23.61,
+      "audioEnd": 30.16
+    },
+    {
+      "surah": 112,
+      "ayah": 4,
+      "x": 57,
+      "y": 423,
+      "width": 779,
+      "height": 114,
+      "label": "الآية 4",
+      "color": "#eab308",
+      "audioStart": 30.16,
+      "audioEnd": 38.76
+    },
+    {
+      "surah": 113,
+      "ayah": 0,
+      "x": 308,
+      "y": 695,
+      "width": 655,
+      "height": 86,
+      "label": "البسملة",
+      "color": "#eab308"
+    },
+    {
+      "surah": 113,
+      "ayah": 1,
+      "x": 615,
+      "y": 796,
+      "width": 591,
+      "height": 105,
+      "label": "الآية 1",
+      "color": "#eab308"
+    },
+    {
+      "surah": 113,
+      "ayah": 2,
+      "x": 167,
+      "y": 796,
+      "width": 448,
+      "height": 105,
+      "label": "الآية 2",
+      "color": "#eab308"
+    },
+    {
+      "surah": 113,
+      "ayah": 3,
+      "x": 54,
+      "y": 796,
+      "width": 113,
+      "height": 105,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 113,
+      "ayah": 3,
+      "x": 631,
+      "y": 910,
+      "width": 576,
+      "height": 111,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 113,
+      "ayah": 4,
+      "x": 54,
+      "y": 910,
+      "width": 577,
+      "height": 111,
+      "label": "الآية 4",
+      "color": "#eab308"
+    },
+    {
+      "surah": 113,
+      "ayah": 4,
+      "x": 838,
+      "y": 1030,
+      "width": 260,
+      "height": 97,
+      "label": "الآية 4",
+      "color": "#eab308"
+    },
+    {
+      "surah": 113,
+      "ayah": 5,
+      "x": 174,
+      "y": 1030,
+      "width": 664,
+      "height": 97,
+      "label": "الآية 5",
+      "color": "#eab308"
+    },
+    {
+      "surah": 114,
+      "ayah": 0,
+      "x": 308,
+      "y": 1284,
+      "width": 655,
+      "height": 86,
+      "label": "البسملة",
+      "color": "#eab308",
+      "audioStart": 0,
+      "audioEnd": 5.26,
+      "kidsStart": 5.22,
+      "kidsEnd": 10.52
+    },
+    {
+      "surah": 114,
+      "ayah": 1,
+      "x": 622,
+      "y": 1382,
+      "width": 578,
+      "height": 103,
+      "label": "الآية 1",
+      "color": "#eab308",
+      "audioStart": 11.12,
+      "audioEnd": 15.5,
+      "kidsStart": 15.57,
+      "kidsEnd": 20.61
+    },
+    {
+      "surah": 114,
+      "ayah": 2,
+      "x": 290,
+      "y": 1382,
+      "width": 332,
+      "height": 103,
+      "label": "الآية 2",
+      "color": "#eab308",
+      "audioStart": 21.05,
+      "audioEnd": 24.5,
+      "kidsStart": 24.61,
+      "kidsEnd": 28.32
+    },
+    {
+      "surah": 114,
+      "ayah": 3,
+      "x": 59,
+      "y": 1382,
+      "width": 226,
+      "height": 103,
+      "color": "#eab308"
+    },
+    {
+      "surah": 114,
+      "ayah": 3,
+      "x": 930,
+      "y": 1499,
+      "width": 271,
+      "height": 107,
+      "label": "الآية 3",
+      "color": "#eab308",
+      "audioStart": 28.9,
+      "audioEnd": 32.09,
+      "kidsStart": 32.3,
+      "kidsEnd": 36.04
+    },
+    {
+      "surah": 114,
+      "ayah": 4,
+      "x": 67,
+      "y": 1499,
+      "width": 863,
+      "height": 107,
+      "label": "الآية 4",
+      "color": "#eab308",
+      "audioStart": 36.3,
+      "audioEnd": 42.44,
+      "kidsStart": 42.4,
+      "kidsEnd": 48.51
+    },
+    {
+      "surah": 114,
+      "ayah": 5,
+      "x": 253,
+      "y": 1617,
+      "width": 728,
+      "height": 100,
+      "label": "الآية 5",
+      "color": "#eab308",
+      "audioStart": 48.9,
+      "audioEnd": 55.22,
+      "kidsStart": 55.15,
+      "kidsEnd": 61.52
+    },
+    {
+      "surah": 114,
+      "ayah": 6,
+      "x": 316,
+      "y": 1731,
+      "width": 582,
+      "height": 93,
+      "label": "الآية 6",
+      "color": "#eab308",
+      "audioStart": 61.95,
+      "audioEnd": 67.1,
+      "kidsStart": 67.11,
+      "kidsEnd": 72.44
+    }
+  ],
+  "custom:1781558255520": [
+    {
+      "x": 300,
+      "y": 235.97013273480587,
+      "ayah": 1,
+      "label": "البسملة",
+      "surah": 78,
+      "width": 670,
+      "height": 70
+    },
+    {
+      "x": 870,
+      "y": 342.2537020943502,
+      "ayah": 1,
+      "surah": 78,
+      "width": 340,
+      "height": 70
+    },
+    {
+      "x": 510,
+      "y": 341.8208140553884,
+      "ayah": 2,
+      "surah": 78,
+      "width": 350,
+      "height": 70
+    },
+    {
+      "x": 60,
+      "y": 344,
+      "ayah": 3,
+      "surah": 78,
+      "width": 450,
+      "height": 70
+    },
+    {
+      "x": 910,
+      "y": 452.0903957684107,
+      "ayah": 4,
+      "surah": 78,
+      "width": 300,
+      "height": 70
+    },
+    {
+      "x": 562.1148790833837,
+      "y": 451.6611640917617,
+      "ayah": 5,
+      "surah": 78,
+      "width": 340,
+      "height": 70
+    },
+    {
+      "x": 63.29257141150152,
+      "y": 446.0359058414524,
+      "ayah": 6,
+      "surah": 78,
+      "width": 490,
+      "height": 70
+    },
+    {
+      "x": 867.8851209166163,
+      "y": 565.5765422419998,
+      "ayah": 7,
+      "surah": 78,
+      "width": 340,
+      "height": 70
+    },
+    {
+      "x": 460,
+      "y": 564,
+      "ayah": 8,
+      "surah": 78,
+      "width": 390,
+      "height": 70
+    },
+    {
+      "x": 58.670307220477824,
+      "y": 564.7184273978932,
+      "ayah": 9,
+      "surah": 78,
+      "width": 390,
+      "height": 70
+    },
+    {
+      "x": 681.1480938124415,
+      "y": 684.8331230855933,
+      "ayah": 10,
+      "surah": 78,
+      "width": 440,
+      "height": 70
+    },
+    {
+      "x": 204.04821728480294,
+      "y": 684.4040075786747,
+      "ayah": 11,
+      "surah": 78,
+      "width": 470,
+      "height": 70
+    },
+    {
+      "x": 48.488940593862225,
+      "y": 683.9749501566214,
+      "ayah": 12,
+      "surah": 78,
+      "width": 160,
+      "height": 70
+    },
+    {
+      "x": 744.2629579596525,
+      "y": 798.5006948503627,
+      "ayah": 12,
+      "surah": 78,
+      "width": 460,
+      "height": 70
+    },
+    {
+      "x": 140,
+      "y": 1819,
+      "ayah": 14,
+      "surah": 78,
+      "width": 980,
+      "height": 70
+    },
+    {
+      "x": 140,
+      "y": 1819,
+      "ayah": 15,
+      "surah": 78,
+      "width": 980,
+      "height": 70
+    },
+    {
+      "x": 140,
+      "y": 1819,
+      "ayah": 16,
+      "surah": 78,
+      "width": 980,
+      "height": 70
+    },
+    {
+      "x": 140,
+      "y": 1819,
+      "ayah": 17,
+      "surah": 78,
+      "width": 980,
+      "height": 70
+    },
+    {
+      "x": 140,
+      "y": 1819,
+      "ayah": 18,
+      "surah": 78,
+      "width": 980,
+      "height": 70
+    },
+    {
+      "x": 140,
+      "y": 1819,
+      "ayah": 19,
+      "surah": 78,
+      "width": 980,
+      "height": 70
+    },
+    {
+      "x": 140,
+      "y": 1819,
+      "ayah": 20,
+      "surah": 78,
+      "width": 980,
+      "height": 70
+    },
+    {
+      "x": 140,
+      "y": 1819,
+      "ayah": 21,
+      "surah": 78,
+      "width": 980,
+      "height": 70
+    },
+    {
+      "x": 140,
+      "y": 1819,
+      "ayah": 22,
+      "surah": 78,
+      "width": 980,
+      "height": 70
+    },
+    {
+      "x": 56.37400342536229,
+      "y": 1730.1780181576478,
+      "ayah": 30,
+      "surah": 78,
+      "width": 700,
+      "height": 70
+    },
+    {
+      "x": 42.718524505280776,
+      "y": 1615.9787587050514,
+      "ayah": 29,
+      "surah": 78,
+      "width": 210,
+      "height": 70
+    },
+    {
+      "x": 755.411051772094,
+      "y": 1728.389633456497,
+      "ayah": 29,
+      "surah": 78,
+      "width": 450,
+      "height": 70
+    },
+    {
+      "x": 262.65915321857926,
+      "y": 1618.0933963078862,
+      "ayah": 28,
+      "surah": 78,
+      "width": 530,
+      "height": 70
+    },
+    {
+      "x": 50.029540430560075,
+      "y": 1497.5496431981328,
+      "ayah": 27,
+      "surah": 78,
+      "width": 270,
+      "height": 70
+    },
+    {
+      "x": 796.5591455845354,
+      "y": 1618.41964920957,
+      "ayah": 27,
+      "surah": 78,
+      "width": 420,
+      "height": 70
+    },
+    {
+      "x": 327.28141740960297,
+      "y": 1497.5495270284023,
+      "ayah": 26,
+      "surah": 78,
+      "width": 350,
+      "height": 70
+    },
+    {
+      "x": 680,
+      "y": 1499.6643969706981,
+      "ayah": 25,
+      "surah": 78,
+      "width": 450,
+      "height": 70
+    },
+    {
+      "x": 46.55548622221042,
+      "y": 1377.0056577489186,
+      "ayah": 24,
+      "surah": 78,
+      "width": 580,
+      "height": 70
+    },
+    {
+      "x": 630,
+      "y": 1377.0056577489186,
+      "ayah": 30,
+      "surah": 78,
+      "width": 400,
+      "height": 70
+    },
+    {
+      "x": 49.45560969457186,
+      "y": 1264.9210358991568,
+      "ayah": 31,
+      "surah": 78,
+      "width": 160,
+      "height": 70
+    },
+    {
+      "x": 1041.3036374559383,
+      "y": 1375.217156878037,
+      "ayah": 31,
+      "surah": 78,
+      "width": 170,
+      "height": 70
+    },
+    {
+      "x": 209.8184591180356,
+      "y": 1264.9209197294263,
+      "ayah": 21,
+      "surah": 78,
+      "width": 530,
+      "height": 70
+    },
+    {
+      "x": 44.97397330359837,
+      "y": 1149.2225961145955,
+      "ayah": 20,
+      "surah": 78,
+      "width": 170,
+      "height": 70
+    },
+    {
+      "x": 747.0924536641908,
+      "y": 1263.7483408083367,
+      "ayah": 20,
+      "surah": 78,
+      "width": 460,
+      "height": 70
+    },
+    {
+      "x": 227.777587890625,
+      "y": 1147.8864668663673,
+      "ayah": 19,
+      "surah": 78,
+      "width": 640,
+      "height": 70
+    },
+    {
+      "x": 55.40721815442011,
+      "y": 1040.751443690442,
+      "ayah": 18,
+      "surah": 78,
+      "width": 360,
+      "height": 70
+    },
+    {
+      "x": 875.9553259072895,
+      "y": 1148.9327528118918,
+      "ayah": 18,
+      "surah": 78,
+      "width": 340,
+      "height": 70
+    },
+    {
+      "x": 429.78891868747553,
+      "y": 1038.6367480027418,
+      "ayah": 17,
+      "surah": 78,
+      "width": 590,
+      "height": 70
+    },
+    {
+      "x": 45.22596769803705,
+      "y": 920.2076324958232,
+      "ayah": 16,
+      "surah": 78,
+      "width": 160,
+      "height": 70
+    },
+    {
+      "x": 1029.188816457671,
+      "y": 1026.8481309621297,
+      "ayah": 16,
+      "surah": 78,
+      "width": 180,
+      "height": 70
+    },
+    {
+      "x": 209.24441221181485,
+      "y": 920.2076324958232,
+      "ayah": 15,
+      "surah": 78,
+      "width": 460,
+      "height": 70
+    },
+    {
+      "x": 51.57031452260672,
+      "y": 797.549009443774,
+      "ayah": 14,
+      "surah": 78,
+      "width": 160,
+      "height": 70
+    },
+    {
+      "x": 666.9813082095844,
+      "y": 920.5339434823723,
+      "ayah": 14,
+      "surah": 78,
+      "width": 540,
+      "height": 70
+    },
+    {
+      "x": 218.8222495867659,
+      "y": 797.5489513589088,
+      "ayah": 13,
+      "surah": 78,
+      "width": 530,
+      "height": 70
+    }
+  ],
+  "/pages/598.jpg": [
+    {
+      "surah": 98,
+      "ayah": 8,
+      "x": 51,
+      "y": 174,
+      "width": 1154,
+      "height": 113,
+      "label": "الآية 8",
+      "color": "#eab308"
+    },
+    {
+      "surah": 98,
+      "ayah": 8,
+      "x": 56,
+      "y": 296,
+      "width": 1144,
+      "height": 134,
+      "label": "الآية 8",
+      "color": "#eab308"
+    },
+    {
+      "surah": 99,
+      "ayah": 0,
+      "x": 53,
+      "y": 536,
+      "width": 1153,
+      "height": 95,
+      "label": "البسملة",
+      "color": "#eab308"
+    },
+    {
+      "surah": 99,
+      "ayah": 1,
+      "x": 618,
+      "y": 648,
+      "width": 586,
+      "height": 103,
+      "label": "الآية 1",
+      "color": "#eab308"
+    },
+    {
+      "surah": 99,
+      "ayah": 2,
+      "x": 58,
+      "y": 648,
+      "width": 560,
+      "height": 103,
+      "label": "الآية 2",
+      "color": "#eab308"
+    },
+    {
+      "surah": 99,
+      "ayah": 2,
+      "x": 1135,
+      "y": 757,
+      "width": 71,
+      "height": 109,
+      "label": "الآية 2",
+      "color": "#eab308"
+    },
+    {
+      "surah": 99,
+      "ayah": 3,
+      "x": 584,
+      "y": 757,
+      "width": 551,
+      "height": 109,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 99,
+      "ayah": 4,
+      "x": 59,
+      "y": 757,
+      "width": 525,
+      "height": 109,
+      "label": "الآية 4",
+      "color": "#eab308"
+    },
+    {
+      "surah": 99,
+      "ayah": 5,
+      "x": 770,
+      "y": 927,
+      "width": 436,
+      "height": 61,
+      "label": "الآية 5",
+      "color": "#eab308"
+    },
+    {
+      "surah": 99,
+      "ayah": 6,
+      "x": 55,
+      "y": 927,
+      "width": 715,
+      "height": 61,
+      "label": "الآية 6",
+      "color": "#eab308"
+    },
+    {
+      "surah": 99,
+      "ayah": 7,
+      "x": 686,
+      "y": 994,
+      "width": 520,
+      "height": 107,
+      "label": "الآية 7",
+      "color": "#eab308"
+    },
+    {
+      "surah": 99,
+      "ayah": 8,
+      "x": 60,
+      "y": 994,
+      "width": 626,
+      "height": 107,
+      "label": "الآية 8",
+      "color": "#eab308"
+    },
+    {
+      "surah": 99,
+      "ayah": 8,
+      "x": 56,
+      "y": 1110,
+      "width": 1144,
+      "height": 129,
+      "label": "الآية 8",
+      "color": "#eab308"
+    },
+    {
+      "surah": 100,
+      "ayah": 0,
+      "x": 308,
+      "y": 1255,
+      "width": 655,
+      "height": 86,
+      "label": "البسملة",
+      "color": "#eab308"
+    },
+    {
+      "surah": 100,
+      "ayah": 1,
+      "x": 772,
+      "y": 1353,
+      "width": 434,
+      "height": 98,
+      "label": "الآية 1",
+      "color": "#eab308"
+    },
+    {
+      "surah": 100,
+      "ayah": 2,
+      "x": 362,
+      "y": 1353,
+      "width": 410,
+      "height": 98,
+      "label": "الآية 2",
+      "color": "#eab308"
+    },
+    {
+      "surah": 100,
+      "ayah": 3,
+      "x": 55,
+      "y": 1353,
+      "width": 307,
+      "height": 98,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 100,
+      "ayah": 3,
+      "x": 1127,
+      "y": 1465,
+      "width": 77,
+      "height": 105,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 100,
+      "ayah": 4,
+      "x": 775,
+      "y": 1465,
+      "width": 352,
+      "height": 105,
+      "label": "الآية 4",
+      "color": "#eab308"
+    },
+    {
+      "surah": 100,
+      "ayah": 5,
+      "x": 337,
+      "y": 1465,
+      "width": 438,
+      "height": 105,
+      "label": "الآية 5",
+      "color": "#eab308"
+    },
+    {
+      "surah": 100,
+      "ayah": 6,
+      "x": 54,
+      "y": 1465,
+      "width": 283,
+      "height": 105,
+      "label": "الآية 6",
+      "color": "#eab308"
+    },
+    {
+      "surah": 100,
+      "ayah": 6,
+      "x": 865,
+      "y": 1581,
+      "width": 340,
+      "height": 104,
+      "label": "الآية 6",
+      "color": "#eab308"
+    },
+    {
+      "surah": 100,
+      "ayah": 7,
+      "x": 315,
+      "y": 1581,
+      "width": 550,
+      "height": 104,
+      "label": "الآية 7",
+      "color": "#eab308"
+    },
+    {
+      "surah": 100,
+      "ayah": 8,
+      "x": 55,
+      "y": 1581,
+      "width": 260,
+      "height": 104,
+      "label": "الآية 8",
+      "color": "#eab308"
+    },
+    {
+      "surah": 100,
+      "ayah": 8,
+      "x": 824,
+      "y": 1685,
+      "width": 382,
+      "height": 117,
+      "label": "الآية 8",
+      "color": "#eab308"
+    },
+    {
+      "surah": 100,
+      "ayah": 9,
+      "x": 57,
+      "y": 1685,
+      "width": 767,
+      "height": 117,
+      "label": "الآية 9",
+      "color": "#eab308"
+    }
+  ],
+  "/pages/597.jpg": [
+    {
+      "surah": 97,
+      "ayah": 1,
+      "x": 618,
+      "y": 318,
+      "width": 589,
+      "height": 110,
+      "label": "الآية 1",
+      "color": "#eab308"
+    },
+    {
+      "surah": 97,
+      "ayah": 2,
+      "x": 52,
+      "y": 318,
+      "width": 566,
+      "height": 110,
+      "label": "الآية 2",
+      "color": "#eab308"
+    },
+    {
+      "surah": 97,
+      "ayah": 3,
+      "x": 506,
+      "y": 433,
+      "width": 701,
+      "height": 112,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 97,
+      "ayah": 4,
+      "x": 53,
+      "y": 433,
+      "width": 453,
+      "height": 112,
+      "label": "الآية 4",
+      "color": "#eab308"
+    },
+    {
+      "surah": 97,
+      "ayah": 4,
+      "x": 610,
+      "y": 554,
+      "width": 596,
+      "height": 102,
+      "label": "الآية 4",
+      "color": "#eab308"
+    },
+    {
+      "surah": 97,
+      "ayah": 5,
+      "x": 55,
+      "y": 554,
+      "width": 555,
+      "height": 102,
+      "label": "الآية 5",
+      "color": "#eab308"
+    },
+    {
+      "surah": 98,
+      "ayah": 1,
+      "x": 59,
+      "y": 1004,
+      "width": 1148,
+      "height": 122,
+      "label": "الآية 1",
+      "color": "#eab308"
+    },
+    {
+      "surah": 98,
+      "ayah": 1,
+      "x": 783,
+      "y": 1126,
+      "width": 422,
+      "height": 108,
+      "label": "الآية 1",
+      "color": "#eab308"
+    },
+    {
+      "surah": 98,
+      "ayah": 2,
+      "x": 54,
+      "y": 1126,
+      "width": 729,
+      "height": 108,
+      "label": "الآية 2",
+      "color": "#eab308"
+    },
+    {
+      "surah": 98,
+      "ayah": 3,
+      "x": 697,
+      "y": 1238,
+      "width": 509,
+      "height": 112,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 98,
+      "ayah": 4,
+      "x": 53,
+      "y": 1238,
+      "width": 644,
+      "height": 112,
+      "label": "الآية 4",
+      "color": "#eab308"
+    },
+    {
+      "surah": 98,
+      "ayah": 4,
+      "x": 713,
+      "y": 1358,
+      "width": 491,
+      "height": 101,
+      "label": "الآية 4",
+      "color": "#eab308"
+    },
+    {
+      "surah": 98,
+      "ayah": 5,
+      "x": 53,
+      "y": 1358,
+      "width": 660,
+      "height": 101,
+      "label": "الآية 5",
+      "color": "#eab308"
+    },
+    {
+      "surah": 98,
+      "ayah": 5,
+      "x": 53,
+      "y": 1475,
+      "width": 1152,
+      "height": 111,
+      "label": "الآية 5",
+      "color": "#eab308"
+    },
+    {
+      "surah": 98,
+      "ayah": 5,
+      "x": 954,
+      "y": 1591,
+      "width": 251,
+      "height": 109,
+      "label": "الآية 5",
+      "color": "#eab308"
+    },
+    {
+      "surah": 98,
+      "ayah": 6,
+      "x": 55,
+      "y": 1591,
+      "width": 899,
+      "height": 109,
+      "label": "الآية 6",
+      "color": "#eab308"
+    },
+    {
+      "surah": 98,
+      "ayah": 6,
+      "x": 58,
+      "y": 1707,
+      "width": 1148,
+      "height": 112,
+      "label": "الآية 6",
+      "color": "#eab308"
+    },
+    {
+      "surah": 98,
+      "ayah": 7,
+      "x": 48,
+      "y": 1834,
+      "width": 1164,
+      "height": 72,
+      "label": "الآية 7",
+      "color": "#eab308"
+    },
+    {
+      "surah": 97,
+      "ayah": 0,
+      "x": 308,
+      "y": 220,
+      "width": 655,
+      "height": 86,
+      "label": "البسملة",
+      "color": "#eab308"
+    },
+    {
+      "surah": 98,
+      "ayah": 0,
+      "x": 54,
+      "y": 904,
+      "width": 1150,
+      "height": 100,
+      "label": "البسملة",
+      "color": "#eab308"
+    }
+  ],
+  "/pages/596.jpg": [
+    {
+      "surah": 95,
+      "ayah": 0,
+      "x": 308,
+      "y": 223,
+      "width": 656,
+      "height": 86,
+      "label": "البسملة",
+      "color": "#eab308"
+    },
+    {
+      "surah": 95,
+      "ayah": 1,
+      "x": 835,
+      "y": 323,
+      "width": 371,
+      "height": 94,
+      "label": "الآية 1",
+      "color": "#eab308"
+    },
+    {
+      "surah": 95,
+      "ayah": 2,
+      "x": 517,
+      "y": 323,
+      "width": 318,
+      "height": 94,
+      "label": "الآية 2",
+      "color": "#eab308"
+    },
+    {
+      "surah": 95,
+      "ayah": 3,
+      "x": 58,
+      "y": 323,
+      "width": 459,
+      "height": 94,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 95,
+      "ayah": 4,
+      "x": 502,
+      "y": 439,
+      "width": 703,
+      "height": 92,
+      "label": "الآية 4",
+      "color": "#eab308"
+    },
+    {
+      "surah": 95,
+      "ayah": 5,
+      "x": 53,
+      "y": 439,
+      "width": 449,
+      "height": 92,
+      "label": "الآية 5",
+      "color": "#eab308"
+    },
+    {
+      "surah": 95,
+      "ayah": 5,
+      "x": 1067,
+      "y": 553,
+      "width": 137,
+      "height": 97,
+      "label": "الآية 5",
+      "color": "#eab308"
+    },
+    {
+      "surah": 95,
+      "ayah": 6,
+      "x": 58,
+      "y": 553,
+      "width": 1009,
+      "height": 97,
+      "label": "الآية 6",
+      "color": "#eab308"
+    },
+    {
+      "surah": 95,
+      "ayah": 7,
+      "x": 662,
+      "y": 666,
+      "width": 543,
+      "height": 99,
+      "label": "الآية 7",
+      "color": "#eab308"
+    },
+    {
+      "surah": 95,
+      "ayah": 8,
+      "x": 58,
+      "y": 666,
+      "width": 604,
+      "height": 99,
+      "label": "الآية 8",
+      "color": "#eab308"
+    },
+    {
+      "surah": 96,
+      "ayah": 0,
+      "x": 308,
+      "y": 920,
+      "width": 656,
+      "height": 86,
+      "label": "البسملة",
+      "color": "#eab308"
+    },
+    {
+      "surah": 96,
+      "ayah": 1,
+      "x": 679,
+      "y": 1015,
+      "width": 529,
+      "height": 101,
+      "label": "الآية 1",
+      "color": "#eab308"
+    },
+    {
+      "surah": 96,
+      "ayah": 2,
+      "x": 210,
+      "y": 1015,
+      "width": 469,
+      "height": 101,
+      "label": "الآية 2",
+      "color": "#eab308"
+    },
+    {
+      "surah": 96,
+      "ayah": 3,
+      "x": 48,
+      "y": 1015,
+      "width": 162,
+      "height": 101,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 96,
+      "ayah": 3,
+      "x": 896,
+      "y": 1130,
+      "width": 310,
+      "height": 108,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 96,
+      "ayah": 4,
+      "x": 566,
+      "y": 1130,
+      "width": 330,
+      "height": 108,
+      "label": "الآية 4",
+      "color": "#eab308"
+    },
+    {
+      "surah": 96,
+      "ayah": 5,
+      "x": 308,
+      "y": 1130,
+      "width": 258,
+      "height": 108,
+      "label": "الآية 5",
+      "color": "#eab308"
+    },
+    {
+      "surah": 96,
+      "ayah": 6,
+      "x": 54,
+      "y": 1130,
+      "width": 254,
+      "height": 108,
+      "label": "الآية 6",
+      "color": "#eab308"
+    },
+    {
+      "surah": 96,
+      "ayah": 6,
+      "x": 840,
+      "y": 1255,
+      "width": 366,
+      "height": 100,
+      "label": "الآية 6",
+      "color": "#eab308"
+    },
+    {
+      "surah": 96,
+      "ayah": 7,
+      "x": 506,
+      "y": 1255,
+      "width": 334,
+      "height": 100,
+      "label": "الآية 7",
+      "color": "#eab308"
+    },
+    {
+      "surah": 96,
+      "ayah": 8,
+      "x": 324,
+      "y": 1255,
+      "width": 182,
+      "height": 100,
+      "label": "الآية 8",
+      "color": "#eab308"
+    },
+    {
+      "surah": 96,
+      "ayah": 9,
+      "x": 52,
+      "y": 1255,
+      "width": 272,
+      "height": 100,
+      "label": "الآية 9",
+      "color": "#eab308"
+    },
+    {
+      "surah": 96,
+      "ayah": 9,
+      "x": 873,
+      "y": 1367,
+      "width": 333,
+      "height": 104,
+      "label": "الآية 9",
+      "color": "#eab308"
+    },
+    {
+      "surah": 96,
+      "ayah": 10,
+      "x": 551,
+      "y": 1367,
+      "width": 322,
+      "height": 104,
+      "label": "الآية 10",
+      "color": "#eab308"
+    },
+    {
+      "surah": 96,
+      "ayah": 11,
+      "x": 54,
+      "y": 1367,
+      "width": 497,
+      "height": 104,
+      "label": "الآية 11",
+      "color": "#eab308"
+    },
+    {
+      "surah": 96,
+      "ayah": 12,
+      "x": 899,
+      "y": 1486,
+      "width": 306,
+      "height": 103,
+      "label": "الآية 12",
+      "color": "#eab308"
+    },
+    {
+      "surah": 96,
+      "ayah": 13,
+      "x": 500,
+      "y": 1486,
+      "width": 399,
+      "height": 103,
+      "label": "الآية 13",
+      "color": "#eab308"
+    },
+    {
+      "surah": 96,
+      "ayah": 14,
+      "x": 83,
+      "y": 1486,
+      "width": 417,
+      "height": 103,
+      "label": "الآية 14",
+      "color": "#eab308"
+    },
+    {
+      "surah": 96,
+      "ayah": 15,
+      "x": 1016,
+      "y": 1602,
+      "width": 192,
+      "height": 97,
+      "label": "الآية 15",
+      "color": "#eab308"
+    },
+    {
+      "surah": 96,
+      "ayah": 16,
+      "x": 263,
+      "y": 1602,
+      "width": 753,
+      "height": 97,
+      "label": "الآية 16",
+      "color": "#eab308"
+    },
+    {
+      "surah": 96,
+      "ayah": 17,
+      "x": 48,
+      "y": 1602,
+      "width": 215,
+      "height": 97,
+      "label": "الآية 17",
+      "color": "#eab308"
+    },
+    {
+      "surah": 96,
+      "ayah": 17,
+      "x": 1124,
+      "y": 1701,
+      "width": 84,
+      "height": 120,
+      "label": "الآية 17",
+      "color": "#eab308"
+    },
+    {
+      "surah": 96,
+      "ayah": 18,
+      "x": 738,
+      "y": 1701,
+      "width": 386,
+      "height": 120,
+      "label": "الآية 18",
+      "color": "#eab308"
+    },
+    {
+      "surah": 96,
+      "ayah": 19,
+      "x": 57,
+      "y": 1701,
+      "width": 681,
+      "height": 120,
+      "label": "الآية 19",
+      "color": "#eab308"
+    }
+  ],
+  "/pages/595.jpg": [
+    {
+      "surah": 92,
+      "ayah": 15,
+      "x": 730,
+      "y": 81,
+      "width": 476,
+      "height": 118,
+      "label": "الآية 15",
+      "color": "#eab308"
+    },
+    {
+      "surah": 92,
+      "ayah": 16,
+      "x": 268,
+      "y": 81,
+      "width": 462,
+      "height": 118,
+      "label": "الآية 16",
+      "color": "#eab308"
+    },
+    {
+      "surah": 92,
+      "ayah": 17,
+      "x": 53,
+      "y": 81,
+      "width": 215,
+      "height": 118,
+      "label": "الآية 17",
+      "color": "#eab308"
+    },
+    {
+      "surah": 92,
+      "ayah": 17,
+      "x": 979,
+      "y": 199,
+      "width": 228,
+      "height": 105,
+      "label": "الآية 17",
+      "color": "#eab308"
+    },
+    {
+      "surah": 92,
+      "ayah": 18,
+      "x": 449,
+      "y": 199,
+      "width": 530,
+      "height": 105,
+      "label": "الآية 18",
+      "color": "#eab308"
+    },
+    {
+      "surah": 92,
+      "ayah": 19,
+      "x": 55,
+      "y": 199,
+      "width": 394,
+      "height": 105,
+      "label": "الآية 19",
+      "color": "#eab308"
+    },
+    {
+      "surah": 92,
+      "ayah": 19,
+      "x": 845,
+      "y": 315,
+      "width": 362,
+      "height": 112,
+      "label": "الآية 19",
+      "color": "#eab308"
+    },
+    {
+      "surah": 92,
+      "ayah": 20,
+      "x": 229,
+      "y": 315,
+      "width": 616,
+      "height": 112,
+      "label": "الآية 20",
+      "color": "#eab308"
+    },
+    {
+      "surah": 92,
+      "ayah": 21,
+      "x": 51,
+      "y": 315,
+      "width": 178,
+      "height": 112,
+      "label": "الآية 21",
+      "color": "#eab308"
+    },
+    {
+      "surah": 93,
+      "ayah": 0,
+      "x": 308,
+      "y": 577,
+      "width": 655,
+      "height": 86,
+      "label": "البسملة",
+      "color": "#eab308"
+    },
+    {
+      "surah": 93,
+      "ayah": 1,
+      "x": 948,
+      "y": 667,
+      "width": 256,
+      "height": 110,
+      "label": "الآية 1",
+      "color": "#eab308"
+    },
+    {
+      "surah": 93,
+      "ayah": 2,
+      "x": 560,
+      "y": 667,
+      "width": 388,
+      "height": 110,
+      "label": "الآية 2",
+      "color": "#eab308"
+    },
+    {
+      "surah": 93,
+      "ayah": 3,
+      "x": 56,
+      "y": 667,
+      "width": 504,
+      "height": 110,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 93,
+      "ayah": 4,
+      "x": 545,
+      "y": 777,
+      "width": 659,
+      "height": 112,
+      "label": "الآية 4",
+      "color": "#eab308"
+    },
+    {
+      "surah": 93,
+      "ayah": 5,
+      "x": 54,
+      "y": 777,
+      "width": 491,
+      "height": 112,
+      "label": "الآية 5",
+      "color": "#eab308"
+    },
+    {
+      "surah": 93,
+      "ayah": 5,
+      "x": 978,
+      "y": 895,
+      "width": 228,
+      "height": 119,
+      "label": "الآية 5",
+      "color": "#eab308"
+    },
+    {
+      "surah": 93,
+      "ayah": 6,
+      "x": 365,
+      "y": 895,
+      "width": 613,
+      "height": 119,
+      "label": "الآية 6",
+      "color": "#eab308"
+    },
+    {
+      "surah": 93,
+      "ayah": 7,
+      "x": 55,
+      "y": 895,
+      "width": 310,
+      "height": 119,
+      "label": "الآية 7",
+      "color": "#eab308"
+    },
+    {
+      "surah": 93,
+      "ayah": 7,
+      "x": 962,
+      "y": 1014,
+      "width": 244,
+      "height": 112,
+      "label": "الآية 7",
+      "color": "#eab308"
+    },
+    {
+      "surah": 93,
+      "ayah": 8,
+      "x": 454,
+      "y": 1014,
+      "width": 508,
+      "height": 112,
+      "label": "الآية 8",
+      "color": "#eab308"
+    },
+    {
+      "surah": 93,
+      "ayah": 9,
+      "x": 54,
+      "y": 1014,
+      "width": 400,
+      "height": 112,
+      "label": "الآية 9",
+      "color": "#eab308"
+    },
+    {
+      "surah": 93,
+      "ayah": 9,
+      "x": 1128,
+      "y": 1134,
+      "width": 76,
+      "height": 105,
+      "label": "الآية 9",
+      "color": "#eab308"
+    },
+    {
+      "surah": 93,
+      "ayah": 10,
+      "x": 612,
+      "y": 1134,
+      "width": 516,
+      "height": 105,
+      "label": "الآية 10",
+      "color": "#eab308"
+    },
+    {
+      "surah": 93,
+      "ayah": 11,
+      "x": 56,
+      "y": 1134,
+      "width": 556,
+      "height": 105,
+      "label": "الآية 11",
+      "color": "#eab308"
+    },
+    {
+      "surah": 94,
+      "ayah": 1,
+      "x": 308,
+      "y": 1394,
+      "width": 655,
+      "height": 86,
+      "label": "الآية 1",
+      "color": "#eab308"
+    },
+    {
+      "surah": 94,
+      "ayah": 1,
+      "x": 714,
+      "y": 1481,
+      "width": 492,
+      "height": 98,
+      "label": "الآية 1",
+      "color": "#eab308"
+    },
+    {
+      "surah": 94,
+      "ayah": 2,
+      "x": 155,
+      "y": 1481,
+      "width": 559,
+      "height": 98,
+      "label": "الآية 2",
+      "color": "#eab308"
+    },
+    {
+      "surah": 94,
+      "ayah": 3,
+      "x": 51,
+      "y": 1481,
+      "width": 104,
+      "height": 98,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 94,
+      "ayah": 3,
+      "x": 961,
+      "y": 1585,
+      "width": 245,
+      "height": 113,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 94,
+      "ayah": 4,
+      "x": 433,
+      "y": 1585,
+      "width": 528,
+      "height": 113,
+      "label": "الآية 4",
+      "color": "#eab308"
+    },
+    {
+      "surah": 94,
+      "ayah": 5,
+      "x": 176,
+      "y": 1585,
+      "width": 257,
+      "height": 113,
+      "label": "الآية 5",
+      "color": "#eab308"
+    },
+    {
+      "surah": 94,
+      "ayah": 6,
+      "x": 48,
+      "y": 1585,
+      "width": 128,
+      "height": 113,
+      "label": "الآية 6",
+      "color": "#eab308"
+    },
+    {
+      "surah": 94,
+      "ayah": 6,
+      "x": 877,
+      "y": 1706,
+      "width": 331,
+      "height": 108,
+      "label": "الآية 6",
+      "color": "#eab308"
+    },
+    {
+      "surah": 94,
+      "ayah": 7,
+      "x": 365,
+      "y": 1706,
+      "width": 512,
+      "height": 108,
+      "label": "الآية 7",
+      "color": "#eab308"
+    },
+    {
+      "surah": 94,
+      "ayah": 8,
+      "x": 55,
+      "y": 1706,
+      "width": 310,
+      "height": 108,
+      "label": "الآية 8",
+      "color": "#eab308"
+    },
+    {
+      "surah": 94,
+      "ayah": 0,
+      "x": 56,
+      "y": 1252,
+      "width": 1144,
+      "height": 129,
+      "label": "البسملة",
+      "color": "#eab308"
+    }
+  ],
+  "/pages/594.jpg": [
+    {
+      "surah": 91,
+      "ayah": 1,
+      "x": 288,
+      "y": 79,
+      "width": 671,
+      "height": 89,
+      "label": "الآية 1",
+      "color": "#eab308"
+    },
+    {
+      "surah": 91,
+      "ayah": 1,
+      "x": 808,
+      "y": 184,
+      "width": 398,
+      "height": 125,
+      "label": "الآية 1",
+      "color": "#eab308"
+    },
+    {
+      "surah": 91,
+      "ayah": 2,
+      "x": 431,
+      "y": 184,
+      "width": 377,
+      "height": 125,
+      "label": "الآية 2",
+      "color": "#eab308"
+    },
+    {
+      "surah": 91,
+      "ayah": 3,
+      "x": 53,
+      "y": 184,
+      "width": 378,
+      "height": 125,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 91,
+      "ayah": 4,
+      "x": 796,
+      "y": 314,
+      "width": 410,
+      "height": 94,
+      "label": "الآية 4",
+      "color": "#eab308"
+    },
+    {
+      "surah": 91,
+      "ayah": 5,
+      "x": 360,
+      "y": 314,
+      "width": 436,
+      "height": 94,
+      "label": "الآية 5",
+      "color": "#eab308"
+    },
+    {
+      "surah": 91,
+      "ayah": 6,
+      "x": 56,
+      "y": 314,
+      "width": 304,
+      "height": 94,
+      "label": "الآية 6",
+      "color": "#eab308"
+    },
+    {
+      "surah": 91,
+      "ayah": 6,
+      "x": 1127,
+      "y": 422,
+      "width": 76,
+      "height": 103,
+      "label": "الآية 6",
+      "color": "#eab308"
+    },
+    {
+      "surah": 91,
+      "ayah": 7,
+      "x": 695,
+      "y": 422,
+      "width": 432,
+      "height": 103,
+      "label": "الآية 7",
+      "color": "#eab308"
+    },
+    {
+      "surah": 91,
+      "ayah": 8,
+      "x": 125,
+      "y": 422,
+      "width": 570,
+      "height": 103,
+      "label": "الآية 8",
+      "color": "#eab308"
+    },
+    {
+      "surah": 91,
+      "ayah": 9,
+      "x": 56,
+      "y": 422,
+      "width": 69,
+      "height": 103,
+      "label": "الآية 9",
+      "color": "#eab308"
+    },
+    {
+      "surah": 91,
+      "ayah": 9,
+      "x": 827,
+      "y": 530,
+      "width": 379,
+      "height": 116,
+      "label": "الآية 9",
+      "color": "#eab308"
+    },
+    {
+      "surah": 91,
+      "ayah": 10,
+      "x": 384,
+      "y": 530,
+      "width": 443,
+      "height": 116,
+      "label": "الآية 10",
+      "color": "#eab308"
+    },
+    {
+      "surah": 91,
+      "ayah": 11,
+      "x": 56,
+      "y": 530,
+      "width": 328,
+      "height": 116,
+      "label": "الآية 11",
+      "color": "#eab308"
+    },
+    {
+      "surah": 91,
+      "ayah": 11,
+      "x": 879,
+      "y": 657,
+      "width": 325,
+      "height": 101,
+      "label": "الآية 11",
+      "color": "#eab308"
+    },
+    {
+      "surah": 91,
+      "ayah": 12,
+      "x": 475,
+      "y": 657,
+      "width": 404,
+      "height": 101,
+      "label": "الآية 12",
+      "color": "#eab308"
+    },
+    {
+      "surah": 91,
+      "ayah": 13,
+      "x": 53,
+      "y": 657,
+      "width": 422,
+      "height": 101,
+      "label": "الآية 13",
+      "color": "#eab308"
+    },
+    {
+      "surah": 91,
+      "ayah": 13,
+      "x": 707,
+      "y": 758,
+      "width": 498,
+      "height": 117,
+      "label": "الآية 13",
+      "color": "#eab308"
+    },
+    {
+      "surah": 91,
+      "ayah": 14,
+      "x": 53,
+      "y": 758,
+      "width": 654,
+      "height": 117,
+      "label": "الآية 14",
+      "color": "#eab308"
+    },
+    {
+      "surah": 91,
+      "ayah": 14,
+      "x": 481,
+      "y": 886,
+      "width": 723,
+      "height": 109,
+      "label": "الآية 14",
+      "color": "#eab308"
+    },
+    {
+      "surah": 91,
+      "ayah": 15,
+      "x": 59,
+      "y": 886,
+      "width": 422,
+      "height": 109,
+      "label": "الآية 15",
+      "color": "#eab308"
+    },
+    {
+      "surah": 92,
+      "ayah": 1,
+      "x": 868,
+      "y": 1252,
+      "width": 337,
+      "height": 102,
+      "label": "الآية 1",
+      "color": "#eab308"
+    },
+    {
+      "surah": 92,
+      "ayah": 2,
+      "x": 462,
+      "y": 1252,
+      "width": 406,
+      "height": 102,
+      "label": "الآية 2",
+      "color": "#eab308"
+    },
+    {
+      "surah": 92,
+      "ayah": 3,
+      "x": 53,
+      "y": 1252,
+      "width": 409,
+      "height": 102,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 92,
+      "ayah": 4,
+      "x": 848,
+      "y": 1361,
+      "width": 358,
+      "height": 107,
+      "label": "الآية 4",
+      "color": "#eab308"
+    },
+    {
+      "surah": 92,
+      "ayah": 5,
+      "x": 496,
+      "y": 1361,
+      "width": 352,
+      "height": 107,
+      "label": "الآية 5",
+      "color": "#eab308"
+    },
+    {
+      "surah": 92,
+      "ayah": 6,
+      "x": 53,
+      "y": 1361,
+      "width": 443,
+      "height": 107,
+      "label": "الآية 6",
+      "color": "#eab308"
+    },
+    {
+      "surah": 92,
+      "ayah": 7,
+      "x": 807,
+      "y": 1482,
+      "width": 397,
+      "height": 109,
+      "label": "الآية 7",
+      "color": "#eab308"
+    },
+    {
+      "surah": 92,
+      "ayah": 8,
+      "x": 396,
+      "y": 1482,
+      "width": 411,
+      "height": 109,
+      "label": "الآية 8",
+      "color": "#eab308"
+    },
+    {
+      "surah": 92,
+      "ayah": 9,
+      "x": 54,
+      "y": 1482,
+      "width": 342,
+      "height": 109,
+      "label": "الآية 9",
+      "color": "#eab308"
+    },
+    {
+      "surah": 92,
+      "ayah": 9,
+      "x": 973,
+      "y": 1596,
+      "width": 236,
+      "height": 106,
+      "label": "الآية 9",
+      "color": "#eab308"
+    },
+    {
+      "surah": 92,
+      "ayah": 10,
+      "x": 685,
+      "y": 1596,
+      "width": 288,
+      "height": 106,
+      "label": "الآية 10",
+      "color": "#eab308"
+    },
+    {
+      "surah": 92,
+      "ayah": 11,
+      "x": 144,
+      "y": 1596,
+      "width": 541,
+      "height": 106,
+      "label": "الآية 11",
+      "color": "#eab308"
+    },
+    {
+      "surah": 92,
+      "ayah": 12,
+      "x": 56,
+      "y": 1596,
+      "width": 88,
+      "height": 106,
+      "label": "الآية 12",
+      "color": "#eab308"
+    },
+    {
+      "surah": 92,
+      "ayah": 12,
+      "x": 1071,
+      "y": 1708,
+      "width": 133,
+      "height": 110,
+      "label": "الآية 12",
+      "color": "#eab308"
+    },
+    {
+      "surah": 92,
+      "ayah": 13,
+      "x": 570,
+      "y": 1708,
+      "width": 501,
+      "height": 110,
+      "label": "الآية 13",
+      "color": "#eab308"
+    },
+    {
+      "surah": 92,
+      "ayah": 14,
+      "x": 51,
+      "y": 1708,
+      "width": 519,
+      "height": 110,
+      "label": "الآية 14",
+      "color": "#eab308"
+    },
+    {
+      "surah": 91,
+      "ayah": 0,
+      "x": 53,
+      "y": 3,
+      "width": 1159,
+      "height": 53,
+      "label": "البسملة",
+      "color": "#eab308"
+    },
+    {
+      "surah": 92,
+      "ayah": 0,
+      "x": 308,
+      "y": 1155,
+      "width": 655,
+      "height": 85,
+      "label": "البسملة",
+      "color": "#eab308"
+    }
+  ],
+  "/pages/593.jpg": [
+    {
+      "surah": 89,
+      "ayah": 27,
+      "x": 631,
+      "y": 72,
+      "width": 574,
+      "height": 102,
+      "label": "الآية 27",
+      "color": "#eab308"
+    },
+    {
+      "surah": 89,
+      "ayah": 28,
+      "x": 51,
+      "y": 72,
+      "width": 277,
+      "height": 102,
+      "label": "الآية 28",
+      "color": "#eab308"
+    },
+    {
+      "surah": 89,
+      "ayah": 29,
+      "x": 621,
+      "y": 175,
+      "width": 586,
+      "height": 119,
+      "label": "الآية 29",
+      "color": "#eab308"
+    },
+    {
+      "surah": 89,
+      "ayah": 30,
+      "x": 266,
+      "y": 175,
+      "width": 355,
+      "height": 119,
+      "label": "الآية 30",
+      "color": "#eab308"
+    },
+    {
+      "surah": 90,
+      "ayah": 1,
+      "x": 53,
+      "y": 175,
+      "width": 213,
+      "height": 119,
+      "label": "الآية 1",
+      "color": "#eab308"
+    },
+    {
+      "surah": 90,
+      "ayah": 1,
+      "x": 54,
+      "y": 312,
+      "width": 1151,
+      "height": 97,
+      "label": "الآية 1",
+      "color": "#eab308"
+    },
+    {
+      "surah": 90,
+      "ayah": 2,
+      "x": 307,
+      "y": 565,
+      "width": 656,
+      "height": 85,
+      "label": "الآية 2",
+      "color": "#eab308"
+    },
+    {
+      "surah": 90,
+      "ayah": 2,
+      "x": 755,
+      "y": 657,
+      "width": 449,
+      "height": 114,
+      "label": "الآية 2",
+      "color": "#eab308"
+    },
+    {
+      "surah": 90,
+      "ayah": 3,
+      "x": 191,
+      "y": 657,
+      "width": 564,
+      "height": 114,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 90,
+      "ayah": 4,
+      "x": 51,
+      "y": 657,
+      "width": 140,
+      "height": 114,
+      "label": "الآية 4",
+      "color": "#eab308"
+    },
+    {
+      "surah": 90,
+      "ayah": 4,
+      "x": 1131,
+      "y": 778,
+      "width": 75,
+      "height": 100,
+      "label": "الآية 4",
+      "color": "#eab308"
+    },
+    {
+      "surah": 90,
+      "ayah": 5,
+      "x": 528,
+      "y": 778,
+      "width": 603,
+      "height": 100,
+      "label": "الآية 5",
+      "color": "#eab308"
+    },
+    {
+      "surah": 90,
+      "ayah": 6,
+      "x": 54,
+      "y": 778,
+      "width": 474,
+      "height": 100,
+      "label": "الآية 6",
+      "color": "#eab308"
+    },
+    {
+      "surah": 90,
+      "ayah": 6,
+      "x": 947,
+      "y": 879,
+      "width": 258,
+      "height": 123,
+      "label": "الآية 6",
+      "color": "#eab308"
+    },
+    {
+      "surah": 90,
+      "ayah": 7,
+      "x": 338,
+      "y": 879,
+      "width": 609,
+      "height": 123,
+      "label": "الآية 7",
+      "color": "#eab308"
+    },
+    {
+      "surah": 90,
+      "ayah": 8,
+      "x": 53,
+      "y": 879,
+      "width": 285,
+      "height": 123,
+      "label": "الآية 8",
+      "color": "#eab308"
+    },
+    {
+      "surah": 90,
+      "ayah": 8,
+      "x": 668,
+      "y": 1004,
+      "width": 537,
+      "height": 103,
+      "label": "الآية 8",
+      "color": "#eab308"
+    },
+    {
+      "surah": 90,
+      "ayah": 9,
+      "x": 55,
+      "y": 1004,
+      "width": 613,
+      "height": 103,
+      "label": "الآية 9",
+      "color": "#eab308"
+    },
+    {
+      "surah": 90,
+      "ayah": 10,
+      "x": 955,
+      "y": 1115,
+      "width": 250,
+      "height": 116,
+      "label": "الآية 10",
+      "color": "#eab308"
+    },
+    {
+      "surah": 90,
+      "ayah": 11,
+      "x": 548,
+      "y": 1115,
+      "width": 407,
+      "height": 116,
+      "label": "الآية 11",
+      "color": "#eab308"
+    },
+    {
+      "surah": 90,
+      "ayah": 12,
+      "x": 57,
+      "y": 1115,
+      "width": 491,
+      "height": 116,
+      "label": "الآية 12",
+      "color": "#eab308"
+    },
+    {
+      "surah": 90,
+      "ayah": 13,
+      "x": 1042,
+      "y": 1232,
+      "width": 165,
+      "height": 105,
+      "label": "الآية 13",
+      "color": "#eab308"
+    },
+    {
+      "surah": 90,
+      "ayah": 14,
+      "x": 235,
+      "y": 1232,
+      "width": 807,
+      "height": 105,
+      "label": "الآية 14",
+      "color": "#eab308"
+    },
+    {
+      "surah": 90,
+      "ayah": 15,
+      "x": 53,
+      "y": 1232,
+      "width": 182,
+      "height": 105,
+      "label": "الآية 15",
+      "color": "#eab308"
+    },
+    {
+      "surah": 90,
+      "ayah": 15,
+      "x": 1080,
+      "y": 1346,
+      "width": 124,
+      "height": 101,
+      "label": "الآية 15",
+      "color": "#eab308"
+    },
+    {
+      "surah": 90,
+      "ayah": 16,
+      "x": 670,
+      "y": 1346,
+      "width": 410,
+      "height": 101,
+      "label": "الآية 16",
+      "color": "#eab308"
+    },
+    {
+      "surah": 90,
+      "ayah": 17,
+      "x": 56,
+      "y": 1346,
+      "width": 614,
+      "height": 101,
+      "label": "الآية 17",
+      "color": "#eab308"
+    },
+    {
+      "surah": 90,
+      "ayah": 17,
+      "x": 643,
+      "y": 1459,
+      "width": 565,
+      "height": 105,
+      "label": "الآية 17",
+      "color": "#eab308"
+    },
+    {
+      "surah": 90,
+      "ayah": 18,
+      "x": 162,
+      "y": 1459,
+      "width": 481,
+      "height": 105,
+      "label": "الآية 18",
+      "color": "#eab308"
+    },
+    {
+      "surah": 90,
+      "ayah": 19,
+      "x": 53,
+      "y": 1459,
+      "width": 109,
+      "height": 105,
+      "label": "الآية 19",
+      "color": "#eab308"
+    },
+    {
+      "surah": 90,
+      "ayah": 19,
+      "x": 337,
+      "y": 1582,
+      "width": 868,
+      "height": 96,
+      "label": "الآية 19",
+      "color": "#eab308"
+    },
+    {
+      "surah": 90,
+      "ayah": 20,
+      "x": 49,
+      "y": 1582,
+      "width": 288,
+      "height": 96,
+      "label": "الآية 20",
+      "color": "#eab308"
+    },
+    {
+      "surah": 90,
+      "ayah": 0,
+      "x": 328,
+      "y": 72,
+      "width": 303,
+      "height": 102,
+      "label": "البسملة",
+      "color": "#eab308"
+    }
+  ],
+  "/pages/592.jpg": [
+    {
+      "surah": 89,
+      "ayah": 0,
+      "x": 308,
+      "y": 216,
+      "width": 656,
+      "height": 86,
+      "label": "البسملة",
+      "color": "#eab308"
+    },
+    {
+      "surah": 89,
+      "ayah": 1,
+      "x": 994,
+      "y": 311,
+      "width": 212,
+      "height": 101,
+      "label": "الآية 1",
+      "color": "#eab308"
+    },
+    {
+      "surah": 89,
+      "ayah": 2,
+      "x": 687,
+      "y": 311,
+      "width": 307,
+      "height": 101,
+      "label": "الآية 2",
+      "color": "#eab308"
+    },
+    {
+      "surah": 89,
+      "ayah": 3,
+      "x": 326,
+      "y": 311,
+      "width": 361,
+      "height": 101,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 89,
+      "ayah": 4,
+      "x": 54,
+      "y": 311,
+      "width": 272,
+      "height": 101,
+      "label": "الآية 4",
+      "color": "#eab308"
+    },
+    {
+      "surah": 89,
+      "ayah": 4,
+      "x": 1127,
+      "y": 425,
+      "width": 80,
+      "height": 102,
+      "label": "الآية 4",
+      "color": "#eab308"
+    },
+    {
+      "surah": 89,
+      "ayah": 5,
+      "x": 540,
+      "y": 425,
+      "width": 587,
+      "height": 102,
+      "label": "الآية 5",
+      "color": "#eab308"
+    },
+    {
+      "surah": 89,
+      "ayah": 6,
+      "x": 57,
+      "y": 425,
+      "width": 483,
+      "height": 102,
+      "label": "الآية 6",
+      "color": "#eab308"
+    },
+    {
+      "surah": 89,
+      "ayah": 6,
+      "x": 1129,
+      "y": 541,
+      "width": 75,
+      "height": 99,
+      "label": "الآية 6",
+      "color": "#eab308"
+    },
+    {
+      "surah": 89,
+      "ayah": 7,
+      "x": 727,
+      "y": 541,
+      "width": 402,
+      "height": 99,
+      "label": "الآية 7",
+      "color": "#eab308"
+    },
+    {
+      "surah": 89,
+      "ayah": 8,
+      "x": 57,
+      "y": 541,
+      "width": 670,
+      "height": 99,
+      "label": "الآية 8",
+      "color": "#eab308"
+    },
+    {
+      "surah": 89,
+      "ayah": 9,
+      "x": 490,
+      "y": 659,
+      "width": 716,
+      "height": 97,
+      "label": "الآية 9",
+      "color": "#eab308"
+    },
+    {
+      "surah": 89,
+      "ayah": 10,
+      "x": 58,
+      "y": 659,
+      "width": 432,
+      "height": 97,
+      "label": "الآية 10",
+      "color": "#eab308"
+    },
+    {
+      "surah": 89,
+      "ayah": 11,
+      "x": 696,
+      "y": 763,
+      "width": 512,
+      "height": 108,
+      "label": "الآية 11",
+      "color": "#eab308"
+    },
+    {
+      "surah": 89,
+      "ayah": 12,
+      "x": 190,
+      "y": 763,
+      "width": 506,
+      "height": 108,
+      "label": "الآية 12",
+      "color": "#eab308"
+    },
+    {
+      "surah": 89,
+      "ayah": 13,
+      "x": 55,
+      "y": 763,
+      "width": 135,
+      "height": 108,
+      "label": "الآية 13",
+      "color": "#eab308"
+    },
+    {
+      "surah": 89,
+      "ayah": 13,
+      "x": 546,
+      "y": 885,
+      "width": 661,
+      "height": 108,
+      "label": "الآية 13",
+      "color": "#eab308"
+    },
+    {
+      "surah": 89,
+      "ayah": 14,
+      "x": 133,
+      "y": 885,
+      "width": 413,
+      "height": 108,
+      "label": "الآية 14",
+      "color": "#eab308"
+    },
+    {
+      "surah": 89,
+      "ayah": 15,
+      "x": 57,
+      "y": 885,
+      "width": 76,
+      "height": 108,
+      "label": "الآية 15",
+      "color": "#eab308"
+    },
+    {
+      "surah": 89,
+      "ayah": 15,
+      "x": 293,
+      "y": 1047,
+      "width": 911,
+      "height": 58,
+      "label": "الآية 15",
+      "color": "#eab308"
+    },
+    {
+      "surah": 89,
+      "ayah": 16,
+      "x": 49,
+      "y": 1047,
+      "width": 244,
+      "height": 58,
+      "label": "الآية 16",
+      "color": "#eab308"
+    },
+    {
+      "surah": 89,
+      "ayah": 16,
+      "x": 1127,
+      "y": 1120,
+      "width": 76,
+      "height": 101,
+      "label": "الآية 16",
+      "color": "#eab308"
+    },
+    {
+      "surah": 89,
+      "ayah": 17,
+      "x": 331,
+      "y": 1120,
+      "width": 796,
+      "height": 101,
+      "label": "الآية 17",
+      "color": "#eab308"
+    },
+    {
+      "surah": 89,
+      "ayah": 18,
+      "x": 55,
+      "y": 1120,
+      "width": 276,
+      "height": 101,
+      "label": "الآية 18",
+      "color": "#eab308"
+    },
+    {
+      "surah": 89,
+      "ayah": 19,
+      "x": 593,
+      "y": 1221,
+      "width": 612,
+      "height": 115,
+      "label": "الآية 19",
+      "color": "#eab308"
+    },
+    {
+      "surah": 89,
+      "ayah": 20,
+      "x": 56,
+      "y": 1221,
+      "width": 537,
+      "height": 115,
+      "label": "الآية 20",
+      "color": "#eab308"
+    },
+    {
+      "surah": 89,
+      "ayah": 20,
+      "x": 904,
+      "y": 1344,
+      "width": 301,
+      "height": 112,
+      "label": "الآية 20",
+      "color": "#eab308"
+    },
+    {
+      "surah": 89,
+      "ayah": 21,
+      "x": 58,
+      "y": 1344,
+      "width": 846,
+      "height": 112,
+      "label": "الآية 21",
+      "color": "#eab308"
+    },
+    {
+      "surah": 89,
+      "ayah": 22,
+      "x": 685,
+      "y": 1461,
+      "width": 521,
+      "height": 106,
+      "label": "الآية 22",
+      "color": "#eab308"
+    },
+    {
+      "surah": 89,
+      "ayah": 23,
+      "x": 54,
+      "y": 1461,
+      "width": 631,
+      "height": 106,
+      "label": "الآية 23",
+      "color": "#eab308"
+    },
+    {
+      "surah": 89,
+      "ayah": 23,
+      "x": 1053,
+      "y": 1576,
+      "width": 153,
+      "height": 117,
+      "label": "الآية 23",
+      "color": "#eab308"
+    },
+    {
+      "surah": 89,
+      "ayah": 24,
+      "x": 334,
+      "y": 1576,
+      "width": 719,
+      "height": 117,
+      "label": "الآية 24",
+      "color": "#eab308"
+    },
+    {
+      "surah": 89,
+      "ayah": 25,
+      "x": 55,
+      "y": 1576,
+      "width": 279,
+      "height": 117,
+      "label": "الآية 25",
+      "color": "#eab308"
+    },
+    {
+      "surah": 89,
+      "ayah": 25,
+      "x": 866,
+      "y": 1711,
+      "width": 340,
+      "height": 113,
+      "label": "الآية 25",
+      "color": "#eab308"
+    },
+    {
+      "surah": 89,
+      "ayah": 26,
+      "x": 57,
+      "y": 1711,
+      "width": 809,
+      "height": 113,
+      "label": "الآية 26",
+      "color": "#eab308"
+    }
+  ],
+  "/pages/591.jpg": [
+    {
+      "surah": 87,
+      "ayah": 16,
+      "x": 596,
+      "y": 77,
+      "width": 610,
+      "height": 112,
+      "label": "الآية 16",
+      "color": "#eab308"
+    },
+    {
+      "surah": 87,
+      "ayah": 17,
+      "x": 113,
+      "y": 77,
+      "width": 483,
+      "height": 112,
+      "label": "الآية 17",
+      "color": "#eab308"
+    },
+    {
+      "surah": 87,
+      "ayah": 18,
+      "x": 54,
+      "y": 77,
+      "width": 59,
+      "height": 112,
+      "label": "الآية 18",
+      "color": "#eab308"
+    },
+    {
+      "surah": 87,
+      "ayah": 18,
+      "x": 591,
+      "y": 194,
+      "width": 614,
+      "height": 109,
+      "label": "الآية 18",
+      "color": "#eab308"
+    },
+    {
+      "surah": 87,
+      "ayah": 19,
+      "x": 74,
+      "y": 194,
+      "width": 517,
+      "height": 109,
+      "label": "الآية 19",
+      "color": "#eab308"
+    },
+    {
+      "surah": 88,
+      "ayah": 1,
+      "x": 570,
+      "y": 542,
+      "width": 636,
+      "height": 104,
+      "label": "الآية 1",
+      "color": "#eab308"
+    },
+    {
+      "surah": 88,
+      "ayah": 2,
+      "x": 58,
+      "y": 542,
+      "width": 512,
+      "height": 104,
+      "label": "الآية 2",
+      "color": "#eab308"
+    },
+    {
+      "surah": 88,
+      "ayah": 3,
+      "x": 887,
+      "y": 648,
+      "width": 317,
+      "height": 115,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 88,
+      "ayah": 4,
+      "x": 407,
+      "y": 648,
+      "width": 480,
+      "height": 115,
+      "label": "الآية 4",
+      "color": "#eab308"
+    },
+    {
+      "surah": 88,
+      "ayah": 5,
+      "x": 55,
+      "y": 648,
+      "width": 352,
+      "height": 115,
+      "label": "الآية 5",
+      "color": "#eab308"
+    },
+    {
+      "surah": 88,
+      "ayah": 6,
+      "x": 554,
+      "y": 768,
+      "width": 652,
+      "height": 112,
+      "label": "الآية 6",
+      "color": "#eab308"
+    },
+    {
+      "surah": 88,
+      "ayah": 7,
+      "x": 56,
+      "y": 768,
+      "width": 498,
+      "height": 112,
+      "label": "الآية 7",
+      "color": "#eab308"
+    },
+    {
+      "surah": 88,
+      "ayah": 8,
+      "x": 622,
+      "y": 891,
+      "width": 584,
+      "height": 116,
+      "label": "الآية 8",
+      "color": "#eab308"
+    },
+    {
+      "surah": 88,
+      "ayah": 9,
+      "x": 349,
+      "y": 891,
+      "width": 273,
+      "height": 116,
+      "label": "الآية 9",
+      "color": "#eab308"
+    },
+    {
+      "surah": 88,
+      "ayah": 10,
+      "x": 53,
+      "y": 891,
+      "width": 296,
+      "height": 116,
+      "label": "الآية 10",
+      "color": "#eab308"
+    },
+    {
+      "surah": 88,
+      "ayah": 11,
+      "x": 709,
+      "y": 1007,
+      "width": 496,
+      "height": 111,
+      "label": "الآية 11",
+      "color": "#eab308"
+    },
+    {
+      "surah": 88,
+      "ayah": 12,
+      "x": 362,
+      "y": 1007,
+      "width": 347,
+      "height": 111,
+      "label": "الآية 12",
+      "color": "#eab308"
+    },
+    {
+      "surah": 88,
+      "ayah": 13,
+      "x": 59,
+      "y": 1007,
+      "width": 303,
+      "height": 111,
+      "label": "الآية 13",
+      "color": "#eab308"
+    },
+    {
+      "surah": 88,
+      "ayah": 14,
+      "x": 678,
+      "y": 1118,
+      "width": 528,
+      "height": 108,
+      "label": "الآية 14",
+      "color": "#eab308"
+    },
+    {
+      "surah": 88,
+      "ayah": 15,
+      "x": 285,
+      "y": 1118,
+      "width": 393,
+      "height": 108,
+      "label": "الآية 15",
+      "color": "#eab308"
+    },
+    {
+      "surah": 88,
+      "ayah": 16,
+      "x": 52,
+      "y": 1118,
+      "width": 233,
+      "height": 108,
+      "label": "الآية 16",
+      "color": "#eab308"
+    },
+    {
+      "surah": 88,
+      "ayah": 17,
+      "x": 378,
+      "y": 1240,
+      "width": 827,
+      "height": 103,
+      "label": "الآية 17",
+      "color": "#eab308"
+    },
+    {
+      "surah": 88,
+      "ayah": 18,
+      "x": 54,
+      "y": 1240,
+      "width": 324,
+      "height": 103,
+      "label": "الآية 18",
+      "color": "#eab308"
+    },
+    {
+      "surah": 88,
+      "ayah": 18,
+      "x": 1007,
+      "y": 1357,
+      "width": 196,
+      "height": 102,
+      "label": "الآية 18",
+      "color": "#eab308"
+    },
+    {
+      "surah": 88,
+      "ayah": 19,
+      "x": 418,
+      "y": 1357,
+      "width": 589,
+      "height": 102,
+      "label": "الآية 19",
+      "color": "#eab308"
+    },
+    {
+      "surah": 88,
+      "ayah": 20,
+      "x": 56,
+      "y": 1357,
+      "width": 362,
+      "height": 102,
+      "label": "الآية 20",
+      "color": "#eab308"
+    },
+    {
+      "surah": 88,
+      "ayah": 20,
+      "x": 937,
+      "y": 1469,
+      "width": 267,
+      "height": 112,
+      "label": "الآية 20",
+      "color": "#eab308"
+    },
+    {
+      "surah": 88,
+      "ayah": 21,
+      "x": 327,
+      "y": 1469,
+      "width": 610,
+      "height": 112,
+      "label": "الآية 21",
+      "color": "#eab308"
+    },
+    {
+      "surah": 88,
+      "ayah": 22,
+      "x": 55,
+      "y": 1469,
+      "width": 272,
+      "height": 112,
+      "label": "الآية 22",
+      "color": "#eab308"
+    },
+    {
+      "surah": 88,
+      "ayah": 22,
+      "x": 930,
+      "y": 1585,
+      "width": 277,
+      "height": 114,
+      "label": "الآية 22",
+      "color": "#eab308"
+    },
+    {
+      "surah": 88,
+      "ayah": 23,
+      "x": 457,
+      "y": 1585,
+      "width": 473,
+      "height": 114,
+      "label": "الآية 23",
+      "color": "#eab308"
+    },
+    {
+      "surah": 88,
+      "ayah": 24,
+      "x": 54,
+      "y": 1585,
+      "width": 403,
+      "height": 114,
+      "label": "الآية 24",
+      "color": "#eab308"
+    },
+    {
+      "surah": 88,
+      "ayah": 24,
+      "x": 964,
+      "y": 1707,
+      "width": 240,
+      "height": 106,
+      "label": "الآية 24",
+      "color": "#eab308"
+    },
+    {
+      "surah": 88,
+      "ayah": 25,
+      "x": 571,
+      "y": 1707,
+      "width": 393,
+      "height": 106,
+      "label": "الآية 25",
+      "color": "#eab308"
+    },
+    {
+      "surah": 88,
+      "ayah": 26,
+      "x": 57,
+      "y": 1707,
+      "width": 514,
+      "height": 106,
+      "label": "الآية 26",
+      "color": "#eab308"
+    },
+    {
+      "surah": 88,
+      "ayah": 0,
+      "x": 150,
+      "y": 452,
+      "width": 813,
+      "height": 90,
+      "label": "البسملة",
+      "color": "#eab308"
+    }
+  ],
+  "/pages/590.jpg": [
+    {
+      "surah": 86,
+      "ayah": 0,
+      "x": 290,
+      "y": 81,
+      "width": 671,
+      "height": 88,
+      "label": "البسملة",
+      "color": "#eab308"
+    },
+    {
+      "surah": 86,
+      "ayah": 1,
+      "x": 884,
+      "y": 177,
+      "width": 327,
+      "height": 110,
+      "label": "الآية 1",
+      "color": "#eab308"
+    },
+    {
+      "surah": 86,
+      "ayah": 2,
+      "x": 472,
+      "y": 177,
+      "width": 406,
+      "height": 110,
+      "label": "الآية 2",
+      "color": "#eab308"
+    },
+    {
+      "surah": 86,
+      "ayah": 3,
+      "x": 171,
+      "y": 177,
+      "width": 295,
+      "height": 110,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 86,
+      "ayah": 4,
+      "x": 101,
+      "y": 177,
+      "width": 64,
+      "height": 110,
+      "label": "الآية 4",
+      "color": "#eab308"
+    },
+    {
+      "surah": 86,
+      "ayah": 4,
+      "x": 779,
+      "y": 287,
+      "width": 427,
+      "height": 107,
+      "label": "الآية 4",
+      "color": "#eab308"
+    },
+    {
+      "surah": 86,
+      "ayah": 5,
+      "x": 201,
+      "y": 287,
+      "width": 578,
+      "height": 107,
+      "label": "الآية 5",
+      "color": "#eab308"
+    },
+    {
+      "surah": 86,
+      "ayah": 6,
+      "x": 56,
+      "y": 287,
+      "width": 145,
+      "height": 107,
+      "label": "الآية 6",
+      "color": "#eab308"
+    },
+    {
+      "surah": 86,
+      "ayah": 6,
+      "x": 1045,
+      "y": 412,
+      "width": 161,
+      "height": 100,
+      "label": "الآية 6",
+      "color": "#eab308"
+    },
+    {
+      "surah": 86,
+      "ayah": 7,
+      "x": 384,
+      "y": 412,
+      "width": 661,
+      "height": 100,
+      "label": "الآية 7",
+      "color": "#eab308"
+    },
+    {
+      "surah": 86,
+      "ayah": 8,
+      "x": 54,
+      "y": 412,
+      "width": 330,
+      "height": 100,
+      "label": "الآية 8",
+      "color": "#eab308"
+    },
+    {
+      "surah": 86,
+      "ayah": 9,
+      "x": 868,
+      "y": 528,
+      "width": 339,
+      "height": 100,
+      "label": "الآية 9",
+      "color": "#eab308"
+    },
+    {
+      "surah": 86,
+      "ayah": 10,
+      "x": 372,
+      "y": 528,
+      "width": 496,
+      "height": 100,
+      "label": "الآية 10",
+      "color": "#eab308"
+    },
+    {
+      "surah": 86,
+      "ayah": 11,
+      "x": 52,
+      "y": 528,
+      "width": 320,
+      "height": 100,
+      "label": "الآية 11",
+      "color": "#eab308"
+    },
+    {
+      "surah": 86,
+      "ayah": 12,
+      "x": 692,
+      "y": 639,
+      "width": 514,
+      "height": 103,
+      "label": "الآية 12",
+      "color": "#eab308"
+    },
+    {
+      "surah": 86,
+      "ayah": 13,
+      "x": 355,
+      "y": 639,
+      "width": 337,
+      "height": 103,
+      "label": "الآية 13",
+      "color": "#eab308"
+    },
+    {
+      "surah": 86,
+      "ayah": 14,
+      "x": 291,
+      "y": 639,
+      "width": 64,
+      "height": 103,
+      "label": "الآية 14",
+      "color": "#eab308"
+    },
+    {
+      "surah": 86,
+      "ayah": 15,
+      "x": 55,
+      "y": 639,
+      "width": 236,
+      "height": 103,
+      "label": "الآية 15",
+      "color": "#eab308"
+    },
+    {
+      "surah": 86,
+      "ayah": 15,
+      "x": 787,
+      "y": 751,
+      "width": 419,
+      "height": 108,
+      "label": "الآية 15",
+      "color": "#eab308"
+    },
+    {
+      "surah": 86,
+      "ayah": 16,
+      "x": 518,
+      "y": 751,
+      "width": 269,
+      "height": 108,
+      "label": "الآية 16",
+      "color": "#eab308"
+    },
+    {
+      "surah": 86,
+      "ayah": 17,
+      "x": 52,
+      "y": 751,
+      "width": 466,
+      "height": 108,
+      "label": "الآية 17",
+      "color": "#eab308"
+    },
+    {
+      "surah": 87,
+      "ayah": 0,
+      "x": 308,
+      "y": 1026,
+      "width": 656,
+      "height": 86,
+      "label": "البسملة",
+      "color": "#eab308"
+    },
+    {
+      "surah": 87,
+      "ayah": 1,
+      "x": 642,
+      "y": 1129,
+      "width": 564,
+      "height": 95,
+      "label": "الآية 1",
+      "color": "#eab308"
+    },
+    {
+      "surah": 87,
+      "ayah": 2,
+      "x": 250,
+      "y": 1129,
+      "width": 392,
+      "height": 95,
+      "label": "الآية 2",
+      "color": "#eab308"
+    },
+    {
+      "surah": 87,
+      "ayah": 3,
+      "x": 54,
+      "y": 1129,
+      "width": 196,
+      "height": 95,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 87,
+      "ayah": 3,
+      "x": 1134,
+      "y": 1238,
+      "width": 76,
+      "height": 107,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 87,
+      "ayah": 4,
+      "x": 687,
+      "y": 1238,
+      "width": 447,
+      "height": 107,
+      "label": "الآية 4",
+      "color": "#eab308"
+    },
+    {
+      "surah": 87,
+      "ayah": 5,
+      "x": 244,
+      "y": 1238,
+      "width": 443,
+      "height": 107,
+      "label": "الآية 5",
+      "color": "#eab308"
+    },
+    {
+      "surah": 87,
+      "ayah": 6,
+      "x": 57,
+      "y": 1238,
+      "width": 187,
+      "height": 107,
+      "label": "الآية 6",
+      "color": "#eab308"
+    },
+    {
+      "surah": 87,
+      "ayah": 6,
+      "x": 929,
+      "y": 1347,
+      "width": 277,
+      "height": 112,
+      "label": "الآية 6",
+      "color": "#eab308"
+    },
+    {
+      "surah": 87,
+      "ayah": 7,
+      "x": 368,
+      "y": 1347,
+      "width": 561,
+      "height": 112,
+      "label": "الآية 7",
+      "color": "#eab308"
+    },
+    {
+      "surah": 87,
+      "ayah": 8,
+      "x": 56,
+      "y": 1347,
+      "width": 312,
+      "height": 112,
+      "label": "الآية 8",
+      "color": "#eab308"
+    },
+    {
+      "surah": 87,
+      "ayah": 8,
+      "x": 982,
+      "y": 1465,
+      "width": 222,
+      "height": 119,
+      "label": "الآية 8",
+      "color": "#eab308"
+    },
+    {
+      "surah": 87,
+      "ayah": 9,
+      "x": 468,
+      "y": 1465,
+      "width": 514,
+      "height": 119,
+      "label": "الآية 9",
+      "color": "#eab308"
+    },
+    {
+      "surah": 87,
+      "ayah": 10,
+      "x": 56,
+      "y": 1465,
+      "width": 412,
+      "height": 119,
+      "label": "الآية 10",
+      "color": "#eab308"
+    },
+    {
+      "surah": 87,
+      "ayah": 11,
+      "x": 802,
+      "y": 1590,
+      "width": 405,
+      "height": 105,
+      "label": "الآية 11",
+      "color": "#eab308"
+    },
+    {
+      "surah": 87,
+      "ayah": 12,
+      "x": 210,
+      "y": 1590,
+      "width": 592,
+      "height": 105,
+      "label": "الآية 12",
+      "color": "#eab308"
+    },
+    {
+      "surah": 87,
+      "ayah": 13,
+      "x": 53,
+      "y": 1590,
+      "width": 157,
+      "height": 105,
+      "label": "الآية 13",
+      "color": "#eab308"
+    },
+    {
+      "surah": 87,
+      "ayah": 13,
+      "x": 903,
+      "y": 1704,
+      "width": 306,
+      "height": 112,
+      "label": "الآية 13",
+      "color": "#eab308"
+    },
+    {
+      "surah": 87,
+      "ayah": 14,
+      "x": 521,
+      "y": 1704,
+      "width": 382,
+      "height": 112,
+      "label": "الآية 14",
+      "color": "#eab308"
+    },
+    {
+      "surah": 87,
+      "ayah": 15,
+      "x": 57,
+      "y": 1704,
+      "width": 464,
+      "height": 112,
+      "label": "الآية 15",
+      "color": "#eab308"
+    }
+  ],
+  "/pages/589.jpg": [
+    {
+      "surah": 85,
+      "ayah": 0,
+      "x": 308,
+      "y": 220,
+      "width": 655,
+      "height": 85,
+      "label": "البسملة",
+      "color": "#eab308"
+    },
+    {
+      "surah": 85,
+      "ayah": 1,
+      "x": 750,
+      "y": 315,
+      "width": 455,
+      "height": 94,
+      "label": "الآية 1",
+      "color": "#eab308"
+    },
+    {
+      "surah": 85,
+      "ayah": 2,
+      "x": 372,
+      "y": 315,
+      "width": 378,
+      "height": 94,
+      "label": "الآية 2",
+      "color": "#eab308"
+    },
+    {
+      "surah": 85,
+      "ayah": 3,
+      "x": 54,
+      "y": 315,
+      "width": 318,
+      "height": 94,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 85,
+      "ayah": 3,
+      "x": 1128,
+      "y": 423,
+      "width": 78,
+      "height": 102,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 85,
+      "ayah": 4,
+      "x": 641,
+      "y": 423,
+      "width": 487,
+      "height": 102,
+      "label": "الآية 4",
+      "color": "#eab308"
+    },
+    {
+      "surah": 85,
+      "ayah": 5,
+      "x": 209,
+      "y": 423,
+      "width": 432,
+      "height": 102,
+      "label": "الآية 5",
+      "color": "#eab308"
+    },
+    {
+      "surah": 85,
+      "ayah": 6,
+      "x": 54,
+      "y": 423,
+      "width": 155,
+      "height": 102,
+      "label": "الآية 6",
+      "color": "#eab308"
+    },
+    {
+      "surah": 85,
+      "ayah": 6,
+      "x": 1032,
+      "y": 533,
+      "width": 173,
+      "height": 106,
+      "label": "الآية 6",
+      "color": "#eab308"
+    },
+    {
+      "surah": 85,
+      "ayah": 7,
+      "x": 240,
+      "y": 533,
+      "width": 792,
+      "height": 106,
+      "label": "الآية 7",
+      "color": "#eab308"
+    },
+    {
+      "surah": 85,
+      "ayah": 8,
+      "x": 54,
+      "y": 533,
+      "width": 186,
+      "height": 106,
+      "label": "الآية 8",
+      "color": "#eab308"
+    },
+    {
+      "surah": 85,
+      "ayah": 8,
+      "x": 55,
+      "y": 651,
+      "width": 1157,
+      "height": 106,
+      "label": "الآية 8",
+      "color": "#eab308"
+    },
+    {
+      "surah": 85,
+      "ayah": 9,
+      "x": 145,
+      "y": 761,
+      "width": 1059,
+      "height": 110,
+      "label": "الآية 9",
+      "color": "#eab308"
+    },
+    {
+      "surah": 85,
+      "ayah": 10,
+      "x": 53,
+      "y": 761,
+      "width": 92,
+      "height": 110,
+      "label": "الآية 10",
+      "color": "#eab308"
+    },
+    {
+      "surah": 85,
+      "ayah": 10,
+      "x": 53,
+      "y": 887,
+      "width": 1151,
+      "height": 105,
+      "label": "الآية 10",
+      "color": "#eab308"
+    },
+    {
+      "surah": 85,
+      "ayah": 10,
+      "x": 848,
+      "y": 999,
+      "width": 356,
+      "height": 99,
+      "label": "الآية 10",
+      "color": "#eab308"
+    },
+    {
+      "surah": 85,
+      "ayah": 11,
+      "x": 55,
+      "y": 999,
+      "width": 793,
+      "height": 99,
+      "label": "الآية 11",
+      "color": "#eab308"
+    },
+    {
+      "surah": 85,
+      "ayah": 11,
+      "x": 153,
+      "y": 1098,
+      "width": 1054,
+      "height": 112,
+      "label": "الآية 11",
+      "color": "#eab308"
+    },
+    {
+      "surah": 85,
+      "ayah": 12,
+      "x": 52,
+      "y": 1098,
+      "width": 101,
+      "height": 112,
+      "label": "الآية 12",
+      "color": "#eab308"
+    },
+    {
+      "surah": 85,
+      "ayah": 12,
+      "x": 840,
+      "y": 1216,
+      "width": 364,
+      "height": 114,
+      "label": "الآية 12",
+      "color": "#eab308"
+    },
+    {
+      "surah": 85,
+      "ayah": 13,
+      "x": 376,
+      "y": 1216,
+      "width": 464,
+      "height": 114,
+      "label": "الآية 13",
+      "color": "#eab308"
+    },
+    {
+      "surah": 85,
+      "ayah": 14,
+      "x": 53,
+      "y": 1216,
+      "width": 323,
+      "height": 114,
+      "label": "الآية 14",
+      "color": "#eab308"
+    },
+    {
+      "surah": 85,
+      "ayah": 15,
+      "x": 699,
+      "y": 1339,
+      "width": 507,
+      "height": 110,
+      "label": "الآية 15",
+      "color": "#eab308"
+    },
+    {
+      "surah": 85,
+      "ayah": 16,
+      "x": 477,
+      "y": 1339,
+      "width": 222,
+      "height": 110,
+      "label": "الآية 16",
+      "color": "#eab308"
+    },
+    {
+      "surah": 85,
+      "ayah": 17,
+      "x": 54,
+      "y": 1339,
+      "width": 423,
+      "height": 110,
+      "label": "الآية 17",
+      "color": "#eab308"
+    },
+    {
+      "surah": 85,
+      "ayah": 17,
+      "x": 1130,
+      "y": 1450,
+      "width": 80,
+      "height": 117,
+      "label": "الآية 17",
+      "color": "#eab308"
+    },
+    {
+      "surah": 85,
+      "ayah": 18,
+      "x": 799,
+      "y": 1450,
+      "width": 325,
+      "height": 117,
+      "label": "الآية 18",
+      "color": "#eab308"
+    },
+    {
+      "surah": 85,
+      "ayah": 19,
+      "x": 202,
+      "y": 1450,
+      "width": 591,
+      "height": 117,
+      "label": "الآية 19",
+      "color": "#eab308"
+    },
+    {
+      "surah": 85,
+      "ayah": 20,
+      "x": 46,
+      "y": 1450,
+      "width": 150,
+      "height": 117,
+      "label": "الآية 20",
+      "color": "#eab308"
+    },
+    {
+      "surah": 85,
+      "ayah": 20,
+      "x": 875,
+      "y": 1567,
+      "width": 332,
+      "height": 113,
+      "label": "الآية 20",
+      "color": "#eab308"
+    },
+    {
+      "surah": 85,
+      "ayah": 21,
+      "x": 380,
+      "y": 1567,
+      "width": 495,
+      "height": 113,
+      "label": "الآية 21",
+      "color": "#eab308"
+    },
+    {
+      "surah": 85,
+      "ayah": 22,
+      "x": 58,
+      "y": 1567,
+      "width": 322,
+      "height": 113,
+      "label": "الآية 22",
+      "color": "#eab308"
+    }
+  ],
+  "/pages/581.jpg": [
+    {
+      "surah": 78,
+      "ayah": 1,
+      "x": 803,
+      "y": 318,
+      "width": 403,
+      "height": 101,
+      "label": "الآية 1",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 2,
+      "x": 399,
+      "y": 318,
+      "width": 404,
+      "height": 101,
+      "label": "الآية 2",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 3,
+      "x": 54,
+      "y": 318,
+      "width": 345,
+      "height": 101,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 4,
+      "x": 861,
+      "y": 430,
+      "width": 345,
+      "height": 102,
+      "label": "الآية 4",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 5,
+      "x": 497,
+      "y": 430,
+      "width": 364,
+      "height": 102,
+      "label": "الآية 5",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 6,
+      "x": 58,
+      "y": 430,
+      "width": 439,
+      "height": 102,
+      "label": "الآية 6",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 7,
+      "x": 859,
+      "y": 541,
+      "width": 344,
+      "height": 104,
+      "label": "الآية 7",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 8,
+      "x": 448,
+      "y": 541,
+      "width": 411,
+      "height": 104,
+      "label": "الآية 8",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 9,
+      "x": 54,
+      "y": 541,
+      "width": 394,
+      "height": 104,
+      "label": "الآية 9",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 9,
+      "x": 1124,
+      "y": 667,
+      "width": 78,
+      "height": 99,
+      "label": "الآية 9",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 10,
+      "x": 537,
+      "y": 667,
+      "width": 587,
+      "height": 99,
+      "label": "الآية 10",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 11,
+      "x": 195,
+      "y": 667,
+      "width": 342,
+      "height": 99,
+      "label": "الآية 11",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 12,
+      "x": 52,
+      "y": 667,
+      "width": 143,
+      "height": 99,
+      "label": "الآية 12",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 12,
+      "x": 734,
+      "y": 774,
+      "width": 471,
+      "height": 108,
+      "label": "الآية 12",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 13,
+      "x": 214,
+      "y": 774,
+      "width": 520,
+      "height": 108,
+      "label": "الآية 13",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 14,
+      "x": 52,
+      "y": 774,
+      "width": 162,
+      "height": 108,
+      "label": "الآية 14",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 14,
+      "x": 537,
+      "y": 896,
+      "width": 667,
+      "height": 116,
+      "label": "الآية 14",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 15,
+      "x": 202,
+      "y": 896,
+      "width": 335,
+      "height": 116,
+      "label": "الآية 15",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 16,
+      "x": 51,
+      "y": 896,
+      "width": 151,
+      "height": 116,
+      "label": "الآية 16",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 16,
+      "x": 1029,
+      "y": 1012,
+      "width": 176,
+      "height": 106,
+      "label": "الآية 16",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 17,
+      "x": 425,
+      "y": 1012,
+      "width": 604,
+      "height": 106,
+      "label": "الآية 17",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 18,
+      "x": 56,
+      "y": 1012,
+      "width": 369,
+      "height": 106,
+      "label": "الآية 18",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 18,
+      "x": 869,
+      "y": 1122,
+      "width": 337,
+      "height": 113,
+      "label": "الآية 18",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 19,
+      "x": 216,
+      "y": 1122,
+      "width": 653,
+      "height": 113,
+      "label": "الآية 19",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 20,
+      "x": 54,
+      "y": 1122,
+      "width": 162,
+      "height": 113,
+      "label": "الآية 20",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 20,
+      "x": 687,
+      "y": 1236,
+      "width": 518,
+      "height": 110,
+      "label": "الآية 20",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 21,
+      "x": 426,
+      "y": 1236,
+      "width": 261,
+      "height": 110,
+      "label": "الآية 21",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 22,
+      "x": 52,
+      "y": 1236,
+      "width": 374,
+      "height": 110,
+      "label": "الآية 22",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 22,
+      "x": 1035,
+      "y": 1350,
+      "width": 169,
+      "height": 109,
+      "label": "الآية 22",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 23,
+      "x": 624,
+      "y": 1350,
+      "width": 411,
+      "height": 109,
+      "label": "الآية 23",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 24,
+      "x": 55,
+      "y": 1350,
+      "width": 569,
+      "height": 109,
+      "label": "الآية 24",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 24,
+      "x": 1126,
+      "y": 1470,
+      "width": 80,
+      "height": 115,
+      "label": "الآية 24",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 25,
+      "x": 672,
+      "y": 1470,
+      "width": 454,
+      "height": 115,
+      "label": "الآية 25",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 26,
+      "x": 399,
+      "y": 1470,
+      "width": 273,
+      "height": 115,
+      "label": "الآية 26",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 27,
+      "x": 56,
+      "y": 1470,
+      "width": 343,
+      "height": 115,
+      "label": "الآية 27",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 27,
+      "x": 791,
+      "y": 1588,
+      "width": 415,
+      "height": 108,
+      "label": "الآية 27",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 28,
+      "x": 254,
+      "y": 1588,
+      "width": 537,
+      "height": 108,
+      "label": "الآية 28",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 29,
+      "x": 57,
+      "y": 1588,
+      "width": 197,
+      "height": 108,
+      "label": "الآية 29",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 29,
+      "x": 752,
+      "y": 1704,
+      "width": 454,
+      "height": 117,
+      "label": "الآية 29",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 30,
+      "x": 55,
+      "y": 1704,
+      "width": 697,
+      "height": 117,
+      "label": "الآية 30",
+      "color": "#eab308"
+    },
+    {
+      "surah": 78,
+      "ayah": 0,
+      "x": 308,
+      "y": 219,
+      "width": 883,
+      "height": 97,
+      "label": "البسملة",
+      "color": "#eab308"
+    }
+  ],
+  "/pages/583.jpg": [
+    {
+      "surah": 79,
+      "ayah": 16,
+      "x": 464,
+      "y": 76,
+      "width": 742,
+      "height": 110,
+      "label": "الآية 16",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 17,
+      "x": 58,
+      "y": 76,
+      "width": 406,
+      "height": 110,
+      "label": "الآية 17",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 18,
+      "x": 685,
+      "y": 193,
+      "width": 524,
+      "height": 105,
+      "label": "الآية 18",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 19,
+      "x": 156,
+      "y": 193,
+      "width": 523,
+      "height": 105,
+      "label": "الآية 19",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 20,
+      "x": 47,
+      "y": 193,
+      "width": 103,
+      "height": 105,
+      "label": "الآية 20",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 20,
+      "x": 720,
+      "y": 307,
+      "width": 485,
+      "height": 107,
+      "label": "الآية 20",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 21,
+      "x": 508,
+      "y": 307,
+      "width": 212,
+      "height": 107,
+      "label": "الآية 21",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 22,
+      "x": 190,
+      "y": 307,
+      "width": 318,
+      "height": 107,
+      "label": "الآية 22",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 23,
+      "x": 53,
+      "y": 307,
+      "width": 137,
+      "height": 107,
+      "label": "الآية 23",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 23,
+      "x": 934,
+      "y": 426,
+      "width": 270,
+      "height": 105,
+      "label": "الآية 23",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 24,
+      "x": 574,
+      "y": 426,
+      "width": 360,
+      "height": 105,
+      "label": "الآية 24",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 25,
+      "x": 52,
+      "y": 426,
+      "width": 522,
+      "height": 105,
+      "label": "الآية 25",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 25,
+      "x": 1086,
+      "y": 539,
+      "width": 122,
+      "height": 102,
+      "label": "الآية 25",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 26,
+      "x": 586,
+      "y": 539,
+      "width": 500,
+      "height": 102,
+      "label": "الآية 26",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 27,
+      "x": 52,
+      "y": 539,
+      "width": 534,
+      "height": 102,
+      "label": "الآية 27",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 27,
+      "x": 1131,
+      "y": 651,
+      "width": 76,
+      "height": 108,
+      "label": "الآية 27",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 28,
+      "x": 682,
+      "y": 651,
+      "width": 449,
+      "height": 108,
+      "label": "الآية 28",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 29,
+      "x": 54,
+      "y": 651,
+      "width": 628,
+      "height": 108,
+      "label": "الآية 29",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 30,
+      "x": 632,
+      "y": 772,
+      "width": 574,
+      "height": 100,
+      "label": "الآية 30",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 31,
+      "x": 57,
+      "y": 772,
+      "width": 575,
+      "height": 100,
+      "label": "الآية 31",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 32,
+      "x": 842,
+      "y": 881,
+      "width": 364,
+      "height": 106,
+      "label": "الآية 32",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 33,
+      "x": 383,
+      "y": 881,
+      "width": 459,
+      "height": 106,
+      "label": "الآية 33",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 34,
+      "x": 54,
+      "y": 881,
+      "width": 329,
+      "height": 106,
+      "label": "الآية 34",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 34,
+      "x": 965,
+      "y": 988,
+      "width": 239,
+      "height": 114,
+      "label": "الآية 34",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 35,
+      "x": 354,
+      "y": 988,
+      "width": 611,
+      "height": 114,
+      "label": "الآية 35",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 36,
+      "x": 52,
+      "y": 988,
+      "width": 302,
+      "height": 114,
+      "label": "الآية 36",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 36,
+      "x": 942,
+      "y": 1114,
+      "width": 262,
+      "height": 112,
+      "label": "الآية 36",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 37,
+      "x": 250,
+      "y": 1114,
+      "width": 692,
+      "height": 112,
+      "label": "الآية 37",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 38,
+      "x": 55,
+      "y": 1114,
+      "width": 195,
+      "height": 112,
+      "label": "الآية 38",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 38,
+      "x": 848,
+      "y": 1228,
+      "width": 357,
+      "height": 115,
+      "label": "الآية 38",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 39,
+      "x": 52,
+      "y": 1228,
+      "width": 796,
+      "height": 115,
+      "label": "الآية 39",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 39,
+      "x": 1125,
+      "y": 1343,
+      "width": 77,
+      "height": 105,
+      "label": "الآية 39",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 40,
+      "x": 638,
+      "y": 1343,
+      "width": 487,
+      "height": 105,
+      "label": "الآية 40",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 41,
+      "x": 56,
+      "y": 1343,
+      "width": 582,
+      "height": 105,
+      "label": "الآية 41",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 41,
+      "x": 1077,
+      "y": 1450,
+      "width": 134,
+      "height": 119,
+      "label": "الآية 41",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 42,
+      "x": 649,
+      "y": 1450,
+      "width": 428,
+      "height": 119,
+      "label": "الآية 42",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 43,
+      "x": 246,
+      "y": 1450,
+      "width": 403,
+      "height": 119,
+      "label": "الآية 43",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 44,
+      "x": 54,
+      "y": 1450,
+      "width": 192,
+      "height": 119,
+      "label": "الآية 44",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 44,
+      "x": 822,
+      "y": 1574,
+      "width": 383,
+      "height": 105,
+      "label": "الآية 44",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 45,
+      "x": 50,
+      "y": 1574,
+      "width": 431,
+      "height": 105,
+      "label": "الآية 45",
+      "color": "#eab308"
+    },
+    {
+      "surah": 79,
+      "ayah": 46,
+      "x": 481,
+      "y": 1574,
+      "width": 341,
+      "height": 105,
+      "label": "الآية 46",
+      "color": "#eab308"
+    }
+  ],
+  "/pages/585.jpg": [
+    {
+      "surah": 81,
+      "ayah": 0,
+      "x": 308,
+      "y": 216,
+      "width": 655,
+      "height": 86,
+      "label": "البسملة",
+      "color": "#eab308"
+    },
+    {
+      "surah": 81,
+      "ayah": 1,
+      "x": 853,
+      "y": 310,
+      "width": 352,
+      "height": 104,
+      "label": "الآية 1",
+      "color": "#eab308"
+    },
+    {
+      "surah": 81,
+      "ayah": 2,
+      "x": 275,
+      "y": 310,
+      "width": 578,
+      "height": 104,
+      "label": "الآية 2",
+      "color": "#eab308"
+    },
+    {
+      "surah": 81,
+      "ayah": 3,
+      "x": 55,
+      "y": 310,
+      "width": 220,
+      "height": 104,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 81,
+      "ayah": 3,
+      "x": 988,
+      "y": 434,
+      "width": 218,
+      "height": 95,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 81,
+      "ayah": 4,
+      "x": 483,
+      "y": 434,
+      "width": 505,
+      "height": 95,
+      "label": "الآية 4",
+      "color": "#eab308"
+    },
+    {
+      "surah": 81,
+      "ayah": 5,
+      "x": 55,
+      "y": 434,
+      "width": 428,
+      "height": 95,
+      "label": "الآية 5",
+      "color": "#eab308"
+    },
+    {
+      "surah": 81,
+      "ayah": 5,
+      "x": 1125,
+      "y": 544,
+      "width": 77,
+      "height": 103,
+      "label": "الآية 5",
+      "color": "#eab308"
+    },
+    {
+      "surah": 81,
+      "ayah": 6,
+      "x": 634,
+      "y": 544,
+      "width": 491,
+      "height": 103,
+      "label": "الآية 6",
+      "color": "#eab308"
+    },
+    {
+      "surah": 81,
+      "ayah": 7,
+      "x": 132,
+      "y": 544,
+      "width": 502,
+      "height": 103,
+      "label": "الآية 7",
+      "color": "#eab308"
+    },
+    {
+      "surah": 81,
+      "ayah": 8,
+      "x": 52,
+      "y": 544,
+      "width": 80,
+      "height": 103,
+      "label": "الآية 8",
+      "color": "#eab308"
+    },
+    {
+      "surah": 81,
+      "ayah": 8,
+      "x": 895,
+      "y": 659,
+      "width": 310,
+      "height": 106,
+      "label": "الآية 8",
+      "color": "#eab308"
+    },
+    {
+      "surah": 81,
+      "ayah": 9,
+      "x": 347,
+      "y": 659,
+      "width": 548,
+      "height": 106,
+      "label": "الآية 9",
+      "color": "#eab308"
+    },
+    {
+      "surah": 81,
+      "ayah": 10,
+      "x": 53,
+      "y": 659,
+      "width": 294,
+      "height": 106,
+      "label": "الآية 10",
+      "color": "#eab308"
+    },
+    {
+      "surah": 81,
+      "ayah": 10,
+      "x": 1126,
+      "y": 771,
+      "width": 76,
+      "height": 106,
+      "label": "الآية 10",
+      "color": "#eab308"
+    },
+    {
+      "surah": 81,
+      "ayah": 11,
+      "x": 689,
+      "y": 771,
+      "width": 437,
+      "height": 106,
+      "label": "الآية 11",
+      "color": "#eab308"
+    },
+    {
+      "surah": 81,
+      "ayah": 12,
+      "x": 55,
+      "y": 771,
+      "width": 634,
+      "height": 106,
+      "label": "الآية 12",
+      "color": "#eab308"
+    },
+    {
+      "surah": 81,
+      "ayah": 13,
+      "x": 993,
+      "y": 877,
+      "width": 212,
+      "height": 120,
+      "label": "الآية 13",
+      "color": "#eab308"
+    },
+    {
+      "surah": 81,
+      "ayah": 14,
+      "x": 450,
+      "y": 877,
+      "width": 543,
+      "height": 120,
+      "label": "الآية 14",
+      "color": "#eab308"
+    },
+    {
+      "surah": 81,
+      "ayah": 15,
+      "x": 60,
+      "y": 877,
+      "width": 390,
+      "height": 120,
+      "label": "الآية 15",
+      "color": "#eab308"
+    },
+    {
+      "surah": 81,
+      "ayah": 16,
+      "x": 839,
+      "y": 997,
+      "width": 368,
+      "height": 111,
+      "label": "الآية 16",
+      "color": "#eab308"
+    },
+    {
+      "surah": 81,
+      "ayah": 17,
+      "x": 428,
+      "y": 997,
+      "width": 411,
+      "height": 111,
+      "label": "الآية 17",
+      "color": "#eab308"
+    },
+    {
+      "surah": 81,
+      "ayah": 18,
+      "x": 56,
+      "y": 997,
+      "width": 372,
+      "height": 111,
+      "label": "الآية 18",
+      "color": "#eab308"
+    },
+    {
+      "surah": 81,
+      "ayah": 19,
+      "x": 745,
+      "y": 1118,
+      "width": 463,
+      "height": 102,
+      "label": "الآية 19",
+      "color": "#eab308"
+    },
+    {
+      "surah": 81,
+      "ayah": 20,
+      "x": 317,
+      "y": 1118,
+      "width": 428,
+      "height": 102,
+      "label": "الآية 20",
+      "color": "#eab308"
+    },
+    {
+      "surah": 81,
+      "ayah": 21,
+      "x": 55,
+      "y": 1118,
+      "width": 262,
+      "height": 102,
+      "label": "الآية 21",
+      "color": "#eab308"
+    },
+    {
+      "surah": 81,
+      "ayah": 21,
+      "x": 989,
+      "y": 1231,
+      "width": 218,
+      "height": 107,
+      "label": "الآية 21",
+      "color": "#eab308"
+    },
+    {
+      "surah": 81,
+      "ayah": 22,
+      "x": 501,
+      "y": 1231,
+      "width": 488,
+      "height": 107,
+      "label": "الآية 22",
+      "color": "#eab308"
+    },
+    {
+      "surah": 81,
+      "ayah": 23,
+      "x": 55,
+      "y": 1231,
+      "width": 446,
+      "height": 107,
+      "label": "الآية 23",
+      "color": "#eab308"
+    },
+    {
+      "surah": 81,
+      "ayah": 23,
+      "x": 1065,
+      "y": 1349,
+      "width": 139,
+      "height": 106,
+      "label": "الآية 23",
+      "color": "#eab308"
+    },
+    {
+      "surah": 81,
+      "ayah": 24,
+      "x": 521,
+      "y": 1349,
+      "width": 544,
+      "height": 106,
+      "label": "الآية 24",
+      "color": "#eab308"
+    },
+    {
+      "surah": 81,
+      "ayah": 25,
+      "x": 51,
+      "y": 1349,
+      "width": 470,
+      "height": 106,
+      "label": "الآية 25",
+      "color": "#eab308"
+    },
+    {
+      "surah": 81,
+      "ayah": 26,
+      "x": 843,
+      "y": 1456,
+      "width": 363,
+      "height": 112,
+      "label": "الآية 26",
+      "color": "#eab308"
+    },
+    {
+      "surah": 81,
+      "ayah": 27,
+      "x": 312,
+      "y": 1456,
+      "width": 531,
+      "height": 112,
+      "label": "الآية 27",
+      "color": "#eab308"
+    },
+    {
+      "surah": 81,
+      "ayah": 28,
+      "x": 75,
+      "y": 1456,
+      "width": 237,
+      "height": 112,
+      "label": "الآية 28",
+      "color": "#eab308"
+    },
+    {
+      "surah": 81,
+      "ayah": 28,
+      "x": 985,
+      "y": 1573,
+      "width": 219,
+      "height": 106,
+      "label": "الآية 28",
+      "color": "#eab308"
+    },
+    {
+      "surah": 81,
+      "ayah": 29,
+      "x": 57,
+      "y": 1573,
+      "width": 928,
+      "height": 106,
+      "label": "الآية 29",
+      "color": "#eab308"
+    }
+  ],
+  "/pages/586.jpg": [
+    {
+      "surah": 82,
+      "ayah": 0,
+      "x": 293,
+      "y": 84,
+      "width": 672,
+      "height": 88,
+      "label": "البسملة",
+      "color": "#eab308"
+    },
+    {
+      "surah": 82,
+      "ayah": 1,
+      "x": 815,
+      "y": 196,
+      "width": 392,
+      "height": 94,
+      "label": "الآية 1",
+      "color": "#eab308"
+    },
+    {
+      "surah": 82,
+      "ayah": 2,
+      "x": 333,
+      "y": 196,
+      "width": 482,
+      "height": 94,
+      "label": "الآية 2",
+      "color": "#eab308"
+    },
+    {
+      "surah": 82,
+      "ayah": 3,
+      "x": 55,
+      "y": 196,
+      "width": 278,
+      "height": 94,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 82,
+      "ayah": 3,
+      "x": 993,
+      "y": 308,
+      "width": 211,
+      "height": 98,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 82,
+      "ayah": 4,
+      "x": 542,
+      "y": 308,
+      "width": 451,
+      "height": 98,
+      "label": "الآية 4",
+      "color": "#eab308"
+    },
+    {
+      "surah": 82,
+      "ayah": 5,
+      "x": 56,
+      "y": 308,
+      "width": 486,
+      "height": 98,
+      "label": "الآية 5",
+      "color": "#eab308"
+    },
+    {
+      "surah": 82,
+      "ayah": 5,
+      "x": 879,
+      "y": 418,
+      "width": 327,
+      "height": 108,
+      "label": "الآية 5",
+      "color": "#eab308"
+    },
+    {
+      "surah": 82,
+      "ayah": 6,
+      "x": 157,
+      "y": 418,
+      "width": 722,
+      "height": 108,
+      "label": "الآية 6",
+      "color": "#eab308"
+    },
+    {
+      "surah": 82,
+      "ayah": 7,
+      "x": 55,
+      "y": 418,
+      "width": 102,
+      "height": 108,
+      "label": "الآية 7",
+      "color": "#eab308"
+    },
+    {
+      "surah": 82,
+      "ayah": 7,
+      "x": 619,
+      "y": 538,
+      "width": 589,
+      "height": 104,
+      "label": "الآية 7",
+      "color": "#eab308"
+    },
+    {
+      "surah": 82,
+      "ayah": 8,
+      "x": 58,
+      "y": 538,
+      "width": 561,
+      "height": 104,
+      "label": "الآية 8",
+      "color": "#eab308"
+    },
+    {
+      "surah": 82,
+      "ayah": 9,
+      "x": 688,
+      "y": 650,
+      "width": 519,
+      "height": 112,
+      "label": "الآية 9",
+      "color": "#eab308"
+    },
+    {
+      "surah": 82,
+      "ayah": 10,
+      "x": 260,
+      "y": 650,
+      "width": 428,
+      "height": 112,
+      "label": "الآية 10",
+      "color": "#eab308"
+    },
+    {
+      "surah": 82,
+      "ayah": 11,
+      "x": 55,
+      "y": 650,
+      "width": 205,
+      "height": 112,
+      "label": "الآية 11",
+      "color": "#eab308"
+    },
+    {
+      "surah": 82,
+      "ayah": 11,
+      "x": 1124,
+      "y": 770,
+      "width": 82,
+      "height": 105,
+      "label": "الآية 11",
+      "color": "#eab308"
+    },
+    {
+      "surah": 82,
+      "ayah": 12,
+      "x": 537,
+      "y": 770,
+      "width": 587,
+      "height": 105,
+      "label": "الآية 12",
+      "color": "#eab308"
+    },
+    {
+      "surah": 82,
+      "ayah": 13,
+      "x": 257,
+      "y": 770,
+      "width": 280,
+      "height": 105,
+      "label": "الآية 13",
+      "color": "#eab308"
+    },
+    {
+      "surah": 82,
+      "ayah": 14,
+      "x": 53,
+      "y": 770,
+      "width": 204,
+      "height": 105,
+      "label": "الآية 14",
+      "color": "#eab308"
+    },
+    {
+      "surah": 82,
+      "ayah": 14,
+      "x": 798,
+      "y": 893,
+      "width": 408,
+      "height": 104,
+      "label": "الآية 14",
+      "color": "#eab308"
+    },
+    {
+      "surah": 82,
+      "ayah": 15,
+      "x": 337,
+      "y": 893,
+      "width": 461,
+      "height": 104,
+      "label": "الآية 15",
+      "color": "#eab308"
+    },
+    {
+      "surah": 82,
+      "ayah": 16,
+      "x": 56,
+      "y": 893,
+      "width": 281,
+      "height": 104,
+      "label": "الآية 16",
+      "color": "#eab308"
+    },
+    {
+      "surah": 82,
+      "ayah": 16,
+      "x": 1129,
+      "y": 1002,
+      "width": 76,
+      "height": 108,
+      "label": "الآية 16",
+      "color": "#eab308"
+    },
+    {
+      "surah": 82,
+      "ayah": 17,
+      "x": 547,
+      "y": 1002,
+      "width": 582,
+      "height": 108,
+      "label": "الآية 17",
+      "color": "#eab308"
+    },
+    {
+      "surah": 82,
+      "ayah": 18,
+      "x": 52,
+      "y": 1002,
+      "width": 495,
+      "height": 108,
+      "label": "الآية 18",
+      "color": "#eab308"
+    },
+    {
+      "surah": 82,
+      "ayah": 18,
+      "x": 1129,
+      "y": 1120,
+      "width": 78,
+      "height": 101,
+      "label": "الآية 18",
+      "color": "#eab308"
+    },
+    {
+      "surah": 82,
+      "ayah": 19,
+      "x": 58,
+      "y": 1120,
+      "width": 1071,
+      "height": 101,
+      "label": "الآية 19",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 1,
+      "x": 308,
+      "y": 1371,
+      "width": 656,
+      "height": 86,
+      "label": "الآية 1",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 1,
+      "x": 907,
+      "y": 1472,
+      "width": 297,
+      "height": 102,
+      "label": "الآية 1",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 2,
+      "x": 55,
+      "y": 1472,
+      "width": 852,
+      "height": 102,
+      "label": "الآية 2",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 3,
+      "x": 472,
+      "y": 1582,
+      "width": 733,
+      "height": 110,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 4,
+      "x": 55,
+      "y": 1582,
+      "width": 417,
+      "height": 110,
+      "label": "الآية 4",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 4,
+      "x": 892,
+      "y": 1701,
+      "width": 314,
+      "height": 115,
+      "label": "الآية 4",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 5,
+      "x": 634,
+      "y": 1701,
+      "width": 258,
+      "height": 115,
+      "label": "الآية 5",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 6,
+      "x": 59,
+      "y": 1701,
+      "width": 575,
+      "height": 115,
+      "label": "الآية 6",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 0,
+      "x": 56,
+      "y": 1232,
+      "width": 1144,
+      "height": 129,
+      "label": "البسملة",
+      "color": "#eab308"
+    }
+  ],
+  "/pages/587.jpg": [
+    {
+      "surah": 83,
+      "ayah": 7,
+      "x": 479,
+      "y": 78,
+      "width": 725,
+      "height": 115,
+      "label": "الآية 7",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 8,
+      "x": 249,
+      "y": 78,
+      "width": 230,
+      "height": 115,
+      "label": "الآية 8",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 9,
+      "x": 53,
+      "y": 78,
+      "width": 196,
+      "height": 115,
+      "label": "الآية 9",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 9,
+      "x": 946,
+      "y": 193,
+      "width": 259,
+      "height": 103,
+      "label": "الآية 9",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 10,
+      "x": 467,
+      "y": 193,
+      "width": 479,
+      "height": 103,
+      "label": "الآية 10",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 11,
+      "x": 54,
+      "y": 193,
+      "width": 413,
+      "height": 103,
+      "label": "الآية 11",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 12,
+      "x": 519,
+      "y": 296,
+      "width": 686,
+      "height": 116,
+      "label": "الآية 12",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 13,
+      "x": 54,
+      "y": 296,
+      "width": 465,
+      "height": 116,
+      "label": "الآية 13",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 13,
+      "x": 919,
+      "y": 425,
+      "width": 285,
+      "height": 102,
+      "label": "الآية 13",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 14,
+      "x": 298,
+      "y": 425,
+      "width": 621,
+      "height": 102,
+      "label": "الآية 14",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 15,
+      "x": 53,
+      "y": 425,
+      "width": 245,
+      "height": 102,
+      "label": "الآية 15",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 15,
+      "x": 597,
+      "y": 541,
+      "width": 607,
+      "height": 110,
+      "label": "الآية 15",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 16,
+      "x": 133,
+      "y": 541,
+      "width": 464,
+      "height": 110,
+      "label": "الآية 16",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 17,
+      "x": 53,
+      "y": 541,
+      "width": 80,
+      "height": 110,
+      "label": "الآية 17",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 17,
+      "x": 538,
+      "y": 658,
+      "width": 668,
+      "height": 108,
+      "label": "الآية 17",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 18,
+      "x": 56,
+      "y": 658,
+      "width": 482,
+      "height": 108,
+      "label": "الآية 18",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 18,
+      "x": 1125,
+      "y": 771,
+      "width": 78,
+      "height": 109,
+      "label": "الآية 18",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 19,
+      "x": 738,
+      "y": 771,
+      "width": 387,
+      "height": 109,
+      "label": "الآية 19",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 20,
+      "x": 347,
+      "y": 771,
+      "width": 391,
+      "height": 109,
+      "label": "الآية 20",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 21,
+      "x": 55,
+      "y": 771,
+      "width": 292,
+      "height": 109,
+      "label": "الآية 21",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 21,
+      "x": 1069,
+      "y": 896,
+      "width": 133,
+      "height": 97,
+      "label": "الآية 21",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 22,
+      "x": 671,
+      "y": 896,
+      "width": 398,
+      "height": 97,
+      "label": "الآية 22",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 23,
+      "x": 218,
+      "y": 896,
+      "width": 453,
+      "height": 97,
+      "label": "الآية 23",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 24,
+      "x": 54,
+      "y": 896,
+      "width": 164,
+      "height": 97,
+      "label": "الآية 24",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 24,
+      "x": 681,
+      "y": 1014,
+      "width": 523,
+      "height": 95,
+      "label": "الآية 24",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 25,
+      "x": 56,
+      "y": 1014,
+      "width": 625,
+      "height": 95,
+      "label": "الآية 25",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 26,
+      "x": 205,
+      "y": 1111,
+      "width": 1001,
+      "height": 110,
+      "label": "الآية 26",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 27,
+      "x": 63,
+      "y": 1111,
+      "width": 142,
+      "height": 110,
+      "label": "الآية 27",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 27,
+      "x": 928,
+      "y": 1245,
+      "width": 278,
+      "height": 95,
+      "label": "الآية 27",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 28,
+      "x": 279,
+      "y": 1245,
+      "width": 649,
+      "height": 95,
+      "label": "الآية 28",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 29,
+      "x": 55,
+      "y": 1245,
+      "width": 224,
+      "height": 95,
+      "label": "الآية 29",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 29,
+      "x": 341,
+      "y": 1356,
+      "width": 864,
+      "height": 106,
+      "label": "الآية 29",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 30,
+      "x": 53,
+      "y": 1356,
+      "width": 288,
+      "height": 106,
+      "label": "الآية 30",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 30,
+      "x": 924,
+      "y": 1473,
+      "width": 282,
+      "height": 106,
+      "label": "الآية 30",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 31,
+      "x": 58,
+      "y": 1473,
+      "width": 866,
+      "height": 106,
+      "label": "الآية 31",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 32,
+      "x": 390,
+      "y": 1579,
+      "width": 814,
+      "height": 109,
+      "label": "الآية 32",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 33,
+      "x": 53,
+      "y": 1579,
+      "width": 337,
+      "height": 109,
+      "label": "الآية 33",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 33,
+      "x": 923,
+      "y": 1688,
+      "width": 283,
+      "height": 122,
+      "label": "الآية 33",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 34,
+      "x": 56,
+      "y": 1688,
+      "width": 867,
+      "height": 122,
+      "label": "الآية 34",
+      "color": "#eab308"
+    }
+  ],
+  "/pages/588.jpg": [
+    {
+      "surah": 83,
+      "ayah": 35,
+      "x": 641,
+      "y": 68,
+      "width": 566,
+      "height": 105,
+      "label": "الآية 35",
+      "color": "#eab308"
+    },
+    {
+      "surah": 83,
+      "ayah": 36,
+      "x": 57,
+      "y": 68,
+      "width": 584,
+      "height": 105,
+      "label": "الآية 36",
+      "color": "#eab308"
+    },
+    {
+      "surah": 84,
+      "ayah": 1,
+      "x": 865,
+      "y": 532,
+      "width": 340,
+      "height": 106,
+      "label": "الآية 1",
+      "color": "#eab308"
+    },
+    {
+      "surah": 84,
+      "ayah": 2,
+      "x": 427,
+      "y": 532,
+      "width": 438,
+      "height": 106,
+      "label": "الآية 2",
+      "color": "#eab308"
+    },
+    {
+      "surah": 84,
+      "ayah": 3,
+      "x": 55,
+      "y": 532,
+      "width": 372,
+      "height": 106,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 84,
+      "ayah": 3,
+      "x": 1055,
+      "y": 654,
+      "width": 153,
+      "height": 100,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 84,
+      "ayah": 4,
+      "x": 675,
+      "y": 654,
+      "width": 380,
+      "height": 100,
+      "label": "الآية 4",
+      "color": "#eab308"
+    },
+    {
+      "surah": 84,
+      "ayah": 5,
+      "x": 173,
+      "y": 654,
+      "width": 502,
+      "height": 100,
+      "label": "الآية 5",
+      "color": "#eab308"
+    },
+    {
+      "surah": 84,
+      "ayah": 6,
+      "x": 54,
+      "y": 654,
+      "width": 119,
+      "height": 100,
+      "label": "الآية 6",
+      "color": "#eab308"
+    },
+    {
+      "surah": 84,
+      "ayah": 6,
+      "x": 277,
+      "y": 773,
+      "width": 929,
+      "height": 99,
+      "label": "الآية 6",
+      "color": "#eab308"
+    },
+    {
+      "surah": 84,
+      "ayah": 7,
+      "x": 54,
+      "y": 773,
+      "width": 223,
+      "height": 99,
+      "label": "الآية 7",
+      "color": "#eab308"
+    },
+    {
+      "surah": 84,
+      "ayah": 7,
+      "x": 743,
+      "y": 883,
+      "width": 462,
+      "height": 107,
+      "label": "الآية 7",
+      "color": "#eab308"
+    },
+    {
+      "surah": 84,
+      "ayah": 8,
+      "x": 376,
+      "y": 883,
+      "width": 367,
+      "height": 107,
+      "label": "الآية 8",
+      "color": "#eab308"
+    },
+    {
+      "surah": 84,
+      "ayah": 9,
+      "x": 54,
+      "y": 883,
+      "width": 322,
+      "height": 107,
+      "label": "الآية 9",
+      "color": "#eab308"
+    },
+    {
+      "surah": 84,
+      "ayah": 9,
+      "x": 791,
+      "y": 996,
+      "width": 415,
+      "height": 104,
+      "label": "الآية 9",
+      "color": "#eab308"
+    },
+    {
+      "surah": 84,
+      "ayah": 10,
+      "x": 273,
+      "y": 996,
+      "width": 518,
+      "height": 104,
+      "label": "الآية 10",
+      "color": "#eab308"
+    },
+    {
+      "surah": 84,
+      "ayah": 11,
+      "x": 59,
+      "y": 996,
+      "width": 214,
+      "height": 104,
+      "label": "الآية 11",
+      "color": "#eab308"
+    },
+    {
+      "surah": 84,
+      "ayah": 11,
+      "x": 960,
+      "y": 1110,
+      "width": 246,
+      "height": 112,
+      "label": "الآية 11",
+      "color": "#eab308"
+    },
+    {
+      "surah": 84,
+      "ayah": 12,
+      "x": 611,
+      "y": 1110,
+      "width": 349,
+      "height": 112,
+      "label": "الآية 12",
+      "color": "#eab308"
+    },
+    {
+      "surah": 84,
+      "ayah": 13,
+      "x": 55,
+      "y": 1110,
+      "width": 556,
+      "height": 112,
+      "label": "الآية 13",
+      "color": "#eab308"
+    },
+    {
+      "surah": 84,
+      "ayah": 14,
+      "x": 798,
+      "y": 1228,
+      "width": 408,
+      "height": 116,
+      "label": "الآية 14",
+      "color": "#eab308"
+    },
+    {
+      "surah": 84,
+      "ayah": 15,
+      "x": 253,
+      "y": 1228,
+      "width": 545,
+      "height": 116,
+      "label": "الآية 15",
+      "color": "#eab308"
+    },
+    {
+      "surah": 84,
+      "ayah": 16,
+      "x": 59,
+      "y": 1228,
+      "width": 194,
+      "height": 116,
+      "label": "الآية 16",
+      "color": "#eab308"
+    },
+    {
+      "surah": 84,
+      "ayah": 16,
+      "x": 959,
+      "y": 1344,
+      "width": 247,
+      "height": 113,
+      "label": "الآية 16",
+      "color": "#eab308"
+    },
+    {
+      "surah": 84,
+      "ayah": 17,
+      "x": 536,
+      "y": 1344,
+      "width": 423,
+      "height": 113,
+      "label": "الآية 17",
+      "color": "#eab308"
+    },
+    {
+      "surah": 84,
+      "ayah": 18,
+      "x": 60,
+      "y": 1344,
+      "width": 476,
+      "height": 113,
+      "label": "الآية 18",
+      "color": "#eab308"
+    },
+    {
+      "surah": 84,
+      "ayah": 19,
+      "x": 724,
+      "y": 1457,
+      "width": 483,
+      "height": 117,
+      "label": "الآية 19",
+      "color": "#eab308"
+    },
+    {
+      "surah": 84,
+      "ayah": 20,
+      "x": 275,
+      "y": 1457,
+      "width": 449,
+      "height": 117,
+      "label": "الآية 20",
+      "color": "#eab308"
+    },
+    {
+      "surah": 84,
+      "ayah": 21,
+      "x": 56,
+      "y": 1457,
+      "width": 219,
+      "height": 117,
+      "label": "الآية 21",
+      "color": "#eab308"
+    },
+    {
+      "surah": 84,
+      "ayah": 21,
+      "x": 558,
+      "y": 1579,
+      "width": 648,
+      "height": 112,
+      "label": "الآية 21",
+      "color": "#eab308"
+    },
+    {
+      "surah": 84,
+      "ayah": 22,
+      "x": 55,
+      "y": 1579,
+      "width": 503,
+      "height": 112,
+      "label": "الآية 22",
+      "color": "#eab308"
+    },
+    {
+      "surah": 84,
+      "ayah": 22,
+      "x": 1144,
+      "y": 1696,
+      "width": 62,
+      "height": 117,
+      "label": "الآية 22",
+      "color": "#eab308"
+    },
+    {
+      "surah": 84,
+      "ayah": 23,
+      "x": 527,
+      "y": 1696,
+      "width": 617,
+      "height": 117,
+      "label": "الآية 23",
+      "color": "#eab308"
+    },
+    {
+      "surah": 84,
+      "ayah": 24,
+      "x": 53,
+      "y": 1696,
+      "width": 474,
+      "height": 117,
+      "label": "الآية 24",
+      "color": "#eab308"
+    },
+    {
+      "surah": 84,
+      "ayah": 25,
+      "x": 58,
+      "y": 1837,
+      "width": 1154,
+      "height": 68,
+      "label": "الآية 25",
+      "color": "#eab308"
+    },
+    {
+      "surah": 84,
+      "ayah": 0,
+      "x": 54,
+      "y": 422,
+      "width": 1150,
+      "height": 99,
+      "label": "البسملة",
+      "color": "#eab308"
+    }
+  ],
+  "/pages/584.jpg": [
+    {
+      "surah": 80,
+      "ayah": 1,
+      "x": 938,
+      "y": 196,
+      "width": 297,
+      "height": 111,
+      "label": "الآية 1",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 2,
+      "x": 592,
+      "y": 196,
+      "width": 340,
+      "height": 111,
+      "label": "الآية 2",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 3,
+      "x": 102,
+      "y": 196,
+      "width": 484,
+      "height": 111,
+      "label": "الآية 3",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 4,
+      "x": 24,
+      "y": 196,
+      "width": 72,
+      "height": 111,
+      "label": "الآية 4",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 4,
+      "x": 731,
+      "y": 307,
+      "width": 476,
+      "height": 120,
+      "label": "الآية 4",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 5,
+      "x": 315,
+      "y": 307,
+      "width": 416,
+      "height": 120,
+      "label": "الآية 5",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 6,
+      "x": 54,
+      "y": 307,
+      "width": 261,
+      "height": 120,
+      "label": "الآية 6",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 7,
+      "x": 744,
+      "y": 427,
+      "width": 462,
+      "height": 120,
+      "label": "الآية 7",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 8,
+      "x": 309,
+      "y": 427,
+      "width": 435,
+      "height": 120,
+      "label": "الآية 8",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 9,
+      "x": 204,
+      "y": 427,
+      "width": 105,
+      "height": 120,
+      "label": "الآية 9",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 10,
+      "x": 54,
+      "y": 427,
+      "width": 150,
+      "height": 120,
+      "label": "الآية 10",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 10,
+      "x": 884,
+      "y": 547,
+      "width": 322,
+      "height": 103,
+      "label": "الآية 10",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 11,
+      "x": 557,
+      "y": 547,
+      "width": 327,
+      "height": 103,
+      "label": "الآية 11",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 12,
+      "x": 282,
+      "y": 547,
+      "width": 275,
+      "height": 103,
+      "label": "الآية 12",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 13,
+      "x": 54,
+      "y": 547,
+      "width": 228,
+      "height": 103,
+      "label": "الآية 13",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 13,
+      "x": 1133,
+      "y": 666,
+      "width": 76,
+      "height": 102,
+      "label": "الآية 13",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 14,
+      "x": 668,
+      "y": 666,
+      "width": 465,
+      "height": 102,
+      "label": "الآية 14",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 15,
+      "x": 413,
+      "y": 666,
+      "width": 255,
+      "height": 102,
+      "label": "الآية 15",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 16,
+      "x": 189,
+      "y": 666,
+      "width": 224,
+      "height": 102,
+      "label": "الآية 16",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 17,
+      "x": 56,
+      "y": 666,
+      "width": 133,
+      "height": 102,
+      "label": "الآية 17",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 17,
+      "x": 924,
+      "y": 768,
+      "width": 284,
+      "height": 117,
+      "label": "الآية 17",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 18,
+      "x": 520,
+      "y": 768,
+      "width": 404,
+      "height": 117,
+      "label": "الآية 18",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 19,
+      "x": 310,
+      "y": 768,
+      "width": 210,
+      "height": 117,
+      "label": "الآية 19",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 20,
+      "x": 53,
+      "y": 768,
+      "width": 257,
+      "height": 117,
+      "label": "الآية 20",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 20,
+      "x": 846,
+      "y": 889,
+      "width": 361,
+      "height": 114,
+      "label": "الآية 20",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 21,
+      "x": 455,
+      "y": 889,
+      "width": 391,
+      "height": 114,
+      "label": "الآية 21",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 22,
+      "x": 116,
+      "y": 889,
+      "width": 339,
+      "height": 114,
+      "label": "الآية 22",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 23,
+      "x": 53,
+      "y": 889,
+      "width": 63,
+      "height": 114,
+      "label": "الآية 23",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 23,
+      "x": 1065,
+      "y": 1011,
+      "width": 141,
+      "height": 103,
+      "label": "الآية 23",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 24,
+      "x": 339,
+      "y": 1011,
+      "width": 726,
+      "height": 103,
+      "label": "الآية 24",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 25,
+      "x": 55,
+      "y": 1011,
+      "width": 284,
+      "height": 103,
+      "label": "الآية 25",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 25,
+      "x": 1133,
+      "y": 1131,
+      "width": 77,
+      "height": 104,
+      "label": "الآية 25",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 26,
+      "x": 561,
+      "y": 1131,
+      "width": 572,
+      "height": 104,
+      "label": "الآية 26",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 27,
+      "x": 240,
+      "y": 1131,
+      "width": 321,
+      "height": 104,
+      "label": "الآية 27",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 28,
+      "x": 53,
+      "y": 1131,
+      "width": 187,
+      "height": 104,
+      "label": "الآية 28",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 29,
+      "x": 886,
+      "y": 1250,
+      "width": 321,
+      "height": 98,
+      "label": "الآية 29",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 30,
+      "x": 561,
+      "y": 1250,
+      "width": 325,
+      "height": 98,
+      "label": "الآية 30",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 31,
+      "x": 239,
+      "y": 1250,
+      "width": 322,
+      "height": 98,
+      "label": "الآية 31",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 32,
+      "x": 55,
+      "y": 1250,
+      "width": 184,
+      "height": 98,
+      "label": "الآية 32",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 32,
+      "x": 946,
+      "y": 1353,
+      "width": 259,
+      "height": 118,
+      "label": "الآية 32",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 33,
+      "x": 455,
+      "y": 1353,
+      "width": 491,
+      "height": 118,
+      "label": "الآية 33",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 34,
+      "x": 57,
+      "y": 1353,
+      "width": 398,
+      "height": 118,
+      "label": "الآية 34",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 35,
+      "x": 1041,
+      "y": 1474,
+      "width": 164,
+      "height": 112,
+      "label": "الآية 35",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 36,
+      "x": 484,
+      "y": 1474,
+      "width": 557,
+      "height": 112,
+      "label": "الآية 36",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 37,
+      "x": 62,
+      "y": 1474,
+      "width": 422,
+      "height": 112,
+      "label": "الآية 37",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 37,
+      "x": 948,
+      "y": 1591,
+      "width": 258,
+      "height": 106,
+      "label": "الآية 37",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 38,
+      "x": 608,
+      "y": 1591,
+      "width": 340,
+      "height": 106,
+      "label": "الآية 38",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 39,
+      "x": 449,
+      "y": 1591,
+      "width": 159,
+      "height": 106,
+      "label": "الآية 39",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 40,
+      "x": 69,
+      "y": 1591,
+      "width": 380,
+      "height": 106,
+      "label": "الآية 40",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 40,
+      "x": 844,
+      "y": 1697,
+      "width": 362,
+      "height": 124,
+      "label": "الآية 40",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 41,
+      "x": 536,
+      "y": 1697,
+      "width": 308,
+      "height": 124,
+      "label": "الآية 41",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 42,
+      "x": 53,
+      "y": 1697,
+      "width": 483,
+      "height": 124,
+      "label": "الآية 42",
+      "color": "#eab308"
+    },
+    {
+      "surah": 80,
+      "ayah": 0,
+      "x": 298,
+      "y": 83,
+      "width": 672,
+      "height": 88,
+      "label": "البسملة",
+      "color": "#eab308"
+    }
+  ]
+}

@@ -303,7 +303,7 @@ const TimingsRecorder = () => {
     <div className="min-h-screen page-nour text-foreground p-4" dir="rtl">
       <div className="max-w-2xl mx-auto space-y-4">
         <header className="text-center py-3">
-          <h1 className="text-2xl font-bold font-amiri bg-gradient-to-r from-amber-300 to-emerald-300 bg-clip-text text-transparent">
+          <h1 className="text-2xl font-bold font-amiri bg-gradient-to-l from-amber-700 via-amber-600 to-emerald-700 bg-clip-text text-transparent">
             <Mic className="w-4 h-4 inline-block" /> تقسيم الصوت للآيات
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
@@ -356,36 +356,36 @@ const TimingsRecorder = () => {
                 dir="ltr"
               />
               <div className="flex justify-between text-xs tabular-nums text-muted-foreground mt-1" dir="ltr">
-                <span className="font-bold text-emerald-400">{fmt(current)}</span>
+                <span className="font-bold text-emerald-700">{fmt(current)}</span>
                 <span>{fmt(duration)}</span>
               </div>
             </div>
           </div>
 
           {/* AI Detection */}
-          <div className="rounded-xl bg-violet-950/50 border border-violet-500/30 p-4 space-y-3">
-            <p className="text-sm font-bold text-violet-300 flex items-center gap-2">
+          <div className="rounded-xl bg-amber-50/80 border border-amber-300/70 p-4 space-y-3">
+            <p className="text-sm font-bold text-amber-900 flex items-center gap-2">
               <Wand2 className="w-4 h-4" /> تقسيم ذكي AI عالي الدقة
             </p>
             <div className="grid grid-cols-2 gap-3 text-xs">
               <label className="block">
-                <span className="text-violet-300">أرضية حد الصمت: {silenceThreshold.toFixed(3)}</span>
+                <span className="text-amber-900/80">أرضية حد الصمت: {silenceThreshold.toFixed(3)}</span>
                 <input type="range" min={0.003} max={0.05} step={0.001}
                   value={silenceThreshold} onChange={(e) => setSilenceThreshold(parseFloat(e.target.value))}
-                  className="w-full accent-violet-500" dir="ltr" />
+                  className="w-full accent-amber-500" dir="ltr" />
               </label>
               <label className="block">
-                <span className="text-violet-300">أقل صمت (مل): {minSilenceMs}</span>
+                <span className="text-amber-900/80">أقل صمت (مل): {minSilenceMs}</span>
                 <input type="range" min={100} max={1500} step={25}
                   value={minSilenceMs} onChange={(e) => setMinSilenceMs(parseInt(e.target.value, 10))}
-                  className="w-full accent-violet-500" dir="ltr" />
+                  className="w-full accent-amber-500" dir="ltr" />
               </label>
             </div>
             <div className="grid grid-cols-2 gap-2">
               <button
                 onClick={() => autoDetectSegments(0)}
                 disabled={detecting || !duration || batch.running}
-                className="p-3 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 text-white font-bold disabled:opacity-40 flex items-center justify-center gap-1 shadow-lg shadow-violet-500/20 active:scale-[0.98] transition-transform text-xs"
+                className="p-3 rounded-xl bg-gradient-to-b from-amber-400 to-amber-600 text-amber-950 font-bold disabled:opacity-40 flex items-center justify-center gap-1 shadow-lg shadow-amber-500/25 active:scale-[0.98] transition-transform text-xs"
               >
                 {detecting ? <><Loader2 className="w-4 h-4 inline-block" /> تحليل...</> : <><Bot className="w-4 h-4 inline-block" /> كشف كل المقاطع</>}
               </button>
@@ -397,7 +397,7 @@ const TimingsRecorder = () => {
                 {detecting ? <><Loader2 className="w-4 h-4 inline-block" /> تحليل...</> : <><Ruler className="w-4 h-4 inline-block" /> تقسيم {getSurahAyahTotal(surahNum)} آية</>}
               </button>
             </div>
-            <p className="text-[10px] text-violet-400 text-center">
+            <p className="text-[10px] leading-relaxed text-amber-800/70 text-center">
               "كشف كل المقاطع" يجد جميع الفواصل الطبيعية · "تقسيم" يُطابق عدد الآيات — العتبة تُحسب آلياً (Otsu) وتُرفع عند الحاجة
             </p>
           </div>
@@ -463,7 +463,7 @@ const TimingsRecorder = () => {
             {batch.running && (
               <button
                 onClick={() => { batchCancelRef.current = true; }}
-                className="px-4 rounded-xl bg-red-950/50 border border-red-500/30 text-red-400 font-bold text-xs flex items-center justify-center gap-1"
+                className="px-4 rounded-xl bg-red-50 border border-red-300/70 text-red-700 font-bold text-xs flex items-center justify-center gap-1"
               >
                 <Square className="w-4 h-4" /> إيقاف
               </button>
@@ -489,13 +489,13 @@ const TimingsRecorder = () => {
         <div className="grid grid-cols-2 gap-3">
           <button
             onClick={applyAndSave}
-            className={`p-3 rounded-xl font-bold text-white shadow-lg active:scale-95 flex items-center justify-center gap-2 transition-all ${savedFlash ? "bg-emerald-600 shadow-emerald-500/30" : "bg-gradient-to-r from-blue-600 to-blue-700 shadow-blue-500/20"}`}
+            className={`p-3 rounded-xl font-bold text-white shadow-lg active:scale-95 flex items-center justify-center gap-2 transition-all ${savedFlash ? "bg-emerald-600 shadow-emerald-500/30" : "bg-gradient-to-b from-emerald-500 to-emerald-700 shadow-emerald-500/25"}`}
           >
             {savedFlash ? <><Check className="w-5 h-5" /> تم الحفظ</> : <><Save className="w-5 h-5" /> حفظ</>}
           </button>
            <button
             onClick={clearSaved}
-            className="p-3 rounded-xl bg-red-950/50 border border-red-500/30 text-red-400 font-bold flex items-center justify-center gap-2 active:scale-95 transition-transform"
+            className="p-3 rounded-xl bg-red-50 border border-red-300/70 text-red-700 font-bold flex items-center justify-center gap-2 active:scale-95 transition-transform"
           >
             <Trash2 className="w-5 h-5" /> حذف الكل
           </button>
@@ -505,13 +505,13 @@ const TimingsRecorder = () => {
         {segments.length > 0 && (
           <Link
             to="/calibrate"
-            className="block w-full p-3 rounded-xl bg-gradient-to-r from-violet-600/20 to-amber-600/20 border border-violet-500/30 text-center font-bold text-sm text-violet-300 hover:text-white hover:border-violet-400 transition-all active:scale-[0.98]"
+            className="block w-full p-3 rounded-xl bg-gradient-to-l from-amber-100 to-emerald-50 border border-amber-300/60 text-center font-bold text-sm text-amber-900 hover:border-amber-400 hover:shadow-md transition-all active:scale-[0.98]"
           >
             <div className="flex items-center justify-center gap-2">
               <ArrowLeft className="w-4 h-4" />
               <span>الانتقال لصفحة المعايرة (ربط الصوت بتظليل الآيات)</span>
             </div>
-            <p className="text-xs text-violet-400/70 mt-1">بعد الحفظ، اذهب لصفحة /calibrate لربط المقاطع بالتظليل</p>
+            <p className="text-xs text-amber-800/70 mt-1">بعد الحفظ، اذهب لصفحة /calibrate لربط المقاطع بالتظليل</p>
           </Link>
         )}
 
@@ -530,9 +530,9 @@ const TimingsRecorder = () => {
                     key={seg.id}
                     className={`rounded-xl p-3 transition-all border ${
                       isActive
-                        ? "bg-emerald-950/50 border-emerald-500/50 shadow-lg shadow-emerald-500/10"
+                        ? "bg-emerald-50 border-emerald-400/60 shadow-sm"
                         : isSegPlaying
-                        ? "bg-violet-950/50 border-violet-500/50"
+                        ? "bg-amber-50 border-amber-400/60"
                         : "bg-muted border-border"
                     }`}
                   >
@@ -543,7 +543,7 @@ const TimingsRecorder = () => {
                         className={`w-10 h-10 rounded-full flex items-center justify-center transition-all shrink-0 ${
                           isSegPlaying
                             ? "bg-red-500 text-white shadow-lg shadow-red-500/30"
-                            : "bg-emerald-600/20 text-emerald-400 hover:bg-emerald-600 hover:text-white"
+                            : "bg-emerald-600/15 text-emerald-700 hover:bg-emerald-600 hover:text-white"
                         }`}
                       >
                         {isSegPlaying ? <StopCircle className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
@@ -563,10 +563,10 @@ const TimingsRecorder = () => {
                         {confidence[i] !== undefined && (
                           <div className={`mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
                             confidence[i] >= 0.7
-                              ? "bg-emerald-950/60 text-emerald-400"
+                              ? "bg-emerald-100 text-emerald-700"
                               : confidence[i] >= 0.45
-                              ? "bg-amber-950/60 text-amber-400"
-                              : "bg-red-950/60 text-red-400"
+                              ? "bg-amber-100 text-amber-700"
+                              : "bg-red-100 text-red-700"
                           }`}>
                             ثقة الكشف {Math.round(confidence[i] * 100)}%
                           </div>
@@ -589,7 +589,7 @@ const TimingsRecorder = () => {
                           <button
                             onClick={() => mergeWithNext(i)}
                             title="دمج مع المقطع التالي"
-                            className="w-9 h-9 rounded-lg bg-blue-950/50 text-blue-400 flex items-center justify-center hover:bg-blue-600 hover:text-white transition-colors"
+                            className="w-9 h-9 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center hover:bg-sky-600 hover:text-white transition-colors"
                           >
                             <Link2 className="h-4 w-4" />
                           </button>
@@ -597,7 +597,7 @@ const TimingsRecorder = () => {
                         <button
                           onClick={() => deleteSegment(seg.id)}
                           title="حذف المقطع"
-                          className="w-9 h-9 rounded-lg bg-red-950/50 text-red-400 flex items-center justify-center hover:bg-red-600 hover:text-white transition-colors"
+                          className="w-9 h-9 rounded-lg bg-red-50 text-red-600 flex items-center justify-center hover:bg-red-600 hover:text-white transition-colors"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>

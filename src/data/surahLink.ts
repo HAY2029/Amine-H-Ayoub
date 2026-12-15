@@ -34,6 +34,36 @@ export interface SurahLink {
   updatedAt: number;       // وقت آخر تحديث (timestamp)
 }
 
+const BLOCKED_STORAGE_KEY = "mushaf:surahAudioBlocked:v1";
+
+/**
+ * السور التي حُذف صوتها: لا يُشغَّل لها أي صوت (لا ملف مخصص ولا الافتراضي)
+ * حتى يرفع المستخدم ملفاً جديداً. يُخزَّن على الجهاز فقط.
+ */
+export const isSurahAudioBlocked = (surahNumber: number): boolean => {
+  if (typeof window === "undefined") return false;
+  try {
+    const raw = localStorage.getItem(BLOCKED_STORAGE_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    return Array.isArray(list) && list.includes(surahNumber);
+  } catch {
+    return false;
+  }
+};
+
+export const setSurahAudioBlocked = (surahNumber: number, blocked: boolean) => {
+  if (typeof window === "undefined") return;
+  try {
+    const raw = localStorage.getItem(BLOCKED_STORAGE_KEY);
+    const list: number[] = raw ? JSON.parse(raw) : [];
+    const next = (Array.isArray(list) ? list : []).filter((n) => n !== surahNumber);
+    if (blocked) next.push(surahNumber);
+    localStorage.setItem(BLOCKED_STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    /* ignore */
+  }
+};
+
 /**
  * تحميل الروابط المحفوظة محلياً
  */

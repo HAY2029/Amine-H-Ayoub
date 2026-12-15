@@ -47,7 +47,6 @@ import {
 import CloudAuthCard from "../components/CloudAuthCard";
 import DayNightSwitch from "../components/ui/DayNightSwitch";
 import Intro3DCarousel from "../components/Intro3DCarousel";
-import AppGuide from "../components/AppGuide";
 
 /** روابط شريط التنقّل السريع — قفزة واحدة لأي قسم. */
 const QUICK_LINKS: { id: string; label: string; Icon: React.ComponentType<{ className?: string }> }[] = [
@@ -93,7 +92,6 @@ export default function SettingsPage() {
   const navigate = useNavigate();
   const [theme, setTheme] = useState<"dark" | "light">(getTheme);
   const [showIntroPreview, setShowIntroPreview] = useState(false);
-  const [showAppGuide, setShowAppGuide] = useState(false);
   const [appMode, setMode] = useState<AppMode>(getAppMode);
 
   useEffect(() => {
@@ -387,7 +385,7 @@ export default function SettingsPage() {
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => setShowAppGuide(true)}
+                onClick={() => window.dispatchEvent(new Event("mushaf:open_app_guide"))}
                 className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-[11px] sm:text-xs font-black text-violet-700 shadow-sm transition-all hover:bg-white/90 active:scale-95"
               >
                 <PlayCircle className="h-4 w-4" />
@@ -1160,13 +1158,15 @@ export default function SettingsPage() {
                   </p>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => navigate("/teacher-tools")}
-                className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-foreground/90 px-3.5 py-2 text-[11px] font-extrabold text-background transition-all active:scale-95"
-              >
-                كل الأدوات <ChevronLeft className="h-3.5 w-3.5" />
-              </button>
+              {import.meta.env.VITE_TEACHER_TOOLS !== "false" && (
+                <button
+                  type="button"
+                  onClick={() => navigate("/teacher-tools")}
+                  className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-foreground/90 px-3.5 py-2 text-[11px] font-extrabold text-background transition-all active:scale-95"
+                >
+                  كل الأدوات <ChevronLeft className="h-3.5 w-3.5" />
+                </button>
+              )}
             </div>
 
             {/* لوحة الحالة + تحكم سريع من غير مغادرة القسم */}
@@ -1353,7 +1353,6 @@ export default function SettingsPage() {
       {showAdmin && <AdminGamesModal onClose={() => setShowAdmin(false)} />}
       <TermsPrivacyModal isOpen={showTerms} onClose={() => setShowTerms(false)} />
       {showIntroPreview && <Intro3DCarousel forceShow onFinish={() => setShowIntroPreview(false)} />}
-      {showAppGuide && <AppGuide onClose={() => setShowAppGuide(false)} />}
       <AppFooter />
     </div>
   );

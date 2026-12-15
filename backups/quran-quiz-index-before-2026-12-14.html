@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>بنك أسئلة القرآن الكريم للأطفال — المنصة التفاعلية</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Ambient background glow orbs -->
+  <div class="glow-orb glow-1"></div>
+  <div class="glow-orb glow-2"></div>
+  <canvas id="confetti-canvas" style="position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9999;"></canvas>
+
+  <div class="container">
+    <!-- Header -->
+    <header>
+      <div class="brand-badge">✨ مسابقة وبنك أسئلة القرآن للأطفال ✨</div>
+      <h1>منصة أسئلة القرآن الكريم التفاعلية</h1>
+      <p>بنك أسئلة شامل من سورة يس إلى سورة الناس جاهز للاستخدام والتحميل الفوري</p>
+    </header>
+
+    <!-- شريط الإحصائيات الرئيسي (ظاهر في كل الأوقات والصفحات) -->
+    <div class="stats-banner" id="stats-banner">
+      <!-- 1. عدد الأسئلة المنشأة -->
+      <div class="stat-card" style="--stat-color: #818cf8; --stat-bg: rgba(99, 102, 241, 0.2);">
+        <div class="stat-icon">🌟</div>
+        <div class="stat-info">
+          <span class="stat-title">تم إنشاء من أسئلة</span>
+          <span class="stat-val" id="stat-created">314</span>
+          <span class="stat-sub">من سورة يس إلى الناس</span>
+        </div>
+      </div>
+
+      <!-- 2. عدد الأسئلة المحملة والمتاحة -->
+      <div class="stat-card" style="--stat-color: #34d399; --stat-bg: rgba(16, 185, 129, 0.2);">
+        <div class="stat-icon">📦</div>
+        <div class="stat-info">
+          <span class="stat-title">الأسئلة المحمّلة بالموقع</span>
+          <span class="stat-val" id="stat-loaded">314</span>
+          <span class="stat-sub">جاهزة للاستخدام الفوري</span>
+        </div>
+      </div>
+
+      <!-- 3. عدد المستخدمين الذين حمّلوا الأسئلة -->
+      <div class="stat-card" style="--stat-color: #f59e0b; --stat-bg: rgba(245, 158, 11, 0.2);">
+        <div class="stat-icon">👥</div>
+        <div class="stat-info">
+          <span class="stat-title">مستخدمون حمّلوا الأسئلة</span>
+          <span class="stat-val" id="stat-downloads">--</span>
+          <span class="stat-sub" id="stat-downloads-sub">تحديث تلقائي سحابي</span>
+        </div>
+      </div>
+
+      <!-- 4. إحصائية التفاعل المحلي في الجلسة -->
+      <div class="stat-card" style="--stat-color: #ec4899; --stat-bg: rgba(236, 72, 153, 0.2);">
+        <div class="stat-icon">🎯</div>
+        <div class="stat-info">
+          <span class="stat-title">أسئلة أُجيب عليها اليوم</span>
+          <span class="stat-val" id="stat-answered">0</span>
+          <span class="stat-sub" id="stat-correct-rate">نسبة النجاح: 0%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- أزرار التبويبات للتنقل بين أقسام وصفحات الموقع -->
+    <nav class="tabs-nav">
+      <button class="tab-btn active" data-tab="quiz">
+        <span>🎮</span> مسابقة تفاعلية للأطفال
+      </button>
+      <button class="tab-btn" data-tab="explorer">
+        <span>📖</span> تصفح بنك الأسئلة (<span id="tab-count">314</span>)
+      </button>
+      <button class="tab-btn" data-tab="stats">
+        <span>📊</span> تفاصيل الإحصائيات
+      </button>
+      <button class="tab-btn" data-tab="download">
+        <span>📥</span> تحميل الأسئلة و الـ API
+      </button>
+    </nav>
+
+    <!-- 1. صفحة المسابقة التفاعلية -->
+    <section id="tab-quiz" class="tab-content active">
+      <div class="game-container">
+        <!-- شاشة بدء المسابقة -->
+        <div id="quiz-setup-screen" class="quiz-setup">
+          <h2>تحدي حفظ ومعرفة القرآن للأطفال 🏆</h2>
+          <p>اختر عدد الأسئلة التي تريد اختبار معلوماتك بها، ثم انطلق في رحلة الإجابة!</p>
+          <div class="setup-options">
+            <button class="opt-pill active" data-count="10">10 أسئلة سريعة</button>
+            <button class="opt-pill" data-count="20">20 سؤال</button>
+            <button class="opt-pill" data-count="50">50 سؤال (تحدي الأبطال)</button>
+            <button class="opt-pill" data-count="all">كل الأسئلة (314)</button>
+          </div>
+          <button id="btn-start-quiz" class="btn-start">
+            <span>ابدأ المسابقة الآن 🚀</span>
+          </button>
+        </div>
+
+        <!-- شاشة اللعب النشط -->
+        <div id="quiz-play-screen" style="display: none;">
+          <div class="quiz-header-bar">
+            <span id="quiz-step" style="font-weight: 800; color: #a7f3d0;">السؤال 1 من 10</span>
+            <div class="progress-container">
+              <div id="quiz-progress-fill" class="progress-fill"></div>
+            </div>
+            <div class="score-badge">
+              <span>⭐ النقاط:</span>
+              <span id="quiz-score">0</span>
+            </div>
+          </div>
+
+          <div class="question-box">
+            <div id="quiz-q-type" class="q-badge">سؤال قرآني</div>
+            <h3 id="quiz-q-text" class="q-text">جاري تحميل السؤال...</h3>
+          </div>
+
+          <div id="quiz-options-grid" class="options-grid"></div>
+
+          <div class="feedback-bar">
+            <div id="quiz-feedback" class="feedback-text"></div>
+            <button id="btn-next-q" class="btn-next" style="display: none;">
+              <span>السؤال التالي ⬅️</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- شاشة النتيجة النهائية -->
+        <div id="quiz-result-screen" class="result-box" style="display: none;">
+          <div class="trophy-icon">🏆</div>
+          <h2>ما شاء الله! أحسنت يا بطل! 🎉</h2>
+          <p id="result-message">لقد أنهيت المسابقة بنجاح وأثبت معرفتك بكتاب الله المبارك.</p>
+          
+          <div class="score-circle">
+            <div class="score-inner">
+              <span id="result-score-num" class="num">0</span>
+              <span id="result-score-total" class="total">من 10</span>
+            </div>
+          </div>
+
+          <div class="btn-group-center">
+            <button id="btn-restart-quiz" class="btn-start">
+              <span>🔄 العب مرة أخرى</span>
+            </button>
+            <button class="opt-pill" id="btn-review-to-explorer" style="padding: 14px 28px; font-size: 1rem;">
+              <span>📖 استعراض جميع الأسئلة</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. صفحة تصفح بنك الأسئلة -->
+    <section id="tab-explorer" class="tab-content">
+      <div class="game-container">
+        <div class="explorer-controls">
+          <input type="text" id="explorer-search" class="search-input" placeholder="🔍 ابحث في نص السؤال أو اسم السورة (مثلاً: الفلق، يس، مكية)..." />
+          <select id="explorer-filter" class="filter-select">
+            <option value="all">كل أنواع الأسئلة</option>
+            <option value="ayahs_count">كم عدد الآيات؟</option>
+            <option value="revelation_type">مكية أم مدنية؟</option>
+            <option value="next_surah">السورة التي تليها</option>
+            <option value="prev_surah">السورة التي تسبقها</option>
+          </select>
+        </div>
+
+        <div style="margin-bottom: 14px; color: var(--text-muted); font-size: 0.9rem;">
+          عرض <span id="filtered-count" style="color: #34d399; font-weight: 700;">314</span> سؤال من أصل 314 تم إنشاؤها:
+        </div>
+
+        <div id="questions-grid" class="questions-grid">
+          <!-- كروت الأسئلة تتولد ديناميكياً هنا -->
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. صفحة الإحصائيات -->
+    <section id="tab-stats" class="tab-content">
+      <div class="game-container">
+        <h2 style="margin-bottom: 20px; font-size: 1.6rem; color: #ffffff;">📊 تفاصيل إحصائيات بنك الأسئلة والمستخدمين</h2>
+        
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 24px;">
+          <div style="background: rgba(255,255,255,0.05); padding: 20px; border-radius: 16px; border: 1px solid var(--card-border);">
+            <h4 style="color: #a7f3d0; margin-bottom: 8px;">نطاق السور المشمولة</h4>
+            <p style="font-size: 1.1rem; font-weight: 700;">من سورة يس (رقم 36) إلى سورة الناس (رقم 114)</p>
+            <span style="font-size: 0.85rem; color: var(--text-muted);">إجمالي 79 سورة مباركة</span>
+          </div>
+
+          <div style="background: rgba(255,255,255,0.05); padding: 20px; border-radius: 16px; border: 1px solid var(--card-border);">
+            <h4 style="color: #fde68a; margin-bottom: 8px;">توزيع أنواع الأسئلة</h4>
+            <ul style="list-style: none; padding: 0; font-size: 0.95rem;">
+              <li style="margin-bottom: 4px;">• أسئلة عدد الآيات: <strong>79 سؤال</strong></li>
+              <li style="margin-bottom: 4px;">• أسئلة مكية أم مدنية: <strong>79 سؤال</strong></li>
+              <li style="margin-bottom: 4px;">• أسئلة ترتيب السور التالية: <strong>78 سؤال</strong></li>
+              <li>• أسئلة ترتيب السور السابقة: <strong>78 سؤال</strong></li>
+            </ul>
+          </div>
+
+          <div style="background: rgba(255,255,255,0.05); padding: 20px; border-radius: 16px; border: 1px solid var(--card-border);">
+            <h4 style="color: #93c5fd; margin-bottom: 8px;">إحصائيات الاستهلاك والتحميل</h4>
+            <p style="font-size: 1.1rem; font-weight: 700;">تحميلات نشطة: <span id="stats-page-downloads" style="color: #fbbf24;">--</span></p>
+            <span style="font-size: 0.85rem; color: var(--text-muted);">مزامن سحابياً ومحلياً لجميع الأجهزة</span>
+          </div>
+        </div>
+
+        <div style="background: rgba(255,255,255,0.03); padding: 20px; border-radius: 16px; border: 1px solid var(--card-border); text-align: center;">
+          <p style="color: var(--text-muted); font-size: 1rem;">
+            تضمن المنصة للأطفال تجربة شيقة خالية من التكرار، مع توفير أسئلة تناسب مستوياتهم المعرفية بالقرآن الكريم وترتيب المصحف الشريف.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. صفحة التحميل والـ API للمطورين -->
+    <section id="tab-download" class="tab-content">
+      <div class="game-container">
+        <div class="download-card">
+          <h2>📥 تحميل بنك الأسئلة المباشر (questions.json)</h2>
+          <p>يمكنك تحميل الملف بصيغة JSON لاستخدامه في تطبيقك المحلي أو مشروعك التعليمي مجاناً.</p>
+          
+          <button id="btn-download-file" class="download-btn">
+            <span>تحميل ملف questions.json الآن 📥</span>
+          </button>
+          
+          <div style="margin-top: 14px; font-size: 0.9rem; color: #a7f3d0;">
+            ⚡ عند الضغط على التحميل يتم احتساب المستخدم وتحديث العداد تلقائياً!
+          </div>
+        </div>
+
+        <h3 style="margin-bottom: 8px; color: #ffffff;">رابط الـ API المباشر (Direct Static Endpoint):</h3>
+        <div class="code-box">
+          <button class="copy-btn" onclick="copyApiUrl()">نسخ الرابط</button>
+          <span id="api-url-text">https://hammoualiyoucef20-quran-kids-quiz.static.hf.space/questions.json</span>
+        </div>
+
+        <h3 style="margin-top: 24px; margin-bottom: 8px; color: #ffffff;">مثال استدعاء في جافاسكريبت / React:</h3>
+        <div class="code-box">
+          <pre style="margin: 0; color: #e2e8f0;"><code>fetch("https://hammoualiyoucef20-quran-kids-quiz.static.hf.space/questions.json")
+  .then(res => res.json())
+  .then(data => {
+    console.log("إجمالي الأسئلة:", data.total);
+    console.log("قائمة الأسئلة:", data.questions);
+  });</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+      <p>مشروع تطبيق القرآن الكريم للأطفال — منصة الأسئلة التفاعلية © 2026</p>
+      <p style="font-size: 0.8rem; margin-top: 4px; opacity: 0.7;">سيرفر مجاني مستضاف على Hugging Face Spaces بنظام Static JSON</p>
+    </footer>
+  </div>
+
+  <script>
+    // ── 1. الصوت التفاعلي (Web Audio API Synthesizer) ──
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+    function playTone(freq, type = 'sine', duration = 0.2, delay = 0) {
+      try {
+        if (!audioCtx) audioCtx = new AudioCtx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+        gain.gain.setValueAtTime(0.15, audioCtx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + delay);
+        osc.stop(audioCtx.currentTime + delay + duration);
+      } catch (e) {}
+    }
+
+    function soundCorrect() {
+      playTone(523.25, 'triangle', 0.15, 0);      // C5
+      playTone(659.25, 'triangle', 0.15, 0.12);   // E5
+      playTone(783.99, 'triangle', 0.25, 0.24);   // G5
+    }
+
+    function soundWrong() {
+      playTone(220, 'sawtooth', 0.2, 0);          // A3
+      playTone(185, 'sawtooth', 0.3, 0.15);       // F#3
+    }
+
+    function soundVictory() {
+      [523.25, 659.25, 783.99, 1046.50].forEach((f, i) => {
+        playTone(f, 'triangle', 0.3, i * 0.12);
+      });
+    }
+
+    // ── 2. تأثيرات الاحتفال (Canvas Confetti) ──
+    function launchConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      
+      const particles = [];
+      const colors = ['#f59e0b', '#10b981', '#6366f1', '#ec4899', '#3b82f6', '#fbbf24'];
+      
+      for (let i = 0; i < 90; i++) {
+        particles.push({
+          x: canvas.width / 2,
+          y: canvas.height / 2,
+          r: Math.random() * 6 + 4,
+          dx: (Math.random() - 0.5) * 16,
+          dy: (Math.random() - 0.5) * 16 - 4,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          tilt: Math.random() * 10,
+          tiltAngle: 0,
+          tiltAngleInc: (Math.random() * 0.07) + 0.05
+        });
+      }
+
+      let animationFrame;
+      let duration = 90;
+      function render() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles.forEach(p => {
+          p.x += p.dx;
+          p.y += p.dy;
+          p.dy += 0.3; // gravity
+          p.tiltAngle += p.tiltAngleInc;
+          p.tilt = Math.sin(p.tiltAngle) * 12;
+          ctx.beginPath();
+          ctx.lineWidth = p.r;
+          ctx.strokeStyle = p.color;
+          ctx.moveTo(p.x + p.tilt + p.r / 2, p.y);
+          ctx.lineTo(p.x + p.tilt, p.y + p.tilt + p.r / 2);
+          ctx.stroke();
+        });
+
+        duration--;
+        if (duration > 0) {
+          animationFrame = requestAnimationFrame(render);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+      render();
+    }
+
+    // ── 3. مزامنة العداد مع Supabase ──
+    const SUPABASE_URL = "https://ktfxeccahsfsuhwdjjjn.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_g3fgEXSq3PsAXAfGh6zqrA_dXje4zeh";
+    let globalDownloadsCount = 126;
+
+    async function fetchDownloadsCount() {
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/store?key=eq.stats:downloads_count`, {
+          headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data) && data[0] && typeof data[0].value === 'number') {
+            globalDownloadsCount = data[0].value;
+            updateStatsUI();
+            return;
+          }
+        }
+      } catch (e) {}
+      // Fallback
+      const local = parseInt(localStorage.getItem('quran_downloads_count') || '128', 10);
+      globalDownloadsCount = local;
+      updateStatsUI();
+    }
+
+    async function incrementDownloadsCount() {
+      globalDownloadsCount += 1;
+      localStorage.setItem('quran_downloads_count', globalDownloadsCount.toString());
+      updateStatsUI();
+
+      try {
+        await fetch(`${SUPABASE_URL}/rest/v1/store?key=eq.stats:downloads_count`, {
+          method: 'PATCH',
+          headers: {
+            'apikey': SUPABASE_KEY,
+            'Authorization': 'Bearer ' + SUPABASE_KEY,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ value: globalDownloadsCount })
+        });
+      } catch (e) {}
+    }
+
+    function updateStatsUI() {
+      const countEl = document.getElementById('stat-downloads');
+      const statsPageCount = document.getElementById('stats-page-downloads');
+      if (countEl) countEl.innerText = globalDownloadsCount.toLocaleString('ar-EG');
+      if (statsPageCount) statsPageCount.innerText = globalDownloadsCount.toLocaleString('ar-EG') + ' مستخدم';
+    }
+
+    // ── 4. تحميل بنك الأسئلة الرئيسي ──
+    let allQuestions = [];
+    let sessionAnsweredCount = 0;
+    let sessionCorrectCount = 0;
+
+    async function loadQuestionsData() {
+      try {
+        const res = await fetch('./questions.json');
+        if (res.ok) {
+          const data = await res.json();
+          allQuestions = Array.isArray(data.questions) ? data.questions : [];
+        }
+      } catch (e) {
+        console.error("Could not load questions.json", e);
+      }
+
+      const total = allQuestions.length || 314;
+      document.getElementById('stat-created').innerText = total.toLocaleString('ar-EG');
+      document.getElementById('stat-loaded').innerText = total.toLocaleString('ar-EG');
+      document.getElementById('tab-count').innerText = total.toLocaleString('ar-EG');
+      document.getElementById('filtered-count').innerText = total.toLocaleString('ar-EG');
+
+      renderExplorer(allQuestions);
+    }
+
+    function updateSessionStatsUI() {
+      document.getElementById('stat-answered').innerText = sessionAnsweredCount.toLocaleString('ar-EG');
+      const rate = sessionAnsweredCount > 0 ? Math.round((sessionCorrectCount / sessionAnsweredCount) * 100) : 0;
+      document.getElementById('stat-correct-rate').innerText = `نسبة النجاح: ${rate}% (${sessionCorrectCount} صح)`;
+    }
+
+    // ── 5. تبويبات التنقل (Tabs) ──
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        btn.classList.add('active');
+        const tabId = btn.getAttribute('data-tab');
+        document.getElementById(`tab-${tabId}`).classList.add('active');
+      });
+    });
+
+    // ── 6. محرك المسابقة التفاعلي (Interactive Quiz Game Engine) ──
+    let quizQuestions = [];
+    let currentQuizIndex = 0;
+    let quizScore = 0;
+    let selectedQuestionCount = 10;
+
+    // أزرار اختيار عدد الأسئلة
+    document.querySelectorAll('.setup-options .opt-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        document.querySelectorAll('.setup-options .opt-pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        const c = pill.getAttribute('data-count');
+        selectedQuestionCount = c === 'all' ? allQuestions.length : parseInt(c, 10);
+      });
+    });
+
+    document.getElementById('btn-start-quiz').addEventListener('click', startQuiz);
+    document.getElementById('btn-restart-quiz').addEventListener('click', () => {
+      document.getElementById('quiz-result-screen').style.display = 'none';
+      document.getElementById('quiz-setup-screen').style.display = 'block';
+    });
+
+    document.getElementById('btn-review-to-explorer').addEventListener('click', () => {
+      document.querySelector('[data-tab="explorer"]').click();
+    });
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function startQuiz() {
+      if (allQuestions.length === 0) return;
+      const count = Math.min(selectedQuestionCount || 10, allQuestions.length);
+      quizQuestions = shuffleArray(allQuestions).slice(0, count);
+      currentQuizIndex = 0;
+      quizScore = 0;
+
+      document.getElementById('quiz-setup-screen').style.display = 'none';
+      document.getElementById('quiz-result-screen').style.display = 'none';
+      document.getElementById('quiz-play-screen').style.display = 'block';
+
+      showQuestion();
+    }
+
+    function showQuestion() {
+      const q = quizQuestions[currentQuizIndex];
+      const total = quizQuestions.length;
+
+      document.getElementById('quiz-step').innerText = `السؤال ${(currentQuizIndex + 1).toLocaleString('ar-EG')} من ${total.toLocaleString('ar-EG')}`;
+      document.getElementById('quiz-progress-fill').style.width = `${((currentQuizIndex) / total) * 100}%`;
+      document.getElementById('quiz-score').innerText = quizScore.toLocaleString('ar-EG');
+
+      let typeBadge = "سؤال قرآني";
+      if (q.id.startsWith("ayahs_count")) typeBadge = "عدد الآيات 🔢";
+      else if (q.id.startsWith("revelation_type")) typeBadge = "مكية أم مدنية 🕌";
+      else if (q.id.startsWith("next_surah")) typeBadge = "ترتيب السور (التالية) ⏩";
+      else if (q.id.startsWith("prev_surah")) typeBadge = "ترتيب السور (السابقة) ⏪";
+      document.getElementById('quiz-q-type').innerText = typeBadge;
+
+      document.getElementById('quiz-q-text').innerText = q.question;
+
+      const optionsGrid = document.getElementById('quiz-options-grid');
+      optionsGrid.innerHTML = '';
+      document.getElementById('quiz-feedback').innerHTML = '';
+      document.getElementById('btn-next-q').style.display = 'none';
+
+      const shuffledOptions = shuffleArray(q.options || []);
+      shuffledOptions.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'opt-btn';
+        btn.innerText = opt;
+        btn.addEventListener('click', () => handleSelectAnswer(opt, q.correct_answer, btn));
+        optionsGrid.appendChild(btn);
+      });
+    }
+
+    function handleSelectAnswer(selected, correct, clickedBtn) {
+      const btns = document.querySelectorAll('#quiz-options-grid .opt-btn');
+      btns.forEach(b => b.disabled = true);
+
+      sessionAnsweredCount++;
+      const isCorrect = String(selected).trim() === String(correct).trim();
+
+      if (isCorrect) {
+        clickedBtn.classList.add('correct');
+        quizScore += 10;
+        sessionCorrectCount++;
+        soundCorrect();
+        document.getElementById('quiz-feedback').className = 'feedback-text correct';
+        document.getElementById('quiz-feedback').innerHTML = '<span>✅ إجابة صحيحة وممتازة! أحسنت!</span>';
+      } else {
+        clickedBtn.classList.add('wrong');
+        soundWrong();
+        btns.forEach(b => {
+          if (String(b.innerText).trim() === String(correct).trim()) {
+            b.classList.add('correct');
+          }
+        });
+        document.getElementById('quiz-feedback').className = 'feedback-text wrong';
+        document.getElementById('quiz-feedback').innerHTML = `<span>❌ إجابة غير صحيحة، الصحيح هو: <strong>${correct}</strong></span>`;
+      }
+
+      updateSessionStatsUI();
+      document.getElementById('quiz-score').innerText = quizScore.toLocaleString('ar-EG');
+      document.getElementById('btn-next-q').style.display = 'inline-flex';
+    }
+
+    document.getElementById('btn-next-q').addEventListener('click', () => {
+      currentQuizIndex++;
+      if (currentQuizIndex < quizQuestions.length) {
+        showQuestion();
+      } else {
+        finishQuiz();
+      }
+    });
+
+    function finishQuiz() {
+      document.getElementById('quiz-play-screen').style.display = 'none';
+      document.getElementById('quiz-result-screen').style.display = 'block';
+
+      const total = quizQuestions.length;
+      const correctCount = quizScore / 10;
+      const percent = Math.round((correctCount / total) * 100);
+
+      document.getElementById('result-score-num').innerText = correctCount.toLocaleString('ar-EG');
+      document.getElementById('result-score-total').innerText = `من ${total.toLocaleString('ar-EG')} (${percent}%)`;
+
+      if (percent >= 80) {
+        soundVictory();
+        launchConfetti();
+        document.getElementById('result-message').innerText = `ممتاز جداً! حصلت على ${percent}%! أنت حافظ ماهر لكتاب الله! 🌟`;
+      } else if (percent >= 50) {
+        document.getElementById('result-message').innerText = `أداء جيد جداً! حصلت على ${percent}%. واصل التكرار والتعلم لتصبح من الفائزين! 👍`;
+      } else {
+        document.getElementById('result-message').innerText = `محاولة مقدرة! لا بأس، يمكنك إعادة المحاولة ومراجعة بنك الأسئلة لتقوية معلوماتك. 💪`;
+      }
+    }
+
+    // ── 7. تصفح بنك الأسئلة (Explorer) ──
+    function renderExplorer(list) {
+      const grid = document.getElementById('questions-grid');
+      grid.innerHTML = '';
+
+      if (list.length === 0) {
+        grid.innerHTML = '<div style="grid-column: 1/-1; text-align:center; padding: 40px; color: var(--text-muted);">لا توجد أسئلة تطابق البحث!</div>';
+        return;
+      }
+
+      list.forEach((q, idx) => {
+        let typeBadge = "سؤال";
+        if (q.id.startsWith("ayahs_count")) typeBadge = "عدد الآيات";
+        else if (q.id.startsWith("revelation_type")) typeBadge = "مكية / مدنية";
+        else if (q.id.startsWith("next_surah")) typeBadge = "السورة التالية";
+        else if (q.id.startsWith("prev_surah")) typeBadge = "السورة السابقة";
+
+        const card = document.createElement('div');
+        card.className = 'q-card';
+        card.innerHTML = `
+          <div class="q-card-head">
+            <span class="q-type-badge">${typeBadge}</span>
+            <span style="font-size: 0.8rem; color: var(--text-muted);">#${(idx + 1).toLocaleString('ar-EG')}</span>
+          </div>
+          <div class="q-card-title">${q.question}</div>
+          <div class="q-card-options">
+            ${(q.options || []).map(opt => {
+              const isAns = String(opt).trim() === String(q.correct_answer).trim();
+              return `<span class="q-pill ${isAns ? 'ans' : ''}">${opt} ${isAns ? '✓' : ''}</span>`;
+            }).join('')}
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function applyExplorerFilters() {
+      const query = document.getElementById('explorer-search').value.trim().toLowerCase();
+      const filterType = document.getElementById('explorer-filter').value;
+
+      const filtered = allQuestions.filter(q => {
+        const matchQuery = !query || q.question.toLowerCase().includes(query) || (q.options || []).some(o => o.toLowerCase().includes(query));
+        const matchType = filterType === 'all' || q.id.startsWith(filterType);
+        return matchQuery && matchType;
+      });
+
+      document.getElementById('filtered-count').innerText = filtered.length.toLocaleString('ar-EG');
+      renderExplorer(filtered);
+    }
+
+    document.getElementById('explorer-search').addEventListener('input', applyExplorerFilters);
+    document.getElementById('explorer-filter').addEventListener('change', applyExplorerFilters);
+
+    // ── 8. زر التحميل المباشر مع زيادة العداد ──
+    document.getElementById('btn-download-file').addEventListener('click', async () => {
+      // 1. زيادة العداد سحابياً ومحلياً
+      await incrementDownloadsCount();
+      launchConfetti();
+      soundVictory();
+
+      // 2. تنزيل الملف
+      const a = document.createElement('a');
+      a.href = './questions.json';
+      a.download = 'quran-kids-questions.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    });
+
+    function copyApiUrl() {
+      const txt = document.getElementById('api-url-text').innerText;
+      navigator.clipboard.writeText(txt).then(() => {
+        alert("تم نسخ رابط الـ API بنجاح!");
+      });
+    }
+
+    // ── 9. التهيئة عند فتح الموقع ──
+    fetchDownloadsCount();
+    loadQuestionsData();
+  </script>
+</body>
+</html>

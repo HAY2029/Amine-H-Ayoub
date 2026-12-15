@@ -284,6 +284,25 @@
     background-color: hsl(var(--background));
   }
 
+  /* ── ثبات شكل التطبيق على الهاتف ──
+     يمنع سحب الصفحة لإعادة التحميل، وارتداد الحواف، وتكبير/تصغير العرض
+     (لا يتغيّر شكل التطبيق عند اللمس أو السحب مثل التطبيقات الحقيقية) */
+  html,
+  body {
+    overscroll-behavior: none;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    max-width: 100%;
+  }
+
+  body {
+    overflow-x: hidden;
+  }
+
+  #root {
+    overflow-x: clip;
+  }
+
   /* حاوية المحتوى: تمتد لكامل العرض على الشاشات الكبيرة (تلفاز/سطح مكتب)
      بدل حصرها في max-w-md الذي كان يُظهر فراغاً داكناً على الجانبين */
   .container-mobile {
@@ -356,24 +375,12 @@
   /* اسم بديل (alias) — يُستخدم في بعض الصفحات القديمة؛ يجعل خطّ النصّ القرآني موحّداً في كلّ التطبيق */
   .font-amiri { font-family: 'Amiri', serif; }
 
-  /* نمط التركيز الذكي لتلفاز أندرويد والريموت كونترول: مربع أخضر قوي وواضح جداً */
-  :focus-visible,
+  /* أُزيل إطار التركيز الأخضر: كان يظهر على الأزرار عند الضغط عليها */
   button:focus-visible,
   a:focus-visible,
   [tabindex]:focus-visible {
-    outline: 4px solid #22c55e !important; /* أخضر قوي واضح جداً */
-    outline-offset: 3px !important;
-    border-radius: var(--radius);
-    box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.35), 0 0 20px rgba(34, 197, 94, 0.55) !important;
-    transform: scale(1.03);
-    transition: outline 0.12s ease, box-shadow 0.12s ease, transform 0.12s ease;
-    z-index: 40;
-  }
-
-  .welcome-start-button:focus-visible {
     outline: none !important;
-    border-radius: 9999px !important;
-    box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.35), 0 0 20px rgba(34, 197, 94, 0.45) !important;
+    box-shadow: none !important;
   }
 }
 
@@ -1215,8 +1222,8 @@ input[type="range"].h-2::-webkit-slider-thumb {
   /* المكان المخصص لقائمة السور يقع بدقة داخل القوس الذهبي الكريمي */
   .quran-kids-white-area {
     position: absolute;
-    top: 24.5%;
-    bottom: 24.5%;
+    top: 20%;
+    bottom: 20%;
     left: 7.5%;
     right: 7.5%;
     margin: 0;
@@ -1229,10 +1236,20 @@ input[type="range"].h-2::-webkit-slider-thumb {
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12), inset 0 1px 3px rgba(255, 255, 255, 0.7);
     z-index: 10;
     transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    /* التمرير يشمل الرأس (البحث والتصنيفات) والقائمة معاً حتى لا تُحصر القائمة في مساحة صغيرة */
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+  .quran-kids-white-area > * {
+    flex-shrink: 0;
   }
   .quran-kids-white-area .quran-kids-scroll {
-    -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 25px), transparent 100%);
-    mask-image: linear-gradient(to bottom, black calc(100% - 25px), transparent 100%);
+    flex: 0 0 auto;
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
   }
   /* الوضع الموسّع للهاتف إن اختاره المستخدم */
   .quran-kids-white-area.expanded-mode {

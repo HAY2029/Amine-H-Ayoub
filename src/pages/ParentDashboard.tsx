@@ -539,7 +539,7 @@ export default function ParentDashboard() {
 
   // مشاركة الشهادة التقديرية عبر واتساب
   const shareCertificateWhatsApp = () => {
-    const childName = profile.name || "بطل القرآن";
+    const childName = profile.name && /[ء-يa-zA-Z]/.test(profile.name) ? profile.name : "حافظ القرآن الصغير";
     const currentSurahObj = SURAHS.find(s => s.number === (profile.currentSurah || 38));
     const text = `*شهادة فخر وتفوق قرآني*\n\nنبارك للبطل القرآني المبارك: *${childName}*\nبمناسبة تميزه واجتهاده في تطبيق *مصحف التبيان*!\n\n• *الرتبة القرآنية:* ${childRank.title}\n• *الآيات الكريمة المنجزة:* ${quranDetails.totalAyahs} آية\n• *السور المتقنة:* ${quranDetails.surahsCompleted} سورة (منها ${quranDetails.juzAmmaCompleted} من جزء عمّ)\n• *سورة الحفظ الحالية:* سورة ${currentSurahObj?.name || "الشمس"}\n• *رصيد النجوم الكلي:* ${formatCoins(profile.coins || 0)} نجمة\n• *أيام الالتزام المتواصلة:* ${stats.consecutiveDays} أيام\n\nاللهم بارك فيه واجعله من أهل القرآن وخاصته ومن حفظة كتابك العظيم!`;
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
@@ -555,7 +555,7 @@ export default function ParentDashboard() {
     try {
       const { downloadLegendaryCertificate } = await import("../utils/certificateGenerator");
       await downloadLegendaryCertificate({
-        studentName: profile.name || "بطل القرآن",
+        studentName: profile.name && /[ء-يa-zA-Z]/.test(profile.name) ? profile.name : "حافظ القرآن الصغير",
         avatarName: profile.avatar,
         totalAyahs: quranDetails.totalAyahs,
         surahsCompleted: quranDetails.surahsCompleted,
@@ -1404,7 +1404,7 @@ export default function ParentDashboard() {
 
               <div className="py-2">
                 <h2 className="text-2xl sm:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-l from-emerald-600 to-amber-600 font-amiri underline decoration-amber-400 decoration-wavy underline-offset-8">
-                  {profile.name || "بطل القرآن الكريم"}
+                  {profile.name && /[ء-يa-zA-Z]/.test(profile.name) ? profile.name : "حافظ القرآن الصغير"}
                 </h2>
                 <p className="text-xs font-bold text-amber-700 dark:text-amber-300 mt-2 flex items-center justify-center gap-1.5">
                   <childRank.icon className="w-4 h-4 text-amber-600 dark:text-amber-400" /> حاصل على رتبة: {childRank.title}

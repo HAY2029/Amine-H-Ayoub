@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { X, ChevronLeft, ChevronRight, Check, Sparkles, MousePointerClick } from "lucide-react";
 import { markAppGuideSeen } from "../utils/onboarding";
 
@@ -11,68 +12,76 @@ import { markAppGuideSeen } from "../utils/onboarding";
 interface TourStep {
   /** العنصر المطلوب إضاءته (data-tour) — بدونه تظهر البطاقة في المنتصف فقط */
   target?: string;
+  /** الصفحة التي تفتح قبل شرح هذه الخطوة */
+  route?: string;
   title: string;
   body: string;
 }
 
 const INTRO_STEP: TourStep = {
+  route: "/",
   title: "أهلاً بك في تطبيق القرآن للأطفال",
-  body: "تطبيق واحد يجمع: المصحف كاملاً برواية ورش عن نافع بصوت الشيخ حاج أيوب أمين، والتظليل الذي يتحرّك مع الصوت آية بآية، وملفّ مستقل لكل طفل فيه ورده اليومي ونجومه وألعابه. سنمرّ معاً على الشاشة الأولى ثم على أقسام الشريط واحداً واحداً، ونحيط كل عنصر بدائرة ونشرحه بجانبه. تقدر تتنقّل بزرّي «التالي» و«السابق»، وتتخطّى الجولة في أي وقت.",
+  body: "تطبيق واحد يجمع: المصحف كاملاً برواية ورش عن نافع بصوت الشيخ حاج أيوب أمين، والتظليل الذي يتحرّك مع الصوت آية بآية، وملفّ مستقل لكل طفل فيه ورده اليومي ونجومه وألعابه. سنمرّ معاً على كل أقسام التطبيق: التلاوات، المصحف، الألعاب، المتجر، لوحة الوالدين، والإعدادات. تقدر تتنقّل بزرّي «التالي» و«السابق»، وتتخطّى الجولة في أي وقت.",
 };
 
-// خطوات الشاشة الأولى (تظهر فقط إن كان العنصر موجوداً فعلاً)
+// خطوات الشاشة الأولى
 const HOME_STEPS: TourStep[] = [
   {
+    route: "/",
     target: "home-search",
     title: "ابحث عن السورة",
     body: "اكتب اسم السورة أو جزءاً منه ليظهر لك فوراً، بدل التنزيل في القائمة الطويلة. البحث يشمل الأسماء كما نعرفها: «الكهف»، «يس»، «الملك»…",
   },
   {
+    route: "/",
     target: "home-shuffle",
     title: "ترتيب عشوائي",
     body: "زر واحد يخلط ترتيب السور لتسمع سوراً مختلفة كل مرة، واضغطه مرة أخرى للرجوع إلى ترتيب المصحف. مناسب للجلسات القصيرة وللتشويق.",
   },
   {
+    route: "/",
     target: "home-list",
     title: "قائمة السور",
     body: "اضغط أي سورة ليبدأ تشغيلها، والمشغّل يبقى معك أثناء التنقّل. التطبيق يتذكّر موضعك في كل سورة، فلو رجعت لها بعد يوم تُكمل من حيث توقّفت — وتقدر تبدأ من الأول بالضغط مطوّلاً أو من زر إعادة التشغيل.",
   },
 ];
 
+// خطوات الأقسام: كل خطوة تفتح صفحتها وتعرض شرحها
 const SECTION_STEPS: TourStep[] = [
   {
-    target: "nav-audio",
+    route: "/audio",
     title: "التلاوات",
     body: "المصحف كامل برواية ورش عن نافع بصوت الشيخ حاج أيوب أمين. اختر السورة ثم شغّل، والمشغّل يبقى معك أثناء التنقّل بين الصفحات.",
   },
   {
-    target: "nav-mushaf",
+    route: "/mushaf",
     title: "المصحف والتظليل",
     body: "صفحات المصحف كاملة، والتظليل يتحرّك تلقائياً مع الصوت آية بآية. تقدر تكبّر الصفحة وتتنقّل بالسحب، وتغيّر لون التظليل أو شفافيته من الإعدادات.",
   },
   {
-    target: "nav-games",
-    title: "المملكة والألعاب",
-    body: "ألعاب قرآنية تُثبّت الحفظ وتُفتح بعد إنجاز الورد اليومي. ومن المتجر تفتح الشخصيات والإطارات بالنجوم التي تجمعها من إنجازاتك.",
+    route: "/games",
+    title: "تحديات والألعاب",
+    body: "ألعاب قرآنية تُثبّت الحفظ وتُفتح بعد إنجاز الورد اليومي. اجمع النجوم من الألعاب والقراءة لتفتح الشخصيات والإطارات.",
   },
   {
-    target: "nav-shop",
+    route: "/shop",
     title: "المتجر",
     body: "من هنا تفتح الشخصيات والإطارات لطفلك بالنجوم التي جمعها من الورد والاختبارات — كل شيء داخل المتجر بالنجوم فقط.",
   },
   {
-    target: "nav-parent",
+    route: "/parent",
     title: "لوحة الوالدين",
-    body: "من هنا تتابع كل طفل على حدة: الورد اليومي، دقائق الاستماع، التقدّم في الحفظ، وتحدّد وقت الورد ووقت اللعب.",
+    body: "من هنا تتابع كل طفل على حدة: الورد اليومي، دقائق الاستماع، التقدّم في الحفظ، والنجوم، وتحدّد وقت الورد ووقت اللعب.",
   },
   {
-    target: "nav-settings",
+    route: "/settings",
     title: "الإعدادات والحماية",
     body: "المظهر الليلي، رمز PIN لحماية وضع الأطفال، التظليل، النسخ الاحتياطي، والعمل بدون إنترنت — كل شيء تتحكّم فيه من هنا.",
   },
 ];
 
 const OUTRO_STEP: TourStep = {
+  route: "/",
   title: "بقيت أدوات المعلّم",
   body: "داخل الإعدادات ستجد أدوات المعلّم: ربط التظليل بالصوت، تقسيم الآية الطويلة بين المعلّم والطفل، ومعايرة الصفحات والتوقيت. استخدمها وقت ما تحتاجها — ويمكنك إعادة هذه الجولة من الإعدادات في أي وقت.",
 };
@@ -110,13 +119,9 @@ const pickElement = (target?: string): HTMLElement | null => {
   return candidates.find((el) => insideViewport(el.getBoundingClientRect())) ?? candidates[0] ?? null;
 };
 
-const exists = (target?: string): boolean => {
-  if (!target) return true;
-  const el = pickElement(target);
-  return !!el && insideViewport(el.getBoundingClientRect());
-};
-
 export default function AppGuide({ onClose }: { onClose: () => void }) {
+  const navigate = useNavigate();
+  const location = useLocation();
   const [steps, setSteps] = useState<TourStep[] | null>(null);
   const [step, setStep] = useState(0);
   const [rect, setRect] = useState<Box | null>(null);
@@ -141,32 +146,17 @@ export default function AppGuide({ onClose }: { onClose: () => void }) {
 
   const prev = () => setStep((s) => Math.max(0, s - 1));
 
-  // بناء الخطوات من الأقسام الظاهرة فعلاً (تنتظر ظهور شريط التنقّل لحظة)
+  // الجولة كاملة دائماً: الشاشة الأولى + كل الأقسام
   useEffect(() => {
-    let cancelled = false;
-    let timer = 0;
-    const started = Date.now();
-
-    const build = (): boolean => {
-      const navReady = exists("nav-audio") || exists("nav-settings");
-      if (!navReady && Date.now() - started < 2500) return false;
-      const home = HOME_STEPS.filter((s) => exists(s.target));
-      const sections = SECTION_STEPS.filter((s) => exists(s.target));
-      setSteps([INTRO_STEP, ...home, ...sections, OUTRO_STEP]);
-      return true;
-    };
-
-    const tick = () => {
-      if (cancelled) return;
-      if (!build()) timer = window.setTimeout(tick, 120);
-    };
-    tick();
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
+    setSteps([INTRO_STEP, ...HOME_STEPS, ...SECTION_STEPS, OUTRO_STEP]);
   }, []);
+
+  // فتح صفحة الخطوة الحالية تلقائياً قبل عرضها
+  useEffect(() => {
+    if (cur?.route && location.pathname !== cur.route) {
+      navigate(cur.route);
+    }
+  }, [cur, location.pathname, navigate]);
 
   // تحديد موضع الدائرة على العنصر الحالي
   useEffect(() => {
@@ -199,7 +189,7 @@ export default function AppGuide({ onClose }: { onClose: () => void }) {
         setLocating(false);
         return;
       }
-      if (Date.now() - started < 3000) {
+      if (Date.now() - started < 5000) {
         timer = window.setTimeout(tick, 120);
       } else {
         setLocating(false);
@@ -271,7 +261,7 @@ export default function AppGuide({ onClose }: { onClose: () => void }) {
   const bigTarget = rect ? rect.width > 300 || rect.height > 120 : false;
 
   return (
-    <div className="fixed inset-0 z-[120] page-nour text-foreground" dir="rtl" role="dialog" aria-modal="true" aria-label="جولة تعريفية في التطبيق">
+    <div className="fixed inset-0 z-[120] text-foreground" dir="rtl" role="dialog" aria-modal="true" aria-label="جولة تعريفية في التطبيق">
       {/* طبقة تمنع اللمس في الصفحة أثناء الجولة */}
       <div className="absolute inset-0" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()} />
 
@@ -305,7 +295,7 @@ export default function AppGuide({ onClose }: { onClose: () => void }) {
               }`}
             />
           )}
-          <div className="relative overflow-hidden rounded-2xl border border-amber-300/50 bg-card p-3.5 shadow-[0_18px_50px_-16px_rgba(0,0,0,0.55)] sm:p-4">
+          <div className="relative overflow-y-auto overscroll-contain rounded-2xl border border-amber-300/50 bg-card p-3.5 shadow-[0_18px_50px_-16px_rgba(0,0,0,0.55)] sm:p-4" style={{ maxHeight: vh - 32 }}>
             <div className="mb-1.5 flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/25 bg-amber-500/10 px-2.5 py-0.5 text-[10.5px] font-black text-amber-700 dark:text-amber-300">
                 <Sparkles className="h-3 w-3 text-amber-500" />

@@ -103,48 +103,18 @@ export const deleteAchievementMeta = (id: string): Achievement[] => {
   return all;
 };
 
-// ─────────────── الرفع إلى السحابة ───────────────
+// ─────────────── الحفظ المحلي ───────────────
+/**
+ * سيرفر Supabase مخصص لملفات القرآن فقط (الصوت وصفحات المصحف).
+ * صور الإنجازات لم تعد تُرفع إلى سلة quran-audio، بل تُحفظ محلياً فقط،
+ * فلا يدخل السيرفر أي ملف غير قرآني.
+ */
 export const uploadAchievementToCloud = async (file: File, achievementId: string) => {
   if (!hasValidSupabaseKey()) {
     console.warn("No Supabase key, saving locally only.");
-    return { success: true, localOnly: true };
   }
-
-  try {
-    const filename = `achievements/${achievementId}_${file.name}`;
-    
-    // 1. رفع الملف إلى Storage
-    const { error: uploadError, data: uploadData } = await supabase.storage
-      .from("quran-audio") // استخدام السلة المطلوبة
-      .upload(filename, file, { cacheControl: "3600", upsert: false });
-
-    if (uploadError) throw uploadError;
-
-    // 2. تسجيل العملية في جدول upload_records
-    const { error: dbError } = await supabase
-      .from("upload_records")
-      .insert([{
-        type: "achievement",
-        surah_number: 0,
-        surah_name: "Achievement",
-        data: JSON.stringify({
-          id: achievementId,
-          filename: file.name,
-          size: file.size,
-          type: file.type,
-          path: uploadData?.path,
-          hasLocalCache: true
-        }),
-        created_at: new Date().toISOString(),
-      }]);
-
-    if (dbError) console.error("Failed to log achievement to upload_records", dbError);
-
-    return { success: true, localOnly: false };
-  } catch (error) {
-    console.error("Cloud upload failed", error);
-    return { success: false, error };
-  }
+  console.debug("Achievement kept local only:", achievementId, file.name);
+  return { success: true, localOnly: true };
 };
 
 // ─────────────── حذف كامل للإنجاز ───────────────
