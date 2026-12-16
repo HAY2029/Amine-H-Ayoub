@@ -149,7 +149,6 @@ fn close_widget_window(app: AppHandle) -> Result<(), String> {
 #[tauri::command]
 fn focus_main_window(app: AppHandle) -> Result<(), String> {
   if let Some(window) = app.get_webview_window("main") {
-    let _ = window.unminimize();
     let _ = window.show();
     let _ = window.set_focus();
   }
