@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * إدخال ودجت «آية اليوم» في مشروع أندرويد المولَّد بواسطة Tauri.
+ * إدخال ودجت «آية اليوم» و«ذكر اليوم» في مشروع أندرويد المولَّد بواسطة Tauri.
  * يُنفَّذ بعد `tauri android init` وقبل `tauri android build`.
  */
 import fs from "node:fs";
@@ -49,12 +49,17 @@ const pkg = pkgMatch[1];
 const javaTargetDir = path.dirname(mainActivity);
 
 // 2) نسخ ملفات المصدر (Kotlin) مع استبدال اسم الحزمة
-const providerSrc = fs.readFileSync(path.join(srcDir, "QuranWidgetProvider.kt"), "utf8");
-fs.writeFileSync(
-  path.join(javaTargetDir, "QuranWidgetProvider.kt"),
-  providerSrc.replace(/__ANDROID_PACKAGE__/g, pkg),
-  "utf8"
-);
+const providerFiles = ["QuranWidgetProvider.kt", "QuranDhikrWidgetProvider.kt"];
+for (const file of providerFiles) {
+  const srcPath = path.join(srcDir, file);
+  if (!fs.existsSync(srcPath)) continue;
+  const providerSrc = fs.readFileSync(srcPath, "utf8");
+  fs.writeFileSync(
+    path.join(javaTargetDir, file),
+    providerSrc.replace(/__ANDROID_PACKAGE__/g, pkg),
+    "utf8"
+  );
+}
 
 // 3) نسخ ملفات الموارد (التخطيط + الوصف + الخلفية)
 function copyDir(from, to) {
@@ -69,42 +74,66 @@ function copyDir(from, to) {
 }
 copyDir(path.join(srcDir, "res"), resDir);
 
-// 4) إضافة نص الوصف إلى strings.xml
+// 4) إضافة نصوص الوصف إلى strings.xml
 const valuesDir = path.join(resDir, "values");
 fs.mkdirSync(valuesDir, { recursive: true });
 const stringsPath = path.join(valuesDir, "strings.xml");
-const descEntry = '    <string name="quran_widget_description">آية اليوم من مصحف أيوب أمين</string>';
+const descEntries = [
+  '    <string name="quran_widget_description">آية اليوم من مصحف أيوب أمين</string>',
+  '    <string name="quran_dhikr_widget_description">ذكر اليوم من مصحف أيوب أمين</string>',
+];
 if (!fs.existsSync(stringsPath)) {
   fs.writeFileSync(
     stringsPath,
-    `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n${descEntry}\n</resources>\n`,
+    `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n${descEntries.join("\n")}\n</resources>\n`,
     "utf8"
   );
 } else {
-  const strings = fs.readFileSync(stringsPath, "utf8");
-  if (!strings.includes("quran_widget_description")) {
-    fs.writeFileSync(stringsPath, strings.replace("</resources>", `${descEntry}\n</resources>`), "utf8");
+  let strings = fs.readFileSync(stringsPath, "utf8");
+  let changed = false;
+  for (const entry of descEntries) {
+    const name = entry.match(/name="([^"]+)"/)?.[1];
+    if (name && !strings.includes(`name="${name}"`)) {
+      strings = strings.replace("</resources>", `${entry}\n</resources>`);
+      changed = true;
+    }
   }
+  if (changed) fs.writeFileSync(stringsPath, strings, "utf8");
 }
 
-// 5) تسجيل المستقبِل في AndroidManifest.xml
+// 5) تسجيل المستقبِلَين في AndroidManifest.xml
 let manifest = fs.readFileSync(manifestPath, "utf8");
-if (!manifest.includes("QuranWidgetProvider")) {
+let manifestChanged = false;
+const receivers = [
+  {
+    cls: "QuranWidgetProvider",
+    label: "آية اليوم — مصحف أيوب أمين",
+    info: "@xml/quran_widget_info",
+  },
+  {
+    cls: "QuranDhikrWidgetProvider",
+    label: "ذكر اليوم — مصحف أيوب أمين",
+    info: "@xml/quran_dhikr_widget_info",
+  },
+];
+for (const r of receivers) {
+  if (manifest.includes(r.cls)) continue;
   const receiver = `
         <receiver
-            android:name=".QuranWidgetProvider"
+            android:name=".${r.cls}"
             android:exported="true"
-            android:label="آية اليوم — مصحف أيوب أمين">
+            android:label="${r.label}">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/quran_widget_info" />
+                android:resource="${r.info}" />
         </receiver>
     `;
   manifest = manifest.replace("</application>", `${receiver}</application>`);
-  fs.writeFileSync(manifestPath, manifest, "utf8");
+  manifestChanged = true;
 }
+if (manifestChanged) fs.writeFileSync(manifestPath, manifest, "utf8");
 
-console.log(`✅ Android widget injected (package ${pkg})`);
+console.log(`Android widgets injected (package ${pkg})`);

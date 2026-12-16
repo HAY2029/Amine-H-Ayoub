@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, Moon, Sun, Baby, ChevronLeft, X, BarChart3, Wrench, Pencil, User, GraduationCap, BookOpen, Lock, Settings as SettingsIcon, MessageSquare, Delete, Headphones, Power, Check, Clock, Star, Gift, Palette, Eye, EyeOff, RotateCcw, Sparkles, Mic, ShieldCheck, Undo2, Cloud, LogOut, RefreshCw, Loader2, Link2, Timer, Scissors, PlayCircle, LayoutGrid, Monitor, Smartphone, Apple } from "lucide-react";
+import { ArrowRight, Moon, Sun, Baby, ChevronLeft, X, BarChart3, Wrench, Pencil, User, GraduationCap, BookOpen, Lock, Settings as SettingsIcon, MessageSquare, Delete, Headphones, Power, Check, Clock, Star, Gift, Palette, Eye, EyeOff, RotateCcw, Sparkles, Mic, ShieldCheck, Undo2, Cloud, LogOut, RefreshCw, Loader2, Link2, Timer, Scissors, PlayCircle, LayoutGrid, Monitor, Smartphone, Apple, Bell, Heart } from "lucide-react";
 import { isMushafDevEnabled, setMushafDev, closeTauriApp, isTauri } from "../utils/tauriUtils";
+import { getWidgetType, setWidgetType, isFloatingWidgetEnabled, setFloatingWidgetEnabled, WIDGET_TYPES, type WidgetType } from "../utils/widget";
+import { requestNotificationPermission, isPhoneOrTablet, scheduleMobileReminders } from "../utils/notifications";
 import { getAppMode, setAppMode, getProfiles, addProfile, kidsHidden, setKidsHidden, setPureMode, isPureMode, isPureModePermanent, getCoins, addCoins, type AppMode } from "../data/kidsProfile";
 import { redeemOneTimeCode, syncAdminDataFromServer } from "../data/titles";
 import {
@@ -91,16 +93,33 @@ const Item = ({ icon, title, desc, onClick, right }: { icon: React.ReactNode; ti
 export default function SettingsPage() {
   const navigate = useNavigate();
 
-  //  فتح ودجت «آية اليوم»: نافذة عائمة على الحاسوب، أو معاينة في المتصفح، أو إرشاد على الهاتف
-  const openWidgetPanel = async () => {
-    const isMobileDevice = /android|iphone|ipad|ipod/i.test(navigator.userAgent);
+  // الشاشة العائمة متاحة على الحاسوب فقط — تُخفى كلياً على الهاتف والجهاز اللوحي
+  const isMobileDevice = isPhoneOrTablet();
+  const [floatingOn, setFloatingOn] = useState(() => isFloatingWidgetEnabled());
+  const [widgetKind, setWidgetKind] = useState<WidgetType>(() => getWidgetType());
+
+  const toggleFloating = () => {
+    const next = !floatingOn;
+    setFloatingOn(next);
+    setFloatingWidgetEnabled(next);
+    toast({
+      title: next ? "تم تفعيل الشاشة العائمة" : "تم تعطيل الشاشة العائمة",
+      description: next ? "اختر أحد الودجت لفتحه كنافذة عائمة فوق كل النوافذ." : "لن تُفتح نافذة الودجت العائمة.",
+    });
+  };
+
+  // فتح ودجت محدد: شاشة عائمة على الحاسوب (Tauri)، أو نافذة متصفح، أو إرشاد على الهاتف
+  const openFloatingWidget = async (type?: WidgetType) => {
     if (isMobileDevice) {
       toast({
         title: "أضف الودجت من الشاشة الرئيسية",
-        description: "اضغط مطولاً على مساحة فارغة في الشاشة الرئيسية ثم اختر «الودجت» ← «آية اليوم — مصحف أيوب أمين»",
+        description: "اضغط مطولاً على مساحة فارغة في الشاشة الرئيسية ثم اختر «الودجت» ← إما «آية اليوم» أو «ذكر اليوم».",
       });
       return;
     }
+    const chosen = type || widgetKind;
+    setWidgetKind(chosen);
+    setWidgetType(chosen);
     if (isTauri()) {
       try {
         const { invoke } = await import("@tauri-apps/api/core");
@@ -111,7 +130,7 @@ export default function SettingsPage() {
       }
     }
     const url = `${window.location.href.split("#")[0]}#/widget`;
-    window.open(url, "quranWidget", "width=340,height=520,resizable=yes");
+    window.open(url, "quranWidget", "width=380,height=640,resizable=yes");
   };
   const [theme, setTheme] = useState<"dark" | "light">(getTheme);
   const [showIntroPreview, setShowIntroPreview] = useState(false);
@@ -1110,33 +1129,85 @@ export default function SettingsPage() {
           </div>
         </Section>
 
-        {/* ===== الودجت (آية اليوم) ===== */}
-        <Section id="sec-widget" label="الودجت (آية اليوم)" className="order-9 lg:col-span-2" icon={<LayoutGrid className="w-4 h-4" />}>
+        {/* ===== الودجت ===== */}
+        <Section id="sec-widget" label="الودجت" className="order-9 lg:col-span-2" icon={<LayoutGrid className="w-4 h-4" />}>
           <div className="space-y-3 p-3 sm:p-4">
             <p className="text-[11px] leading-relaxed text-muted-foreground">
-              ودجت يعرض آية اليوم ونجومك وسلسلة أيامك ووردك اليومي. على الحاسوب (ويندوز / ماك / لينكس) يظهر كنافذة عائمة فوق كل النوافذ، وعلى الهاتف يظهر على الشاشة الرئيسية.
+              أربعة ودجت: <span className="font-extrabold text-foreground">آية اليوم</span>، <span className="font-extrabold text-foreground">ذكر اليوم</span>، <span className="font-extrabold text-foreground">نجومي ووردي</span>، و<span className="font-extrabold text-foreground">ورد اليوم</span>. {isMobileDevice ? "أضفها من الشاشة الرئيسية لهاتفك." : "على الحاسوب اختر «الشاشة العائمة» لتظهر نافذة ودجت أنيقة فوق كل النوافذ."}
             </p>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+
+            {isMobileDevice ? (
               <button
                 type="button"
-                onClick={() => void openWidgetPanel()}
-                className="flex items-center justify-center gap-2 rounded-xl bg-accent px-3 py-2.5 text-xs font-extrabold text-accent-foreground shadow-soft transition active:scale-95"
+                onClick={() => void openFloatingWidget()}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-3 py-2.5 text-xs font-extrabold text-accent-foreground shadow-soft transition active:scale-95"
               >
-                <Monitor className="h-4 w-4" />
-                {/android|iphone|ipad|ipod/i.test(navigator.userAgent) ? "طريقة إضافة الودجت" : isTauri() ? "فتح ودجت سطح المكتب" : "فتح الودجت"}
+                <Smartphone className="h-4 w-4" /> طريقة إضافة الودجت
               </button>
-              <button
-                type="button"
-                onClick={() => navigate("/widget")}
-                className="flex items-center justify-center gap-2 rounded-xl border border-border bg-secondary px-3 py-2.5 text-xs font-extrabold text-foreground transition active:scale-95"
-              >
-                <LayoutGrid className="h-4 w-4" /> معاينة الودجت
-              </button>
-            </div>
+            ) : (
+              <div className="space-y-2.5 rounded-2xl border border-amber-400/30 bg-gradient-to-bl from-amber-500/10 via-card to-emerald-500/5 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="flex items-center gap-1.5 text-xs font-extrabold text-foreground">
+                      <Monitor className="h-4 w-4 text-sky-500" /> الشاشة العائمة
+                    </span>
+                    <span className="block text-[10px] leading-relaxed text-muted-foreground">
+                      نافذة ودجت عائمة فوق كل النوافذ — متاحة على الحاسوب فقط (ويندوز / ماك / لينكس)
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={toggleFloating}
+                    className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-extrabold transition-all active:scale-95 ${
+                      floatingOn ? "bg-accent text-accent-foreground shadow-soft" : "bg-secondary text-muted-foreground"
+                    }`}
+                  >
+                    {floatingOn ? "مفعّلة" : "معطّلة"}
+                  </button>
+                </div>
+                {floatingOn && (
+                  <div className="grid grid-cols-2 gap-2">
+                    {WIDGET_TYPES.map((t) => {
+                      const active = widgetKind === t.id;
+                      const Icon = t.id === "verse" ? Sparkles : t.id === "stats" ? Star : t.id === "plan" ? BookOpen : Heart;
+                      return (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => void openFloatingWidget(t.id)}
+                          title={t.description}
+                          className={`flex flex-col items-center gap-1 rounded-xl border px-2 py-2.5 text-center transition active:scale-95 ${
+                            active
+                              ? "border-amber-400/70 bg-amber-400/15 shadow-soft"
+                              : "border-border/70 bg-card/80 hover:border-amber-400/50"
+                          }`}
+                        >
+                          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-secondary text-accent">
+                            <Icon className="h-4 w-4" />
+                          </span>
+                          <span className="text-[11px] font-extrabold text-foreground">{t.label}</span>
+                          <span className="text-[9px] font-bold text-muted-foreground">فتح كشاشة عائمة</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => navigate("/widget")}
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-secondary px-3 py-2.5 text-xs font-extrabold text-foreground transition active:scale-95"
+            >
+              <LayoutGrid className="h-4 w-4" /> معاينة الودجت
+            </button>
             <div className="space-y-1.5 rounded-xl border border-border/70 bg-secondary/40 px-3 py-2.5 text-[11px] font-bold leading-relaxed text-muted-foreground">
-              <p className="flex items-start gap-1.5"><Smartphone className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" /> أندرويد: اضغط مطولاً على الشاشة الرئيسية ← «الودجت» ← «آية اليوم — مصحف أيوب أمين».</p>
-              <p className="flex items-start gap-1.5"><Apple className="mt-0.5 h-3.5 w-3.5 shrink-0 text-foreground" /> آيفون / آيباد: اضغط مطولاً على الشاشة الرئيسية ← زر + ← «آية اليوم».</p>
-              <p className="flex items-start gap-1.5"><Monitor className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-500" /> ماك / ويندوز / لينكس: افتح الودجت من الزر أعلاه، وثبّته فوق النوافذ بزر التثبيت.</p>
+              <p className="flex items-start gap-1.5"><Smartphone className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" /> أندرويد: اضغط مطولاً على الشاشة الرئيسية ← «الودجت» ← اختر «آية اليوم» أو «ذكر اليوم» لمصحف أيوب أمين.</p>
+              <p className="flex items-start gap-1.5"><Apple className="mt-0.5 h-3.5 w-3.5 shrink-0 text-foreground" /> آيفون / آيباد: اضغط مطولاً على الشاشة الرئيسية ← زر + ← اختر «آية اليوم» أو «ذكر اليوم».</p>
+              {!isMobileDevice && (
+                <p className="flex items-start gap-1.5"><Monitor className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-500" /> ماك / ويندوز / لينكس: فعّل «الشاشة العائمة» ثم اختر الودجت، وثبّته فوق النوافذ بزر التثبيت.</p>
+              )}
             </div>
           </div>
         </Section>
@@ -1167,6 +1238,29 @@ export default function SettingsPage() {
               {analyticsOn ? "مفعّل" : "معطّل"}
             </button>
           </div>
+          <Item
+            icon={<Bell className="w-5 h-5 text-amber-500" />}
+            title="الإشعارات والتذكيرات"
+            desc="تذكير الورد اليومي والأذكار — يعمل على الحاسوب والهاتف (آيفون وأندرويد)"
+            onClick={() => {
+              void (async () => {
+                const granted = await requestNotificationPermission();
+                if (granted) {
+                  try { await scheduleMobileReminders(); } catch { /* ignore */ }
+                  toast({
+                    title: "الإشعارات مفعّلة",
+                    description: "ستصلك تذكيرات الورد القرآني في وقتها المحدد.",
+                  });
+                } else {
+                  toast({
+                    title: "إذن الإشعارات غير ممنوح",
+                    description: "فعّل الإشعارات من إعدادات الجهاز أو المتصفح ثم أعد المحاولة.",
+                    variant: "destructive",
+                  });
+                }
+              })();
+            }}
+          />
           <Item
             icon={<WhatsAppIcon className="w-5 h-5 text-[#25D366]" />}
             title={`تواصل مع الدعم الفني عبر واتساب (${SUPPORT_WHATSAPP_DISPLAY})`}

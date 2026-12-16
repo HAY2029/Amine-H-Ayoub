@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_dhikr_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/quran_dhikr_widget_bg"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="14dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="مصحف أيوب أمين • ذكر اليوم"
+        android:textColor="#FBCFE8"
+        android:textSize="11sp"
+        android:textStyle="bold" />
+
+    <View
+        android:layout_width="46dp"
+        android:layout_height="1dp"
+        android:layout_marginTop="6dp"
+        android:background="#66F9A8D4" />
+
+    <TextView
+        android:id="@+id/widget_dhikr_text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center"
+        android:lineSpacingExtra="4dp"
+        android:text="سُبْحَانَ اللَّهِ وَبِحَمْدِهِ"
+        android:textColor="#FDF4FF"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/widget_dhikr_hint"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text="كلمتان خفيفتان على اللسان"
+        android:textColor="#F5D0FE"
+        android:textSize="11sp"
+        android:textStyle="bold" />
+</LinearLayout>

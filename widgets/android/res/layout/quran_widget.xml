@@ -16,6 +16,12 @@
         android:textSize="11sp"
         android:textStyle="bold" />
 
+    <View
+        android:layout_width="46dp"
+        android:layout_height="1dp"
+        android:layout_marginTop="6dp"
+        android:background="#66FCD34D" />
+
     <TextView
         android:id="@+id/widget_verse"
         android:layout_width="match_parent"
@@ -37,12 +43,4 @@
         android:textColor="#A7F3D0"
         android:textSize="11sp"
         android:textStyle="bold" />
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="اضغط لفتح التطبيق"
-        android:textColor="#6EE7B7"
-        android:textSize="10sp" />
 </LinearLayout>

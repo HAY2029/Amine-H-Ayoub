@@ -8,8 +8,8 @@ interface DownloadModalProps {
   onClose: () => void;
 }
 
-export const RELEASE_BASE = "https://github.com/HAY2023/Amine-H-Ayoub/releases/download/v1.1.111";
-const RELEASE_VERSION = "1.1.11";
+export const RELEASE_BASE = "https://github.com/HAY2023/Amine-H-Ayoub/releases/download/v1.1.123";
+const RELEASE_VERSION = "1.1.123";
 
 export const DOWNLOAD_PACKAGES = [
   {
@@ -112,7 +112,7 @@ export default function DownloadModal({ isOpen, onClose }: DownloadModalProps) {
               <div className="flex items-center gap-2">
                 <h2 className="text-xl md:text-2xl font-bold text-gold">تحميل تطبيق تلاوات القرآن</h2>
                 <span className="text-xs px-2.5 py-0.5 rounded-full bg-gold/20 text-gold border border-gold/30 font-mono font-bold">
-                  v1.1.11
+                  v1.1.123
                 </span>
               </div>
               <p className="text-xs md:text-sm text-muted-foreground mt-0.5">
@@ -185,7 +185,7 @@ export default function DownloadModal({ isOpen, onClose }: DownloadModalProps) {
             <Sparkles className="w-4 h-4" />
             جميع النسخ مجانية 100% وتعمل دون إنترنت
           </span>
-          <span className="font-mono">الإصدار: 1.1.11</span>
+          <span className="font-mono">الإصدار: 1.1.123</span>
         </div>
       </div>
     </div>

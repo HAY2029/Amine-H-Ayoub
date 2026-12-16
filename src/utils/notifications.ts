@@ -1,6 +1,61 @@
 import { toast } from "@/hooks/use-toast";
-import { requestPermission, sendNotification, isPermissionGranted } from "@tauri-apps/plugin-notification";
+import { requestPermission, sendNotification, isPermissionGranted, cancel, Schedule } from "@tauri-apps/plugin-notification";
 import { isTauri } from "./tauriUtils";
+
+/** هل الجهاز يعمل بنظام iOS / iPadOS؟ */
+export function isIOSDevice(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent || "";
+  return /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1);
+}
+
+/** هل الجهاز أندرويد؟ */
+export function isAndroidDevice(): boolean {
+  if (typeof navigator === "undefined") return false;
+  return /android/i.test(navigator.userAgent || "");
+}
+
+/** هل الهاتف/الجهاز اللوحي؟ (لإخفاء خيار الشاشة العائمة) */
+export function isPhoneOrTablet(): boolean {
+  return isIOSDevice() || isAndroidDevice();
+}
+
+/** معرّفات إشعارات الجدولة المحلية (٧ أيام متتالية) */
+const SCHEDULE_IDS = [41001, 41002, 41003, 41004, 41005, 41006, 41007];
+
+/**
+ * جدولة تذكير الورد اليومي كإشعارات نظام حقيقية على أندرويد و iOS
+ * (تظهر حتى لو كان التطبيق مغلقاً). تُعاد جدولة الأيام السبعة القادمة
+ * عند كل فتح للتطبيق أو تغيير للوقت.
+ */
+export async function scheduleMobileReminders(): Promise<void> {
+  if (!isTauri() || !isPhoneOrTablet()) return;
+  try {
+    for (const id of SCHEDULE_IDS) {
+      try { await cancel([id]); } catch { /* لا يوجد إشعار مجدول بهذا المعرّف */ }
+    }
+    const settings = getReminderSettings();
+    if (!settings.enabled || !settings.dailyLessonEnabled) return;
+    let granted = await isPermissionGranted();
+    if (!granted) granted = (await requestPermission()) === "granted";
+    if (!granted) return;
+    const [th, tm] = (settings.dailyLessonTime || "").split(":").map(Number);
+    if (!Number.isFinite(th) || !Number.isFinite(tm)) return;
+    const now = new Date();
+    for (let i = 0; i < SCHEDULE_IDS.length; i++) {
+      const when = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, th, tm, 0, 0);
+      if (when.getTime() <= now.getTime() + 30_000) when.setDate(when.getDate() + 1);
+      await sendNotification({
+        id: SCHEDULE_IDS[i],
+        title: "وقت الورد القرآني",
+        body: "حان وقت الاستماع والتلاوة — دقائق قليلة مع كتاب الله تفتح الألعاب وتزيد النور.",
+        schedule: Schedule.at(when, false, true),
+      });
+    }
+  } catch (err) {
+    console.error("Schedule mobile reminders failed:", err);
+  }
+}
 
 /** نغمة تنبيه لطيفة ومريحة عند صدور أي إشعار (Web Audio API) */
 export function playNotificationChime() {
@@ -84,6 +139,7 @@ export function saveReminderSettings(settings: Partial<ReminderSettings>): Remin
   if (typeof window !== "undefined") {
     window.dispatchEvent(new CustomEvent("mushaf:reminder_settings_changed", { detail: updated }));
   }
+  void scheduleMobileReminders();
   return updated;
 }
 
@@ -103,16 +159,33 @@ export async function requestNotificationPermission(): Promise<boolean> {
   }
 
   if (typeof window === "undefined" || !("Notification" in window)) return false;
-  if (Notification.permission === "granted") return true;
+  if (Notification.permission === "granted") {
+    void subscribeWebPush();
+    return true;
+  }
   if (Notification.permission !== "denied") {
     try {
       const permission = await Notification.requestPermission();
-      return permission === "granted";
+      if (permission === "granted") {
+        void subscribeWebPush();
+        return true;
+      }
+      return false;
     } catch {
       return false;
     }
   }
   return false;
+}
+
+/** الاشتراك في إشعارات الويب (مطلوب لإشعارات iPhone عند تثبيت التطبيق على الشاشة الرئيسية) */
+async function subscribeWebPush(): Promise<void> {
+  try {
+    const { requestPushSubscription } = await import("./pushNotifications");
+    await requestPushSubscription();
+  } catch {
+    /* المفاتيح غير مضبوطة أو المتصفح لا يدعم Push */
+  }
 }
 
 /**
@@ -142,7 +215,7 @@ export async function showLocalNotification(
         granted = permission === "granted";
       }
       if (granted) {
-        sendNotification({ title, body });
+        await sendNotification({ title, body });
         nativeSuccess = true;
       }
     }
@@ -170,6 +243,9 @@ export async function showLocalNotification(
                 icon: "/pwa-192x192.png",
                 badge: "/pwa-192x192.png",
                 tag: title,
+                dir: "rtl",
+                lang: "ar",
+                data: { url: "/" },
               });
               nativeSuccess = true;
             }
@@ -256,4 +332,25 @@ export function startReminderScheduler(): void {
   window.setInterval(tick, 60_000);
   // فحص فوري بعد الإقلاع حتى لا يضيع وقت مضبوط في نفس الدقيقة
   window.setTimeout(tick, 8_000);
+
+  // جدولة إشعارات النظام على الهواتف (تعمل والتطبيق مغلق)
+  void scheduleMobileReminders();
+
+  // إشعارات الويب و iPhone (PWA): إن كان الإذن ممنوحاً نشترك تلقائياً،
+  // وإلا نطلبه مرة واحدة عند أول لمسة/نقرة (شرط iOS و Safari).
+  if (!isTauri() && typeof window !== "undefined" && "Notification" in window) {
+    if (Notification.permission === "granted") {
+      void subscribeWebPush();
+    } else if (Notification.permission === "default") {
+      const askOnce = () => {
+        window.removeEventListener("pointerdown", askOnce);
+        window.removeEventListener("keydown", askOnce);
+        void requestNotificationPermission().then((granted) => {
+          if (granted) void scheduleMobileReminders();
+        });
+      };
+      window.addEventListener("pointerdown", askOnce, { once: true, passive: true });
+      window.addEventListener("keydown", askOnce, { once: true });
+    }
+  }
 }

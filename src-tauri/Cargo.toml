@@ -1,6 +1,6 @@
 [package]
 name = "hajj_ayoub_amine"
-version = "1.1.11"
+version = "1.1.123"
 description = "تطبيق تعليم القرآن الكريم برواية ورش - القارئ حاج أيوب أمين"
 authors = ["Hajj Ayoub Amine <contact@hay2023.org>"]
 license = "MIT"
