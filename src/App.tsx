@@ -22,6 +22,7 @@ const CustomAudioManager = lazy(() => import("./pages/CustomAudioManager.tsx"));
 const AudioUploadPage = lazy(() => import("./pages/AudioUploadPage.tsx"));
 const UploadDeskPage = lazy(() => import("./pages/UploadDeskPage.tsx"));
 const SupportPage = lazy(() => import("./pages/SupportPage.tsx"));
+const WidgetPage = lazy(() => import("./pages/WidgetPage.tsx"));
 
 const ErrorPage = lazy(() => import("./pages/ErrorPage.tsx"));
 const AdminReleasesPanel = lazy(() => import("./pages/AdminReleasesPanel.tsx"));
@@ -154,7 +155,7 @@ const HomeRoute = () => {
 // ولوحة وليّ الأمر مفتوحتين مباشرة): الوصول إليها يتطلّب رمز وليّ الأمر أولاً،
 // حتى لو وصل الطفل إلى الرابط مباشرة أو بإعادة التوجيه من صفحة أخرى.
 const KID_SAFE_ROUTES = new Set([
-  "/", "/audio", "/mushaf", "/games", "/shop", "/profiles", "/support", "/download", "/releases", "/error",
+  "/", "/audio", "/mushaf", "/games", "/shop", "/profiles",   "/support", "/download", "/releases", "/error", "/widget",
 ]);
 
 const PARENT_ROUTES = new Set([
@@ -321,6 +322,20 @@ const TEACHER_TOOLS_ENABLED = import.meta.env.VITE_TEACHER_TOOLS !== "false";
 
 const App = () => {
   const [showSiteLinks, setShowSiteLinks] = useState(false);
+  //  نافذة الودجت: نعرض صفحة الودجت مباشرة حتى لو لم يُطبَّق المسار من عنوان النافذة
+  const [isWidgetWindow, setIsWidgetWindow] = useState(false);
+  useEffect(() => {
+    if (typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) return;
+    let alive = true;
+    void import("@tauri-apps/api/window")
+      .then(({ getCurrentWindow }) => {
+        if (alive && getCurrentWindow().label === "widget") setIsWidgetWindow(true);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
   // الدخول مباشرة إلى التطبيق: بلا شاشات ترحيب أو تعريف أو اختيار ملف.
   const [cloudPrompt, setCloudPrompt] = useState<CloudPromptKind | null>(null);
 
@@ -333,6 +348,25 @@ const App = () => {
     return () => window.removeEventListener(CLOUD_PROMPT_EVENT, onPrompt);
   }, []);
   const [showExitGate, setShowExitGate] = useState(false);
+
+  //  الودجت: عند الضغط على زر داخله ينتقل التطبيق الرئيسي إلى الصفحة المطلوبة
+  useEffect(() => {
+    const applyWidgetNav = () => {
+      try {
+        if (window.location.hash.startsWith("#/widget")) return;
+        const pending = localStorage.getItem("mushaf:widgetNav");
+        if (!pending || !pending.startsWith("/")) return;
+        localStorage.removeItem("mushaf:widgetNav");
+        window.location.hash = `#${pending}`;
+      } catch { /* ignore */ }
+    };
+    window.addEventListener("focus", applyWidgetNav);
+    window.addEventListener("storage", applyWidgetNav);
+    return () => {
+      window.removeEventListener("focus", applyWidgetNav);
+      window.removeEventListener("storage", applyWidgetNav);
+    };
+  }, []);
 
   useEffect(() => {
     // Security: Block right-click context menu
@@ -472,6 +506,10 @@ const App = () => {
 
   return (
       <AudioContextProvider>
+      {isWidgetWindow ? (
+        <WidgetPage />
+      ) : (
+      <>
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
           <Toaster />
@@ -498,6 +536,7 @@ const App = () => {
                   <Route path="/upload-desk" element={<PageTransition><UploadDeskPage /></PageTransition>} />
 
                   <Route path="/support" element={<PageTransition><SupportPage /></PageTransition>} />
+                  <Route path="/widget" element={<PageTransition><WidgetPage /></PageTransition>} />
                   <Route path="/download" element={<PageTransition><LegendaryDownloadHub /></PageTransition>} />
                   <Route path="/releases" element={<PageTransition><LegendaryDownloadHub /></PageTransition>} />
                   <Route path="/error" element={<PageTransition><ErrorPage /></PageTransition>} />
@@ -557,6 +596,8 @@ const App = () => {
           </HashRouter>
         </TooltipProvider>
       </QueryClientProvider>
+      </>
+      )}
       </AudioContextProvider>
   );
 };

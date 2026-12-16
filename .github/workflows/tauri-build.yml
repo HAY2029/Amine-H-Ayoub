@@ -64,7 +64,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p dist-windows
-          VERSION="1.0.0"
+          VERSION=$(node -p "require('./package.json').version")
 
           EXE_FILE=$(find src-tauri/target/release/bundle/nsis -name "*.exe" -type f 2>/dev/null | head -1)
           if [ -z "$EXE_FILE" ]; then
@@ -159,6 +159,9 @@ jobs:
           mkdir -p src-tauri/gen/android/app/src/main/res
           cp -rf src-tauri/icons/android/* src-tauri/gen/android/app/src/main/res/ || true
 
+      - name: Inject Android home-screen widget
+        run: node scripts/inject-android-widget.mjs
+
       - name: Build Mobile APK
         run: npx tauri android build --apk --target aarch64
 
@@ -167,7 +170,7 @@ jobs:
 
       - name: Prepare and sign 2 Mobile files (AAB + APK)
         run: |
-          VERSION="1.0.0"
+          VERSION=$(node -p "require('./package.json').version")
           BUILD_TOOLS_DIR="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools/" | sort -V | tail -1)"
           mkdir -p dist-mobile
 
@@ -300,14 +303,16 @@ jobs:
           gh release upload "$TAG" release-files/* --clobber
 
           # تحديث عنوان الإصدار
-          gh release edit "$TAG" \
-            --title "Quran-Amine H Ayoub $TAG" \
-            --notes "المصحف المرتل برواية ورش — القارئ الشيخ حاج أيوب أمين
-
-          📱 Google Play (هاتف/لوحي): Quran_1.0.0_Android_Mobile.aab
-          🤖 APK مباشر (هاتف): Quran_1.0.0_Android_Mobile.apk
-          💻 ويندوز: Quran-Amine-H-Ayoub_1.0.0_Setup.exe
-          🏪 متجر مايكروسوفت: Quran-Amine-H-Ayoub_1.0.0_Microsoft_Store.msi"
+          VERSION=$(node -p "require('./package.json').version")
+          NOTE="المصحف المرتل برواية ورش — القارئ الشيخ حاج أيوب أمين
+          
+          📱 Google Play (هاتف/لوحي): Quran_${VERSION}_Android_Mobile.aab
+          🤖 APK مباشر (هاتف): Quran_${VERSION}_Android_Mobile.apk
+          💻 ويندوز: Quran-Amine-H-Ayoub_${VERSION}_Setup.exe
+          🏪 متجر مايكروسوفت: Quran-Amine-H-Ayoub_${VERSION}_Microsoft_Store.msi
+          
+          ✨ الجديد: ودجت «آية اليوم» لكل المنصات (شاشة رئيسية لأندرويد وآيفون، نافذة عائمة لويندوز وماك ولينكس)."
+          gh release edit "$TAG" --title "Quran-Amine H Ayoub $TAG" --notes "$NOTE"
 
           echo ""
           echo "✅ Release $TAG updated!"

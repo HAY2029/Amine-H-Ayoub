@@ -6,12 +6,24 @@
   },
   "platforms": {
     "windows": {
-      "latest_version": "v1.0.0",
+      "latest_version": "v1.1.1",
       "active": true,
       "min_supported_version": "Windows 10/11",
       "force_update": false,
       "rollout_percentage": 100,
       "releases": [
+        {
+          "version": "v1.1.1",
+          "date": "2026-12-17",
+          "url": "https://github.com/HAY2023/Amine-H-Ayoub/releases/download/v1.1.1/Quran-Amine-H-Ayoub_1.1.1_Setup.exe",
+          "size": "75MB",
+          "changelog": [
+            "جديد 1.1.1: ودجت «آية اليوم» — ودجت على الشاشة الرئيسية لأندرويد وآيفون، ونافذة عائمة على ويندوز وماك ولينكس",
+            "آية اليوم تتغيّر يومياً + نجوم الطفل وسلسلة الأيام وورد اليومي وتقدّمه",
+            "تحسينات البحث والترتيب في قائمة السور وتجربة القراءة"
+          ],
+          "active": true
+        },
         {
           "version": "v1.0.0",
           "date": "2026-08-28",
@@ -28,12 +40,24 @@
       ]
     },
     "android": {
-      "latest_version": "v1.0.0",
+      "latest_version": "v1.1.1",
       "active": true,
       "min_supported_version": "Android 7.0+",
       "force_update": false,
       "rollout_percentage": 100,
       "releases": [
+        {
+          "version": "v1.1.1",
+          "date": "2026-12-17",
+          "url": "https://github.com/HAY2023/Amine-H-Ayoub/releases/download/v1.1.1/Quran_1.1.1_Android_Mobile.apk",
+          "size": "45MB",
+          "changelog": [
+            "جديد 1.1.1: ودجت «آية اليوم» — ودجت على الشاشة الرئيسية لأندرويد وآيفون، ونافذة عائمة على ويندوز وماك ولينكس",
+            "آية اليوم تتغيّر يومياً + نجوم الطفل وسلسلة الأيام وورد اليومي وتقدّمه",
+            "تحسينات البحث والترتيب في قائمة السور وتجربة القراءة"
+          ],
+          "active": true
+        },
         {
           "version": "v1.0.0",
           "date": "2026-08-28",
@@ -50,12 +74,24 @@
       ]
     },
     "android_aab": {
-      "latest_version": "v1.0.0",
+      "latest_version": "v1.1.1",
       "active": true,
       "min_supported_version": "Android 7.0+ (Google Play Bundle)",
       "force_update": false,
       "rollout_percentage": 100,
       "releases": [
+        {
+          "version": "v1.1.1",
+          "date": "2026-12-17",
+          "url": "https://github.com/HAY2023/Amine-H-Ayoub/releases/download/v1.1.1/Quran_1.1.1_Android_Mobile.aab",
+          "size": "38MB",
+          "changelog": [
+            "جديد 1.1.1: ودجت «آية اليوم» — ودجت على الشاشة الرئيسية لأندرويد وآيفون، ونافذة عائمة على ويندوز وماك ولينكس",
+            "آية اليوم تتغيّر يومياً + نجوم الطفل وسلسلة الأيام وورد اليومي وتقدّمه",
+            "تحسينات البحث والترتيب في قائمة السور وتجربة القراءة"
+          ],
+          "active": true
+        },
         {
           "version": "v1.0.0",
           "date": "2026-08-28",
@@ -71,12 +107,24 @@
       ]
     },
     "ios": {
-      "latest_version": "v1.0.0",
+      "latest_version": "v1.1.1",
       "active": true,
       "min_supported_version": "iOS 13.0+ (iPhone & iPad)",
       "force_update": false,
       "rollout_percentage": 100,
       "releases": [
+        {
+          "version": "v1.1.1",
+          "date": "2026-12-17",
+          "url": "https://amine-h-ayoub.vercel.app/",
+          "size": "42MB",
+          "changelog": [
+            "جديد 1.1.1: ودجت «آية اليوم» — ودجت على الشاشة الرئيسية لأندرويد وآيفون، ونافذة عائمة على ويندوز وماك ولينكس",
+            "آية اليوم تتغيّر يومياً + نجوم الطفل وسلسلة الأيام وورد اليومي وتقدّمه",
+            "تحسينات البحث والترتيب في قائمة السور وتجربة القراءة"
+          ],
+          "active": true
+        },
         {
           "version": "v1.0.0",
           "date": "2026-08-28",
@@ -113,12 +161,24 @@
       ]
     },
     "macos": {
-      "latest_version": "v1.0.0",
+      "latest_version": "v1.1.1",
       "active": true,
       "min_supported_version": "macOS 11+",
       "force_update": false,
       "rollout_percentage": 100,
       "releases": [
+        {
+          "version": "v1.1.1",
+          "date": "2026-12-17",
+          "url": "https://github.com/HAY2023/Amine-H-Ayoub/releases/latest",
+          "size": "79MB",
+          "changelog": [
+            "جديد 1.1.1: ودجت «آية اليوم» — ودجت على الشاشة الرئيسية لأندرويد وآيفون، ونافذة عائمة على ويندوز وماك ولينكس",
+            "آية اليوم تتغيّر يومياً + نجوم الطفل وسلسلة الأيام وورد اليومي وتقدّمه",
+            "تحسينات البحث والترتيب في قائمة السور وتجربة القراءة"
+          ],
+          "active": true
+        },
         {
           "version": "v1.0.0",
           "date": "2026-08-28",
@@ -134,12 +194,24 @@
       ]
     },
     "linux": {
-      "latest_version": "v1.0.0",
+      "latest_version": "v1.1.1",
       "active": true,
       "min_supported_version": "Ubuntu / Debian / Fedora",
       "force_update": false,
       "rollout_percentage": 100,
       "releases": [
+        {
+          "version": "v1.1.1",
+          "date": "2026-12-17",
+          "url": "https://github.com/HAY2023/Amine-H-Ayoub/releases/latest",
+          "size": "80MB",
+          "changelog": [
+            "جديد 1.1.1: ودجت «آية اليوم» — ودجت على الشاشة الرئيسية لأندرويد وآيفون، ونافذة عائمة على ويندوز وماك ولينكس",
+            "آية اليوم تتغيّر يومياً + نجوم الطفل وسلسلة الأيام وورد اليومي وتقدّمه",
+            "تحسينات البحث والترتيب في قائمة السور وتجربة القراءة"
+          ],
+          "active": true
+        },
         {
           "version": "v1.0.0",
           "date": "2026-08-28",

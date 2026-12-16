@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, Moon, Sun, Baby, ChevronLeft, X, BarChart3, Wrench, Pencil, User, GraduationCap, BookOpen, Lock, Settings as SettingsIcon, MessageSquare, Delete, Headphones, Power, Check, Clock, Star, Gift, Palette, Eye, EyeOff, RotateCcw, Sparkles, Mic, ShieldCheck, Undo2, Cloud, LogOut, RefreshCw, Loader2, Link2, Timer, Scissors, PlayCircle } from "lucide-react";
-import { isMushafDevEnabled, setMushafDev, closeTauriApp } from "../utils/tauriUtils";
+import { ArrowRight, Moon, Sun, Baby, ChevronLeft, X, BarChart3, Wrench, Pencil, User, GraduationCap, BookOpen, Lock, Settings as SettingsIcon, MessageSquare, Delete, Headphones, Power, Check, Clock, Star, Gift, Palette, Eye, EyeOff, RotateCcw, Sparkles, Mic, ShieldCheck, Undo2, Cloud, LogOut, RefreshCw, Loader2, Link2, Timer, Scissors, PlayCircle, LayoutGrid, Monitor } from "lucide-react";
+import { isMushafDevEnabled, setMushafDev, closeTauriApp, isTauri } from "../utils/tauriUtils";
 import { getAppMode, setAppMode, getProfiles, addProfile, kidsHidden, setKidsHidden, setPureMode, isPureMode, isPureModePermanent, getCoins, addCoins, type AppMode } from "../data/kidsProfile";
 import { redeemOneTimeCode, syncAdminDataFromServer } from "../data/titles";
 import {
@@ -57,6 +57,7 @@ const QUICK_LINKS: { id: string; label: string; Icon: React.ComponentType<{ clas
   { id: "sec-protect", label: "الحماية", Icon: Lock },
   { id: "sec-stars", label: "النجوم", Icon: Star },
   { id: "sec-backup", label: "النسخة", Icon: ShieldCheck },
+  { id: "sec-widget", label: "الودجت", Icon: LayoutGrid },
   { id: "sec-app", label: "التطبيق", Icon: BarChart3 },
   { id: "sec-teacher", label: "أدوات المعلّم", Icon: Wrench },
 ];
@@ -90,6 +91,29 @@ const Item = ({ icon, title, desc, onClick, right }: { icon: React.ReactNode; ti
 
 export default function SettingsPage() {
   const navigate = useNavigate();
+
+  //  فتح ودجت «آية اليوم»: نافذة عائمة على الحاسوب، أو معاينة في المتصفح، أو إرشاد على الهاتف
+  const openWidgetPanel = async () => {
+    const isMobileDevice = /android|iphone|ipad|ipod/i.test(navigator.userAgent);
+    if (isMobileDevice) {
+      toast({
+        title: "أضف الودجت من الشاشة الرئيسية",
+        description: "اضغط مطولاً على مساحة فارغة في الشاشة الرئيسية ثم اختر «الودجت» ← «آية اليوم — مصحف أيوب أمين»",
+      });
+      return;
+    }
+    if (isTauri()) {
+      try {
+        const { invoke } = await import("@tauri-apps/api/core");
+        await invoke("open_widget_window");
+        return;
+      } catch {
+        /* ننتقل إلى المعاينة في المتصفح */
+      }
+    }
+    const url = `${window.location.href.split("#")[0]}#/widget`;
+    window.open(url, "quranWidget", "width=340,height=520,resizable=yes");
+  };
   const [theme, setTheme] = useState<"dark" | "light">(getTheme);
   const [showIntroPreview, setShowIntroPreview] = useState(false);
   const [appMode, setMode] = useState<AppMode>(getAppMode);
@@ -1085,6 +1109,37 @@ export default function SettingsPage() {
             >
               {bgAudio ? "مفعّل" : "معطّل"}
             </button>
+          </div>
+        </Section>
+
+        {/* ===== الودجت (آية اليوم) ===== */}
+        <Section id="sec-widget" label="الودجت (آية اليوم)" className="order-9 lg:col-span-2" icon={<LayoutGrid className="w-4 h-4" />}>
+          <div className="space-y-3 p-3 sm:p-4">
+            <p className="text-[11px] leading-relaxed text-muted-foreground">
+              ودجت يعرض آية اليوم ونجومك وسلسلة أيامك ووردك اليومي. على الحاسوب (ويندوز / ماك / لينكس) يظهر كنافذة عائمة فوق كل النوافذ، وعلى الهاتف يظهر على الشاشة الرئيسية.
+            </p>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => void openWidgetPanel()}
+                className="flex items-center justify-center gap-2 rounded-xl bg-accent px-3 py-2.5 text-xs font-extrabold text-accent-foreground shadow-soft transition active:scale-95"
+              >
+                <Monitor className="h-4 w-4" />
+                {/android|iphone|ipad|ipod/i.test(navigator.userAgent) ? "طريقة إضافة الودجت" : isTauri() ? "فتح ودجت سطح المكتب" : "فتح الودجت"}
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate("/widget")}
+                className="flex items-center justify-center gap-2 rounded-xl border border-border bg-secondary px-3 py-2.5 text-xs font-extrabold text-foreground transition active:scale-95"
+              >
+                <LayoutGrid className="h-4 w-4" /> معاينة الودجت
+              </button>
+            </div>
+            <div className="space-y-1.5 rounded-xl border border-border/70 bg-secondary/40 px-3 py-2.5 text-[11px] font-bold leading-relaxed text-muted-foreground">
+              <p>📱 أندرويد: اضغط مطولاً على الشاشة الرئيسية ← «الودجت» ← «آية اليوم — مصحف أيوب أمين».</p>
+              <p>🍎 آيفون / آيباد: اضغط مطولاً على الشاشة الرئيسية ← زر + ← «آية اليوم».</p>
+              <p>💻 ماك / ويندوز / لينكس: افتح الودجت من الزر أعلاه، وثبّته فوق النوافذ بزر التثبيت.</p>
+            </div>
           </div>
         </Section>
 

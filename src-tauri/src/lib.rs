@@ -126,6 +126,36 @@ fn exit_app(app: AppHandle) {
     app.exit(0);
 }
 
+/// إظهار نافذة الودجت العائمة (تُنشأ مخفية من الإعدادات في tauri.conf.json).
+#[tauri::command]
+fn open_widget_window(app: AppHandle) -> Result<(), String> {
+  let window = app
+    .get_webview_window("widget")
+    .ok_or_else(|| "نافذة الودجت غير متوفرة على هذا الجهاز".to_string())?;
+  window.show().map_err(|e| e.to_string())?;
+  window.set_focus().map_err(|e| e.to_string())?;
+  Ok(())
+}
+
+#[tauri::command]
+fn close_widget_window(app: AppHandle) -> Result<(), String> {
+  if let Some(window) = app.get_webview_window("widget") {
+    window.hide().map_err(|e| e.to_string())?;
+  }
+  Ok(())
+}
+
+/// إعادة النافذة الرئيسية إلى الواجهة عند الضغط على زر داخل الودجت.
+#[tauri::command]
+fn focus_main_window(app: AppHandle) -> Result<(), String> {
+  if let Some(window) = app.get_webview_window("main") {
+    let _ = window.unminimize();
+    let _ = window.show();
+    let _ = window.set_focus();
+  }
+  Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   tauri::Builder::default()
@@ -137,7 +167,10 @@ pub fn run() {
       get_offline_audio_url,
       download_surah,
       exit_app,
-      save_base64_image
+      save_base64_image,
+      open_widget_window,
+      close_widget_window,
+      focus_main_window
     ])
     .setup(|app| {
       if cfg!(debug_assertions) {

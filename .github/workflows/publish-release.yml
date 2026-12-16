@@ -184,6 +184,9 @@ jobs:
       - name: Initialize Android project
         run: npx tauri android init || true
 
+      - name: Inject Android home-screen widget
+        run: node scripts/inject-android-widget.mjs
+
       # ── إعداد مشروع أندرويد ──
       # ملاحظة: تمت إزالة توافق Android TV (Leanback) — التطبيق للهاتف والأجهزة
       # اللوحية. نُبقي فقط ضبط minSdk على 24 (Android 7.0) لدعم أوسع للأجهزة القديمة.
@@ -207,6 +210,9 @@ jobs:
           npx tauri icon src-tauri/icons/app-icon.png
           mkdir -p src-tauri/gen/android/app/src/main/res
           cp -rf src-tauri/icons/android/* src-tauri/gen/android/app/src/main/res/ || true
+
+      - name: Inject Android home-screen widget
+        run: node scripts/inject-android-widget.mjs
 
       # بناء نسخة Release لمعماريتي aarch64 (الأجهزة الحديثة) و armv7 (الهواتف القديمة)
       - name: Build release APK & AAB (aarch64 + armv7)
@@ -346,11 +352,18 @@ jobs:
       - name: Build frontend
         run: npm run build
 
-      - name: Initialize and build iOS
+      - name: Initialize iOS project
         run: |
           npx tauri ios init || true
           npx tauri icon src-tauri/icons/app-icon.png
-          npx tauri ios build --export-method development || true
+
+      - name: Inject iOS home-screen widget
+        run: |
+          gem install xcodeproj --no-document || true
+          ruby scripts/inject-ios-widget.rb || echo "::warning::iOS widget injection skipped"
+
+      - name: Build iOS
+        run: npx tauri ios build --export-method development || true
 
       - name: Attach iOS packages to release
         uses: softprops/action-gh-release@v2

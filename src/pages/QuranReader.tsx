@@ -1124,10 +1124,15 @@ export default function QuranReader() {
   const filteredSurahsList = useMemo(() => {
     if (!surahSearchQuery.trim()) return allSurahsList;
     const rawQ = surahSearchQuery.trim();
+    const latinQ = rawQ
+      .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+      .replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
     const cleanQ = normalizeArabic(rawQ).toLowerCase();
+    const isNumberQuery = /^\d+$/.test(latinQ);
     return allSurahsList.filter((s) => {
+      if (isNumberQuery) return String(s.number).includes(latinQ);
       const cleanName = normalizeArabic(s.name).toLowerCase();
-      return cleanName.includes(cleanQ) || String(s.number).includes(rawQ);
+      return cleanName.includes(cleanQ);
     });
   }, [allSurahsList, surahSearchQuery]);
 

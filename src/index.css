@@ -1236,18 +1236,20 @@ input[type="range"].h-2::-webkit-slider-thumb {
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12), inset 0 1px 3px rgba(255, 255, 255, 0.7);
     z-index: 10;
     transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
-    /* التمرير يشمل الرأس (البحث والتصنيفات) والقائمة معاً حتى لا تُحصر القائمة في مساحة صغيرة */
-    overflow-y: auto;
-    overflow-x: hidden;
-    -webkit-overflow-scrolling: touch;
-    overscroll-behavior: contain;
+    /* الرأس ثابت في الأعلى والقائمة وحدها هي التي تُمرَّر */
+    overflow: hidden;
   }
   .quran-kids-white-area > * {
     flex-shrink: 0;
   }
   .quran-kids-white-area .quran-kids-scroll {
-    flex: 0 0 auto;
-    overflow: visible;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    overscroll-behavior: contain;
     -webkit-mask-image: none;
     mask-image: none;
   }

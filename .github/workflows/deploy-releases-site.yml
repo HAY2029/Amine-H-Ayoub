@@ -25,19 +25,16 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Clean up obsolete releases and set v1.0.0 as Latest
+      - name: Set latest release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          for tag in "v1.0.1" "v1.0.15"; do
-            gh release delete "$tag" --yes --cleanup-tag || true
-          done
-          gh release edit "v1.0.0" --title "Quran v1.0.0" --latest || true
+          gh release edit "v1.1.1" --title "Quran v1.1.1" --latest || true
 
       - name: Generate updater.json
         run: |
           LATEST_RELEASE=$(curl -s "https://api.github.com/repos/${{ github.repository }}/releases/latest" || echo "{}")
-          VERSION=$(echo "$LATEST_RELEASE" | jq -r '.tag_name // "v1.0.0"')
+          VERSION=$(echo "$LATEST_RELEASE" | jq -r '.tag_name // "v1.1.1"')
           PUB_DATE=$(echo "$LATEST_RELEASE" | jq -r '.published_at // "'$(date -u +"%Y-%m-%dT%H:%M:%SZ")'"')
           NOTES=$(echo "$LATEST_RELEASE" | jq -r '.body // "New Release"')
           
