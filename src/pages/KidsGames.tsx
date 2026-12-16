@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, Play, RefreshCw, BookOpen, Lock, Settings, Bell, Headphones, Loader2, RotateCcw, ListOrdered, LayoutGrid, Scale, Trophy, Gift, Star, Hash, Grid3x3, Flame, Sparkles, Gamepad2, Puzzle, X, Crown, Brain, Camera, Award, Download, Share2, Clock, Mic, Landmark, Trees, BookMarked, Sunrise, Droplets, MapPin, Heart, BadgeCheck, HandHeart, Moon, Flower2, Compass, CircleDollarSign, Rainbow, Lightbulb, KeyRound, Feather, Volume2 } from "lucide-react";
+import { ArrowRight, Play, RefreshCw, BookOpen, Lock, Settings, Bell, Headphones, Loader2, RotateCcw, ListOrdered, LayoutGrid, Scale, Trophy, Gift, Star, Hash, Grid3x3, Flame, Sparkles, Gamepad2, Puzzle, X, Crown, Brain, Camera, Award, Download, Share2, Clock, Mic, Landmark, Trees, BookMarked, Sunrise, Droplets, MapPin, Heart, BadgeCheck, HandHeart, Moon, Flower2, Compass, CircleDollarSign, Rainbow, Lightbulb, KeyRound, Feather, Volume2, PartyPopper } from "lucide-react";
 import { getAllSurahs } from "../data/quranData";
 import { getSurahAudioUrl, hasCloudAudio, getFallbackAudioUrl } from "../data/audioUrls";
 import { getProfile, getProgress, getProfiles, getCoins, addCoins, kidsRouteBlocked, setCurrentSurah, addPlayMinutes, setAppMode, ownItem, unlockItem, getActiveId, getAppMode, isPureMode, formatCoins, profileAge, gamesAgeAllowed, fifthBirthdayCountdown, MIN_GAMES_AGE, isGamesLocked, getRemainingStudyMinutes } from "../data/kidsProfile";
@@ -10,13 +10,13 @@ import { fetchRemoteGames, precacheRemoteGames } from "../data/remoteGames";
 import { ensureCorpus, type SurahText } from "../data/quranText";
 import { syncQuestionsFromServer, getLocalQuizPool, markQuestionAsAnswered, type ServerQuestion } from "../services/quizServer";
 import { isKidsMode, setKidsLocked, hasKidsPin } from "../data/kidsLock";
-import { saveImageDataUrl, shouldHideMushaf } from "../utils/tauriUtils";
+import { saveImageDataUrl, shouldHideMushaf, isTauri } from "../utils/tauriUtils";
 import { drawAvatarWithStarFrame } from "../utils/certificateGenerator";
 import DailyRewardWheelModal from "../components/DailyRewardWheelModal";
 import { hasSpunWheelToday, hasSeenWheelToday, canSpinWheelNow } from "../data/dailyWheel";
 import ParentalGateModal from "../components/ParentalGateModal";
 import AdBanner from "../components/AdBanner";
-// ⚡ الألعاب تُحمَّل عند فتحها فقط (كل لعبة في حزمة مستقلة):
+// الألعاب تُحمَّل عند فتحها فقط (كل لعبة في حزمة مستقلة):
 // فتح ركن الألعاب صار أسرع بكثير، ويبقى التحميل الأول للتطبيق خفيفاً.
 const MemoryGame = lazy(() => import("../games/MemoryGame"));
 const MissingWordGame = lazy(() => import("../games/MissingWordGame"));
@@ -168,51 +168,51 @@ const neighborPool = (def: GameDef, minSurahOverride: number, n: number) => {
 
 /* ───────────────── نواة الحماس ───────────────── */
 const PRAISE_NORMAL = [
-  "أحسنت يا بطل! 🌟",
-  "رائع جداً! ✨",
-  "أنت ذكي ومميز! 💡",
-  "صحيح، إجابة موفقة! 🎯",
-  "عمل رائع ومتقن! 👏",
-  "بارك الله فيك! 🌸",
-  "إجابة دقيقة وصحيحة! ✅",
-  "واصل يا بطل القرآن! 🏆",
+  "أحسنت يا بطل!",
+  "رائع جداً!",
+  "أنت ذكي ومميز!",
+  "صحيح، إجابة موفقة!",
+  "عمل رائع ومتقن!",
+  "بارك الله فيك!",
+  "إجابة دقيقة وصحيحة!",
+  "واصل يا بطل القرآن!",
 ];
 
 const PRAISE_GOOD = [
-  "ممتاز جداً! 🚀",
-  "أداء مذهل ومبهر! 🔥",
-  "ما شاء الله، إتقان رائع! 💎",
-  "أنت فنان في الحفظ! 🎨",
-  "خطوة رائعة نحو القمة! 🏔️",
-  "سرعة وتركيز خارق! ⚡",
-  "نور على نور، يا عبقري! 🌟",
-  "فوز مستحق وإتقان باهر! 🥇",
+  "ممتاز جداً!",
+  "أداء مذهل ومبهر!",
+  "ما شاء الله، إتقان رائع!",
+  "أنت فنان في الحفظ!",
+  "خطوة رائعة نحو القمة!",
+  "سرعة وتركيز خارق!",
+  "نور على نور، يا عبقري!",
+  "فوز مستحق وإتقان باهر!",
 ];
 
 const PRAISE_SUPER = [
-  "ما شاء الله تبارك الله! 👑",
-  "أنت أسطورة القرآن! 🌟",
-  "عبقري لا يُهزم! ⚡",
-  "حفظ راسخ كالجبال! 🏔️",
-  "فرحت بك ملائكة الرحمن! 🕊️",
-  "تاج الوقار في انتظارك! 👑",
-  "إتقان من ذهب يا فخر والديك! 🏅",
-  "بطل حقيقي لا يتوقف! 🌠",
+  "ما شاء الله تبارك الله!",
+  "أنت أسطورة القرآن!",
+  "عبقري لا يُهزم!",
+  "حفظ راسخ كالجبال!",
+  "فرحت بك ملائكة الرحمن!",
+  "تاج الوقار في انتظارك!",
+  "إتقان من ذهب يا فخر والديك!",
+  "بطل حقيقي لا يتوقف!",
 ];
 
 const ENCOURAGE_MISTAKE = [
-  "حاول ثانية يا بطل! 🌟",
-  "لا بأس، التكرار يعلّم الشطار! 🔁",
-  "ركّز جيداً، أنت تستطيع! 💪",
-  "قريب جداً! استمر! ✨",
-  "فكّر قليلاً ثم اختر! 🤔",
-  "استعن بالله وحاول مجدداً! 🤲",
-  "كل محاولة تقربك من الصواب! 🌱",
-  "أنت بطل، لا تستسلم أبداً! 🚀",
-  "خذ نفساً عميقاً وركّز من جديد! 🌬️",
-  "أنت ذكي، والخطوة التالية أسهل! 💡",
-  "تذكّر الآية جيداً وهيا ننطلق! 📖",
-  "محاولة شجاعة، المرة القادمة ستصيب! 🎯",
+  "حاول ثانية يا بطل!",
+  "لا بأس، التكرار يعلّم الشطار!",
+  "ركّز جيداً، أنت تستطيع!",
+  "قريب جداً! استمر!",
+  "فكّر قليلاً ثم اختر!",
+  "استعن بالله وحاول مجدداً!",
+  "كل محاولة تقربك من الصواب!",
+  "أنت بطل، لا تستسلم أبداً!",
+  "خذ نفساً عميقاً وركّز من جديد!",
+  "أنت ذكي، والخطوة التالية أسهل!",
+  "تذكّر الآية جيداً وهيا ننطلق!",
+  "محاولة شجاعة، المرة القادمة ستصيب!",
 ];
 
 /** يختار عبارة التشجيع بحسب سلسلة الإجابات الصحيحة الحالية */
@@ -299,7 +299,7 @@ const GameHud = ({ g }: { g: Game }) => {
       </span>
       {g.mistakes > 0 && (
         <span className="inline-flex items-center gap-1 text-rose-500 font-bold text-xs bg-rose-500/10 px-2.5 py-0.5 rounded-full border border-rose-500/20 animate-in fade-in">
-          ❌ {g.mistakes} أخطاء
+          {g.mistakes} أخطاء
         </span>
       )}
       {g.streak >= 2 && (
@@ -349,7 +349,7 @@ function useRoundTimer(roundKey: unknown, seconds: number, onExpire: () => void,
     const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
     const start = now();
     const id = setInterval(() => {
-      // ⚡ توفير الموارد: لا تحديث للواجهة والنافذة مخفية (يُصحَّح تلقائياً عند العودة)
+      // توفير الموارد: لا تحديث للواجهة والنافذة مخفية (يُصحَّح تلقائياً عند العودة)
       if (document.hidden) return;
       const rem = Math.max(0, seconds - (now() - start) / 1000);
       setLeft(rem);
@@ -392,8 +392,8 @@ const ResultCard = ({ g, onReplay }: { g: Game; onReplay: () => void }) => {
       )}
       <p className="text-xl font-extrabold text-foreground">{msg}</p>
       <div className="flex items-center justify-center gap-3 text-xs sm:text-sm font-bold">
-        <span className="text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-xl">✓ {g.score} إجابات صحيحة</span>
-        <span className="text-rose-500 bg-rose-500/10 border border-rose-500/20 px-3 py-1 rounded-xl">❌ {g.mistakes} أخطاء</span>
+        <span className="text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-xl"> {g.score} إجابات صحيحة</span>
+        <span className="text-rose-500 bg-rose-500/10 border border-rose-500/20 px-3 py-1 rounded-xl"> {g.mistakes} أخطاء</span>
       </div>
       <p className="inline-flex items-center gap-1 text-accent font-extrabold text-lg"><Star className="w-5 h-5 fill-current" /> ربحت {g.earned} نجمة</p>
       <button onClick={onReplay} className="btn-gold mx-auto px-6 py-2.5 rounded-xl font-bold flex items-center gap-1.5 active:scale-95 shadow-md"><RefreshCw className="w-4 h-4" /> العب من جديد</button>
@@ -566,7 +566,7 @@ function MemoryEngine({ def, minSurah }: { def: GameDef; minSurah: number }) {
       </div>
 
       <p className="text-muted-foreground text-xs sm:text-sm font-semibold">
-        اقلب البطاقات وطابق كل سورتين متماثلتين من سور ربع يس والأجزاء الأخيرة ✨
+        اقلب البطاقات وطابق كل سورتين متماثلتين من سور ربع يس والأجزاء الأخيرة
       </p>
 
       {/* شبكة البطاقات الفخمة */}
@@ -612,7 +612,7 @@ function MemoryEngine({ def, minSurah }: { def: GameDef; minSurah: number }) {
                     </span>
                     {isMatched && (
                       <span className="text-[10px] font-black text-emerald-400 block mt-0.5 animate-in zoom-in-50">
-                        ✓ متطابقة
+                        متطابقة
                       </span>
                     )}
                   </div>
@@ -645,7 +645,7 @@ function MemoryEngine({ def, minSurah }: { def: GameDef; minSurah: number }) {
         <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-emerald-500/15 via-accent/15 to-emerald-500/15 border-2 border-emerald-500/40 space-y-3 animate-in fade-in zoom-in-95">
           <div className="flex items-center justify-center gap-2 font-black text-lg sm:text-xl text-emerald-400">
             <Trophy className="w-6 h-6 text-amber-400 animate-bounce" />
-            <span>ما شاء الله! طابقت جميع البطاقات بنجاح بطل! 🌟</span>
+            <span>ما شاء الله! طابقت جميع البطاقات بنجاح بطل!</span>
           </div>
           <p className="text-xs text-muted-foreground font-bold">
             أنهيت اللعبة في {moves} حركة • كسبت نجوم إضافية لحسابك
@@ -1354,7 +1354,7 @@ function SurahAudioEngine({ def, minSurah }: { def: GameDef; minSurah: number })
             : <Headphones className={`w-10 h-10 sm:w-12 sm:h-12 ${isPlaying ? "animate-bounce" : "animate-pulse"}`} />}
         </button>
         <span className="block mt-2 text-xs font-bold text-muted-foreground">
-          {buffering ? "جارٍ تحميل الصوت... ⏳" : isPlaying ? "جاري الاستماع... (اضغط للإيقاف) ⏸️" : "اضغط للاستماع 🎧"}
+          {buffering ? "جارٍ تحميل الصوت... ⏳" : isPlaying ? "جاري الاستماع... (اضغط للإيقاف) ⏸" : "اضغط للاستماع"}
         </span>
 
         <div className="mx-auto mt-3 w-full max-w-xs space-y-1">
@@ -2145,10 +2145,10 @@ const categoryLabel = (key: Exclude<GameCategoryKey, "all">): string =>
 export default function KidsGames() {
   const navigate = useNavigate();
   const [active, setActive] = useState<string | null>(null);
-  // ✨ انفجار احتفالي عند فتح لعبة (جزيئات transform/opacity فقط — خفيفة)
+  // انفجار احتفالي عند فتح لعبة (جزيئات transform/opacity فقط — خفيفة)
   const [burst, setBurst] = useState<{ id: number; bits: Array<{ i: number; bx: number; by: number; br: number; emoji: string; dur: number }> } | null>(null);
   const fireBurst = () => {
-    const emojis = ["⭐", "✨", "🎉", "🏆", "📖", "💫"];
+    const emojis = ["", "", "", "", "", ""];
     const bits = Array.from({ length: 18 }, (_, i) => {
       const angle = (Math.PI * 2 * i) / 18 + Math.random() * 0.35;
       const dist = 90 + Math.random() * 150;
@@ -2302,7 +2302,7 @@ export default function KidsGames() {
       void showLocalNotification("تنبيه الوقت ⏰", initialCheck.reason || "انتهى وقت اللعب المحدّد لليوم.");
     }
     const scheduleInterval = setInterval(() => {
-      // ⚡ توفير الموارد: لا فحص للنافذة المخفية — يُفحص فور العودة عبر visibilitychange
+      // توفير الموارد: لا فحص للنافذة المخفية — يُفحص فور العودة عبر visibilitychange
       if (!document.hidden) checkSchedule(false);
     }, 30000); // Check every 30s instead of 60s
     const onVis = () => { if (!document.hidden) checkSchedule(false); };
@@ -2387,7 +2387,7 @@ export default function KidsGames() {
           if (!badge || typeof badge !== "object") return;
           const unlockedBadge = badge as { title?: string; rewardCoins?: number };
           toast({
-            title: `🏆 مبارك! وسام جديد: ${unlockedBadge.title || "إنجاز جديد"}`,
+            title: ` مبارك! وسام جديد: ${unlockedBadge.title || "إنجاز جديد"}`,
             description: `حصلت على ${unlockedBadge.rewardCoins || 0} نجمة إضافية!`,
           });
         });
@@ -2504,8 +2504,8 @@ export default function KidsGames() {
   const exitKidsCorner = () => {
     // الدخول للقرآن والتلاوات متاح دائماً ومرحّب به، ويمكن للطفل العودة للألعاب حتى ينتهي وقته
     toast({
-      title: "إلى تلاوة القرآن الكريم 📖",
-      description: "يمكنك العودة للألعاب في أي وقت طالما وقت اللعب متاح لك اليوم 🌟",
+      title: "إلى تلاوة القرآن الكريم",
+      description: "يمكنك العودة للألعاب في أي وقت طالما وقت اللعب متاح لك اليوم",
     });
     navigate("/audio");
   };
@@ -2542,7 +2542,7 @@ export default function KidsGames() {
     if (studyLocked) {
       setShowLockGateModal(true);
       toast({
-        title: "الألعاب مقفلة 🔒",
+        title: "الألعاب مقفلة",
         description: "أكمل ورد تلاوتك ودراستك أولاً ليفتح باب الألعاب يا بطل!",
         variant: "destructive",
       });
@@ -2575,7 +2575,7 @@ export default function KidsGames() {
       if (studyLocked) {
         setShowLockGateModal(true);
         toast({
-          title: "المتجر مقفل 🔒",
+          title: "المتجر مقفل",
           description: "أكمل ورد دراستك وتلاوتك أولاً لتفتح متجر الأبطال!",
           variant: "destructive",
         });
@@ -2595,7 +2595,7 @@ export default function KidsGames() {
   const buyGame = () => {
     if (!unlockDef) return;
     if (unlockItem(unlockDef.id, unlockDef.cost)) {
-      toast({ title: `فُتحت لعبة «${unlockDef.title}»! 🎉` });
+      toast({ title: `فُتحت لعبة «${unlockDef.title}»!` });
       const id = unlockDef.id;
       setUnlockDef(null);
       setIsGameCompleted(false);
@@ -2753,10 +2753,10 @@ export default function KidsGames() {
     // 7. شبكة بطاقات الإحصائيات (2 × 2)
     const curSurahName = SURAHS.find(s => s.number === profile.currentSurah)?.name || "النبأ";
     const statCards = [
-      { title: "دقائق التلاوة والمدارسة", value: `${progress.minutes || 0} دقيقة`, color: "#16A34A", icon: "⏱️" },
-      { title: "رصيد النجوم المكتسبة", value: `${formatCoins(getCoins())} نجمة`, color: "#D97706", icon: "⭐" },
-      { title: "أيام المداومة والاستمرار", value: `${streakDays || 1} يوم متتالي`, color: "#EA580C", icon: "🔥" },
-      { title: "السورة الحالية المتقنة", value: `سورة ${curSurahName}`, color: "#2563EB", icon: "📖" },
+      { title: "دقائق التلاوة والمدارسة", value: `${progress.minutes || 0} دقيقة`, color: "#16A34A", icon: "clock" },
+      { title: "رصيد النجوم المكتسبة", value: `${formatCoins(getCoins())} نجمة`, color: "#D97706", icon: "star" },
+      { title: "أيام المداومة والاستمرار", value: `${streakDays || 1} يوم متتالي`, color: "#EA580C", icon: "flame" },
+      { title: "السورة الحالية المتقنة", value: `سورة ${curSurahName}`, color: "#2563EB", icon: "book" },
     ];
 
     const cardW = 430;
@@ -2784,10 +2784,44 @@ export default function KidsGames() {
       ctx.arc(pos.x + 48, pos.y + 46, 26, 0, Math.PI * 2);
       ctx.fill();
 
+      //  رسم أيقونة متجهية بسيطة بدل الإيموجي داخل بطاقة الإحصائية
+      ctx.save();
+      ctx.translate(pos.x + 48, pos.y + 46);
       ctx.fillStyle = "#FFFFFF";
-      ctx.font = "24px 'Tahoma', 'Segoe UI Emoji', sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(st.icon, pos.x + 48, pos.y + 55);
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 3;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      if (st.icon === "star") {
+        drawCanvasStar(ctx, 0, 0, 13, "#FFFFFF");
+      } else if (st.icon === "clock") {
+        ctx.beginPath();
+        ctx.arc(0, 0, 13, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, -7);
+        ctx.moveTo(0, 0);
+        ctx.lineTo(6, 3);
+        ctx.stroke();
+      } else if (st.icon === "flame") {
+        ctx.beginPath();
+        ctx.moveTo(0, -14);
+        ctx.bezierCurveTo(10, -2, 12, 6, 0, 14);
+        ctx.bezierCurveTo(-12, 6, -10, -2, 0, -14);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(-14, -2);
+        ctx.quadraticCurveTo(-7, -10, 0, -3);
+        ctx.quadraticCurveTo(7, -10, 14, -2);
+        ctx.lineTo(14, 11);
+        ctx.quadraticCurveTo(7, 7, 0, 12);
+        ctx.quadraticCurveTo(-7, 7, -14, 11);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
 
       ctx.textAlign = "right";
       ctx.fillStyle = "#6B7280";
@@ -2832,11 +2866,16 @@ export default function KidsGames() {
   };
 
   const generateCertificate = async () => {
-    const built = await buildProgressCertificateCanvas();
-    if (!built) return;
-    await saveImageDataUrl(built.canvas.toDataURL("image/png"), built.filename);
-    setCertificateReady(true);
-    toast({ title: "تم حفظ الشهادة الفاخرة!", description: "تم حفظ الصورة بجودة فائقة في جهازك" });
+    try {
+      const built = await buildProgressCertificateCanvas();
+      if (!built) throw new Error("certificate build failed");
+      const saved = await saveImageDataUrl(built.canvas.toDataURL("image/png"), built.filename);
+      if (isTauri() && !saved) throw new Error("save failed");
+      setCertificateReady(true);
+      toast({ title: "تم حفظ الشهادة الفاخرة!", description: "تم حفظ الصورة في معرض الصور بجهازك" });
+    } catch {
+      toast({ title: "تعذر حفظ الشهادة", description: "حاول مرة أخرى بعد قليل", variant: "destructive" });
+    }
   };
 
   const shareProgressCertificate = async () => {
@@ -2859,9 +2898,14 @@ export default function KidsGames() {
         }
       }
     }
-    await saveImageDataUrl(built.canvas.toDataURL("image/png"), built.filename);
-    setCertificateReady(true);
-    toast({ title: "تم حفظ البطاقة للمشاركة", description: "أرسلها من مجلد التنزيلات في جهازك" });
+    try {
+      const saved = await saveImageDataUrl(built.canvas.toDataURL("image/png"), built.filename);
+      if (isTauri() && !saved) throw new Error("save failed");
+      setCertificateReady(true);
+      toast({ title: "تم حفظ البطاقة للمشاركة", description: "أرسلها من معرض الصور في جهازك" });
+    } catch {
+      toast({ title: "تعذر حفظ البطاقة", description: "حاول مرة أخرى بعد قليل", variant: "destructive" });
+    }
   };
 
   // مشاركة صورة الميلستون الفاخرة (مشاركة + تحميل مع رمز QR)
@@ -2913,7 +2957,7 @@ export default function KidsGames() {
     ctx.fillStyle = "#FEF08A";
     ctx.font = "bold 44px 'Traditional Arabic', 'Amiri', 'Cairo', 'Tahoma', serif";
     ctx.textAlign = "center";
-    ctx.fillText("إِنْجَازٌ قُرْآنِيٌّ مُتَأَلِّقٌ 🌟", 540, 165);
+    ctx.fillText("إِنْجَازٌ قُرْآنِيٌّ مُتَأَلِّقٌ", 540, 165);
 
     ctx.fillStyle = "#A7F3D0";
     ctx.font = "24px 'Tahoma', 'Arial'";
@@ -2954,7 +2998,7 @@ export default function KidsGames() {
 
     ctx.fillStyle = "#FCD34D";
     ctx.font = "bold 23px 'Tahoma', 'Arial'";
-    ctx.fillText(`${formatCoins(getCoins())} نجمة وهمّة مكتسبة ⭐`, 540, boxY + 262);
+    ctx.fillText(`${formatCoins(getCoins())} نجمة وهمّة مكتسبة`, 540, boxY + 262);
 
     // 7. شريط التطبيق المعتمد واسمه وصورته والتاريخ (بدون مكان تحميل وبدون كلمة إصدار)
     const footY = 820;
@@ -3082,7 +3126,7 @@ export default function KidsGames() {
     ctx.textAlign = "center";
     ctx.fillStyle = "#CBD5E1";
     ctx.font = "bold 16px 'Tahoma', 'Arial'";
-    ctx.fillText("🌟 فخورون بهمتك العالية وبإنجازك المستمر", 300, dateBoxY + 35);
+    ctx.fillText(" فخورون بهمتك العالية وبإنجازك المستمر", 300, dateBoxY + 35);
 
     canvas.toBlob(async (blob) => {
       if (!blob) return;
@@ -3092,7 +3136,7 @@ export default function KidsGames() {
         try {
           await navigator.share({
             title: milestoneData.title,
-            text: `${milestoneData.message} — ${milestoneData.days} يوماً متتالية في حفظ وتلاوة كتاب الله الكريم مع تطبيق المصحف المرتل برواية ورش 🌟`,
+            text: `${milestoneData.message} — ${milestoneData.days} يوماً متتالية في حفظ وتلاوة كتاب الله الكريم مع تطبيق المصحف المرتل برواية ورش`,
             files: [file],
           });
           toast({ title: "تمت المشاركة بنجاح!", description: "بارك الله في همتك القرآنية" });
@@ -3164,19 +3208,19 @@ export default function KidsGames() {
 
   return (
     <div className="min-h-screen-safe page-nour text-foreground w-full kids-games-wrap arena-crazy" dir="rtl">
-      {/* 🌌 خلفية ساحة مجنونة: صور رمزية طافية (transform فقط) */}
+      {/* خلفية ساحة مجنونة: صور رمزية طافية (transform فقط) */}
       <div className="arena-crazy-bg" aria-hidden>
         {[
-          { e: "🚀", t: "6%", l: "6%", s: 26, d: "8s", delay: "0s" },
-          { e: "⭐", t: "16%", l: "84%", s: 20, d: "10s", delay: "1.1s" },
-          { e: "🌙", t: "30%", l: "12%", s: 22, d: "9s", delay: "0.6s" },
-          { e: "🕌", t: "44%", l: "88%", s: 24, d: "11s", delay: "1.6s" },
-          { e: "📖", t: "58%", l: "5%", s: 22, d: "9.5s", delay: "0.3s" },
-          { e: "✨", t: "68%", l: "78%", s: 18, d: "7.5s", delay: "2.1s" },
-          { e: "🏆", t: "82%", l: "14%", s: 24, d: "10.5s", delay: "1.3s" },
-          { e: "🎈", t: "88%", l: "86%", s: 20, d: "8.5s", delay: "0.9s" },
-          { e: "🪐", t: "24%", l: "50%", s: 18, d: "12s", delay: "2.4s" },
-          { e: "🎯", t: "72%", l: "46%", s: 18, d: "9s", delay: "1.8s" },
+          { e: "", t: "6%", l: "6%", s: 26, d: "8s", delay: "0s" },
+          { e: "", t: "16%", l: "84%", s: 20, d: "10s", delay: "1.1s" },
+          { e: "", t: "30%", l: "12%", s: 22, d: "9s", delay: "0.6s" },
+          { e: "", t: "44%", l: "88%", s: 24, d: "11s", delay: "1.6s" },
+          { e: "", t: "58%", l: "5%", s: 22, d: "9.5s", delay: "0.3s" },
+          { e: "", t: "68%", l: "78%", s: 18, d: "7.5s", delay: "2.1s" },
+          { e: "", t: "82%", l: "14%", s: 24, d: "10.5s", delay: "1.3s" },
+          { e: "", t: "88%", l: "86%", s: 20, d: "8.5s", delay: "0.9s" },
+          { e: "", t: "24%", l: "50%", s: 18, d: "12s", delay: "2.4s" },
+          { e: "", t: "72%", l: "46%", s: 18, d: "9s", delay: "1.8s" },
         ].map((p, i) => (
           <span
             key={`arena-bg-${i}`}
@@ -3359,9 +3403,9 @@ export default function KidsGames() {
           <>
             {/* ── بطاقة البطل: ترحيب + نجوم + وقت في لوحة خضراء واحدة ── */}
             <div className="relative overflow-hidden rounded-[1.8rem] border-2 border-emerald-400/30 bg-gradient-to-br from-emerald-600 via-teal-600 to-sky-600 p-4 sm:p-5 text-white shadow-[0_18px_50px_-12px_rgba(16,185,129,0.45)] animate-fade-up">
-              <span className="pointer-events-none absolute -top-3 right-10 text-3xl opacity-30 animate-float" aria-hidden>☁️</span>
-              <span className="pointer-events-none absolute top-12 left-5 text-xl opacity-40 animate-kids-float" aria-hidden>⭐</span>
-              <span className="pointer-events-none absolute bottom-3 left-16 text-lg opacity-30 animate-float" style={{ animationDelay: "1.2s" }} aria-hidden>✨</span>
+              <span className="pointer-events-none absolute -top-3 right-10 text-3xl opacity-30 animate-float" aria-hidden></span>
+              <span className="pointer-events-none absolute top-12 left-5 text-xl opacity-40 animate-kids-float" aria-hidden></span>
+              <span className="pointer-events-none absolute bottom-3 left-16 text-lg opacity-30 animate-float" style={{ animationDelay: "1.2s" }} aria-hidden></span>
               <span className="pointer-events-none absolute -bottom-12 -left-12 w-44 h-44 rounded-full bg-white/10 blur-2xl" aria-hidden />
               <span className="pointer-events-none absolute -top-14 -right-14 w-40 h-40 rounded-full bg-amber-300/20 blur-2xl" aria-hidden />
 
@@ -3378,7 +3422,7 @@ export default function KidsGames() {
                   </p>
                   {profile.honoraryTitle && (
                     <div className="mt-0.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-400/25 text-amber-200 text-[11px] font-black border border-amber-300/40">
-                      🏅 {profile.honoraryTitle}
+                      {profile.honoraryTitle}
                     </div>
                   )}
                   <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
@@ -3417,7 +3461,7 @@ export default function KidsGames() {
                         ? (progress.played || 0) >= profile.playMinutes
                           ? "انتهى ⏰"
                           : `${Math.max(0, profile.playMinutes - (progress.played || 0))} دقيقة`
-                        : "♾️ مفتوح"}
+                        : " مفتوح"}
                     </p>
                     <p className="text-[10px] font-bold text-emerald-50/80 mt-0.5">وقت اللعب المتبقي</p>
                   </div>
@@ -3700,7 +3744,9 @@ export default function KidsGames() {
       {showEncourage && !tilesLocked && !active && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
           <div className="w-full max-w-sm bg-card rounded-3xl shadow-2xl border border-border p-6 text-center space-y-4 animate-fade-up">
-            <div className="mx-auto w-20 h-20 rounded-2xl bg-success/15 flex items-center justify-center text-5xl">🎉</div>
+            <div className="mx-auto w-20 h-20 rounded-2xl bg-success/15 flex items-center justify-center text-success">
+              <PartyPopper className="w-10 h-10" />
+            </div>
             <h3 className="text-xl font-extrabold text-foreground">أحسنت يا بطل القرآن!</h3>
             <p className="text-muted-foreground text-sm leading-relaxed">
               أنهيتَ وقت دراستك اليوم! أنتَ مستعد للتحدي الآن.
@@ -3750,7 +3796,7 @@ export default function KidsGames() {
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">النجوم المكتسبة</span>
-                  <span className="font-bold text-accent">{formatCoins(getCoins())} ⭐</span>
+                  <span className="font-bold text-accent">{formatCoins(getCoins())}</span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">الأيام المتتالية</span>
@@ -3773,7 +3819,7 @@ export default function KidsGames() {
               </div>
 
               {certificateReady && (
-                <p className="text-xs text-success text-center">✓ تم حفظ الشهادة في جهازك — ابحث في مجلد التنزيلات</p>
+                <p className="text-xs text-success text-center"> تم حفظ الشهادة في جهازك — ابحث في مجلد التنزيلات</p>
               )}
             </div>
           </div>
@@ -3801,7 +3847,7 @@ export default function KidsGames() {
                 <span className="text-accent font-black text-sm">
                   {profile.playMinutes > 0
                     ? `${Math.max(0, profile.playMinutes - (progress.played || 0))} دقيقة`
-                    : "مفتوح بلا حدود ♾️"}
+                    : "مفتوح بلا حدود"}
                 </span>
               </div>
 
@@ -3828,7 +3874,7 @@ export default function KidsGames() {
                   <Star className="w-4 h-4 text-amber-500 fill-amber-500" /> رصيدك من النجوم:
                 </span>
                 <span className="text-amber-500 font-black">
-                  {formatCoins(getCoins())} نجمة ⭐
+                  {formatCoins(getCoins())} نجمة
                 </span>
               </div>
             </div>
@@ -3842,7 +3888,7 @@ export default function KidsGames() {
                 className="w-full p-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm flex items-center justify-center gap-2 active:scale-95 transition-all shadow-md"
               >
                 <Headphones className="w-4 h-4" />
-                <span>الذهاب للتلاوات وحفظ القرآن 📖</span>
+                <span>الذهاب للتلاوات وحفظ القرآن</span>
               </button>
               <button
                 onClick={() => setShowTimeModal(false)}
@@ -3861,13 +3907,13 @@ export default function KidsGames() {
           <div className="w-full max-w-sm bg-gradient-to-br from-amber-900/90 via-yellow-900/90 to-orange-900/90 rounded-3xl shadow-2xl border-2 border-amber-400/50 p-8 text-center space-y-6 animate-fade-up" onClick={e => e.stopPropagation()}>
             {/* جزيئات احتفالية */}
             <div className="absolute inset-0 overflow-hidden rounded-3xl pointer-events-none">
-              <div className="absolute top-4 left-6 text-2xl animate-bounce" style={{ animationDelay: "0s" }}>✨</div>
-              <div className="absolute top-8 right-8 text-xl animate-bounce" style={{ animationDelay: "0.2s" }}>🌟</div>
-              <div className="absolute top-16 left-12 text-lg animate-bounce" style={{ animationDelay: "0.4s" }}>⭐</div>
-              <div className="absolute bottom-12 right-10 text-2xl animate-bounce" style={{ animationDelay: "0.1s" }}>🎉</div>
-              <div className="absolute bottom-8 left-8 text-xl animate-bounce" style={{ animationDelay: "0.3s" }}>💫</div>
-              <div className="absolute top-1/2 left-4 text-lg animate-bounce" style={{ animationDelay: "0.5s" }}>🎊</div>
-              <div className="absolute top-1/3 right-6 text-lg animate-bounce" style={{ animationDelay: "0.15s" }}>✨</div>
+              <div className="absolute top-4 left-6 text-2xl animate-bounce" style={{ animationDelay: "0s" }}></div>
+              <div className="absolute top-8 right-8 text-xl animate-bounce" style={{ animationDelay: "0.2s" }}></div>
+              <div className="absolute top-16 left-12 text-lg animate-bounce" style={{ animationDelay: "0.4s" }}></div>
+              <div className="absolute bottom-12 right-10 text-2xl animate-bounce" style={{ animationDelay: "0.1s" }}></div>
+              <div className="absolute bottom-8 left-8 text-xl animate-bounce" style={{ animationDelay: "0.3s" }}></div>
+              <div className="absolute top-1/2 left-4 text-lg animate-bounce" style={{ animationDelay: "0.5s" }}></div>
+              <div className="absolute top-1/3 right-6 text-lg animate-bounce" style={{ animationDelay: "0.15s" }}></div>
             </div>
 
             <div className="relative space-y-4">
@@ -3917,12 +3963,12 @@ export default function KidsGames() {
                       streakDays: streakDays || 1,
                       frameName: profile.frame,
                     });
-                    toast({ title: "🎉 تم تحميل الشهادة الأسطورية!" });
+                    toast({ title: " تم تحميل الشهادة الأسطورية!" });
                   } catch (e) {
                     toast({ title: "حدث خطأ أثناء تحميل الشهادة", variant: "destructive" });
                   }
                 }} className="w-full p-3 rounded-xl bg-gradient-to-l from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 text-black font-bold flex items-center justify-center gap-2 active:scale-95 transition-all shadow-lg">
-                  <Camera className="w-5 h-5" /> تحميل الشهادة الأسطورية 👑
+                  <Camera className="w-5 h-5" /> تحميل الشهادة الأسطورية
                 </button>
                 <button onClick={() => setShowMilestone(false)} className="w-full p-2.5 rounded-xl bg-white/10 text-amber-200 font-bold active:scale-95 transition-all hover:bg-white/20">
                   متابعة اللعب

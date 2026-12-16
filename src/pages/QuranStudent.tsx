@@ -59,7 +59,7 @@ function TimerTool() {
   const [running, setRunning] = useState(false);
   const anchor = useRef({ start: 0, base: 0 });
   const navigate = useNavigate();
-  // ⏱️ دقائق الدراسة المحتسَبة: وقت المؤقّت الفعلي فقط (نافذة ظاهرة ومؤقّت يعمل)
+  // ⏱ دقائق الدراسة المحتسَبة: وقت المؤقّت الفعلي فقط (نافذة ظاهرة ومؤقّت يعمل)
   const studySecs = useRef(0);
   const lastDone = useRef(0);
   const runningRef = useRef(false);

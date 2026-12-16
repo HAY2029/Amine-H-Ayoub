@@ -15,7 +15,7 @@ import { cloudAvailable, getCloudUser, signInCloud } from "@/data/cloudBackup";
 
 interface Props {
   title?: string;
-  /** عند true: لا يمكن إغلاق النافذة بدون كلمة المرور — بدون زر ❌ */
+  /** عند true: لا يمكن إغلاق النافذة بدون كلمة المرور — بدون زر */
   strictMode?: boolean;
   onSuccess: () => void;
   onCancel: () => void;

@@ -95,7 +95,7 @@ function tajweedHint(word: string): { rule: string; tip: string } | null {
   if (/[اوى][\u064E\u064F\u0650]/.test(word)) return { rule: "madd", tip: "المد: مدّ صوت حرف المد (ا/و/ي) حركتين على الأقل " };
   if (/[\u0651]/.test(word)) return { rule: "tashdid", tip: "التشديد: شدّ الحرف وكرّره كحرفين مدموجين " };
   if (/[خصضطظغق]/.test(word)) return { rule: "tafkheem", tip: "التفخيم: أثقِل الحروف القاطعة (خ ص ض ط ظ غ ق) من عمق الفم " };
-  if (/[ءأإؤئ]/.test(word)) return { rule: "hamz", tip: "الهمزة: انطقها بوضوح من أقصى الحلق دون تحويلها ️" };
+  if (/[ءأإؤئ]/.test(word)) return { rule: "hamz", tip: "الهمزة: انطقها بوضوح من أقصى الحلق دون تحويلها " };
   return null;
 }
 

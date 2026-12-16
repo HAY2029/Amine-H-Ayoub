@@ -54,7 +54,7 @@ function runBackgroundWarmup() {
 }
 
 async function bootstrap() {
-  // ⚡ الأداء: عرض التطبيق فوراً بدون أي انتظار
+  // الأداء: عرض التطبيق فوراً بدون أي انتظار
   createRoot(document.getElementById("root")!).render(
     <React.StrictMode>
       <SupportErrorBoundary>

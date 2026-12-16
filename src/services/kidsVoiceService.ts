@@ -1,7 +1,7 @@
 /**
  * خدمة صوت الشخصيات — تنسّق بين الواجهة وSupabase Edge Function وذاكرة الصوت.
  *
- * 🔒 قاعدة أمنية: لا يوجد أي مفتاح ElevenLabs في هذا الملف ولا في الواجهة إطلاقًا.
+ * قاعدة أمنية: لا يوجد أي مفتاح ElevenLabs في هذا الملف ولا في الواجهة إطلاقًا.
  * كل استدعاء لـ ElevenLabs يمرّ عبر Edge Function اسمها `kids-character-voice`
  * حيث يُخزَّن `ELEVENLABS_API_KEY` و`ELEVENLABS_*_VOICE_ID` كأسرار في Supabase.
  *

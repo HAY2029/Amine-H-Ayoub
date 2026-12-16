@@ -240,7 +240,7 @@ export default function RecitationPage() {
     };
   }, []);
 
-  /** ⭐ وضع العلامة: HuggingFace أو Groq أولاً (تسجيل حقيقي = دقة أعلى) ثم سقوط لنص المتصفح */
+  /** وضع العلامة: HuggingFace أو Groq أولاً (تسجيل حقيقي = دقة أعلى) ثم سقوط لنص المتصفح */
   const gradeNow = useCallback(async () => {
     if (silenceTimerRef.current) {
       window.clearTimeout(silenceTimerRef.current);
@@ -282,7 +282,7 @@ export default function RecitationPage() {
   }, [targetText, toast]);
 
   /**
-   * 💡 رفع تسجيل صوتي مسجَّل مسبقاً (صوت الطفل من الهاتف أو مسجّل خارجي).
+   * رفع تسجيل صوتي مسجَّل مسبقاً (صوت الطفل من الهاتف أو مسجّل خارجي).
    * يُغذّي نفس محرّك التحليل المستخدم في التسجيل المباشر (`transcribeRecitation` +
    * `analyzeAyah`) — فلا يتكرر منطق التقييم بين المسارين.
    */

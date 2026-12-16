@@ -596,7 +596,7 @@ const AyahCalibration = () => {
               </div>
             </div>
 
-            {/* ➕ إنشاء تظليل سورة جديدة */}
+            {/* إنشاء تظليل سورة جديدة */}
             <div className="rounded-2xl bg-amber-950/30 border border-amber-500/40 p-3 space-y-2">
               <button onClick={() => setCsOpen(v => !v)} className="w-full flex items-center justify-between text-accent font-bold text-sm">
                 <span className="flex items-center gap-1.5"><Plus className="h-4 w-4" /> إنشاء تظليل سورة جديدة</span>
@@ -772,7 +772,7 @@ const AyahCalibration = () => {
               </div>
             ))}
             <div className="grid grid-cols-2 gap-2 pt-1">
-              <button onClick={() => { clearPageOrder(); setArrangeOpen(false); toast({ title: "↩️ أُعيد الترتيب الأصلي" }); }}
+              <button onClick={() => { clearPageOrder(); setArrangeOpen(false); toast({ title: "↩ أُعيد الترتيب الأصلي" }); }}
                 className="p-2 rounded-lg bg-secondary text-secondary-foreground font-bold text-sm active:scale-95">إعادة الأصل</button>
               <button onClick={() => { savePageOrder(draftSrcOrder); setArrangeOpen(false); toast({ title: "تم حفظ الترتيب على السيرفر", description: "افتح القارئ لرؤيته" }); }}
                 className="p-2 rounded-lg btn-emerald font-bold text-sm flex items-center justify-center gap-1 active:scale-95"><Check className="h-4 w-4" /> حفظ الترتيب</button>

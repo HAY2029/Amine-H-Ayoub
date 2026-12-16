@@ -1,5 +1,5 @@
 /**
- * 🎵 مؤثرات صوتية تفاعلية للألعاب والجوائز وعجلة الحظ
+ * مؤثرات صوتية تفاعلية للألعاب والجوائز وعجلة الحظ
  * تستخدم ملفات الصوت المخصصة في `/audio/sfx/*.mp3` مع بديل فوري بـ Web Audio API عند الحاجة.
  * كل الأصوات تمر عبر إعدادات لوحة الأصوات (تشغيل/إيقاف + مستوى الصوت).
  */
@@ -407,18 +407,18 @@ export interface GameSoundItem {
 }
 
 export const GAME_SOUNDS: GameSoundItem[] = [
-  { id: "tap", title: "نقرة الزر", hint: "لمسة خفيفة لكل زر", emoji: "👆", play: playTapSfx },
-  { id: "pop", title: "فرقعة ظهور", hint: "ظهور بطاقة أو عنصر", emoji: "🫧", play: playPopSfx },
-  { id: "whoosh", title: "مرور سريع", hint: "انتقال بين الشاشات", emoji: "💨", play: playWhooshSfx },
-  { id: "success", title: "إجابة صحيحة", hint: "تطابق أو إجابة موفقة", emoji: "✅", play: playMatchSuccessSfx },
-  { id: "wrong", title: "محاولة لطيفة", hint: "تنبيه غير منفّر للطفل", emoji: "🤔", play: playMismatchSfx },
-  { id: "star", title: "جمع نجمة", hint: "نجمة أو مكافأة", emoji: "⭐", play: playStarCollectSfx },
-  { id: "coin", title: "رنين النجوم", hint: "زيادة الرصيد", emoji: "🪙", play: playCoinSfx },
-  { id: "bell", title: "جرس لطيف", hint: "تنبيه أو تذكير", emoji: "🔔", play: playBellSfx },
-  { id: "sparkle", title: "شرارات سحرية", hint: "لمعة وإنجاز", emoji: "✨", play: playSparkleSfx },
-  { id: "bubble", title: "فقاعة ماء", hint: "الحدائق والماء", emoji: "💧", play: playBubbleSfx },
-  { id: "drumroll", title: "طبلة التشويق", hint: "قبل كشف النتيجة", emoji: "🥁", play: playDrumrollSfx },
-  { id: "levelup", title: "ترقية المستوى", hint: "فتح إنجاز جديد", emoji: "🏆", play: playLevelUpSfx },
-  { id: "victory", title: "احتفال الفوز", hint: "إتمام اللعبة", emoji: "🎉", play: playVictoryFanfareSfx },
-  { id: "combo", title: "سلسلة متتالية", hint: "إجابات صحيحة متتابعة", emoji: "🔥", play: () => playComboStreakSfx(4) },
+  { id: "tap", title: "نقرة الزر", hint: "لمسة خفيفة لكل زر", emoji: "", play: playTapSfx },
+  { id: "pop", title: "فرقعة ظهور", hint: "ظهور بطاقة أو عنصر", emoji: "", play: playPopSfx },
+  { id: "whoosh", title: "مرور سريع", hint: "انتقال بين الشاشات", emoji: "", play: playWhooshSfx },
+  { id: "success", title: "إجابة صحيحة", hint: "تطابق أو إجابة موفقة", emoji: "", play: playMatchSuccessSfx },
+  { id: "wrong", title: "محاولة لطيفة", hint: "تنبيه غير منفّر للطفل", emoji: "", play: playMismatchSfx },
+  { id: "star", title: "جمع نجمة", hint: "نجمة أو مكافأة", emoji: "", play: playStarCollectSfx },
+  { id: "coin", title: "رنين النجوم", hint: "زيادة الرصيد", emoji: "", play: playCoinSfx },
+  { id: "bell", title: "جرس لطيف", hint: "تنبيه أو تذكير", emoji: "", play: playBellSfx },
+  { id: "sparkle", title: "شرارات سحرية", hint: "لمعة وإنجاز", emoji: "", play: playSparkleSfx },
+  { id: "bubble", title: "فقاعة ماء", hint: "الحدائق والماء", emoji: "", play: playBubbleSfx },
+  { id: "drumroll", title: "طبلة التشويق", hint: "قبل كشف النتيجة", emoji: "", play: playDrumrollSfx },
+  { id: "levelup", title: "ترقية المستوى", hint: "فتح إنجاز جديد", emoji: "", play: playLevelUpSfx },
+  { id: "victory", title: "احتفال الفوز", hint: "إتمام اللعبة", emoji: "", play: playVictoryFanfareSfx },
+  { id: "combo", title: "سلسلة متتالية", hint: "إجابات صحيحة متتابعة", emoji: "", play: () => playComboStreakSfx(4) },
 ];

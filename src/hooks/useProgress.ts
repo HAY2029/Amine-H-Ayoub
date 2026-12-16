@@ -157,7 +157,7 @@ export function useProgress() {
     return { newPoints, newAyah };
   }, []);
 
-  // 🔹 ذكاء تخزين: عدد الآيات لكل سورة (لضمان الاستماع الكامل)
+  // ذكاء تخزين: عدد الآيات لكل سورة (لضمان الاستماع الكامل)
   const surahTotalCache: Record<number, number> = {};
   const getSurahTotalAyahsCache = (surahNumber: number): number => {
     if (surahTotalCache[surahNumber]) return surahTotalCache[surahNumber];

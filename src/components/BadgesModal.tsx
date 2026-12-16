@@ -165,7 +165,7 @@ export default function BadgesModal({ onClose }: Props) {
       });
       toast({
         title: "تم تحميل الشهادة بنجاح!",
-        description: "تجدها في مجلد التنزيلات بجهازك",
+        description: "تجدها في معرض الصور بجهازك (مجلد مصحف-أيوب-أمين)",
       });
     } catch {
       toast({
@@ -203,7 +203,7 @@ export default function BadgesModal({ onClose }: Props) {
       className="fixed inset-0 z-[250] flex items-start justify-center overflow-y-auto overscroll-contain bg-black/75 backdrop-blur-md p-4 sm:items-center animate-in fade-in duration-200"
       dir="rtl"
     >
-      <div className="relative my-auto w-full max-w-lg rounded-3xl bg-card border border-border shadow-2xl p-5 pb-safe space-y-4 max-h-[calc(100dvh-2rem)] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
+      <div className="relative my-auto w-full max-w-lg rounded-3xl bg-card border border-border shadow-2xl p-5 pb-safe space-y-4 max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain custom-scrollbar animate-in zoom-in-95 duration-200">
         {/* زر الإغلاق */}
         <button
           onClick={onClose}
@@ -261,45 +261,13 @@ export default function BadgesModal({ onClose }: Props) {
           ))}
 
           <div className="relative z-10 flex flex-col items-center">
-            <div className="relative flex h-40 w-full items-end justify-center">
-              <span className="pointer-events-none absolute top-0 select-none text-[7.5rem] font-black leading-none tabular-nums text-amber-100/40 sm:text-[9rem]">
-                {streakInfo.currentStreak}
-              </span>
-              <div className="streak-mascot relative z-10 -mb-1">
-                {/* هالة منقّطة بطيئة حول التميمة */}
-                <span
-                  aria-hidden
-                  className="streak-halo pointer-events-none absolute left-1/2 top-6 h-24 w-24 -translate-x-1/2 rounded-full border-2 border-dashed border-white/35 sm:h-28 sm:w-28"
-                />
-                <svg viewBox="0 0 120 150" className="h-32 w-24 drop-shadow-[0_10px_18px_rgba(120,53,15,0.45)] sm:h-36 sm:w-28" aria-hidden>
-                  <defs>
-                    <linearGradient id="streakFlame" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#FEF08A" />
-                      <stop offset="45%" stopColor="#FB923C" />
-                      <stop offset="100%" stopColor="#EA580C" />
-                    </linearGradient>
-                    <linearGradient id="streakBody" x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0%" stopColor="#FDE68A" />
-                      <stop offset="100%" stopColor="#F59E0B" />
-                    </linearGradient>
-                  </defs>
-                  <ellipse cx="45" cy="134" rx="12" ry="6" fill="#92400E" opacity="0.5" />
-                  <ellipse cx="75" cy="134" rx="12" ry="6" fill="#92400E" opacity="0.5" />
-                  <rect x="31" y="70" width="58" height="62" rx="22" fill="url(#streakBody)" stroke="#B45309" strokeWidth="2" />
-                  <circle cx="27" cy="102" r="10" fill="#FDE68A" stroke="#B45309" strokeWidth="2" />
-                  <circle cx="93" cy="102" r="10" fill="#FDE68A" stroke="#B45309" strokeWidth="2" />
-                  <circle cx="46" cy="96" r="8" fill="#FFFFFF" />
-                  <circle cx="74" cy="96" r="8" fill="#FFFFFF" />
-                  <circle cx="47" cy="97" r="3.4" fill="#1C1917" />
-                  <circle cx="75" cy="97" r="3.4" fill="#1C1917" />
-                  <ellipse cx="60" cy="114" rx="6" ry="7.5" fill="#7C2D12" />
-                  <g className="streak-flame">
-                    <path d="M60 6 C74 28 84 33 78 49 C74 59 64 60 60 54 C56 60 46 59 42 49 C36 33 46 28 60 6 Z" fill="url(#streakFlame)" />
-                    <path d="M60 24 C66 36 70 41 66 49 C63 55 57 55 54 49 C50 41 54 36 60 24 Z" fill="#FEF3C7" opacity="0.9" />
-                  </g>
-                </svg>
-              </div>
+            <div className="relative z-10 flex flex-col items-center justify-center py-1">
+            <div className="flex items-center gap-2 text-amber-50">
+              <Flame className="h-9 w-9 text-amber-100" />
+              <span className="text-5xl font-black leading-none tabular-nums drop-shadow-[0_2px_6px_rgba(124,45,18,0.55)] sm:text-6xl">{streakInfo.currentStreak}</span>
             </div>
+            <span className="mt-1 text-[11px] font-black text-amber-100/90">يوم متتالي</span>
+          </div>
             <h3 className="mt-1 text-center text-2xl font-black text-white drop-shadow-[0_2px_6px_rgba(124,45,18,0.55)]">
               سلسلة الحماس!
             </h3>
@@ -486,7 +454,7 @@ export default function BadgesModal({ onClose }: Props) {
         </div>
 
         {/* قائمة الأوسمة */}
-        <div className="flex-1 overflow-y-auto space-y-2.5 pr-1 -mr-1">
+        <div className="space-y-2.5 pr-1 -mr-1">
           {filteredBadges.map((badge) => {
             const IconComponent = ICON_COMPONENTS[badge.icon] || Award;
             return (

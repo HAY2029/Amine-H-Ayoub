@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, Moon, Sun, Baby, ChevronLeft, X, BarChart3, Wrench, Pencil, User, GraduationCap, BookOpen, Lock, Settings as SettingsIcon, MessageSquare, Delete, Headphones, Power, Check, Clock, Star, Gift, Palette, Eye, EyeOff, RotateCcw, Sparkles, Mic, ShieldCheck, Undo2, Cloud, LogOut, RefreshCw, Loader2, Link2, Timer, Scissors, PlayCircle, LayoutGrid, Monitor } from "lucide-react";
+import { ArrowRight, Moon, Sun, Baby, ChevronLeft, X, BarChart3, Wrench, Pencil, User, GraduationCap, BookOpen, Lock, Settings as SettingsIcon, MessageSquare, Delete, Headphones, Power, Check, Clock, Star, Gift, Palette, Eye, EyeOff, RotateCcw, Sparkles, Mic, ShieldCheck, Undo2, Cloud, LogOut, RefreshCw, Loader2, Link2, Timer, Scissors, PlayCircle, LayoutGrid, Monitor, Smartphone, Apple } from "lucide-react";
 import { isMushafDevEnabled, setMushafDev, closeTauriApp, isTauri } from "../utils/tauriUtils";
 import { getAppMode, setAppMode, getProfiles, addProfile, kidsHidden, setKidsHidden, setPureMode, isPureMode, isPureModePermanent, getCoins, addCoins, type AppMode } from "../data/kidsProfile";
 import { redeemOneTimeCode, syncAdminDataFromServer } from "../data/titles";
@@ -18,7 +18,6 @@ import {
 
 import PinModal from "../components/PinModal";
 import AdminGamesModal from "../components/AdminGamesModal";
-import SupportModal from "../components/SupportModal";
 import TermsPrivacyModal from "../components/TermsPrivacyModal";
 import WhatsAppIcon from "../components/WhatsAppIcon";
 import { openWhatsAppSupport, SUPPORT_WHATSAPP_DISPLAY } from "../services/resendService";
@@ -208,7 +207,6 @@ export default function SettingsPage() {
 
   const [owner, setOwner] = useState(isMushafDevEnabled);
   const [showAdmin, setShowAdmin] = useState(false);
-  const [showSupport, setShowSupport] = useState(false);
   useEffect(() => { const h = () => setOwner(isMushafDevEnabled()); window.addEventListener("mushaf:ownermode", h); return () => window.removeEventListener("mushaf:ownermode", h); }, []);
   const disableOwner = () => { setMushafDev(false); setOwner(false); toast({ title: "أُوقف وضع المالك", description: "عادت رسالة التطوير للمستخدمين" }); };
   const [hideKids, setHideKids] = useState(kidsHidden);
@@ -1136,9 +1134,9 @@ export default function SettingsPage() {
               </button>
             </div>
             <div className="space-y-1.5 rounded-xl border border-border/70 bg-secondary/40 px-3 py-2.5 text-[11px] font-bold leading-relaxed text-muted-foreground">
-              <p>📱 أندرويد: اضغط مطولاً على الشاشة الرئيسية ← «الودجت» ← «آية اليوم — مصحف أيوب أمين».</p>
-              <p>🍎 آيفون / آيباد: اضغط مطولاً على الشاشة الرئيسية ← زر + ← «آية اليوم».</p>
-              <p>💻 ماك / ويندوز / لينكس: افتح الودجت من الزر أعلاه، وثبّته فوق النوافذ بزر التثبيت.</p>
+              <p className="flex items-start gap-1.5"><Smartphone className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" /> أندرويد: اضغط مطولاً على الشاشة الرئيسية ← «الودجت» ← «آية اليوم — مصحف أيوب أمين».</p>
+              <p className="flex items-start gap-1.5"><Apple className="mt-0.5 h-3.5 w-3.5 shrink-0 text-foreground" /> آيفون / آيباد: اضغط مطولاً على الشاشة الرئيسية ← زر + ← «آية اليوم».</p>
+              <p className="flex items-start gap-1.5"><Monitor className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-500" /> ماك / ويندوز / لينكس: افتح الودجت من الزر أعلاه، وثبّته فوق النوافذ بزر التثبيت.</p>
             </div>
           </div>
         </Section>
@@ -1404,7 +1402,6 @@ export default function SettingsPage() {
         }} onCancel={() => { setPinFlow(null); setPendingMode(null); }} />
       )}
 
-      {showSupport && <SupportModal onClose={() => setShowSupport(false)} />}
       {showAdmin && <AdminGamesModal onClose={() => setShowAdmin(false)} />}
       <TermsPrivacyModal isOpen={showTerms} onClose={() => setShowTerms(false)} />
       {showIntroPreview && <Intro3DCarousel forceShow onFinish={() => setShowIntroPreview(false)} />}

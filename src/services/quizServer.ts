@@ -9,7 +9,7 @@ export interface ServerQuestion {
 const LOCAL_STORAGE_POOL_KEY = "mushaf:quiz_pool_v1";
 const LOCAL_STORAGE_ANSWERED_KEY = "mushaf:quiz_answered_v1";
 
-// ⚠️ عندما ترفع السيرفر على HuggingFace قم بتبديل هذا الرابط برابط الـ Space الخاص بك
+// عندما ترفع السيرفر على HuggingFace قم بتبديل هذا الرابط برابط الـ Space الخاص بك
 const HUGGINGFACE_API_URL = "https://your-username-your-spacename.hf.space/api/questions";
 
 const FALLBACK_QUESTIONS: ServerQuestion[] = [

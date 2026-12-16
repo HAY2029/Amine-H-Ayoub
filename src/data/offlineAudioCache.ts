@@ -246,7 +246,7 @@ export async function isAudioCachedOffline(surahNumber: number, url?: string): P
  * يُعطي الأولوية القصوى للملف المحمّل محلياً لضمان سرعة تشغيل 0ms وثبات تام
  */
 export async function resolvePlayableAudioUrl(surahNumber: number, remoteUrl: string, speaker?: "teacher" | "kids"): Promise<string> {
-  // 0. 🧪 وضع التطوير فقط: القرص المحلي H:\Amine_Audio يتقدم على الكاش والسحابة
+  // 0. وضع التطوير فقط: القرص المحلي H:\Amine_Audio يتقدم على الكاش والسحابة
   //    يعمل فقط عند تعيين VITE_LOCAL_AUDIO_DIR، ويُتجاهَل في بناء الإنتاج.
   if (import.meta.env.DEV) {
     const localDiskUrl = getLocalAudioUrl(surahNumber);

@@ -106,19 +106,23 @@ fn save_base64_image(app: AppHandle, base64_data: String, filename: String) -> R
     .decode(base64_data.as_bytes())
     .map_err(|e| format!("فشل فك تشفير الصورة: {}", e))?;
 
-  let base: PathBuf = match app.path().picture_dir() {
-    Ok(p) => p,
-    Err(_) => match app.path().download_dir() {
-      Ok(p) => p,
-      Err(_) => app.path().app_data_dir().map_err(|e| e.to_string())?,
-    },
-  };
+  //  نجرب المجلدات بالترتيب: معرض الصور (Pictures) ثم التنزيلات ثم مجلد التطبيق
+  let folder = "مصحف-أيوب-أمين";
+  let mut candidates: Vec<PathBuf> = Vec::new();
+  if let Ok(p) = app.path().picture_dir() { candidates.push(p.join(folder)); }
+  if let Ok(p) = app.path().download_dir() { candidates.push(p.join(folder)); }
+  if let Ok(p) = app.path().app_data_dir() { candidates.push(p.join(folder)); }
 
-  let dir = base.join("مصحف-أيوب-أمين");
-  create_dir_all(&dir).map_err(|e| e.to_string())?;
-  let path = dir.join(&filename);
-  std::fs::write(&path, &bytes).map_err(|e| e.to_string())?;
-  Ok(path.to_string_lossy().into_owned())
+  let mut last_err = String::from("تعذر حفظ الصورة على الجهاز");
+  for dir in candidates {
+    if create_dir_all(&dir).is_err() { continue; }
+    let path = dir.join(&filename);
+    match std::fs::write(&path, &bytes) {
+      Ok(_) => return Ok(path.to_string_lossy().into_owned()),
+      Err(e) => last_err = e.to_string(),
+    }
+  }
+  Err(last_err)
 }
 
 #[tauri::command]

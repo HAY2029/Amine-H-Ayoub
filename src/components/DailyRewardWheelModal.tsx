@@ -427,7 +427,7 @@ export default function DailyRewardWheelModal({ isOpen, onClose }: DailyRewardWh
                                 fontWeight="900"
                                 fontFamily="Cairo, Tahoma, sans-serif"
                               >
-                                ★
+                               
                               </text>
                             </g>
                           )}

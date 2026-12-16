@@ -743,7 +743,7 @@ const Index = () => {
               التاج العلوي الأندلسي المقوّس (Curved Islamic Arch Canopy)
               شريط علوي منحني دائري غير مستقيم يجمع التنقل والبحث والأدوات
               ═══════════════════════════════════════════════════════════════ */}
-          <div className={`relative shrink-0 z-20 bg-gradient-to-b from-white/95 via-amber-50/65 to-white/90 dark:from-stone-900/95 dark:to-stone-900/85 backdrop-blur-xl border-b-2 border-amber-400/35 shadow-[0_12px_28px_rgba(212,175,55,0.12)] rounded-b-[32px] sm:rounded-b-[40px] px-2 sm:px-4 pt-1 sm:pt-2.5 pb-3 sm:pb-3.5 space-y-2 sm:space-y-2.5 ${plannerOpen ? "max-h-[62dvh] sm:max-h-[92dvh] overflow-y-auto overscroll-contain" : ""}`}>
+          <div className={`relative shrink-0 z-20 bg-gradient-to-b from-white/95 via-amber-50/65 to-white/90 dark:from-stone-900/95 dark:to-stone-900/85 backdrop-blur-xl border-b-2 border-amber-400/35 shadow-[0_12px_28px_rgba(212,175,55,0.12)] rounded-b-[32px] sm:rounded-b-[40px] px-2 sm:px-4 pt-1 sm:pt-2.5 pb-3 sm:pb-3.5 space-y-2 sm:space-y-2.5 ${plannerOpen ? "max-h-full min-h-0 overflow-y-auto overscroll-contain [touch-action:pan-y] [-webkit-overflow-scrolling:touch]" : ""}`}>
             {/* شريط التنقل الذكي داخل التاج المقوّس */}
             {navPosition === "inside" && (
               <div className="w-full">
@@ -960,7 +960,7 @@ const Index = () => {
 
                 {/* لوحة منظّم التشغيل */}
                 {plannerOpen && (
-                  <div className="flex max-h-[46dvh] flex-col overflow-hidden rounded-2xl border border-amber-500/30 bg-white/95 shadow-lg animate-fade-in dark:bg-stone-900/95 sm:max-h-none">
+                  <div className="flex flex-col overflow-hidden rounded-2xl border border-amber-500/30 bg-white/95 shadow-lg animate-fade-in dark:bg-stone-900/95">
                     <div className="flex shrink-0 items-center justify-between gap-2 border-b border-amber-500/15 bg-gradient-to-l from-amber-500/12 to-transparent px-3 py-2">
                       <span className="text-[11px] font-black text-stone-800 dark:text-stone-100 inline-flex items-center gap-1.5">
                         <ListMusic className="w-3.5 h-3.5 text-amber-500" /> منظّم التشغيل
@@ -980,7 +980,7 @@ const Index = () => {
                       </div>
                     </div>
 
-                    <div className="flex-1 space-y-2.5 overflow-y-auto overscroll-contain p-2.5 pb-2 sm:p-3">
+                    <div className="space-y-2.5 p-2.5 pb-2 sm:p-3">
                     {/* أوضاع التشغيل */}
                     <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-stone-100 dark:bg-stone-950/70 border border-border/60">
                       {[

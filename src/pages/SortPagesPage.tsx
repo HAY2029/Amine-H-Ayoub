@@ -416,7 +416,7 @@ export default function SortPagesPage() {
             // إعادة بناء القائمة الافتراضية من صور السيرفر: تنظيف موحّد + الفاتحة أولاً
       const rest = sanitizePageOrder(Array.from(serverImgSrcs));
       setRows(rest);
-      toast({ title: "↩️ أُعيد الترتيب الأصلي" });
+      toast({ title: "↩ أُعيد الترتيب الأصلي" });
     } finally {
       setIsSaving(false);
     }

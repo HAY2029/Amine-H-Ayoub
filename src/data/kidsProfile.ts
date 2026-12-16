@@ -811,7 +811,7 @@ export const addReadingMinutes = (mins: number): { progress: KidsProgress; justU
   const justUnlocked = unlocked && !cur.unlocked;
   const progress: KidsProgress = { ...cur, minutes, unlocked };
   saveProgress(progress);
-  // ⚡ تغذية التقرير الأسبوعي: دقائق تلاوة مؤرّخة لملف الطفل النشِط
+  // تغذية التقرير الأسبوعي: دقائق تلاوة مؤرّخة لملف الطفل النشِط
   if (mins > 0) logActivity("minutes", mins, getActiveId());
   if (typeof window !== "undefined") {
     window.dispatchEvent(new CustomEvent("mushaf:reading_progress", { detail: progress }));
@@ -829,7 +829,7 @@ export const addPlayMinutes = (mins: number): { progress: KidsProgress; justExpi
   const justExpired = playExpired && !cur.playExpired;
   const progress: KidsProgress = { ...cur, played, playExpired };
   saveProgress(progress);
-  // ⚡ تغذية التقرير الأسبوعي: دقائق اللعب مؤرّخة لملف الطفل النشِط
+  // تغذية التقرير الأسبوعي: دقائق اللعب مؤرّخة لملف الطفل النشِط
   if (mins > 0) logActivity("games", mins, getActiveId());
   if (justExpired && typeof window !== "undefined") window.dispatchEvent(new Event("mushaf:play_expired"));
   return { progress, justExpired };
@@ -905,7 +905,7 @@ export const addCoins = (n: number) => {
   const current = sanitizeCoins(getProfile().coins);
   const next = sanitizeCoins(current + n);
   updateProfile(id, { coins: next });
-  // ⚡ تغذية التقرير الأسبوعي: النجوم المكتسبة فقط (الإضافة الموجبة)
+  // تغذية التقرير الأسبوعي: النجوم المكتسبة فقط (الإضافة الموجبة)
   if (n > 0) logActivity("stars", n, id);
   if (typeof window !== "undefined") window.dispatchEvent(new Event("mushaf:coins"));
 };

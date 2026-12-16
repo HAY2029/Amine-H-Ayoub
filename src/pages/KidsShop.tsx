@@ -795,8 +795,8 @@ export default function KidsShop() {
                   {hasUnlockedCustomPhoto
                     ? "من المعرض"
                     : coins >= CUSTOM_PHOTO_UPLOAD_COST
-                      ? `معرض الصور (${CUSTOM_PHOTO_UPLOAD_COST}⭐)`
-                      : `تحتاج ${CUSTOM_PHOTO_UPLOAD_COST}⭐`}
+                      ? `معرض الصور (${CUSTOM_PHOTO_UPLOAD_COST})`
+                      : `تحتاج ${CUSTOM_PHOTO_UPLOAD_COST}`}
                 </span>
               </button>
 

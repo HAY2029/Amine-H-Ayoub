@@ -211,8 +211,8 @@ export async function saveBase64Image(base64Data: string, filename: string): Pro
 /** Saves a generated image natively when available, with a browser download fallback. */
 export async function saveImageDataUrl(dataUrl: string, filename: string): Promise<string | null> {
   if (isTauri()) {
-    const savedPath = await saveBase64Image(dataUrl.split(",")[1] || "", filename);
-    if (savedPath) return savedPath;
+    //  على التطبيق الأصلي نحفظ الصورة مرة واحدة فقط في معرض الصور/الصور (بلا نسخة إضافية من المتصفح)
+    return saveBase64Image(dataUrl.split(",")[1] || "", filename);
   }
 
   const link = document.createElement("a");

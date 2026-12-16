@@ -85,7 +85,7 @@ const HF_CACHE_TTL = 1000 * 60 * 60 * 24; // 24 ساعة لتقليل استهل
 
 export function useSurahData() {
   const [surahs, setSurahs] = useState<SurahItem[]>(LOCAL_SURAHS);
-  // ⚡ السرعة القصوى: السور الأساسية جاهزة ومحملة فوراً في الذاكرة دون حجب الواجهة
+  // السرعة القصوى: السور الأساسية جاهزة ومحملة فوراً في الذاكرة دون حجب الواجهة
   const [loading, setLoading] = useState<boolean>(() => LOCAL_SURAHS.length === 0);
   const [error, setError] = useState<string | null>(null);
 

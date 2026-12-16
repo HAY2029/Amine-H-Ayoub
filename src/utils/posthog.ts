@@ -87,7 +87,7 @@ export function initAnalytics(): void {
         capture_pageview: true,
         capture_pageleave: true,
         autocapture: false,
-        // ⚡ توفير الرام: تسجيل الجلسات معطّل كلياً — كان يخزّن لقطات DOM متواصلة
+        // توفير الرام: تسجيل الجلسات معطّل كلياً — كان يخزّن لقطات DOM متواصلة
         // في الذاكرة أثناء الجلسات الطويلة (الاستماع للقرآن ساعات) ويضخّم الاستهلاك
         disable_session_recording: true,
         // لا نُنشئ ملفات شخصية إلا بعد تعريف المستخدم صراحةً

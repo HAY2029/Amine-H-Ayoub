@@ -118,7 +118,6 @@ import {
 import Avatar from "../components/Avatar";
 import BadgesModal from "../components/BadgesModal";
 import ParentalGateModal from "../components/ParentalGateModal";
-import SupportModal from "../components/SupportModal";
 import WhatsAppIcon from "../components/WhatsAppIcon";
 import AppNav from "../components/AppNav";
 import PhotoCropper from "../components/PhotoCropper";
@@ -195,7 +194,6 @@ export default function ParentDashboard() {
   // النوافذ المنبثقة
   const [showAddChild, setShowAddChild] = useState(false);
   const [showBadges, setShowBadges] = useState(false);
-  const [showSupportModal, setShowSupportModal] = useState(false);
   // البوابة هنا احتياط ثانٍ فقط: مسار /parent محمي أصلاً في حراسة التطبيق
   const [showGateCheck, setShowGateCheck] = useState(
     () => isKidsMode() && hasKidsPin() && !isParentSessionUnlocked()
@@ -2664,7 +2662,7 @@ export default function ParentDashboard() {
                 <span>اضغط زر التطبيقات الحديثة ثم انقر أيقونة التطبيق واختر <strong>«تثبيت / Pin»</strong>.</span>
               </p>
               <p className="text-emerald-700 dark:text-emerald-300 font-extrabold text-[11px] pt-1">
-                ✓ سيظل الهاتف مقفلاً داخل تطبيق القرآن ولا يمكن الخروج إلا ببصمتك أو رمز قفل هاتفك.
+                سيظل الهاتف مقفلاً داخل تطبيق القرآن ولا يمكن الخروج إلا ببصمتك أو رمز قفل هاتفك.
               </p>
             </div>
           </div>
@@ -3027,7 +3025,6 @@ export default function ParentDashboard() {
   { showBadges && <BadgesModal onClose={() => setShowBadges(false)} /> }
 
   {/* نافذة الدعم الفني والمساعدة */ }
-  { showSupportModal && <SupportModal onClose={() => setShowSupportModal(false)} /> }
     </div >
   );
 }

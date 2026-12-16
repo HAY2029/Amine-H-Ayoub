@@ -11,7 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import AppLoader from "@/components/ui/app-loader";
 
 /**
- * صفحة التظليل المزدوج (معلم 🧑‍🏫 / طفل 🧒)
+ * صفحة التظليل المزدوج (معلم / طفل)
  *
  * الفكرة: ترفع ملفاً صوتياً (يدوياً) يحتوي تلاوة المعلم ثم تلاوة الطفل،
  * وتشغّله، وكل آية تتظلّل بلونين: أخضر للمعلم وأصفر للطفل.
@@ -603,11 +603,11 @@ export default function ShadingPage() {
             {/* إرشادات */}
             <div className="rounded-2xl bg-card border border-border p-4 text-xs text-muted-foreground space-y-1.5 leading-relaxed">
               <div className="font-black text-foreground text-sm mb-1">طريقة الاستخدام السريعة:</div>
-              <div>1️⃣ ارفع الملف واضغط تشغيل ▶</div>
-              <div>2️⃣ عندما يبدأ <b className="text-emerald-500">المعلم</b> بالآية، اضغط زر التوقيت بجانبها</div>
-              <div>3️⃣ كرّر لكل آية… أو أدخل التوقيت يدوياً في المربعات</div>
-              <div>4️⃣ عندما يبدأ <b className="text-amber-500">الطفل</b>، اضغط زر «يبدأ الطفل» ثم علّم آياته</div>
-              <div>5️⃣ اضغط <b className="text-emerald-400">حفظ التوقيت</b> — تظهر التظلال في المصحف أيضاً</div>
+              <div>1 ارفع الملف واضغط تشغيل ▶</div>
+              <div>2 عندما يبدأ <b className="text-emerald-500">المعلم</b> بالآية، اضغط زر التوقيت بجانبها</div>
+              <div>3 كرّر لكل آية… أو أدخل التوقيت يدوياً في المربعات</div>
+              <div>4 عندما يبدأ <b className="text-amber-500">الطفل</b>، اضغط زر «يبدأ الطفل» ثم علّم آياته</div>
+              <div>5 اضغط <b className="text-emerald-400">حفظ التوقيت</b> — تظهر التظلال في المصحف أيضاً</div>
             </div>
           </>
         )}

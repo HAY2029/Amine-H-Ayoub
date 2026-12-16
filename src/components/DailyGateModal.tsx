@@ -8,7 +8,7 @@
  * - إدخال كود نقاط مجانية لمرة واحدة (يُنشأ من admin.html).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Award, BookOpen, Check, Download, Gift, Headphones, Mic, RotateCcw, Trophy, X } from "lucide-react";
+import { Award, Ban, BookOpen, Check, Download, Gift, Headphones, Mic, RotateCcw, Trophy, X } from "lucide-react";
 import { getProfile, setCurrentSurah, addCoins, formatCoins, getActiveId, getCoins } from "../data/kidsProfile";
 import { getAllSurahs } from "../data/quranData";
 import { getSurahAudioUrl } from "../data/audioUrls";
@@ -191,7 +191,7 @@ export default function DailyGateModal() {
       const next = SURAHS.find(s => s.number > curNum) || SURAHS[SURAHS.length - 1];
       if (next) { setCurrentSurah(next.number); setNextName(next.name); }
       addCoins(CORRECT_REWARD);
-      toast({ title: `🎉 ما شاء الله! حفظ ممتاز — انتقلت إلى سورة ${next?.name}`, description: `+${CORRECT_REWARD} ⭐ نقاط مجانية` });
+      toast({ title: ` ما شاء الله! حفظ ممتاز — انتقلت إلى سورة ${next?.name}`, description: `+${CORRECT_REWARD} نقاط مجانية` });
       const nextIdx = Math.max(0, SURAHS.findIndex(s => s.number === (next?.number ?? curNum)));
       const newLevel = levelForCompleted(nextIdx, cfg);
       if (newLevel > currentLevel) {
@@ -201,7 +201,7 @@ export default function DailyGateModal() {
         window.dispatchEvent(new Event("mushaf:activeprofile"));
       }
     } else {
-      toast({ title: "لم يكتمل الحفظ بعد 🌱", description: "اسمع السورة مرة أخرى ثم سجِّل صوتك" });
+      toast({ title: "لم يكتمل الحفظ بعد", description: "اسمع السورة مرة أخرى ثم سجِّل صوتك" });
     }
   }, [surah, curNum, cfg, currentLevel, profile.name]);
 
@@ -242,15 +242,15 @@ export default function DailyGateModal() {
   const redeem = () => {
     // تحقق كل مستخدم: استبدال أكواد النقاط متاح للمستخدمين الموثّقين فقط (يُوثّقهم المشرف من admin.html)
     if (!getProfile().verified) {
-      setCodeMsg("⛔ حسابك غير موثّق — اطلب من المشرف توثيق حسابك أولاً");
+      setCodeMsg(" حسابك غير موثّق — اطلب من المشرف توثيق حسابك أولاً");
       return;
     }
     const amount = redeemOneTimeCode(code);
-    if (amount < 0) { setCodeMsg("❌ كود غير صالح أو مستخدماً من قبل"); return; }
+    if (amount < 0) { setCodeMsg(" كود غير صالح أو مستخدماً من قبل"); return; }
     addCoins(amount);
-    setCodeMsg(`✅ تم إضافة ${amount} ⭐ مجاناً!`);
+    setCodeMsg(` تم إضافة ${amount} مجاناً!`);
     setCode("");
-    toast({ title: `🎁 +${amount} ⭐ نقاط مجانية` });
+    toast({ title: ` +${amount} نقاط مجانية` });
   };
 
   const downloadCertificate = async (level: number, name: string) => {
@@ -264,7 +264,7 @@ export default function DailyGateModal() {
         surahsCount: level * cfg.surahsPerLevel,
         headerText: cfg.certificateHeader,
       });
-      toast({ title: "🎉 تم حفظ الشهادة الفاخرة!", description: "تم حفظ صورة الشهادة بجودة عالية فائقة في جهازك" });
+      toast({ title: " تم حفظ الشهادة الفاخرة!", description: "تم حفظ صورة الشهادة بجودة عالية فائقة في جهازك" });
     } catch {
       toast({ title: "حدث خطأ أثناء تحميل الشهادة", variant: "destructive" });
     }
@@ -276,7 +276,9 @@ export default function DailyGateModal() {
       <ModalLayer>
       <div className="fixed inset-0 z-[250] flex items-center justify-center overflow-y-auto bg-black/90 backdrop-blur-sm p-4">
         <div className="my-auto w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto pb-safe bg-card rounded-3xl shadow-2xl border-2 border-rose-500/50 p-8 text-center space-y-4">
-          <div className="mx-auto w-16 h-16 rounded-full bg-rose-500/15 border border-rose-500/40 flex items-center justify-center text-rose-500 text-3xl">🚫</div>
+          <div className="mx-auto w-16 h-16 rounded-full bg-rose-500/15 border border-rose-500/40 flex items-center justify-center text-rose-500">
+            <Ban className="w-8 h-8" />
+          </div>
           <h2 className="text-xl font-extrabold text-foreground">تم إيقاف حسابك مؤقتاً</h2>
           <p className="text-sm text-muted-foreground font-bold">راجع وليّ الأمر أو المشرف لإعادة تفعيل الحساب.</p>
         </div>
@@ -292,7 +294,7 @@ export default function DailyGateModal() {
         <div className="fixed inset-0 z-[240] flex items-start justify-center overflow-y-auto bg-black/70 backdrop-blur-sm p-4 sm:items-center animate-fade-in">
           <div className="my-auto w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto pb-safe bg-gradient-to-b from-amber-900/95 to-yellow-900/95 rounded-3xl shadow-2xl border-2 border-amber-400/50 p-8 text-center space-y-5 animate-fade-up">
             <div className="mx-auto w-20 h-20 rounded-full bg-amber-400/20 border border-amber-300/50 flex items-center justify-center text-amber-300 animate-bounce"><Award className="w-12 h-12" /></div>
-            <h2 className="text-2xl font-extrabold text-amber-300">🏅 لقب جديد: {celebrate}</h2>
+            <h2 className="text-2xl font-extrabold text-amber-300"> لقب جديد: {celebrate}</h2>
             <p className="text-amber-100 text-sm">ما شاء الله! أتممت {certLevel * cfg.surahsPerLevel} سورة/جزء ونلت لقب جديد.</p>
             <input value={certName} onChange={e => setCertName(e.target.value)} placeholder="اكتب اسمك للشهادة" className="w-full px-4 py-2 rounded-xl bg-black/30 border border-amber-400/40 text-amber-100 text-center font-bold" />
             <button onClick={() => downloadCertificate(certLevel, certName)} className="w-full p-3 rounded-xl bg-gradient-to-l from-amber-400 to-amber-500 text-black font-bold flex items-center justify-center gap-2 active:scale-95"><Download className="w-5 h-5" /> تحميل الشهادة</button>
@@ -315,7 +317,7 @@ export default function DailyGateModal() {
           <h3 className="text-lg font-extrabold text-foreground flex items-center gap-2">
             <BookOpen className="w-5 h-5 text-accent" /> حفظ سورة {surah?.name || SURAHS.find(s => s.number === curNum)?.name}
           </h3>
-          <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-accent/10 border border-accent/30 text-accent">🏅 لقبك: {titleForLevel(currentLevel, cfg)}</span>
+          <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-accent/10 border border-accent/30 text-accent"> لقبك: {titleForLevel(currentLevel, cfg)}</span>
         </div>
 
         {/* المرحلة ١: الاستماع + عرض الآيات */}
@@ -345,7 +347,7 @@ export default function DailyGateModal() {
         {/* المرحلة ٢: التسجيل والتحقق */}
         <div className="rounded-2xl border-2 border-border bg-secondary/20 p-3 space-y-3">
           <p className="text-center text-sm font-extrabold text-foreground">
-            الآن اسمعني سورة <span className="text-accent">{surah?.name}</span> بصوتك 🎤
+            الآن اسمعني سورة <span className="text-accent">{surah?.name}</span> بصوتك
           </p>
           <button
             onClick={recording ? stopRecording : startRecording}
@@ -367,22 +369,22 @@ export default function DailyGateModal() {
                 onClick={() => finish("", true)}
                 className="rounded-full bg-secondary border border-border px-4 py-2 text-xs font-extrabold active:scale-95"
               >
-                {speechSupported ? "تأكيد يدوي (أكملت الحفظ) ✔" : "التعرّف الصوتي غير مدعوم — أكمل يدوياً ✔"}
+                {speechSupported ? "تأكيد يدوي (أكملت الحفظ)" : "التعرّف الصوتي غير مدعوم — أكمل يدوياً"}
               </button>
             </div>
           ) : (
             <div className="space-y-2 text-center">
               {passed ? (
                 <>
-                  <p className="text-lg font-extrabold text-emerald-500">🎉 ما شاء الله! حفظ ممتاز</p>
+                  <p className="text-lg font-extrabold text-emerald-500"> ما شاء الله! حفظ ممتاز</p>
                   <p className="text-sm font-bold text-foreground">
                     تطابق النطق: <span className="text-accent">{matchPct}%</span> — انتقلت إلى سورة <span className="text-accent">{nextName}</span>
                   </p>
-                  <p className="text-xs font-bold text-muted-foreground">ربحت {CORRECT_REWARD} ⭐ نقاط مجانية</p>
+                  <p className="text-xs font-bold text-muted-foreground">ربحت {CORRECT_REWARD} نقاط مجانية</p>
                 </>
               ) : (
                 <>
-                  <p className="text-base font-extrabold text-rose-500">لم يكتمل الحفظ بعد 🌱</p>
+                  <p className="text-base font-extrabold text-rose-500">لم يكتمل الحفظ بعد</p>
                   <p className="text-sm font-bold text-foreground">
                     تطابق النطق: <span className="text-accent">{matchPct}%</span> — نحتاج {Math.round(PASS_RATIO * 100)}%
                   </p>
@@ -407,7 +409,7 @@ export default function DailyGateModal() {
         </div>
 
         <div className="flex items-center justify-between gap-2 pt-1">
-          <span className="text-xs text-muted-foreground font-bold flex items-center gap-1">رصيدك: {formatCoins(getCoins())} ⭐</span>
+          <span className="text-xs text-muted-foreground font-bold flex items-center gap-1">رصيدك: {formatCoins(getCoins())}</span>
           <button onClick={closeGate} className="p-2 rounded-xl bg-secondary text-secondary-foreground hover:bg-destructive/20" title="إغلاق"><X className="w-4 h-4" /></button>
         </div>
       </div>

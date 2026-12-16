@@ -2,13 +2,13 @@ import { Apple, Smartphone, Monitor, Download } from "lucide-react";
 import { openExternalUrl } from "../utils/tauriUtils";
 
 export default function LegendaryDownloadHub() {
-  const RELEASE_BASE = "https://github.com/HAY2023/Amine-H-Ayoub/releases/download/v1.1.1";
+  const RELEASE_BASE = "https://github.com/HAY2023/Amine-H-Ayoub/releases/download/v1.1.111";
 
   const platforms = [
-    { name: "أندرويد (APK)", icon: <Smartphone className="w-6 h-6" />, desc: "تثبيت مباشر للهواتف والأجهزة اللوحية", url: `${RELEASE_BASE}/Quran_1.1.1_Android_Mobile.apk`, color: "from-emerald-500 to-emerald-700" },
-    { name: "أندرويد (AAB)", icon: <Smartphone className="w-6 h-6" />, desc: "حزمة Google Play الرسمية", url: `${RELEASE_BASE}/Quran_1.1.1_Android_Mobile.aab`, color: "from-teal-500 to-teal-700" },
-    { name: "ويندوز (EXE)", icon: <Monitor className="w-6 h-6" />, desc: "برنامج سطح المكتب للكمبيوتر", url: `${RELEASE_BASE}/Quran-Amine-H-Ayoub_1.1.1_Setup.exe`, color: "from-blue-500 to-blue-700" },
-    { name: "ويندوز (MSI)", icon: <Monitor className="w-6 h-6" />, desc: "حزمة Microsoft Store", url: `${RELEASE_BASE}/Quran-Amine-H-Ayoub_1.1.1_Microsoft_Store.msi`, color: "from-cyan-500 to-cyan-700" },
+    { name: "أندرويد (APK)", icon: <Smartphone className="w-6 h-6" />, desc: "تثبيت مباشر للهواتف والأجهزة اللوحية", url: `${RELEASE_BASE}/Quran_1.1.11_Android_Mobile.apk`, color: "from-emerald-500 to-emerald-700" },
+    { name: "أندرويد (AAB)", icon: <Smartphone className="w-6 h-6" />, desc: "حزمة Google Play الرسمية", url: `${RELEASE_BASE}/Quran_1.1.11_Android_Mobile.aab`, color: "from-teal-500 to-teal-700" },
+    { name: "ويندوز (EXE)", icon: <Monitor className="w-6 h-6" />, desc: "برنامج سطح المكتب للكمبيوتر", url: `${RELEASE_BASE}/Quran-Amine-H-Ayoub_1.1.11_Setup.exe`, color: "from-blue-500 to-blue-700" },
+    { name: "ويندوز (MSI)", icon: <Monitor className="w-6 h-6" />, desc: "حزمة Microsoft Store", url: `${RELEASE_BASE}/Quran-Amine-H-Ayoub_1.1.11_Microsoft_Store.msi`, color: "from-cyan-500 to-cyan-700" },
     { name: "آيفون وآيباد (iOS)", icon: <Apple className="w-6 h-6" />, desc: "تطبيق ويب سريع (PWA)", url: "https://amine-h-ayoub.vercel.app/", color: "from-amber-500 to-amber-700" },
   ];
 
@@ -36,7 +36,7 @@ export default function LegendaryDownloadHub() {
           </p>
           <div className="inline-flex items-center gap-2.5 px-5 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-300 text-xs sm:text-sm font-bold shadow-sm">
             <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
-            الإصدار 1.1.1 جاهز للتحميل المباشر
+            الإصدار 1.1.11 جاهز للتحميل المباشر
           </div>
         </div>
 

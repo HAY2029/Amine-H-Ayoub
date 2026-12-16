@@ -21,7 +21,6 @@ const ParentDashboard = lazy(() => import("./pages/ParentDashboard.tsx"));
 const CustomAudioManager = lazy(() => import("./pages/CustomAudioManager.tsx"));
 const AudioUploadPage = lazy(() => import("./pages/AudioUploadPage.tsx"));
 const UploadDeskPage = lazy(() => import("./pages/UploadDeskPage.tsx"));
-const SupportPage = lazy(() => import("./pages/SupportPage.tsx"));
 const WidgetPage = lazy(() => import("./pages/WidgetPage.tsx"));
 
 const ErrorPage = lazy(() => import("./pages/ErrorPage.tsx"));
@@ -155,7 +154,7 @@ const HomeRoute = () => {
 // ولوحة وليّ الأمر مفتوحتين مباشرة): الوصول إليها يتطلّب رمز وليّ الأمر أولاً،
 // حتى لو وصل الطفل إلى الرابط مباشرة أو بإعادة التوجيه من صفحة أخرى.
 const KID_SAFE_ROUTES = new Set([
-  "/", "/audio", "/mushaf", "/games", "/shop", "/profiles",   "/support", "/download", "/releases", "/error", "/widget",
+  "/", "/audio", "/mushaf", "/games", "/shop", "/profiles", "/download", "/releases", "/error", "/widget",
 ]);
 
 const PARENT_ROUTES = new Set([
@@ -535,7 +534,6 @@ const App = () => {
                   <Route path="/upload" element={<PageTransition><AudioUploadPage /></PageTransition>} />
                   <Route path="/upload-desk" element={<PageTransition><UploadDeskPage /></PageTransition>} />
 
-                  <Route path="/support" element={<PageTransition><SupportPage /></PageTransition>} />
                   <Route path="/widget" element={<PageTransition><WidgetPage /></PageTransition>} />
                   <Route path="/download" element={<PageTransition><LegendaryDownloadHub /></PageTransition>} />
                   <Route path="/releases" element={<PageTransition><LegendaryDownloadHub /></PageTransition>} />

@@ -9,7 +9,7 @@ let corpusCache: SurahText[] | null = null;
 
 /**
  * Lazy load the Quran text corpus
- * ⚡ الأداء: يُحمَّل ملف نص المصحف (حجمه ~5MB) ديناميكياً عند أول حاجة فقط،
+ * الأداء: يُحمَّل ملف نص المصحف (حجمه ~5MB) ديناميكياً عند أول حاجة فقط،
  * ولا يُضمَّن في حزمة الإطلاق الرئيسية إطلاقاً — ما يجعل الفتح الأول سريعاً جداً.
  */
 export async function getLazyCorpus(): Promise<SurahText[]> {

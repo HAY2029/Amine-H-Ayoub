@@ -2948,7 +2948,7 @@ export default function QuranReader() {
   // فتتوقف حلقة المتابعة نهائياً ويبقى التظليل مجمّداً رغم أن الصوت يعمل. نعيد تشغيلها ذاتياً.
   useEffect(() => {
     const id = window.setInterval(() => {
-      // ⚡ لا حاجة لإحياء الحلقة والنافذة مخفية (لا أحد يرى التظليل)
+      // لا حاجة لإحياء الحلقة والنافذة مخفية (لا أحد يرى التظليل)
       if (document.hidden) return;
       const a = audioRef.current;
       if (!a || a.paused) return;
@@ -2961,7 +2961,7 @@ export default function QuranReader() {
 
   // مصدر ثانٍ للمتابعة: حدث timeupdate يعمل حتى عندما يُوقف المتصفح requestAnimationFrame
   // (نافذة غير مرئية / وضع توفير الطاقة) وكان التظليل يتجمّد رغم استمرار الصوت.
-  // ⚡ توفير الموارد: عندما تكون النافذة مخفية (شاشة مقفلة أثناء الاستماع) لا نحدّث
+  // توفير الموارد: عندما تكون النافذة مخفية (شاشة مقفلة أثناء الاستماع) لا نحدّث
   // التظليل إطلاقاً — الصوت يعمل أصلياً — ونستأنف فور عودة الرؤية.
   useEffect(() => {
     const a = audioRef.current;
@@ -3019,7 +3019,7 @@ export default function QuranReader() {
     const a = audioRef.current;
     if (!a) return;
     const onTime = () => {
-      // ⚡ تحديث شريط التقدّم مباشرة عبر المرجع بلا إعادة تصيير كامل المصحف
+      // تحديث شريط التقدّم مباشرة عبر المرجع بلا إعادة تصيير كامل المصحف
       if (!document.hidden) syncProgressBar(a.currentTime);
     };
     const onVis = () => {
@@ -3181,7 +3181,7 @@ export default function QuranReader() {
     return group.length > 0 ? group : [p1];
   }, [currentPage, getActualPageIndex, isDesktop, isShuffled, pageDataReady, pages, shuffledPageOrder.length, spreads, spreadIndexFor]);
 
-  // 🛡️ ضمان ظهور الصفحة: كثير من المتصفحات تُكمل تحميل الصورة من الكاش قبل ربط onLoad،
+  // ضمان ظهور الصفحة: كثير من المتصفحات تُكمل تحميل الصورة من الكاش قبل ربط onLoad،
   // فلا يُستدعى الحدث أبداً وتبقى الصفحة شفافة. نتحقّق من جاهزية كل صورة معروضة دورياً
   // هنا بدل الاعتماد على onLoad وحده.
   useEffect(() => {
@@ -4177,7 +4177,7 @@ export default function QuranReader() {
                       </g>
                     );
                   })}
-                  {/* 🔗 علامة الآيات المرتبطة بمقاطع من استوديو المزامنة (معلم ← طفل) */}
+                  {/* علامة الآيات المرتبطة بمقاطع من استوديو المزامنة (معلم ← طفل) */}
                   {(boxesByPageSrc.get(page.src) ?? []).map((box, i) => {
                     const count = box.parts?.length ?? 0;
                     if (count === 0) return null;

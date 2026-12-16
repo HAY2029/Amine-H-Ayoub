@@ -299,7 +299,7 @@ export function setupRemoteControlListeners(): () => void {
 
   window.addEventListener("keydown", handleKeyDown, { passive: false });
 
-  // 🧭 دليل الزر المرئي: إطار ذهبي متحرك يوضّح أي عنصر سيُضغط (زر OK/الأسهم).
+  // دليل الزر المرئي: إطار ذهبي متحرك يوضّح أي عنصر سيُضغط (زر OK/الأسهم).
   // يظهر فقط عندما يكون هناك تركيز فعلي، ويتحرك مع التركيز بسلاسة.
   const guideId = "tv-focus-guide";
   let guide = document.getElementById(guideId) as HTMLDivElement | null;
