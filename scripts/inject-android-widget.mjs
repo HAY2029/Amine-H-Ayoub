@@ -91,6 +91,11 @@ if (!fs.existsSync(stringsPath)) {
 } else {
   let strings = fs.readFileSync(stringsPath, "utf8");
   let changed = false;
+  // اسم التطبيق الظاهر في الإشعارات ومركز الوسائط والشاشة الرئيسية
+  if (/<string name="app_name">[^<]*<\/string>/.test(strings)) {
+    strings = strings.replace(/<string name="app_name">[^<]*<\/string>/, '<string name="app_name">مصحف أيوب أمين</string>');
+    changed = true;
+  }
   for (const entry of descEntries) {
     const name = entry.match(/name="([^"]+)"/)?.[1];
     if (name && !strings.includes(`name="${name}"`)) {

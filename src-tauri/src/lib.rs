@@ -6,6 +6,38 @@ use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
 use tauri::{AppHandle, Emitter, Manager};
 use futures_util::StreamExt;
 
+/// معرّف التطبيق على ويندوز — يجب أن يطابق `identifier` في tauri.conf.json
+/// حتى يعرض Windows اسم التطبيق وأيقونته في مركز الوسائط والإشعارات بدل «تطبيق غير معروف».
+const WINDOWS_AUMID: &str = "com.learnqurankids.desktop";
+
+#[cfg(windows)]
+fn init_windows_app_identity() {
+    use std::ffi::OsStr;
+    use std::os::windows::ffi::OsStrExt;
+
+    extern "system" {
+        fn SetCurrentProcessExplicitAppUserModelID(app_id: *const u16) -> i32;
+    }
+
+    // يجب استدعاؤها قبل إنشاء أي نافذة حتى ترث جلسة الوسائط هذا المعرّف
+    let wide: Vec<u16> = OsStr::new(WINDOWS_AUMID)
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect();
+    unsafe {
+        SetCurrentProcessExplicitAppUserModelID(wide.as_ptr());
+    }
+
+    // تسجيل المعرّف في سجل ويندوز مع الاسم العربي والأيقونة
+    let hkcu = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER);
+    if let Ok((key, _)) = hkcu.create_subkey(format!(r"Software\Classes\AppUserModelId\{}", WINDOWS_AUMID)) {
+        let _ = key.set_value("DisplayName", &"مصحف أيوب أمين");
+        if let Ok(exe) = std::env::current_exe() {
+            let _ = key.set_value("IconUri", &exe.to_string_lossy().to_string());
+        }
+    }
+}
+
 #[derive(Clone, serde::Serialize)]
 struct DownloadProgress {
     surah_number: u32,
@@ -161,6 +193,9 @@ fn focus_main_window(app: AppHandle) -> Result<(), String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+  #[cfg(windows)]
+  init_windows_app_identity();
+
   tauri::Builder::default()
     .plugin(tauri_plugin_notification::init())
     // إضافة إضافة فتح الروابط الخارجية (المتصفح، واتساب، يوتيوب) على كل المنصات

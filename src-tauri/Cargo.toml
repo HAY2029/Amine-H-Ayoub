@@ -1,6 +1,6 @@
 [package]
 name = "hajj_ayoub_amine"
-version = "1.1.123"
+version = "1.1.124"
 description = "تطبيق تعليم القرآن الكريم برواية ورش - القارئ حاج أيوب أمين"
 authors = ["Hajj Ayoub Amine <contact@hay2023.org>"]
 license = "MIT"
@@ -28,3 +28,6 @@ reqwest = { version = "0.12", default-features = false, features = ["stream", "r
 futures-util = "0.3"
 tauri-plugin-notification = "2"
 tauri-plugin-opener = "2"
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.55"
