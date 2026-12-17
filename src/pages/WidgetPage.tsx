@@ -24,6 +24,7 @@ import {
   type WidgetType,
 } from "@/utils/widget";
 import { isTauri } from "@/utils/tauriUtils";
+import { isPhoneOrTablet } from "@/utils/notifications";
 
 const NAV_ITEMS: { label: string; route: string; Icon: React.ComponentType<{ className?: string }> }[] = [
   { label: "التلاوات", route: "/audio", Icon: BookOpen },
@@ -78,6 +79,15 @@ export default function WidgetPage() {
   const [widgetType, setWidgetTypeState] = useState<WidgetType>(() => getWidgetType());
   const [inWidgetWindow, setInWidgetWindow] = useState(false);
   const [pinned, setPinned] = useState(true);
+
+  // على الهاتف لا يُعرض الودجت داخل التطبيق — التوجيه إلى الصفحة الرئيسية
+  useEffect(() => {
+    if (!isPhoneOrTablet()) return;
+    const timer = window.setTimeout(() => {
+      if (window.location.hash.startsWith("#/widget")) window.location.hash = "#/";
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const refresh = useCallback(() => {
     setData(getWidgetData());

@@ -447,7 +447,7 @@ export default function SettingsPage() {
         {/* شريط التنقّل السريع — قفزة واحدة لأي قسم دون تمرير */}
         <nav aria-label="انتقال سريع بين الأقسام" className="sticky top-2 z-30 lg:col-span-3">
           <div className="flex gap-1.5 overflow-x-auto rounded-2xl border border-border/70 bg-card/90 p-1.5 shadow-soft backdrop-blur-md [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {[...QUICK_LINKS, ...(owner ? [{ id: "sec-owner", label: "المالك", Icon: Wrench }] : [])].map((q) => (
+            {[...QUICK_LINKS, ...(owner ? [{ id: "sec-owner", label: "المالك", Icon: Wrench }] : [])].filter((q) => !(isMobileDevice && q.id === "sec-widget")).map((q) => (
               <button
                 key={q.id}
                 type="button"
@@ -1129,7 +1129,8 @@ export default function SettingsPage() {
           </div>
         </Section>
 
-        {/* ===== الودجت ===== */}
+        {/* ===== الودجت (الحاسوب فقط) ===== */}
+        {!isMobileDevice && (
         <Section id="sec-widget" label="الودجت" className="order-9 lg:col-span-2" icon={<LayoutGrid className="w-4 h-4" />}>
           <div className="space-y-3 p-3 sm:p-4">
             <p className="text-[11px] leading-relaxed text-muted-foreground">
@@ -1211,6 +1212,7 @@ export default function SettingsPage() {
             </div>
           </div>
         </Section>
+        )}
 
         {/* ===== التطبيق ===== */}
         <Section id="sec-app" label="التطبيق" className="order-9" icon={<BarChart3 className="w-4 h-4" />}>

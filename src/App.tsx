@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { HashRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { setupTauriCloseHandler, closeTauriApp } from "./utils/tauriUtils";
+import { isOnboarded } from "./utils/onboarding";
 import { isKidsMode, setKidsLocked, isParentSessionUnlocked, unlockParentSession } from "./data/kidsLock";
 import ParentalGateModal from "./components/ParentalGateModal";
 import { Toaster as Sonner } from "./components/ui/sonner";
@@ -22,6 +23,7 @@ const CustomAudioManager = lazy(() => import("./pages/CustomAudioManager.tsx"));
 const AudioUploadPage = lazy(() => import("./pages/AudioUploadPage.tsx"));
 const UploadDeskPage = lazy(() => import("./pages/UploadDeskPage.tsx"));
 const WidgetPage = lazy(() => import("./pages/WidgetPage.tsx"));
+const WelcomeOverlay = lazy(() => import("./components/WelcomeOverlay.tsx"));
 
 const ErrorPage = lazy(() => import("./pages/ErrorPage.tsx"));
 const AdminReleasesPanel = lazy(() => import("./pages/AdminReleasesPanel.tsx"));
@@ -337,6 +339,8 @@ const App = () => {
   }, []);
   // الدخول مباشرة إلى التطبيق: بلا شاشات ترحيب أو تعريف أو اختيار ملف.
   const [cloudPrompt, setCloudPrompt] = useState<CloudPromptKind | null>(null);
+  // شاشة الترحيب في أول تشغيل (تهيئة) — تُعرض مرّة واحدة ثم تُخفى
+  const [showWelcome, setShowWelcome] = useState(() => !isOnboarded());
 
   useEffect(() => {
     const onPrompt = (event: Event) => {
@@ -507,6 +511,10 @@ const App = () => {
       <AudioContextProvider>
       {isWidgetWindow ? (
         <WidgetPage />
+      ) : showWelcome ? (
+        <Suspense fallback={null}>
+          <WelcomeOverlay onDone={() => setShowWelcome(false)} />
+        </Suspense>
       ) : (
       <>
       <QueryClientProvider client={queryClient}>
