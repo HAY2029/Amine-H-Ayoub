@@ -49,7 +49,7 @@ const pkg = pkgMatch[1];
 const javaTargetDir = path.dirname(mainActivity);
 
 // 2) نسخ ملفات المصدر (Kotlin) مع استبدال اسم الحزمة
-const providerFiles = ["QuranWidgetProvider.kt", "QuranDhikrWidgetProvider.kt"];
+const providerFiles = ["QuranWidgetProvider.kt", "QuranStyleWidgets.kt", "QuranDhikrWidgetProvider.kt"];
 for (const file of providerFiles) {
   const srcPath = path.join(srcDir, file);
   if (!fs.existsSync(srcPath)) continue;
@@ -80,6 +80,11 @@ fs.mkdirSync(valuesDir, { recursive: true });
 const stringsPath = path.join(valuesDir, "strings.xml");
 const descEntries = [
   '    <string name="quran_widget_description">آية اليوم من مصحف أيوب أمين</string>',
+  '    <string name="quran_widget_night_description">آية اليوم — شكل ليل النجوم</string>',
+  '    <string name="quran_widget_rose_description">آية اليوم — شكل وردي أنيق</string>',
+  '    <string name="quran_widget_ocean_description">آية اليوم — شكل أزرق المحيط</string>',
+  '    <string name="quran_widget_sand_description">آية اليوم — شكل ذهبي دافئ</string>',
+  '    <string name="quran_widget_royal_description">آية اليوم — شكل بنفسجي ملكي</string>',
   '    <string name="quran_dhikr_widget_description">ذكر اليوم من مصحف أيوب أمين</string>',
 ];
 if (!fs.existsSync(stringsPath)) {
@@ -114,6 +119,31 @@ const receivers = [
     cls: "QuranWidgetProvider",
     label: "آية اليوم — مصحف أيوب أمين",
     info: "@xml/quran_widget_info",
+  },
+  {
+    cls: "QuranNightWidgetProvider",
+    label: "آية اليوم — ليل النجوم",
+    info: "@xml/quran_widget_night_info",
+  },
+  {
+    cls: "QuranRoseWidgetProvider",
+    label: "آية اليوم — وردي أنيق",
+    info: "@xml/quran_widget_rose_info",
+  },
+  {
+    cls: "QuranOceanWidgetProvider",
+    label: "آية اليوم — أزرق المحيط",
+    info: "@xml/quran_widget_ocean_info",
+  },
+  {
+    cls: "QuranSandWidgetProvider",
+    label: "آية اليوم — ذهبي دافئ",
+    info: "@xml/quran_widget_sand_info",
+  },
+  {
+    cls: "QuranRoyalWidgetProvider",
+    label: "آية اليوم — بنفسجي ملكي",
+    info: "@xml/quran_widget_royal_info",
   },
   {
     cls: "QuranDhikrWidgetProvider",

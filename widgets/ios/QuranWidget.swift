@@ -103,13 +103,16 @@ struct VerseProvider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<VerseEntry>) -> Void) {
         let now = Date()
-        let next = Calendar.current.date(byAdding: .hour, value: 6, to: now) ?? now.addingTimeInterval(21600)
-        completion(Timeline(entries: [entry(for: now)], policy: .after(next)))
+        // تحديث تلقائي عند منتصف الليل ليتجدّد ورد اليوم وآية اليوم
+        let calendar = Calendar.current
+        let nextMidnight = calendar.startOfDay(for: calendar.date(byAdding: .day, value: 1, to: now) ?? now.addingTimeInterval(86400))
+        completion(Timeline(entries: [entry(for: now)], policy: .after(nextMidnight)))
     }
 }
 
 struct QuranWidgetEntryView: View {
     var entry: VerseEntry
+    @Environment(\.widgetFamily) private var family
 
     var body: some View {
         WidgetFrame(
@@ -121,11 +124,11 @@ struct QuranWidgetEntryView: View {
             titleColor: Color(red: 1.0, green: 0.90, blue: 0.60)
         ) {
             Text(entry.text)
-                .font(.system(size: 18, weight: .bold))
+                .font(.system(size: family == .systemSmall ? 16 : 20, weight: .bold))
                 .multilineTextAlignment(.center)
                 .foregroundColor(creamColor)
                 .minimumScaleFactor(0.5)
-                .lineLimit(4)
+                .lineLimit(family == .systemLarge ? 6 : 4)
             OrnamentDivider(color: goldColor)
             Text(entry.reference)
                 .font(.system(size: 11, weight: .bold))
@@ -143,7 +146,7 @@ struct QuranWidget: Widget {
         }
         .configurationDisplayName("آية اليوم")
         .description("آية من القرآن الكريم مع مصحف أيوب أمين")
-        .supportedFamilies([.systemSmall, .systemMedium])
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
 
@@ -183,13 +186,15 @@ struct DhikrProvider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<DhikrEntry>) -> Void) {
         let now = Date()
-        let next = Calendar.current.date(byAdding: .hour, value: 6, to: now) ?? now.addingTimeInterval(21600)
-        completion(Timeline(entries: [entry(for: now)], policy: .after(next)))
+        let calendar = Calendar.current
+        let nextMidnight = calendar.startOfDay(for: calendar.date(byAdding: .day, value: 1, to: now) ?? now.addingTimeInterval(86400))
+        completion(Timeline(entries: [entry(for: now)], policy: .after(nextMidnight)))
     }
 }
 
 struct DhikrWidgetEntryView: View {
     var entry: DhikrEntry
+    @Environment(\.widgetFamily) private var family
 
     var body: some View {
         WidgetFrame(
@@ -201,11 +206,11 @@ struct DhikrWidgetEntryView: View {
             titleColor: Color(red: 0.99, green: 0.81, blue: 0.91)
         ) {
             Text(entry.text)
-                .font(.system(size: 18, weight: .bold))
+                .font(.system(size: family == .systemSmall ? 16 : 20, weight: .bold))
                 .multilineTextAlignment(.center)
                 .foregroundColor(Color(red: 0.996, green: 0.95, blue: 1.0))
                 .minimumScaleFactor(0.5)
-                .lineLimit(4)
+                .lineLimit(family == .systemLarge ? 6 : 4)
             OrnamentDivider(color: Color(red: 0.98, green: 0.66, blue: 0.83))
             Text(entry.hint)
                 .font(.system(size: 11, weight: .bold))
@@ -223,7 +228,7 @@ struct DhikrWidget: Widget {
         }
         .configurationDisplayName("ذكر اليوم")
         .description("ذكر قصير يتجدّد كل يوم مع مصحف أيوب أمين")
-        .supportedFamilies([.systemSmall, .systemMedium])
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
 

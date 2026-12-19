@@ -60,6 +60,7 @@ import Avatar from "./Avatar";
 import TermsPrivacyModal from "./TermsPrivacyModal";
 import { openExternalUrl } from "../utils/tauriUtils";
 import { markOnboarded, markTermsAccepted, hasAcceptedTerms } from "../utils/onboarding";
+import OnboardingDownloadStep from "./OnboardingDownloadStep";
 
 interface NewKid {
   name: string;
@@ -142,10 +143,10 @@ export default function WelcomeOverlay({ onDone }: { onDone: () => void }) {
   const effMode: AppMode = kidsOff ? "parent" : mode;
 
   const stepKeys = kidsOff
-    ? ["welcome"]
+    ? ["welcome", "download"]
     : mode === "parent"
-      ? ["welcome", "who", "parent_style"]
-      : ["welcome", "who", "kids", "prefs", "pin"];
+      ? ["welcome", "who", "parent_style", "download"]
+      : ["welcome", "who", "kids", "prefs", "pin", "download"];
 
   const cur = stepKeys[step] || stepKeys[0];
   const lastIdx = stepKeys.length - 1;
@@ -239,7 +240,8 @@ export default function WelcomeOverlay({ onDone }: { onDone: () => void }) {
     parent_style: { title: "نمط الواجهة", subtitle: "تخصيص مسار الاستماع" },
     kids: { title: "أبطال القرآن", subtitle: "إعداد ملفات الأطفال والصور والإطارات" },
     prefs: { title: "أوقات البطل", subtitle: "تحديد وقت الورد واللعب لكل طفل" },
-    pin: { title: "حماية الوالدين", subtitle: "رمز قفل الأمان" }
+    pin: { title: "حماية الوالدين", subtitle: "رمز قفل الأمان" },
+    download: { title: "تحميل السور", subtitle: "ضغطة واحدة لكل سورة أو تحميل الكل" }
   };
 
   const activePrefKid = kids[activePrefIdx] || kids[0];
@@ -1121,6 +1123,9 @@ export default function WelcomeOverlay({ onDone }: { onDone: () => void }) {
             </div>
           )}
 
+          {/* الخطوة الأخيرة: تحميل السور بضغطة واحدة */}
+          {cur === "download" && <OnboardingDownloadStep />}
+
           {/* الخطوة 4 (للأطفال): رمز قفل الأمان */}
           {cur === "pin" && (
             <div className="space-y-4 text-center animate-fade-up">
@@ -1216,7 +1221,9 @@ export default function WelcomeOverlay({ onDone }: { onDone: () => void }) {
             >
               <Check className="w-5 h-5 stroke-[3]" />
               <span>
-                {cur === "parent_style"
+                {cur === "download"
+                  ? "ابدأ استخدام التطبيق"
+                  : cur === "parent_style"
                   ? "ابدأ التلاوة المباركة"
                   : cur === "pin"
                   ? "ابدأ رحلة الأبطال"

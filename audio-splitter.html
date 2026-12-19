@@ -1,1870 +1,1864 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>مقسِّم التلاوة التعليمية - أمين حاج أيوب</title>
-    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --bg: #050a18;
-            --bg2: #0c1328;
-            --bg3: #111d3a;
-            --gold: #d4a853;
-            --gold2: #f0d48a;
-            --gold3: #c49a3c;
-            --blue: #4a9eff;
-            --blue2: #2563eb;
-            --green: #34d399;
-            --green2: #10b981;
-            --red: #f43f5e;
-            --text: #e8edf5;
-            --text2: #8a9bc0;
-            --text3: #5a6a8a;
-            --glass: rgba(12, 19, 40, 0.7);
-            --glass2: rgba(20, 30, 60, 0.5);
-            --border: rgba(212, 168, 83, 0.12);
-            --glow: rgba(212, 168, 83, 0.25);
-        }
-        * { margin:0; padding:0; box-sizing:border-box; }
-        body {
-            font-family: 'Tajawal', sans-serif;
-            background: var(--bg);
-            color: var(--text);
-            min-height: 100vh;
-            overflow-x: hidden;
-        }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>محلل التلاوة الذكي — الإنترنت و H:\Amine_Audio</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --panel: #111b2e;
+      --card: #162238;
+      --card-sub: #0e182b;
+      --border: #243554;
+      --text: #eef3fb;
+      --muted: #98a9c4;
+      --accent: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --teacher: #38bdf8;
+      --teacher-soft: rgba(56, 189, 248, 0.14);
+      --child: #f59e0b;
+      --child-soft: rgba(245, 158, 11, 0.14);
+      --danger: #f43f5e;
+      --danger-soft: rgba(244, 63, 94, 0.14);
+      --purple: #a78bfa;
+      --purple-soft: rgba(167, 139, 250, 0.14);
+    }
 
-        /* === خلفية متحركة بجسيمات === */
-        #particles { position:fixed; top:0; left:0; width:100%; height:100%; z-index:0; pointer-events:none; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      background: radial-gradient(circle at top, #13213a 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 18px 14px 56px;
+    }
 
-        .wrap { position:relative; z-index:1; max-width:1300px; margin:0 auto; padding:16px; }
+    .container { max-width: 1120px; margin: 0 auto; }
 
-        /* === الهيدر === */
-        .hdr {
-            text-align:center;
-            padding: 30px 10px 20px;
-            background: linear-gradient(180deg, rgba(212,168,83,0.06) 0%, transparent 100%);
-            border-radius: 24px;
-            margin-bottom: 20px;
-            position: relative;
-            overflow: hidden;
-        }
-        .hdr::before {
-            content:'';
-            position:absolute;
-            top:-50%;left:-50%;width:200%;height:200%;
-            background: conic-gradient(from 0deg, transparent 0%, rgba(212,168,83,0.03) 25%, transparent 50%);
-            animation: hdrSpin 20s linear infinite;
-        }
-        @keyframes hdrSpin { to { transform:rotate(360deg); } }
-        .hdr .bsm {
-            font-family:'Amiri',serif;
-            font-size:2rem;
-            color:var(--gold);
-            text-shadow: 0 0 30px rgba(212,168,83,0.3);
-            position:relative;
-            margin-bottom:10px;
-        }
-        .hdr h1 {
-            font-size:2.2rem;
-            font-weight:900;
-            background: linear-gradient(135deg, var(--gold2), var(--gold), var(--gold3));
-            -webkit-background-clip:text; -webkit-text-fill-color:transparent;
-            background-clip:text;
-            position:relative;
-        }
-        .hdr p { color:var(--text2); font-size:1rem; position:relative; margin-top:6px; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    h1 { margin: 0; font-size: 1.48rem; }
+    .subtitle { margin: 4px 0 0; color: var(--muted); font-size: 0.91rem; }
+    .badge {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.81rem;
+      background: var(--accent-soft);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
 
-        /* === البطاقات === */
-        .card {
-            background: var(--glass);
-            backdrop-filter: blur(16px);
-            border: 1px solid var(--border);
-            border-radius: 20px;
-            padding: 24px;
-            margin-bottom: 18px;
-            transition: all 0.3s;
-        }
-        .card:hover { border-color: var(--glow); }
-        .card-title {
-            font-size:1.2rem; font-weight:700; color:var(--gold2);
-            display:flex; align-items:center; gap:8px; margin-bottom:16px;
-        }
+    .grid-controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+      margin-bottom: 14px;
+    }
 
-        /* === منطقة التحميل === */
-        .drop {
-            border: 2px dashed var(--glow);
-            border-radius: 18px;
-            padding: 40px 20px;
-            text-align: center;
-            cursor: pointer;
-            transition: all 0.4s;
-            position: relative;
-            overflow: hidden;
-        }
-        .drop::after {
-            content:'';position:absolute;inset:0;
-            background:radial-gradient(circle at center, rgba(212,168,83,0.04) 0%, transparent 70%);
-            opacity:0; transition:opacity 0.4s;
-        }
-        .drop:hover, .drop.over { border-color:var(--gold); transform:translateY(-3px); box-shadow:0 8px 40px rgba(212,168,83,0.12); }
-        .drop:hover::after, .drop.over::after { opacity:1; }
-        .drop .ic { font-size:3rem; display:block; margin-bottom:10px; animation: bob 2.5s ease-in-out infinite; }
-        @keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
-        .drop h3 { font-size:1.2rem; color:var(--gold2); margin-bottom:4px; position:relative; z-index:1; }
-        .drop p { color:var(--text3); font-size:0.9rem; position:relative; z-index:1; }
-        .drop input { display:none; }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .panel h2 {
+      margin: 0 0 10px;
+      font-size: 1.02rem;
+      color: #d9e6fa;
+    }
 
-        /* === الإعدادات === */
-        .sGrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; }
-        .sItem {
-            background:rgba(255,255,255,0.02);
-            border:1px solid rgba(255,255,255,0.04);
-            border-radius:14px; padding:16px;
-        }
-        .sItem label { display:block; font-size:0.9rem; color:var(--text2); margin-bottom:8px; font-weight:500; }
-        .sItem input[type=range] {
-            width:100%; -webkit-appearance:none; height:5px; border-radius:3px;
-            background:linear-gradient(to left, var(--gold), rgba(212,168,83,0.15)); outline:none;
-        }
-        .sItem input[type=range]::-webkit-slider-thumb {
-            -webkit-appearance:none; width:18px; height:18px; border-radius:50%;
-            background:var(--gold); cursor:pointer; box-shadow:0 0 10px rgba(212,168,83,0.5);
-        }
-        .sVal { text-align:center; font-size:1rem; font-weight:700; color:var(--gold); margin-top:6px; }
-        .sDesc { font-size:0.75rem; color:var(--text3); margin-top:4px; }
-        .sel {
-            width:100%; padding:10px; background:var(--bg); border:1px solid var(--border);
-            border-radius:8px; color:var(--text); font-family:'Tajawal',sans-serif; font-size:0.9rem; outline:none;
-        }
+    .source-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .source-btn {
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0d1627;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+    .source-btn.active {
+      background: var(--accent-soft);
+      color: #6ee7b7;
+      border-color: var(--accent);
+    }
 
-        /* === قائمة الملفات === */
-        .fGrid {
-            display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
-            gap:10px; max-height:350px; overflow-y:auto;
-        }
-        .fGrid::-webkit-scrollbar { width:5px; }
-        .fGrid::-webkit-scrollbar-thumb { background:var(--glow); border-radius:3px; }
-        .fItem {
-            display:flex; align-items:center; gap:8px; padding:10px 12px;
-            background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.04);
-            border-radius:10px; cursor:pointer; transition:all 0.25s; font-size:0.88rem;
-        }
-        .fItem:hover { background:rgba(212,168,83,0.06); border-color:var(--glow); }
-        .fItem.act { background:rgba(212,168,83,0.1); border-color:var(--gold); }
-        .fItem.done { border-color:var(--green2); }
-        .fBadge {
-            font-size:0.7rem; padding:2px 8px; border-radius:6px; margin-right:auto;
-        }
-        .fBadge.p { background:rgba(100,116,139,0.2); color:var(--text3); }
-        .fBadge.w { background:rgba(212,168,83,0.2); color:var(--gold); animation:pulse 1.2s infinite; }
-        .fBadge.d { background:rgba(16,185,129,0.2); color:var(--green); }
-        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+    label.field {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin: 10px 0 4px;
+    }
 
-        /* === أزرار === */
-        .btn {
-            padding:10px 22px; border:1px solid var(--border); border-radius:10px;
-            background:transparent; color:var(--text2); font-family:'Tajawal',sans-serif;
-            font-size:0.9rem; font-weight:500; cursor:pointer; transition:all 0.3s;
-            display:inline-flex; align-items:center; gap:6px;
-        }
-        .btn:hover { border-color:var(--gold); color:var(--gold2); transform:translateY(-1px); }
-        .btn.g {
-            background:linear-gradient(135deg,var(--gold),var(--gold3));
-            border:none; color:var(--bg); font-weight:700;
-        }
-        .btn.g:hover { box-shadow:0 6px 24px rgba(212,168,83,0.4); }
-        .btn:disabled { opacity:0.4; cursor:not-allowed; transform:none; }
+    select, input[type="number"], input[type="file"] {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #0d1627;
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
 
-        /* === الموجة الصوتية === */
-        .wave-box {
-            background:rgba(0,0,0,0.35); border-radius:14px; padding:16px; margin:14px 0;
-            position:relative; overflow:hidden;
-        }
-        .wave-wrap { position:relative; width:100%; height:180px; cursor:crosshair; }
-        .wave-wrap canvas { width:100%; height:100%; border-radius:8px; display:block; }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 10px;
+    }
 
-        /* === المؤشرات === */
-        .legend { display:flex; justify-content:center; gap:24px; margin:10px 0; flex-wrap:wrap; }
-        .legend span { display:flex; align-items:center; gap:6px; font-size:0.85rem; color:var(--text2); }
-        .dot { width:10px; height:10px; border-radius:50%; }
-        .dot.t { background:var(--blue); }
-        .dot.c { background:var(--green); }
-        .dot.s { background:var(--text3); }
+    button {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 7px 13px;
+      border-radius: 9px;
+      cursor: pointer;
+      font-size: 0.86rem;
+      font-weight: 600;
+      transition: 0.15s ease;
+    }
+    button:hover:not(:disabled) { border-color: #5b78aa; transform: translateY(-1px); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary {
+      background: var(--accent);
+      color: #042117;
+      border-color: var(--accent);
+    }
+    button.tune-btn {
+      background: var(--purple-soft);
+      color: #ddd6fe;
+      border-color: rgba(167, 139, 250, 0.45);
+    }
+    button.tune-btn.warn-emphasis {
+      background: var(--danger-soft);
+      color: #fecdd3;
+      border-color: rgba(244, 63, 94, 0.5);
+    }
+    button.teacher-btn {
+      background: var(--teacher-soft);
+      color: #7dd3fc;
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+    button.child-btn {
+      background: var(--child-soft);
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+    button.mini-btn {
+      padding: 4px 8px;
+      font-size: 0.78rem;
+      border-radius: 7px;
+    }
+    button.active-filter {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #6ee7b7;
+    }
 
-        /* === مشغل الصوت === */
-        .player {
-            display:flex; align-items:center; justify-content:center; gap:12px;
-            padding:16px; background:rgba(0,0,0,0.25); border-radius:14px; margin:12px 0;
-        }
-        .pbtn {
-            width:40px; height:40px; border-radius:50%; border:1px solid var(--border);
-            background:transparent; color:var(--text); cursor:pointer; display:flex;
-            align-items:center; justify-content:center; transition:all 0.3s; font-size:1rem;
-        }
-        .pbtn:hover { background:var(--gold); color:var(--bg); border-color:var(--gold); }
-        .pbtn.main {
-            width:50px; height:50px; background:linear-gradient(135deg,var(--gold),var(--gold3));
-            border:none; color:var(--bg); font-size:1.2rem;
-        }
-        .pbtn.main:hover { box-shadow:0 0 20px rgba(212,168,83,0.5); }
-        .ptime { font-family:monospace; font-size:0.9rem; color:var(--text2); direction:ltr; min-width:70px; text-align:center; }
-        .pseek {
-            flex:1; max-width:400px; -webkit-appearance:none; height:4px;
-            border-radius:2px; background:rgba(255,255,255,0.08); outline:none;
-        }
-        .pseek::-webkit-slider-thumb {
-            -webkit-appearance:none; width:14px; height:14px; border-radius:50%;
-            background:var(--gold); cursor:pointer;
-        }
+    .status {
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.89rem;
+      background: #0d1627;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .status.ok { color: #6ee7b7; border-color: rgba(16, 185, 129, 0.4); }
+    .status.warn { color: #fde68a; border-color: rgba(245, 158, 11, 0.45); }
+    .status.err { color: #fda4af; border-color: rgba(244, 63, 94, 0.45); }
 
-        /* === شريط التقدم === */
-        .prog { margin:14px 0; }
-        .progBg { height:6px; background:rgba(255,255,255,0.04); border-radius:3px; overflow:hidden; }
-        .progFill { height:100%; background:linear-gradient(90deg,var(--gold),var(--green)); border-radius:3px; transition:width 0.3s; width:0%; }
-        .progTxt { display:flex; justify-content:space-between; margin-top:5px; font-size:0.8rem; color:var(--text3); }
+    .player-bar {
+      position: sticky;
+      top: 10px;
+      z-index: 25;
+      margin: 14px 0;
+      background: rgba(17, 27, 46, 0.96);
+      backdrop-filter: blur(8px);
+      border: 1px solid #30466e;
+      border-radius: 14px;
+      padding: 11px 14px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+    .player-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 0.87rem;
+    }
+    audio { width: 100%; height: 38px; }
 
-        /* === الإحصائيات === */
-        .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; margin:14px 0; }
-        .stat {
-            background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.04);
-            border-radius:14px; padding:16px; text-align:center;
-        }
-        .stat .si { font-size:1.6rem; margin-bottom:4px; }
-        .stat .sv { font-size:1.4rem; font-weight:800; color:var(--gold2); }
-        .stat .sl { font-size:0.78rem; color:var(--text3); margin-top:3px; }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+      gap: 10px;
+      margin: 14px 0;
+    }
+    .kpi {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 10px;
+      text-align: center;
+    }
+    .kpi .val { font-size: 1.2rem; font-weight: 700; color: #f8fafc; }
+    .kpi .lbl { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
 
-        /* === صفوف المقاطع === */
-        .segList { max-height:550px; overflow-y:auto; }
-        .segList::-webkit-scrollbar { width:5px; }
-        .segList::-webkit-scrollbar-thumb { background:var(--glow); border-radius:3px; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin: 14px 0;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+    }
 
-        .segRow {
-            display:grid;            grid-template-columns:45px 90px 1fr 110px 80px 40px 32px 32px 32px;
-            align-items:center; gap:10px; padding:12px 14px;
-            border-bottom:1px solid rgba(255,255,255,0.02); border-radius:10px; margin-bottom:3px;
-            transition: background 0.2s;
-        }
-        .segRow:hover { background:rgba(255,255,255,0.02); }
-        .segRow.t { border-right:3px solid var(--blue); }
-        .segRow.c { border-right:3px solid var(--green); }
-        .segRow.b { border-right:3px solid #f59e0b; }
-        .segRow.bc { border-right:3px solid #fb923c; }
-        .segRow.s { border-right:3px solid var(--text3); opacity:0.5; }
+    .pair-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 14px;
+      margin-bottom: 12px;
+      transition: border-color 0.2s ease, box-shadow 0.25s ease;
+    }
+    .pair-card.playing { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    .pair-card.review { border-right: 4px solid var(--danger); }
+    .pair-card.trusted { border-right: 4px solid var(--accent); }
+    .pair-card.just-updated { animation: flashGreen 1.6s ease; }
+    @keyframes flashGreen {
+      0% { box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.8); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
 
-        .segN { font-weight:700; color:var(--text3); font-size:0.8rem; }
-        .segT {
-            display:inline-flex; align-items:center; gap:5px;
-            padding:4px 10px; border-radius:7px; font-size:0.82rem; font-weight:600; cursor:pointer;
-        }
-        .segT.t { background:rgba(74,158,255,0.12); color:var(--blue); }
-        .segT.c { background:rgba(52,211,153,0.12); color:var(--green); }
-        .segT.b { background:rgba(245,158,11,0.15); color:#f59e0b; }
-        .segT.bc { background:rgba(251,146,60,0.15); color:#fb923c; }
-        .segT.s { background:rgba(90,106,138,0.1); color:var(--text3); }
-        .segT:hover { opacity:0.7; }
+    .pair-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.77rem;
+      font-weight: 600;
+    }
+    .pill.ok { background: var(--accent-soft); color: #6ee7b7; }
+    .pill.warn { background: var(--danger-soft); color: #fda4af; }
+    .pill.adjusted { background: var(--purple-soft); color: #ddd6fe; }
+    .pill.metric { background: #0d1627; color: #c9d7ee; border: 1px solid var(--border); }
 
-        .segDel {
-            width:28px; height:28px; border-radius:50%; border:1px solid rgba(244,63,94,0.2);
-            background:transparent; color:var(--red); cursor:pointer;
-            display:flex; align-items:center; justify-content:center; transition:all 0.3s;
-            font-size:0.75rem; opacity:0.5;
-        }
-        .segDel:hover { background:rgba(244,63,94,0.15); opacity:1; border-color:var(--red); }
+    .speaker-row {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 10px;
+      align-items: start;
+      padding: 9px 10px;
+      border-radius: 10px;
+      margin-bottom: 7px;
+      background: rgba(11, 18, 32, 0.55);
+    }
+    .speaker-meta { font-size: 0.81rem; color: var(--muted); margin-bottom: 3px; }
+    .speaker-text { font-size: 0.99rem; color: #f8fafc; }
 
-        /* === ملاحظات المقاطع === */
-        .segNote {
-            width:28px; height:28px; border-radius:50%; border:1px solid rgba(245,158,11,0.2);
-            background:transparent; color:#f59e0b; cursor:pointer;
-            display:flex; align-items:center; justify-content:center; transition:all 0.3s;
-            font-size:0.8rem; opacity:0.5; position:relative;
-        }
-        .segNote:hover { background:rgba(245,158,11,0.15); opacity:1; border-color:#f59e0b; }
-        .segNote.has { opacity:1; background:rgba(245,158,11,0.15); border-color:#f59e0b; }
-        .noteBadge {
-            display:inline-flex; align-items:center; gap:4px;
-            padding:3px 10px; border-radius:7px; font-size:0.75rem; font-weight:600;
-            background:rgba(245,158,11,0.1); color:#f59e0b; border:1px solid rgba(245,158,11,0.2);
-            margin-top:3px; max-width:100%;
-        }
-        .noteBadge .nb-del { cursor:pointer; opacity:0.5; margin-right:4px; }
-        .noteBadge .nb-del:hover { opacity:1; }
-        .notePopup {
-            position:fixed; top:50%; left:50%; transform:translate(-50%,-50%);
-            background:var(--bg2); border:1px solid var(--gold); border-radius:18px;
-            padding:24px; z-index:100; width:90%; max-width:420px;
-            box-shadow:0 20px 60px rgba(0,0,0,0.7);
-        }
-        .noteOverlay {
-            position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:99;
-        }
-        .notePopup h3 { font-size:1.1rem; color:var(--gold2); margin-bottom:14px; display:flex; align-items:center; gap:8px; }
-        .notePopup textarea {
-            width:100%; height:80px; background:var(--bg); border:1px solid var(--border);
-            border-radius:10px; color:var(--text); font-family:'Tajawal',sans-serif;
-            font-size:0.9rem; padding:10px; outline:none; resize:vertical;
-        }
-        .notePopup textarea:focus { border-color:var(--gold); }
-        .noteQuick { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0; }
-        .noteQuick button {
-            padding:6px 12px; border-radius:8px; border:1px solid rgba(245,158,11,0.2);
-            background:rgba(245,158,11,0.06); color:#f59e0b; font-family:'Tajawal',sans-serif;
-            font-size:0.8rem; cursor:pointer; transition:all 0.2s;
-        }
-        .noteQuick button:hover { background:rgba(245,158,11,0.15); border-color:#f59e0b; }
-        .noteActions { display:flex; gap:8px; margin-top:14px; justify-content:flex-end; }
+    .diffs, .reasons, .adj-note {
+      margin-top: 8px;
+      padding: 8px 11px;
+      border-radius: 9px;
+      font-size: 0.84rem;
+    }
+    .diffs { background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); color: #fde68a; }
+    .reasons { background: var(--danger-soft); border: 1px solid rgba(244, 63, 94, 0.3); color: #fecdd3; }
+    .adj-note { background: var(--purple-soft); border: 1px solid rgba(167, 139, 250, 0.35); color: #ede9fe; }
 
-        .segW { height:36px; border-radius:5px; overflow:hidden; }
-        .segW canvas { width:100%; height:100%; display:block; }
+    .tuner-panel {
+      margin-top: 12px;
+      padding: 13px;
+      border-radius: 11px;
+      background: var(--card-sub);
+      border: 1px dashed #476294;
+    }
+    .tuner-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .tuner-title { font-weight: 700; font-size: 0.92rem; color: #ddd6fe; }
+    .tuner-sliders {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .slider-box {
+      background: #0b1323;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .slider-box strong { color: var(--text); }
 
-        .segTime { font-size:0.8rem; color:var(--text2); font-family:monospace; direction:ltr; }
-        .segDur { font-size:0.8rem; color:var(--text3); font-family:monospace; direction:ltr; }
-        .segPlay {
-            width:32px; height:32px; border-radius:50%; border:1px solid var(--border);
-            background:transparent; color:var(--text2); cursor:pointer;
-            display:flex; align-items:center; justify-content:center; transition:all 0.3s; font-size:0.8rem;
-        }
-        .segPlay:hover { background:var(--gold); color:var(--bg); border-color:var(--gold); }
+    .time-edit-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+      gap: 10px;
+      margin: 10px 0;
+    }
+    .time-box {
+      background: #0b1323;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px;
+    }
+    .time-box h4 { margin: 0 0 8px; font-size: 0.86rem; }
+    .time-box.t-box h4 { color: #7dd3fc; }
+    .time-box.c-box h4 { color: #fcd34d; }
+    .nudge-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .nudge-group { display: flex; align-items: center; gap: 4px; margin-top: 3px; }
+    .nudge-group input { padding: 5px 6px; font-size: 0.84rem; text-align: center; }
 
-        /* === التصدير === */
-        .expGrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; margin-top:14px; }
-        .expCard {
-            background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.04);
-            border-radius:14px; padding:20px; text-align:center; cursor:pointer; transition:all 0.3s;
-        }
-        .expCard:hover {
-            border-color:var(--gold); background:rgba(212,168,83,0.04);
-            transform:translateY(-3px); box-shadow:0 8px 30px rgba(212,168,83,0.1);
-        }
-        .expCard .ei { font-size:2.2rem; margin-bottom:8px; }
-        .expCard h4 { font-size:1rem; color:var(--gold2); margin-bottom:4px; }
-        .expCard p { font-size:0.8rem; color:var(--text3); }
+    .candidates-list { display: flex; flex-wrap: wrap; gap: 7px; margin: 10px 0; }
+    .cand-chip {
+      padding: 6px 10px;
+      border-radius: 9px;
+      border: 1px solid #354c78;
+      background: #101b30;
+      color: #dbeafe;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .cand-chip.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: #a7f3d0;
+    }
 
-        /* === الإخفاء === */
-        .hide { display:none !important; }
-        .show { display:block !important; animation: fadeUp 0.4s ease; }
-        @keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+    .preview-compare {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 9px;
+      margin: 10px 0;
+      padding: 10px;
+      border-radius: 9px;
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      font-size: 0.83rem;
+    }
 
-        /* === رسالة الحالة === */
-        .msg {
-            text-align:center; padding:12px; border-radius:10px; font-size:0.9rem; margin:10px 0;
-        }
-        .msg.info { background:rgba(74,158,255,0.08); color:var(--blue); border:1px solid rgba(74,158,255,0.15); }
-        .msg.ok { background:rgba(52,211,153,0.08); color:var(--green); border:1px solid rgba(52,211,153,0.15); }
-        .msg.err { background:rgba(244,63,94,0.08); color:var(--red); border:1px solid rgba(244,63,94,0.15); }
+    .check-inline {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+    .check-inline input { width: auto; }
 
-        /* === توست === */
-        .toast {
-            position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(80px);
-            background:var(--bg3); border:1px solid var(--gold); border-radius:10px;
-            padding:12px 24px; color:var(--text); font-family:'Tajawal',sans-serif; font-size:0.9rem;
-            z-index:999; transition:transform 0.35s cubic-bezier(0.4,0,0.2,1);
-            box-shadow:0 10px 40px rgba(0,0,0,0.5);
-        }
-        .toast.on { transform:translateX(-50%) translateY(0); }
-
-        .spinner { display:inline-block; width:16px; height:16px; border:2px solid transparent; border-top-color:currentColor; border-radius:50%; animation:spin 0.7s linear infinite; vertical-align:middle; margin-right:6px; }
-        @keyframes spin { to{transform:rotate(360deg)} }
-
-        .topActions { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:14px; }
-        .segActions { display:flex; gap:8px; flex-wrap:wrap; }
-
-        /* === بطاقة المعايرة التلقائية === */
-        .calib-card {
-            background: linear-gradient(135deg, rgba(74,158,255,0.06), rgba(52,211,153,0.06));
-            border: 1px solid rgba(74,158,255,0.15);
-            border-radius: 16px;
-            padding: 18px 22px;
-            margin: 14px 0;
-        }
-        .calib-title {
-            font-size: 1.05rem; font-weight: 700; color: var(--blue);
-            display: flex; align-items: center; gap: 8px; margin-bottom: 12px;
-        }
-        .calib-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-            gap: 10px;
-        }
-        .calib-item {
-            background: rgba(0,0,0,0.2);
-            border-radius: 10px;
-            padding: 12px;
-            text-align: center;
-        }
-        .calib-item .ci-label {
-            font-size: 0.75rem;
-            color: var(--text3);
-            margin-bottom: 4px;
-        }
-        .calib-item .ci-value {
-            font-size: 1.15rem;
-            font-weight: 800;
-            color: var(--gold2);
-        }
-        .calib-item .ci-sub {
-            font-size: 0.7rem;
-            color: var(--text3);
-            margin-top: 2px;
-        }
-        .calib-item.good .ci-value { color: var(--green); }
-        .calib-item.warn .ci-value { color: var(--gold); }
-        .calib-badge {
-            display: inline-flex; align-items: center; gap: 5px;
-            padding: 3px 10px; border-radius: 6px; font-size: 0.78rem; font-weight: 600;
-            margin-top: 10px;
-        }
-        .calib-badge.auto { background: rgba(52,211,153,0.12); color: var(--green); }
-        .calib-badge.manual { background: rgba(212,168,83,0.12); color: var(--gold); }
-
-        .segResplit {
-            width:28px; height:28px; border-radius:50%; border:1px solid rgba(52,211,153,0.25);
-            background:transparent; color:var(--green); cursor:pointer;
-            display:flex; align-items:center; justify-content:center; transition:all 0.3s;
-            font-size:0.75rem; opacity:0.6;
-        }
-        .segResplit:hover { background:rgba(52,211,153,0.15); opacity:1; border-color:var(--green); }
-
-        @media(max-width:768px) {
-            .hdr h1 { font-size:1.5rem; }
-            .segRow { grid-template-columns:35px 75px 1fr 80px 40px 32px 32px; }
-            .segDur { display:none; }
-            .sGrid { grid-template-columns:1fr; }
-            .calib-grid { grid-template-columns: repeat(2, 1fr); }
-        }
-    </style>
+    .hidden { display: none !important; }
+    bdi { unicode-bidi: isolate; direction: ltr; display: inline-block; }
+    @media (max-width: 640px) {
+      .speaker-row { grid-template-columns: 1fr; }
+    }
+  </style>
 </head>
 <body>
-<canvas id="particles"></canvas>
-<div class="wrap">
+  <div class="container">
+    <header>
+      <div>
+        <h1>محلل التلاوة الذكي — معلم وطفل</h1>
+        <p class="subtitle">يأخذ الصوت من الإنترنت افتراضياً (<bdi>Hugging Face</bdi>) مع إمكانية التبديل السريع إلى المجلد المحلي <bdi>H:\Amine_Audio</bdi></p>
+      </div>
+      <span id="sourceBadge" class="badge">المصدر الحالي: الإنترنت (Hugging Face)</span>
+    </header>
 
-    <!-- هيدر -->
-    <div class="hdr">
-        <div class="bsm">﷽</div>
-        <h1>🎙️ مقسِّم التلاوة التعليمية</h1>
-        <p>تقسيم صوتي ذكي بين المعلم والطفل — التلاوة التعليمية لأمين حاج أيوب</p>
+    <div class="grid-controls">
+      <div class="panel">
+        <h2>1. مصدر الصوت واختيار السورة</h2>
+
+        <div class="source-switch">
+          <button id="srcInternetBtn" type="button" class="source-btn active">🌐 الإنترنت (<bdi>Hugging Face</bdi>)</button>
+          <button id="srcLocalDirBtn" type="button" class="source-btn">📁 محلي (<bdi>H:\Amine_Audio</bdi>)</button>
+        </div>
+
+        <label class="field" for="surahSelect" id="surahSelectLabel">سور المستودع (<bdi>hammoualiyoucef20/quran-audio</bdi>):</label>
+        <div class="row" style="flex-wrap: nowrap;">
+          <select id="surahSelect"><option value="">جاري جلب القائمة...</option></select>
+          <button id="refreshListBtn" title="تحديث القائمة">تحديث</button>
+        </div>
+
+        <div id="localFolderControls" class="hidden">
+          <label class="field" for="localFolderInput">اختر مجلد <bdi>H:\Amine_Audio</bdi> مباشرة من جهازك (إن لم يكن خادم Vite متاحاً):</label>
+          <input id="localFolderInput" type="file" webkitdirectory directory multiple accept="audio/*" />
+        </div>
+
+        <div class="row">
+          <button id="analyzeHfBtn" class="primary">جلب وتحليل السورة</button>
+          <button id="loadAudioOnlyBtn">تشغيل الصوت فقط</button>
+        </div>
+
+        <label class="field" for="localAudioInput">أو اختر ملفاً صوتياً واحداً من جهازك:</label>
+        <input id="localAudioInput" type="file" accept="audio/*" />
+        <div class="row">
+          <button id="analyzeLocalBtn" disabled>تحليل الملف المحلي</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>2. إعدادات التقطيع + استيراد <bdi>report.json / report.txt</bdi></h2>
+        <label class="field" for="topDbRange">
+          حساسية الصمت العامة <bdi>TOP_DB</bdi>: <strong id="topDbVal">24</strong>
+          <span style="font-size:0.78rem;">(قلّلها إذا اندمجت آيتان)</span>
+        </label>
+        <input id="topDbRange" type="range" min="18" max="34" step="1" value="24" />
+
+        <label class="field" for="maxDurInput">الحد الأقصى الطبيعي لمدة المقطع (بالثواني):</label>
+        <input id="maxDurInput" type="number" min="8" max="60" step="1" value="22" />
+
+        <label class="check-inline">
+          <input id="mergeTurnsChk" type="checkbox" checked />
+          دمج الأدوار المتتالية (معلم..معلم ← طفل..طفل)
+        </label>
+
+        <label class="field" for="reportInput">استيراد تقرير <bdi>report.json</bdi> أو <bdi>report.txt</bdi>:</label>
+        <input id="reportInput" type="file" accept=".json,.txt" />
+      </div>
     </div>
 
-    <!-- تحميل -->
-    <div class="card">
-        <div class="drop" id="drop">
-            <span class="ic">📂</span>
-            <h3>اسحب ملفات MP3 هنا أو انقر للاختيار</h3>
-            <p>يدعم تحميل عدة ملفات دفعة واحدة</p>
-            <input type="file" id="finput" accept=".mp3,audio/*" multiple>
+    <div id="statusBox" class="status">جاهز — يعمل الآن على الإنترنت افتراضياً، ويمكنك التبديل في أي وقت إلى <bdi>H:\Amine_Audio</bdi>.</div>
+
+    <div class="player-bar">
+      <div class="player-head">
+        <span id="nowPlaying">المشغّل الصوتي: لم يُحمّل ملف بعد</span>
+        <div class="row" style="margin:0;">
+          <span id="timeReadout" style="color:var(--muted);"><bdi>00:00.0 / 00:00.0</bdi></span>
+          <button id="stopBtn">إيقاف</button>
         </div>
+      </div>
+      <audio id="audioPlayer" controls preload="metadata"></audio>
     </div>
 
-    <!-- إعدادات -->
-    <div class="card">
-        <div class="card-title">⚙️ إعدادات التقسيم</div>
-        <div class="sGrid">
-            <div class="sItem">
-                <label>عتبة الصمت (dB)</label>
-                <input type="range" id="rThresh" min="-60" max="-15" value="-35" step="1">
-                <div class="sVal" id="vThresh">-35 dB</div>
-                <div class="sDesc">أقل = أكثر حساسية لاكتشاف الصمت</div>
-            </div>
-            <div class="sItem">
-                <label>أقل مدة صمت (ثانية)</label>
-                <input type="range" id="rMinSil" min="0.2" max="3.0" value="0.6" step="0.1">
-                <div class="sVal" id="vMinSil">0.6 ث</div>
-                <div class="sDesc">فاصل الصمت الأقل بين المتحدثين</div>
-            </div>
-            <div class="sItem">
-                <label>أقل مدة مقطع (ثانية)</label>
-                <input type="range" id="rMinSeg" min="0.3" max="5.0" value="0.8" step="0.1">
-                <div class="sVal" id="vMinSeg">0.8 ث</div>
-                <div class="sDesc">دمج المقاطع الأقصر من هذه المدة</div>
-            </div>
-            <div class="sItem">
-                <label>نمط التلاوة</label>
-                <select id="mode" class="sel">
-                    <option value="alternating">تلقين متبادل (معلم ↔ طفل)</option>
-                    <option value="frequency">تحليل التردد (ذكي)</option>
-                    <option value="energy">تحليل الطاقة الصوتية</option>
-                </select>
-                <div class="sDesc">طريقة التمييز بين المعلم والطفل</div>
-            </div>
-        </div>
+    <div id="summarySection" class="summary-grid hidden"></div>
+
+    <div id="toolbar" class="toolbar hidden">
+      <div class="row" style="margin:0;">
+        <button class="filter-btn active-filter" data-filter="all">الكل</button>
+        <button class="filter-btn" data-filter="trusted">موثوق</button>
+        <button class="filter-btn" data-filter="review">يحتاج مراجعة</button>
+        <button class="filter-btn" data-filter="unmatched">منفرد</button>
+      </div>
+      <div class="row" style="margin:0;">
+        <button id="exportTeacherBtn" class="teacher-btn">تصدير المعلم فقط (JSON)</button>
+        <button id="exportChildBtn" class="child-btn">تصدير الطفل فقط (JSON)</button>
+        <button id="exportJsonBtn">تحميل <bdi>report.json</bdi></button>
+        <button id="exportReviewBtn">تحميل <bdi>needs_review.txt</bdi></button>
+      </div>
     </div>
 
-    <!-- قائمة الملفات -->
-    <div class="card hide" id="secFiles">
-        <div class="topActions">
-            <div class="card-title" style="margin:0">📋 الملفات <span id="fCnt" style="background:var(--gold);color:var(--bg);padding:2px 10px;border-radius:12px;font-size:0.8rem;margin-right:6px;">0</span></div>
-            <button class="btn g" id="btnAll" onclick="processAll()">▶️ معالجة الكل</button>
-        </div>
-        <div class="fGrid" id="fGrid"></div>
-    </div>
+    <div id="resultsContainer"></div>
+  </div>
 
-    <!-- المعالجة -->
-    <div class="card hide" id="secProc">
-        <div class="topActions">
-            <span id="curName" style="font-size:1.2rem;font-weight:700;color:var(--gold2)">—</span>
-            <span id="curProg" style="font-size:0.85rem;color:var(--text3)">—</span>
-        </div>
-        <div class="wave-box">
-            <div class="wave-wrap"><canvas id="cvs"></canvas></div>
-        </div>
-        <div class="legend">
-            <span><div class="dot" style="background:#f59e0b"></div> بسملة المعلم</span>
-            <span><div class="dot" style="background:#fb923c"></div> بسملة الطفل</span>
-            <span><div class="dot t"></div> المعلم</span>
-            <span><div class="dot c"></div> الطفل</span>
-            <span><div class="dot s"></div> صمت</span>
-        </div>
-        <div class="player">
-            <span class="ptime" id="pCur">0:00</span>
-            <button class="pbtn" onclick="skip(-5)">⏪</button>
-            <button class="pbtn main" id="pBtn" onclick="togPlay()">▶</button>
-            <button class="pbtn" onclick="skip(5)">⏩</button>
-            <input type="range" class="pseek" id="pSeek" min="0" max="100" value="0" step="0.1" oninput="seek(this.value)">
-            <span class="ptime" id="pTot">0:00</span>
-        </div>
-        <div class="prog">
-            <div class="progBg"><div class="progFill" id="pBar"></div></div>
-            <div class="progTxt"><span id="pLbl">—</span><span id="pPct">0%</span></div>
-        </div>
-        <div class="msg hide" id="sMsg"></div>
+  <script>
+    const REPO_ID = "hammoualiyoucef20/quran-audio";
+    const LOCAL_AUDIO_BASE = "/local-audio"; // يخدم H:\Amine_Audio أثناء تطوير Vite
+    const SR = 16000;
+    const FRAME = 1024;
+    const HOP = 256;
+    const MIN_SEG_SEC = 0.75;
+    const MIN_RUN_PTS = 18;
 
-        <!-- بطاقة المعايرة التلقائية -->
-        <div class="calib-card hide" id="calibCard">
-            <div class="calib-title">🔬 المعايرة التلقائية — تحليل طبيعة الملف</div>
-            <div class="calib-grid" id="calibGrid"></div>
-        </div>
-    </div>
+    let audioSourceMode = "internet"; // "internet" | "local_dir"
+    let localDirFilesMap = new Map(); // filename -> File
+    let currentReport = null;
+    let currentFilter = "all";
+    let localAudioUrl = null;
+    let localAudioFile = null;
+    let currentAudioSourceLabel = "";
+    let cachedAudio = null;
+    let openTunerIds = new Set();
+    let tunerDrafts = new Map();
+    let lastUpdatedKey = null;
 
-    <!-- النتائج -->
-    <div class="card hide" id="secRes">
-        <div class="topActions">
-            <div class="card-title" style="margin:0">📊 نتائج التقسيم</div>
-            <div class="segActions">
-                <button class="btn" onclick="playType('teacher')">🎓 المعلم فقط</button>
-                <button class="btn" onclick="playType('child')">👶 الطفل فقط</button>
-                <button class="btn g" onclick="expJSON()">💾 JSON</button>
-                <button class="btn" onclick="expCSV()">📊 CSV</button>
-            </div>
-        </div>
-        <div class="stats" id="stGrid"></div>
-        <div class="segList" id="segList"></div>
-    </div>
+    let playQueue = [];
+    let activeClip = null;
+    let queueTimer = null;
+    let monitorTimer = null;
 
-    <!-- التصدير -->
-    <div class="card hide" id="secExp">
-        <div class="card-title">💾 تصدير الملفات الصوتية</div>
-        <div class="expGrid">
-            <div class="expCard" onclick="expAudio('teacher')">
-                <div class="ei">🎓</div>
-                <h4>صوت المعلم فقط</h4>
-                <p>ملف WAV لجميع أجزاء المعلم</p>
-            </div>
-            <div class="expCard" onclick="expAudio('child')">
-                <div class="ei">👶</div>
-                <h4>صوت الطفل فقط</h4>
-                <p>ملف WAV لجميع أجزاء الطفل</p>
-            </div>
-            <div class="expCard" onclick="expJSON()">
-                <div class="ei">📋</div>
-                <h4>بيانات JSON</h4>
-                <p>تقسيم كامل مع الأوقات</p>
-            </div>
-            <div class="expCard" onclick="expCSV()">
-                <div class="ei">📊</div>
-                <h4>جدول CSV</h4>
-                <p>جدول بيانات التقسيم</p>
-            </div>
-        </div>
-    </div>
-</div>
+    const el = (id) => document.getElementById(id);
+    const audioPlayer = el("audioPlayer");
 
-<div class="toast" id="toast"></div>
-
-<script>
-// ===== أسماء السور =====
-const SURAH={1:'الفاتحة',36:'يس',37:'الصافات',38:'ص',39:'الزمر',40:'غافر',41:'فصلت',42:'الشورى',43:'الزخرف',44:'الدخان',45:'الجاثية',46:'الأحقاف',47:'محمد',48:'الفتح',49:'الحجرات',50:'ق',51:'الذاريات',52:'الطور',53:'النجم',56:'الواقعة',58:'المجادلة',59:'الحشر',60:'الممتحنة',61:'الصف',62:'الجمعة',63:'المنافقون',64:'التغابن',65:'الطلاق',66:'التحريم',67:'الملك',68:'القلم',69:'الحاقة',70:'المعارج',71:'نوح',72:'الجن',73:'المزمل',74:'المدثر',75:'القيامة',76:'الإنسان',77:'المرسلات',78:'النبأ',79:'النازعات',80:'عبس',81:'التكوير',82:'الانفطار',83:'المطففين',84:'الانشقاق',85:'البروج',86:'الطارق',87:'الأعلى',88:'الغاشية',89:'الفجر',90:'البلد',91:'الشمس',92:'الليل',93:'الضحى',94:'الشرح',95:'التين',96:'العلق',97:'القدر',98:'البينة',99:'الزلزلة',100:'العاديات',101:'القارعة',102:'التكاثر',103:'العصر',104:'الهمزة',105:'الفيل',106:'قريش',107:'الماعون',108:'الكوثر',109:'الكافرون',110:'النصر',111:'المسد',112:'الإخلاص',113:'الفلق',114:'الناس'};
-function surahName(fn){ const n=parseInt(fn.replace(/\D/g,'')); return SURAH[n]?`سورة ${SURAH[n]} (${n})`:fn; }
-function fmt(s){ if(!s||isNaN(s))return'0:00'; const m=Math.floor(s/60),ss=Math.floor(s%60); return m+':'+String(ss).padStart(2,'0'); }
-
-// ===== الحالة =====
-let actx=null, abuf=null, asrc=null, playing=false, segs=[], files=[], curIdx=-1;
-let t0=0, tPause=0, af=null;
-
-// ===== العناصر =====
-const $=id=>document.getElementById(id);
-const drop=$('drop'), finput=$('finput'), cvs=$('cvs'), cx=cvs.getContext('2d');
-
-// ===== إعدادات تفاعلية =====
-$('rThresh').oninput=function(){$('vThresh').textContent=this.value+' dB'};
-$('rMinSil').oninput=function(){$('vMinSil').textContent=parseFloat(this.value).toFixed(1)+' ث'};
-$('rMinSeg').oninput=function(){$('vMinSeg').textContent=parseFloat(this.value).toFixed(1)+' ث'};
-
-// ===== تحميل الملفات =====
-drop.onclick=()=>finput.click();
-drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};
-drop.ondragleave=()=>drop.classList.remove('over');
-drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');loadFiles([...e.dataTransfer.files].filter(f=>f.name.endsWith('.mp3')||f.type.startsWith('audio/')))};
-finput.onchange=e=>loadFiles([...e.target.files]);
-
-function loadFiles(arr){
-    if(!arr.length)return;
-    files=arr.map(f=>({file:f,name:f.name,status:'p',segs:null}));
-    files.sort((a,b)=>(parseInt(a.name.replace(/\D/g,''))||0)-(parseInt(b.name.replace(/\D/g,''))||0));
-    renderFiles();
-    $('secFiles').classList.remove('hide');$('secFiles').classList.add('show');
-    toast(`✅ تم تحميل ${arr.length} ملف`);
-}
-
-function renderFiles(){
-    $('fCnt').textContent=files.length;
-    $('fGrid').innerHTML=files.map((f,i)=>`<div class="fItem ${f.status==='d'?'done':''} ${i===curIdx?'act':''}" onclick="proc(${i})"><span>${f.status==='d'?'✅':f.status==='w'?'⏳':'🎵'}</span><span>${surahName(f.name)}</span><span class="fBadge ${f.status}">${f.status==='d'?'تم ✓':f.status==='w'?'جاري...':'بانتظار'}</span></div>`).join('');
-}
-
-// ===== المعالجة الرئيسية =====
-async function proc(idx){
-    curIdx=idx;
-    const fo=files[idx];
-    fo.status='w'; renderFiles();
-
-    $('secProc').classList.remove('hide');$('secProc').classList.add('show');
-    $('secRes').classList.add('hide');$('secExp').classList.add('hide');
-    $('curName').textContent=surahName(fo.name);
-    $('curProg').textContent=`ملف ${idx+1} من ${files.length}`;
-
-    showMsg('جاري تحميل وتحليل الصوت...','info');
-    prog(10,'تحميل الصوت...');
-
-    try{
-        if(!actx) actx=new(window.AudioContext||window.webkitAudioContext)();
-        const ab=await fo.file.arrayBuffer();
-        prog(25,'فك ترميز الصوت...');
-        abuf=await actx.decodeAudioData(ab);
-        prog(35,'🔬 معايرة تلقائية — تحليل طبيعة الملف...');
-
-        // === معايرة تلقائية حسب طبيعة الملف ===
-        autoCalibrate(abuf);
-        prog(50,'تحليل الموجة الصوتية...');
-
-        // === تحليل الصوت وتقسيمه ===
-        segs=splitAudio(abuf);
-        prog(75,'تصنيف المتحدثين...');
-        classifySpeakers(segs,abuf);
-        prog(85,'دمج المقاطع القصيرة...');
-        segs=mergeShort(segs);
-        prog(95,'رسم النتائج...');
-
-        drawSegWave();
-        prog(100,'✅ تم التقسيم بنجاح!');
-        const _bt = segs.filter(s=>s.speaker==='bismillah_teacher').length;
-        const _bc = segs.filter(s=>s.speaker==='bismillah_child').length;
-        const _ts = segs.filter(s=>s.speaker==='teacher').length;
-        const _cs = segs.filter(s=>s.speaker==='child').length;
-        const _ss = segs.filter(s=>s.type==='silence').length;
-        showMsg(`✅ تم التقسيم: ${segs.length} مقطع — 📖 بسملة معلم: ${_bt} | بسملة طفل: ${_bc} | 🎓 معلم: ${_ts} | 👶 طفل: ${_cs} | ⏸ صمت: ${_ss}`,'ok');
-
-        fo.status='d'; fo.segs=[...segs]; renderFiles();
-
-        renderSegs();
-        renderStats();
-        $('secRes').classList.remove('hide');$('secRes').classList.add('show');
-        $('secExp').classList.remove('hide');$('secExp').classList.add('show');
-        $('pTot').textContent=fmt(abuf.duration);
-    }catch(err){
-        showMsg('❌ خطأ: '+err.message,'err');
-        fo.status='p'; renderFiles();
-        console.error(err);
-    }
-}
-
-async function processAll(){
-    const b=$('btnAll'); b.disabled=true; b.innerHTML='<span class="spinner"></span> جاري المعالجة...';
-    for(let i=0;i<files.length;i++){
-        if(files[i].status!=='d'){ await proc(i); await new Promise(r=>setTimeout(r,200)); }
-    }
-    b.disabled=false; b.innerHTML='✅ تمت المعالجة';
-    toast('🎉 تمت معالجة جميع الملفات!');
-}
-
-// ======================================================================
-//  المعايرة التلقائية — تحليل طبيعة الملف وضبط الإعدادات
-// ======================================================================
-function autoCalibrate(buf) {
-    const ch = buf.getChannelData(0);
-    const sr = buf.sampleRate;
-    const dur = buf.duration;
-
-    // 1. حساب إحصائيات الطاقة
-    const winSize = Math.floor(sr * 0.03); // 30ms
-    const hop = Math.floor(sr * 0.015);
-    const rmsVals = [];
-    for (let i = 0; i < ch.length - winSize; i += hop) {
-        let sum = 0;
-        for (let j = 0; j < winSize; j++) sum += ch[i + j] * ch[i + j];
-        rmsVals.push(Math.sqrt(sum / winSize));
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
     }
 
-    // ترتيب للحصول على النسب المئوية
-    const sorted = [...rmsVals].sort((a, b) => a - b);
-    const p5 = sorted[Math.floor(sorted.length * 0.05)];   // أرضية الضوضاء
-    const p25 = sorted[Math.floor(sorted.length * 0.25)];
-    const p50 = sorted[Math.floor(sorted.length * 0.50)];  // الوسيط
-    const p75 = sorted[Math.floor(sorted.length * 0.75)];
-    const p95 = sorted[Math.floor(sorted.length * 0.95)];  // ذروة
-    const maxRms = sorted[sorted.length - 1];
+    function deepClone(obj) { return JSON.parse(JSON.stringify(obj)); }
 
-    // أرضية الضوضاء بالـ dB
-    const noiseFloorDB = 20 * Math.log10(Math.max(p5, 1e-10));
-    const medianDB = 20 * Math.log10(Math.max(p50, 1e-10));
-    const peakDB = 20 * Math.log10(Math.max(p95, 1e-10));
-    const dynamicRange = peakDB - noiseFloorDB;
+    function safeBaseName(fileName) {
+      const base = String(fileName || "surah").replace(/\.[^.]+$/, "");
+      return base.replace(/[^a-zA-Z0-9_-]+/g, "_").replace(/^_+|_+$/g, "") || "surah";
+    }
 
-    // 2. عتبة الصمت المثلى = بين أرضية الضوضاء والوسيط
-    // نقطة بين الضوضاء والكلام
-    const optimalThreshDB = Math.round(noiseFloorDB + (medianDB - noiseFloorDB) * 0.35);
-    const clampedThresh = Math.max(-60, Math.min(-15, optimalThreshDB));
+    function setStatus(msg, type = "") {
+      const box = el("statusBox");
+      box.innerHTML = msg;
+      box.className = "status" + (type ? " " + type : "");
+    }
 
-    // 3. كشف أنماط الصمت لتحديد مدة الصمت المثلى
-    const thresh = Math.pow(10, clampedThresh / 20);
-    const silDurations = [];
-    let silStart = null;
-    for (let i = 0; i < rmsVals.length; i++) {
-        const t = (i * hop) / sr;
-        if (rmsVals[i] < thresh) {
-            if (silStart === null) silStart = t;
-        } else {
-            if (silStart !== null) {
-                silDurations.push(t - silStart);
-                silStart = null;
-            }
+    function encodePath(path) {
+      return String(path).split("/").map(encodeURIComponent).join("/");
+    }
+
+    function resolveHfUrl(path) {
+      return `https://huggingface.co/datasets/${REPO_ID}/resolve/main/${encodePath(path)}`;
+    }
+
+    function resolveLocalUrl(fileName) {
+      const clean = String(fileName).replace(/^.*[\\/]/, "");
+      return `${LOCAL_AUDIO_BASE}/${encodeURIComponent(clean)}`;
+    }
+
+    function resolveActiveAudioUrl(fileName) {
+      if (audioSourceMode === "local_dir") {
+        const clean = String(fileName).replace(/^.*[\\/]/, "");
+        if (localDirFilesMap.has(clean)) {
+          return URL.createObjectURL(localDirFilesMap.get(clean));
         }
+        return resolveLocalUrl(clean);
+      }
+      return resolveHfUrl(fileName);
     }
 
-    // ترتيب فترات الصمت
-    const sortedSil = silDurations.filter(d => d > 0.1).sort((a, b) => a - b);
-    let optMinSil = 0.6; // افتراضي
-    if (sortedSil.length > 3) {
-        // الوسيط بين فترات الصمت المعقولة
-        const medSil = sortedSil[Math.floor(sortedSil.length * 0.3)];
-        optMinSil = Math.round(Math.max(0.2, Math.min(2.5, medSil)) * 10) / 10;
+    function fmtTime(sec) {
+      if (!Number.isFinite(sec) || sec < 0) sec = 0;
+      const m = Math.floor(sec / 60);
+      const s = (sec - m * 60).toFixed(1).padStart(4, "0");
+      return `${String(m).padStart(2, "0")}:${s}`;
     }
 
-    // 4. مدة المقطع المثلى — حسب طول الملف
-    let optMinSeg;
-    if (dur < 60) optMinSeg = 0.5;       // سورة قصيرة
-    else if (dur < 300) optMinSeg = 0.8;  // متوسطة
-    else optMinSeg = 1.2;                  // طويلة
+    function clampNum(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+    function round2(v) { return Number(Number(v || 0).toFixed(2)); }
+    function round1(v) { return Number(Number(v || 0).toFixed(1)); }
 
-    // 5. تطبيق الإعدادات
-    $('rThresh').value = clampedThresh;
-    $('vThresh').textContent = clampedThresh + ' dB';
-    $('rMinSil').value = optMinSil;
-    $('vMinSil').textContent = optMinSil.toFixed(1) + ' ث';
-    $('rMinSeg').value = optMinSeg;
-    $('vMinSeg').textContent = optMinSeg.toFixed(1) + ' ث';
-
-    // 6. تصنيف نوع السورة
-    let surahType, surahTypeIcon;
-    if (dur < 30) { surahType = 'قصيرة جداً'; surahTypeIcon = '⚡'; }
-    else if (dur < 120) { surahType = 'قصيرة'; surahTypeIcon = '📄'; }
-    else if (dur < 600) { surahType = 'متوسطة'; surahTypeIcon = '📑'; }
-    else { surahType = 'طويلة'; surahTypeIcon = '📚'; }
-
-    // 7. تقدير جودة الصوت
-    let quality, qualityClass;
-    if (dynamicRange > 40) { quality = 'ممتازة'; qualityClass = 'good'; }
-    else if (dynamicRange > 25) { quality = 'جيدة'; qualityClass = 'good'; }
-    else { quality = 'متوسطة'; qualityClass = 'warn'; }
-
-    // 8. عرض نتائج المعايرة
-    $('calibCard').classList.remove('hide');
-    $('calibCard').classList.add('show');
-    $('calibGrid').innerHTML = `
-        <div class="calib-item">
-            <div class="ci-label">مدة الملف</div>
-            <div class="ci-value">${fmt(dur)}</div>
-            <div class="ci-sub">${surahTypeIcon} ${surahType}</div>
-        </div>
-        <div class="calib-item ${qualityClass}">
-            <div class="ci-label">جودة الصوت</div>
-            <div class="ci-value">${quality}</div>
-            <div class="ci-sub">مدى ديناميكي: ${dynamicRange.toFixed(0)} dB</div>
-        </div>
-        <div class="calib-item">
-            <div class="ci-label">أرضية الضوضاء</div>
-            <div class="ci-value">${noiseFloorDB.toFixed(0)} dB</div>
-            <div class="ci-sub">مستوى الخلفية</div>
-        </div>
-        <div class="calib-item">
-            <div class="ci-label">عتبة الصمت ⚡</div>
-            <div class="ci-value">${clampedThresh} dB</div>
-            <div class="ci-sub">تم ضبطها تلقائياً</div>
-        </div>
-        <div class="calib-item">
-            <div class="ci-label">فترات الصمت</div>
-            <div class="ci-value">${sortedSil.length}</div>
-            <div class="ci-sub">أقل مدة: ${optMinSil.toFixed(1)} ث</div>
-        </div>
-        <div class="calib-item">
-            <div class="ci-label">ذروة الصوت</div>
-            <div class="ci-value">${peakDB.toFixed(0)} dB</div>
-            <div class="ci-sub">أعلى مستوى</div>
-        </div>
-    `;
-
-    toast(`🔬 معايرة تلقائية: عتبة ${clampedThresh}dB | صمت ${optMinSil}ث | ${surahType}`);
-}
-
-// ======================================================================
-//  خوارزمية التقسيم المتقدمة — 7 مراحل
-//  تحليل عالي الدقة مع كشف ذكي للحدود
-// ======================================================================
-
-// ── مرحلة مساعدة: تنعيم غاوسي (أفضل من المتوسط المتحرك) ──
-function gaussianSmooth(values, radius) {
-    const sigma = radius / 2;
-    const kernel = [];
-    let kernelSum = 0;
-    for (let i = -radius; i <= radius; i++) {
-        const w = Math.exp(-(i * i) / (2 * sigma * sigma));
-        kernel.push(w);
-        kernelSum += w;
-    }
-    kernel.forEach((_, i, a) => a[i] /= kernelSum);
-
-    const out = new Float64Array(values.length);
-    for (let i = 0; i < values.length; i++) {
-        let sum = 0;
-        for (let k = 0; k < kernel.length; k++) {
-            const j = i + k - radius;
-            const v = j < 0 ? values[0] : j >= values.length ? values[values.length - 1] : values[j];
-            sum += v * kernel[k];
-        }
-        out[i] = sum;
-    }
-    return out;
-}
-
-// ── مرحلة مساعدة: حساب الطيف المركزي (Spectral Centroid) ──
-function spectralCentroid(data, start, end, sr) {
-    const len = end - start;
-    if (len < 512) return 0;
-    const fftSize = Math.min(4096, Math.pow(2, Math.floor(Math.log2(len))));
-    // تحليل مبسّط: نقسم إلى نوافذ ونحسب المتوسط
-    const numWindows = Math.min(8, Math.floor(len / fftSize));
-    let totalCentroid = 0;
-    for (let w = 0; w < numWindows; w++) {
-        const offset = start + Math.floor(w * (len - fftSize) / Math.max(1, numWindows - 1));
-        // معدل عبور الصفر كتقدير للتردد السائد
-        let zcr = 0;
-        for (let i = offset + 1; i < offset + fftSize && i < end; i++) {
-            if ((data[i] >= 0 && data[i - 1] < 0) || (data[i] < 0 && data[i - 1] >= 0)) zcr++;
-        }
-        totalCentroid += (zcr / fftSize) * sr / 2;
-    }
-    return totalCentroid / numWindows;
-}
-
-function splitAudio(buf) {
-    const data = buf.getChannelData(0);
-    const sr = buf.sampleRate;
-    const thDB = parseFloat($('rThresh').value);
-    const minSil = parseFloat($('rMinSil').value);
-    const minSeg = parseFloat($('rMinSeg').value);
-    const thresh = Math.pow(10, thDB / 20);
-    const totalDur = data.length / sr;
-
-    // ══════════════════════════════════════════════════════════════
-    // المرحلة 1: تحليل طاقة عالي الدقة (5ms hop, 20ms window)
-    // ══════════════════════════════════════════════════════════════
-    const winSize = Math.floor(sr * 0.020); // 20ms نافذة
-    const hop = Math.floor(sr * 0.005);     // 5ms خطوة (75% تداخل)
-
-    const rawRms = [];
-    const frameTimes = [];
-    for (let i = 0; i < data.length - winSize; i += hop) {
-        let sum = 0;
-        for (let j = 0; j < winSize; j++) sum += data[i + j] * data[i + j];
-        rawRms.push(Math.sqrt(sum / winSize));
-        frameTimes.push(i / sr);
-    }
-    const nFrames = rawRms.length;
-
-    // ══════════════════════════════════════════════════════════════
-    // المرحلة 2: تنعيم غاوسي متعدد المقاييس
-    //   قصير (3) → يكشف المقاطع اللفظية
-    //   متوسط (7) → يكشف الكلمات
-    //   طويل (15) → يكشف العبارات الكاملة
-    // ══════════════════════════════════════════════════════════════
-    const smoothShort = gaussianSmooth(rawRms, 3);
-    const smoothMed   = gaussianSmooth(rawRms, 7);
-    const smoothLong  = gaussianSmooth(rawRms, 15);
-
-    // ══════════════════════════════════════════════════════════════
-    // المرحلة 3: كشف الصمت بالهيستيريا (Hysteresis)
-    //   عتبة عليا = thresh × 1.2  → يجب تجاوزها ليبدأ الكلام
-    //   عتبة سفلى = thresh × 0.75 → يجب النزول تحتها ليبدأ الصمت
-    //   هذا يمنع التذبذب السريع عند حافة العتبة
-    // ══════════════════════════════════════════════════════════════
-    const thHigh = thresh * 1.2;
-    const thLow = thresh * 0.75;
-
-    let inSpeech = smoothMed[0] >= thHigh;
-    const regions = []; // {type, startIdx, endIdx}
-    let regionStartIdx = 0;
-
-    for (let i = 1; i < nFrames; i++) {
-        const rms = smoothMed[i];
-        if (inSpeech) {
-            if (rms < thLow) {
-                // تحقق أن الانخفاض مستمر (ليس مجرد غمسة عابرة)
-                // نفحص 8 إطارات للأمام (40ms)
-                const lookAhead = Math.min(8, nFrames - i);
-                let sustained = true;
-                for (let k = 1; k < lookAhead; k++) {
-                    if (smoothMed[i + k] >= thHigh) { sustained = false; break; }
-                }
-                if (sustained) {
-                    regions.push({ type: 'speech', si: regionStartIdx, ei: i });
-                    regionStartIdx = i;
-                    inSpeech = false;
-                }
-            }
-        } else {
-            if (rms >= thHigh) {
-                regions.push({ type: 'silence', si: regionStartIdx, ei: i });
-                regionStartIdx = i;
-                inSpeech = true;
-            }
-        }
-    }
-    regions.push({ type: inSpeech ? 'speech' : 'silence', si: regionStartIdx, ei: nFrames - 1 });
-
-    // حساب الأوقات لكل منطقة
-    regions.forEach(r => {
-        r.start = frameTimes[r.si];
-        r.end = frameTimes[r.ei];
-        r.duration = r.end - r.start;
-    });
-
-    // ══════════════════════════════════════════════════════════════
-    // المرحلة 4: دمج الصمت القصير (< minSil) مع الكلام المحيط
-    // ══════════════════════════════════════════════════════════════
-    const merged1 = [];
-    for (let i = 0; i < regions.length; i++) {
-        const r = regions[i];
-        if (r.type === 'silence' && r.duration < minSil) {
-            // صمت قصير → نعتبره كلاماً ونلحقه بالمنطقة السابقة أو التالية
-            if (merged1.length > 0 && merged1[merged1.length - 1].type === 'speech') {
-                merged1[merged1.length - 1].ei = r.ei;
-                merged1[merged1.length - 1].end = r.end;
-                merged1[merged1.length - 1].duration = merged1[merged1.length - 1].end - merged1[merged1.length - 1].start;
-            } else {
-                merged1.push({ ...r, type: 'speech' });
-            }
-        } else {
-            // دمج مناطق كلام متجاورة
-            if (r.type === 'speech' && merged1.length > 0 && merged1[merged1.length - 1].type === 'speech') {
-                merged1[merged1.length - 1].ei = r.ei;
-                merged1[merged1.length - 1].end = r.end;
-                merged1[merged1.length - 1].duration = merged1[merged1.length - 1].end - merged1[merged1.length - 1].start;
-            } else {
-                merged1.push({ ...r });
-            }
-        }
+    function setAudioSource(url, label) {
+      stopSegmentPlayback();
+      if (audioPlayer.src !== url) {
+        audioPlayer.src = url;
+        audioPlayer.load();
+      }
+      currentAudioSourceLabel = label || "";
+      el("nowPlaying").innerHTML = label
+        ? `المشغّل الصوتي: <bdi>${escapeHtml(label)}</bdi>`
+        : "المشغّل الصوتي: لم يُحمّل ملف بعد";
     }
 
-    // ══════════════════════════════════════════════════════════════
-    // المرحلة 5: تنقية الحدود (Boundary Refinement)
-    //   لكل حد بين كلام وصمت، نبحث في نافذة ±50ms
-    //   عن أقل نقطة طاقة (أفضل نقطة قطع)
-    // ══════════════════════════════════════════════════════════════
-    const hopSec = hop / sr;
-    const searchRadiusFrames = Math.ceil(0.05 / hopSec); // ±50ms
-
-    for (let i = 1; i < merged1.length; i++) {
-        const boundary = merged1[i].si;
-        const lo = Math.max(0, boundary - searchRadiusFrames);
-        const hi = Math.min(nFrames - 1, boundary + searchRadiusFrames);
-        let bestIdx = boundary, bestRms = Infinity;
-        for (let k = lo; k <= hi; k++) {
-            if (smoothShort[k] < bestRms) {
-                bestRms = smoothShort[k];
-                bestIdx = k;
-            }
-        }
-        // تحديث الحد بالنقطة المثلى
-        merged1[i - 1].ei = bestIdx;
-        merged1[i - 1].end = frameTimes[bestIdx];
-        merged1[i - 1].duration = merged1[i - 1].end - merged1[i - 1].start;
-        merged1[i].si = bestIdx;
-        merged1[i].start = frameTimes[bestIdx];
-        merged1[i].duration = merged1[i].end - merged1[i].start;
+    function stopSegmentPlayback() {
+      playQueue = [];
+      activeClip = null;
+      if (queueTimer) { clearTimeout(queueTimer); queueTimer = null; }
+      if (monitorTimer) { clearInterval(monitorTimer); monitorTimer = null; }
+      audioPlayer.pause();
+      document.querySelectorAll(".pair-card.playing").forEach((c) => c.classList.remove("playing"));
     }
 
-    // ══════════════════════════════════════════════════════════════
-    // المرحلة 6: مد ذكي بمتابعة غلاف الطاقة (Envelope Following)
-    //   بدلاً من المد الثابت (150ms)، نتبع انحدار الطاقة
-    //   ونتوقف فقط عندما تنخفض الطاقة إلى ≤30% من العتبة
-    //   حد أقصى 300ms لالتقاط أحرف المد الطويلة
-    // ══════════════════════════════════════════════════════════════
-    for (let i = 0; i < merged1.length; i++) {
-        if (merged1[i].type !== 'speech') continue;
-
-        const nextRegion = merged1[i + 1];
-        if (!nextRegion || nextRegion.type !== 'silence') continue;
-
-        // متابعة الغلاف: نتقدم في الصمت ما دامت الطاقة تنحدر
-        const maxExtFrames = Math.ceil(0.30 / hopSec); // 300ms حد أقصى
-        const silStartIdx = nextRegion.si;
-        const silEndIdx = nextRegion.ei;
-        const stopThresh = thresh * 0.30; // 30% من العتبة = صمت حقيقي
-
-        let extIdx = silStartIdx;
-        let prevEnergy = smoothShort[silStartIdx];
-        let lastSoundIdx = silStartIdx;
-
-        for (let k = silStartIdx; k <= Math.min(silStartIdx + maxExtFrames, silEndIdx); k++) {
-            const e = smoothShort[k];
-            if (e >= stopThresh) {
-                lastSoundIdx = k;
-            }
-            // إذا ارتفعت الطاقة فجأة = بداية كلام جديد → توقف
-            if (e > prevEnergy * 2.5 && e > thresh) break;
-            prevEnergy = e;
-        }
-
-        if (lastSoundIdx > silStartIdx) {
-            // نمد المقطع الكلامي + هامش 25ms بعد آخر صوت
-            const padFrames = Math.ceil(0.025 / hopSec);
-            const newEndIdx = Math.min(lastSoundIdx + padFrames, silEndIdx);
-            merged1[i].ei = newEndIdx;
-            merged1[i].end = frameTimes[newEndIdx] || merged1[i].end;
-            merged1[i].duration = merged1[i].end - merged1[i].start;
-            // تقليص الصمت
-            nextRegion.si = newEndIdx;
-            nextRegion.start = frameTimes[newEndIdx] || nextRegion.start;
-            nextRegion.duration = nextRegion.end - nextRegion.start;
-        }
-    }
-
-    // المقطع الأخير: قص الصمت من النهاية
-    const lastRegion = merged1[merged1.length - 1];
-    if (lastRegion && lastRegion.type === 'speech') {
-        let lastSoundIdx = lastRegion.ei;
-        for (let k = lastRegion.ei; k >= lastRegion.si; k--) {
-            if (smoothShort[k] >= thresh * 0.30) { lastSoundIdx = k; break; }
-        }
-        const padFrames = Math.ceil(0.04 / hopSec);
-        const newEndIdx = Math.min(lastSoundIdx + padFrames, nFrames - 1);
-        lastRegion.ei = newEndIdx;
-        lastRegion.end = frameTimes[newEndIdx] || totalDur;
-        lastRegion.duration = lastRegion.end - lastRegion.start;
-    }
-
-    // ══════════════════════════════════════════════════════════════
-    // المرحلة 7: بناء المقاطع النهائية مع تنظيف
-    // ══════════════════════════════════════════════════════════════
-    const result = [];
-    for (const r of merged1) {
-        if (r.duration < 0.02) continue; // تجاهل أي شيء < 20ms
-
-        if (r.type === 'speech' && r.duration >= minSeg) {
-            result.push({ start: r.start, end: r.end, duration: r.duration, type: 'speech', speaker: null, note: '' });
-        } else if (r.type === 'silence' && r.duration >= minSil) {
-            // أدخل الصمت فقط إذا كان طويلاً بما يكفي (≥ 2× الحد الأدنى)
-            if (r.duration >= minSil * 1.5) {
-                result.push({ start: r.start, end: r.end, duration: r.duration, type: 'silence', speaker: 'silence', note: '' });
-            }
-        } else if (r.type === 'speech') {
-            // مقطع كلامي قصير → دمجه مع السابق
-            if (result.length > 0 && result[result.length - 1].type === 'speech') {
-                result[result.length - 1].end = r.end;
-                result[result.length - 1].duration = result[result.length - 1].end - result[result.length - 1].start;
-            }
-        }
-    }
-
-    return result;
-}
-
-// ======================================================================
-//  تصنيف المتحدثين المتقدم
-//  يستخدم: التبادل + الطيف المركزي + الطاقة + التردد
-// ======================================================================
-function classifySpeakers(segs, buf) {
-    const mode = $('mode').value;
-    const speech = segs.filter(s => s.type === 'speech');
-    if (!speech.length) return;
-
-    // === الوضع التبادلي (الأفضل للتلقين) ===
-    if (mode === 'alternating') {
-        speech.forEach((s, i) => {
-            if (i === 0) s.speaker = 'bismillah_teacher';      // بسملة المعلم
-            else if (i === 1) s.speaker = 'bismillah_child';   // بسملة الطفل (تكرار)
-            else {
-                // بعد البسملتين: معلم ↔ طفل بالتبادل
-                s.speaker = (i % 2 === 0) ? 'teacher' : 'child';
-            }
-        });
+    function playClipSequence(items, cardEl) {
+      if (!audioPlayer.src) {
+        setStatus("حمّل ملف الصوت أولاً لتشغيل المقاطع.", "err");
         return;
+      }
+      stopSegmentPlayback();
+      playQueue = items.slice();
+      if (cardEl) cardEl.classList.add("playing");
+      playNextInQueue();
     }
 
-    // === التحليل الذكي: نجمع عدة خصائص لكل مقطع ===
-    const ch = buf.getChannelData(0);
-    const features = speech.map(seg => {
-        const s0 = Math.floor(seg.start * buf.sampleRate);
-        const s1 = Math.min(Math.floor(seg.end * buf.sampleRate), ch.length);
-        const len = s1 - s0;
-        if (len < 256) return { seg, energy: 0, zcr: 0, pitch: 0, centroid: 0, score: 0 };
+    function playNextInQueue() {
+      if (playQueue.length === 0) {
+        if (monitorTimer) { clearInterval(monitorTimer); monitorTimer = null; }
+        activeClip = null;
+        document.querySelectorAll(".pair-card.playing").forEach((c) => c.classList.remove("playing"));
+        el("nowPlaying").innerHTML = currentAudioSourceLabel
+          ? `المشغّل الصوتي: <bdi>${escapeHtml(currentAudioSourceLabel)}</bdi>`
+          : "المشغّل الصوتي: متوقف";
+        return;
+      }
+      activeClip = playQueue.shift();
+      el("nowPlaying").innerHTML = `قيد التشغيل الآن: ${escapeHtml(activeClip.label)} (<bdi>${Number(activeClip.start).toFixed(2)}s - ${Number(activeClip.end).toFixed(2)}s</bdi>)`;
 
-        // 1. طاقة RMS
-        let eSum = 0;
-        for (let i = s0; i < s1; i++) eSum += ch[i] * ch[i];
-        const energy = Math.sqrt(eSum / len);
+      const startNow = () => {
+        audioPlayer.currentTime = Math.max(0, Number(activeClip.start) || 0);
+        audioPlayer.play().catch((err) => {
+          setStatus(`تعذّر تشغيل الصوت: ${escapeHtml(err.message)}`, "err");
+          stopSegmentPlayback();
+        });
+        if (monitorTimer) clearInterval(monitorTimer);
+        monitorTimer = setInterval(() => {
+          if (!activeClip) return;
+          if (audioPlayer.currentTime >= Number(activeClip.end) - 0.02 || audioPlayer.ended) {
+            audioPlayer.pause();
+            clearInterval(monitorTimer);
+            monitorTimer = null;
+            if (playQueue.length > 0) queueTimer = setTimeout(playNextInQueue, 320);
+            else playNextInQueue();
+          }
+        }, 40);
+      };
 
-        // 2. معدل عبور الصفر
-        let zcr = 0;
-        for (let i = s0 + 1; i < s1; i++) {
-            if ((ch[i] >= 0 && ch[i - 1] < 0) || (ch[i] < 0 && ch[i - 1] >= 0)) zcr++;
-        }
-        zcr /= len;
+      if (audioPlayer.readyState >= 1) startNow();
+      else {
+        audioPlayer.addEventListener("loadedmetadata", startNow, { once: true });
+        audioPlayer.load();
+      }
+    }
 
-        // 3. الطيف المركزي (Spectral Centroid)
-        const centroid = spectralCentroid(ch, s0, s1, buf.sampleRate);
-
-        // 4. تقدير التردد الأساسي
-        const fftLen = Math.min(4096, len);
-        const pitch = estimatePitch(ch.slice(s0, s0 + fftLen), buf.sampleRate);
-
-        return { seg, energy, zcr, pitch, centroid, score: 0 };
+    audioPlayer.addEventListener("timeupdate", () => {
+      el("timeReadout").innerHTML = `<bdi>${fmtTime(audioPlayer.currentTime)} / ${fmtTime(audioPlayer.duration)}</bdi>`;
     });
 
-    if (mode === 'frequency') {
-        // === تصنيف بالتردد + الطيف المركزي ===
-        const validPitches = features.filter(f => f.pitch > 0);
-        if (validPitches.length < 2) {
-            // لا يوجد بيانات تردد كافية → نستخدم الطيف المركزي
-            const centroids = features.map(f => f.centroid).filter(c => c > 0);
-            if (centroids.length < 2) {
-                speech.forEach((s, i) => s.speaker = i % 2 === 0 ? 'teacher' : 'child');
-                return;
-            }
-            centroids.sort((a, b) => a - b);
-            const medCentroid = centroids[Math.floor(centroids.length / 2)];
-            features.forEach(f => {
-                f.seg.speaker = f.centroid <= medCentroid ? 'teacher' : 'child';
-            });
+    // --- تبديل مصدر الصوت بين الإنترنت و H:\Amine_Audio ---
+    function switchAudioSourceMode(mode) {
+      audioSourceMode = mode;
+      cachedAudio = null;
+      const isLocal = mode === "local_dir";
+      el("srcInternetBtn").classList.toggle("active", !isLocal);
+      el("srcLocalDirBtn").classList.toggle("active", isLocal);
+      el("localFolderControls").classList.toggle("hidden", !isLocal);
+      el("sourceBadge").innerHTML = isLocal
+        ? `المصدر الحالي: محلي (<bdi>H:\\Amine_Audio</bdi>)`
+        : `المصدر الحالي: الإنترنت (<bdi>Hugging Face</bdi>)`;
+      el("surahSelectLabel").innerHTML = isLocal
+        ? `السور المحلية من <bdi>H:\\Amine_Audio</bdi>:`
+        : `سور المستودع (<bdi>hammoualiyoucef20/quran-audio</bdi>):`;
+
+      fetchSurahList();
+    }
+
+    // --- جلب القائمة حسب المصدر النشط ---
+    async function fetchSurahList() {
+      const sel = el("surahSelect");
+
+      if (audioSourceMode === "local_dir") {
+        // 1) إذا اختار المستخدم مجلد H:\Amine_Audio يدوياً عبر المتصفح
+        if (localDirFilesMap.size > 0) {
+          const files = Array.from(localDirFilesMap.keys())
+            .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+          sel.innerHTML = files.map((f) => `<option value="${escapeHtml(f)}">${escapeHtml(f)}</option>`).join("");
+          setStatus(`تم تحميل ${files.length} ملف صوتي من مجلد <bdi>H:\\Amine_Audio</bdi> المحلي.`, "ok");
+          return;
+        }
+        // 2) محاولة القراءة من خادم التطوير المحلي (Vite middleware: /local-audio/)
+        sel.innerHTML = `<option value="">جاري فحص H:\\Amine_Audio...</option>`;
+        try {
+          const res = await fetch(`${LOCAL_AUDIO_BASE}/`);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          const files = (Array.isArray(data) ? data : (data.files || []))
+            .filter((f) => /\.(mp3|wav|m4a|ogg|flac)$/i.test(f))
+            .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+          if (!files.length) throw new Error("المجلد المحلي فارغ");
+          sel.innerHTML = files.map((f) => `<option value="${escapeHtml(f)}">${escapeHtml(f)}</option>`).join("");
+          setStatus(`تم الاتصال بمجلد <bdi>H:\\Amine_Audio</bdi> عبر خادم التطوير (${files.length} ملف).`, "ok");
+        } catch {
+          sel.innerHTML = `<option value="">اختر مجلد H:\\Amine_Audio أدناه</option>`;
+          setStatus(
+            `للقراءة من <bdi>H:\\Amine_Audio</bdi> بدون خادم، اضغط على حقل اختيار المجلد أدناه وحدّد <bdi>H:\\Amine_Audio</bdi>.`,
+            "warn"
+          );
+        }
+        return;
+      }
+
+      // المصدر الافتراضي: الإنترنت (Hugging Face)
+      sel.innerHTML = `<option value="">جاري جلب القائمة...</option>`;
+      try {
+        const res = await fetch(`https://huggingface.co/api/datasets/${REPO_ID}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const files = (data.siblings || [])
+          .map((s) => s.rfilename)
+          .filter((f) => /\.(mp3|wav|m4a|ogg|flac)$/i.test(f))
+          .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+
+        if (!files.length) throw new Error("لا توجد ملفات صوتية في المستودع");
+        sel.innerHTML = files.map((f) => `<option value="${escapeHtml(f)}">${escapeHtml(f)}</option>`).join("");
+        setStatus(`تم جلب ${files.length} ملف صوتي من الإنترنت (<bdi>Hugging Face</bdi>).`, "ok");
+      } catch (err) {
+        sel.innerHTML = `<option value="">تعذّر جلب القائمة</option>`;
+        setStatus(`تعذّر جلب القائمة من الإنترنت (${escapeHtml(err.message)}). يمكنك التبديل إلى <bdi>H:\\Amine_Audio</bdi>.`, "err");
+      }
+    }
+
+    // --- معالجة الصوت ---
+    function resampleToMono16k(audioBuffer) {
+      const numCh = audioBuffer.numberOfChannels;
+      const srcLen = audioBuffer.length;
+      const srcSr = audioBuffer.sampleRate;
+      const mono = new Float32Array(srcLen);
+      for (let c = 0; c < numCh; c++) {
+        const ch = audioBuffer.getChannelData(c);
+        for (let i = 0; i < srcLen; i++) mono[i] += ch[i];
+      }
+      if (numCh > 1) {
+        for (let i = 0; i < srcLen; i++) mono[i] /= numCh;
+      }
+      if (srcSr === SR) return mono;
+      const dstLen = Math.floor(audioBuffer.duration * SR);
+      const out = new Float32Array(dstLen);
+      const ratio = srcSr / SR;
+      for (let i = 0; i < dstLen; i++) {
+        const idx = i * ratio;
+        const i0 = Math.floor(idx);
+        const i1 = Math.min(i0 + 1, srcLen - 1);
+        const frac = idx - i0;
+        out[i] = mono[i0] * (1 - frac) + mono[i1] * frac;
+      }
+      return out;
+    }
+
+    function computeRms(sig) {
+      const nFrames = Math.max(0, Math.floor((sig.length - FRAME) / HOP) + 1);
+      const rms = new Float32Array(nFrames);
+      for (let f = 0; f < nFrames; f++) {
+        const start = f * HOP;
+        let sum = 0;
+        for (let j = 0; j < FRAME; j++) {
+          const v = sig[start + j];
+          sum += v * v;
+        }
+        rms[f] = Math.sqrt(sum / FRAME);
+      }
+      return rms;
+    }
+
+    function yinPitchFrame(buf, pos, winLen, sr, minLag, maxLag) {
+      if (pos < 0 || pos + winLen + maxLag >= buf.length) return 0;
+      const cmnd = new Float32Array(maxLag + 1);
+      cmnd[0] = 1;
+      let runSum = 0;
+      for (let tau = 1; tau <= maxLag; tau++) {
+        let sum = 0;
+        for (let j = 0; j < winLen; j++) {
+          const diff = buf[pos + j] - buf[pos + j + tau];
+          sum += diff * diff;
+        }
+        runSum += sum;
+        cmnd[tau] = runSum > 0 ? (sum * tau) / runSum : 1;
+      }
+      let tauEst = -1;
+      for (let tau = minLag; tau <= maxLag; tau++) {
+        if (cmnd[tau] < 0.15) {
+          while (tau + 1 <= maxLag && cmnd[tau + 1] < cmnd[tau]) tau++;
+          tauEst = tau;
+          break;
+        }
+      }
+      if (tauEst === -1) {
+        let best = minLag;
+        for (let tau = minLag + 1; tau <= maxLag; tau++) {
+          if (cmnd[tau] < cmnd[best]) best = tau;
+        }
+        if (cmnd[best] > 0.45) return 0;
+        tauEst = best;
+      }
+      let betterTau = tauEst;
+      if (tauEst > 1 && tauEst < maxLag) {
+        const s0 = cmnd[tauEst - 1], s1 = cmnd[tauEst], s2 = cmnd[tauEst + 1];
+        const denom = 2 * s1 - s2 - s0;
+        if (Math.abs(denom) > 1e-8) betterTau = tauEst + (s2 - s0) / (2 * denom);
+      }
+      const hz = sr / betterTau;
+      return hz > 85 && hz < 480 ? hz : 0;
+    }
+
+    function quantile(sorted, q) {
+      if (!sorted.length) return 0;
+      const pos = (sorted.length - 1) * q;
+      const base = Math.floor(pos);
+      const rest = pos - base;
+      return sorted[base + 1] !== undefined
+        ? sorted[base] + rest * (sorted[base + 1] - sorted[base])
+        : sorted[base];
+    }
+
+    function median(arr) {
+      if (!arr.length) return 0;
+      return quantile(arr.slice().sort((a, b) => a - b), 0.5);
+    }
+
+    function estimateKMeansThreshold(voicedValues) {
+      if (voicedValues.length < 30) {
+        const m = median(voicedValues);
+        return { threshold: m || 210, cLow: m, cHigh: m, isTwoSpeakers: false };
+      }
+      const sorted = voicedValues.slice().sort((a, b) => a - b);
+      let cLow = quantile(sorted, 0.25);
+      let cHigh = quantile(sorted, 0.75);
+      let lowCount = 0, highCount = 0;
+
+      for (let it = 0; it < 15; it++) {
+        const mid = (cLow + cHigh) / 2;
+        let lSum = 0, lCnt = 0, hSum = 0, hCnt = 0;
+        for (let i = 0; i < voicedValues.length; i++) {
+          const v = voicedValues[i];
+          if (v < mid) { lSum += v; lCnt++; }
+          else { hSum += v; hCnt++; }
+        }
+        if (lCnt === 0 || hCnt === 0) break;
+        cLow = lSum / lCnt;
+        cHigh = hSum / hCnt;
+        lowCount = lCnt;
+        highCount = hCnt;
+      }
+
+      const threshold = (cLow + cHigh) / 2;
+      const gap = cHigh - cLow;
+      const ratio = cHigh / Math.max(cLow, 1);
+      const isTwoSpeakers = gap >= 65 && ratio >= 1.38 &&
+        (lowCount / voicedValues.length) >= 0.15 && (highCount / voicedValues.length) >= 0.15;
+      return { threshold, cLow, cHigh, isTwoSpeakers };
+    }
+
+    function splitByPitchTransitions(fStart, fEnd, framePitches, rms, threshold, sigLen, minSegSec = MIN_SEG_SEC) {
+      const startSamp = fStart * HOP;
+      const endSamp = Math.min(sigLen, fEnd * HOP + FRAME);
+      if ((endSamp - startSamp) / SR < 3.2) return [[startSamp, endSamp]];
+
+      const pts = [];
+      for (let f = fStart; f <= fEnd; f += 2) {
+        const p = framePitches[f];
+        if (p > 0) pts.push({ f, lbl: p >= threshold ? 1 : 0 });
+      }
+      if (pts.length < MIN_RUN_PTS * 2) return [[startSamp, endSamp]];
+
+      const smooth = new Uint8Array(pts.length);
+      let left = 0, right = 0, sum = 0;
+      for (let i = 0; i < pts.length; i++) {
+        while (right < pts.length && pts[right].f <= pts[i].f + 32) { sum += pts[right].lbl; right++; }
+        while (left < pts.length && pts[left].f < pts[i].f - 32) { sum -= pts[left].lbl; left++; }
+        smooth[i] = sum / Math.max(1, right - left) >= 0.5 ? 1 : 0;
+      }
+
+      const runs = [];
+      let curLbl = smooth[0], rStart = pts[0].f, rEnd = pts[0].f, count = 1;
+      for (let i = 1; i < pts.length; i++) {
+        if (smooth[i] === curLbl) { rEnd = pts[i].f; count++; }
+        else {
+          runs.push({ lbl: curLbl, startF: rStart, endF: rEnd, count });
+          curLbl = smooth[i]; rStart = pts[i].f; rEnd = pts[i].f; count = 1;
+        }
+      }
+      runs.push({ lbl: curLbl, startF: rStart, endF: rEnd, count });
+
+      const kept = runs.filter((r) => r.count >= MIN_RUN_PTS);
+      if (kept.length < 2) return [[startSamp, endSamp]];
+
+      const merged = [kept[0]];
+      for (let i = 1; i < kept.length; i++) {
+        const prev = merged[merged.length - 1];
+        if (kept[i].lbl === prev.lbl) { prev.endF = kept[i].endF; prev.count += kept[i].count; }
+        else merged.push(kept[i]);
+      }
+      if (merged.length < 2) return [[startSamp, endSamp]];
+
+      const cuts = [startSamp];
+      const minSamp = Math.floor(minSegSec * SR);
+      for (let k = 0; k < merged.length - 1; k++) {
+        let lo = Math.min(merged[k].endF, merged[k + 1].startF);
+        let hi = Math.max(merged[k].endF, merged[k + 1].startF);
+        if (hi - lo < 5) { lo = Math.max(0, lo - 10); hi = Math.min(rms.length - 1, hi + 10); }
+        let minF = lo;
+        for (let f = lo + 1; f <= hi; f++) if (rms[f] < rms[minF]) minF = f;
+        const cutSamp = minF * HOP;
+        if (cutSamp - cuts[cuts.length - 1] >= minSamp && endSamp - cutSamp >= minSamp) cuts.push(cutSamp);
+      }
+      cuts.push(endSamp);
+
+      const out = [];
+      for (let i = 0; i < cuts.length - 1; i++) out.push([cuts[i], cuts[i + 1]]);
+      return out;
+    }
+
+    async function decodeAndCacheAudio(arrayBuffer, fileName) {
+      setStatus("جاري فك تشفير الصوت وإعداده للتحليل والضبط...");
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AudioCtx();
+      const decoded = await ctx.decodeAudioData(arrayBuffer.slice(0));
+      await ctx.close().catch(() => {});
+
+      const sig16 = resampleToMono16k(decoded);
+      const rms = computeRms(sig16);
+      let maxRms = 0;
+      for (let i = 0; i < rms.length; i++) if (rms[i] > maxRms) maxRms = rms[i];
+      if (maxRms <= 1e-6) throw new Error("الملف الصوتي فارغ أو صامت تماماً");
+
+      const sig8Len = Math.floor(sig16.length / 2);
+      const sig8 = new Float32Array(sig8Len);
+      for (let i = 0; i < sig8Len; i++) sig8[i] = 0.5 * (sig16[2 * i] + sig16[2 * i + 1]);
+
+      cachedAudio = {
+        fileName,
+        duration: sig16.length / SR,
+        sig16,
+        sig8,
+        rms,
+        maxRms,
+        framePitches: new Float32Array(rms.length),
+        globalThreshold: currentReport?.threshold_hz || 230,
+        globalLow: currentReport?.pitch_low_hz || 175,
+        globalHigh: currentReport?.pitch_high_hz || 340,
+      };
+      return cachedAudio;
+    }
+
+    function ensureLocalPitches(startSec, endSec) {
+      if (!cachedAudio) return [];
+      const { sig8, rms, maxRms, framePitches } = cachedAudio;
+      const sr8 = 8000, win8 = 256, minLag8 = Math.floor(sr8 / 520), maxLag8 = Math.floor(sr8 / 70);
+      const fS = Math.max(0, Math.floor((startSec * SR) / HOP));
+      const fE = Math.min(rms.length - 1, Math.ceil((endSec * SR) / HOP));
+      const rmsFloor = Math.max(1e-4, 0.045 * maxRms);
+      const vals = [];
+      const evenStart = fS % 2 === 0 ? fS : fS + 1;
+      for (let f = evenStart; f <= fE; f += 2) {
+        if (rms[f] <= rmsFloor) continue;
+        if (framePitches[f] === 0) {
+          const pos8 = Math.floor((f * HOP + 512) / 2) - Math.floor(win8 / 2);
+          const hz = yinPitchFrame(sig8, pos8, win8, sr8, minLag8, maxLag8);
+          framePitches[f] = hz > 0 ? hz : -1;
+        }
+        if (framePitches[f] > 0) vals.push(framePitches[f]);
+      }
+      return vals;
+    }
+
+    function getSegMedianPitch(startSamp, endSamp) {
+      if (!cachedAudio) return 0;
+      ensureLocalPitches(startSamp / SR, endSamp / SR);
+      const fs = Math.max(0, Math.floor(startSamp / HOP));
+      const fe = Math.min(cachedAudio.rms.length - 1, Math.floor(endSamp / HOP));
+      const vals = [];
+      for (let f = fs; f <= fe; f++) if (cachedAudio.framePitches[f] > 0) vals.push(cachedAudio.framePitches[f]);
+      return vals.length >= 3 ? round1(median(vals)) : 0;
+    }
+
+    async function ensureAudioForTuning() {
+      if (cachedAudio) return cachedAudio;
+      if (localAudioFile) {
+        const buf = await localAudioFile.arrayBuffer();
+        return decodeAndCacheAudio(buf, localAudioFile.name);
+      }
+      const target = currentReport?.surah_file || el("surahSelect").value;
+      if (!target) throw new Error("لا يوجد ملف صوتي محدد.");
+      const clean = String(target).replace(/^.*[\\/]/, "");
+      if (audioSourceMode === "local_dir" && localDirFilesMap.has(clean)) {
+        const fObj = localDirFilesMap.get(clean);
+        const buf = await fObj.arrayBuffer();
+        return decodeAndCacheAudio(buf, clean);
+      }
+      const url = resolveActiveAudioUrl(target);
+      setStatus(`جاري تحميل صوت <bdi>${escapeHtml(target)}</bdi> للضبط التلقائي...`);
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const buf = await res.arrayBuffer();
+      if (!audioPlayer.src) setAudioSource(url, target);
+      return decodeAndCacheAudio(buf, target);
+    }
+
+    async function analyzeArrayBuffer(arrayBuffer, fileName) {
+      const topDb = Number(el("topDbRange").value) || 24;
+      const maxNormalDur = Number(el("maxDurInput").value) || 22;
+      const mergeTurns = el("mergeTurnsChk").checked;
+
+      const audio = await decodeAndCacheAudio(arrayBuffer, fileName);
+      const { sig16, sig8, rms, maxRms, framePitches } = audio;
+
+      const silenceThresh = maxRms * Math.pow(10, -topDb / 20);
+      const rmsThresh = Math.max(1e-4, 0.08 * maxRms);
+
+      const rawFrames = [];
+      let inSpeech = false, sF = 0;
+      for (let f = 0; f < rms.length; f++) {
+        if (rms[f] >= silenceThresh && !inSpeech) { inSpeech = true; sF = f; }
+        else if (rms[f] < silenceThresh && inSpeech) {
+          inSpeech = false;
+          if (((f - sF) * HOP + FRAME) / SR >= 0.4) rawFrames.push([sF, f - 1]);
+        }
+      }
+      if (inSpeech && ((rms.length - sF) * HOP) / SR >= 0.4) rawFrames.push([sF, rms.length - 1]);
+      if (!rawFrames.length) throw new Error("لم يتم اكتشاف أي مقاطع واضحة عند حساسية الصمت الحالية.");
+
+      setStatus("جاري حساب تردد الصوت (YIN) وفصل المعلم عن الطفل...");
+      await new Promise((r) => setTimeout(r, 15));
+
+      const sr8 = 8000, win8 = 256, minLag8 = Math.floor(sr8 / 520), maxLag8 = Math.floor(sr8 / 70);
+      const sampledVoiced = [];
+      for (const [fs, fe] of rawFrames) {
+        const startEven = fs % 2 === 0 ? fs : fs + 1;
+        for (let f = startEven; f <= fe; f += 2) {
+          if (rms[f] <= rmsThresh) continue;
+          const pos8 = Math.floor((f * HOP + 512) / 2) - Math.floor(win8 / 2);
+          const hz = yinPitchFrame(sig8, pos8, win8, sr8, minLag8, maxLag8);
+          framePitches[f] = hz > 0 ? hz : -1;
+          if (hz > 0) sampledVoiced.push(hz);
+        }
+      }
+
+      const { threshold, cLow, cHigh, isTwoSpeakers } = estimateKMeansThreshold(sampledVoiced);
+      audio.globalThreshold = threshold;
+      audio.globalLow = cLow;
+      audio.globalHigh = cHigh;
+
+      let refined = [];
+      for (const [fs, fe] of rawFrames) {
+        if (isTwoSpeakers) {
+          const pieces = splitByPitchTransitions(fs, fe, framePitches, rms, threshold, sig16.length, MIN_SEG_SEC);
+          for (const [ps, pe] of pieces) if ((pe - ps) / SR >= MIN_SEG_SEC) refined.push([ps, pe]);
         } else {
-            // تصنيف مركّب: 60% تردد + 40% طيف مركزي
-            const pitches = validPitches.map(f => f.pitch).sort((a, b) => a - b);
-            const medPitch = pitches[Math.floor(pitches.length / 2)];
-            const centroids = features.map(f => f.centroid).filter(c => c > 0).sort((a, b) => a - b);
-            const medCentroid = centroids.length > 0 ? centroids[Math.floor(centroids.length / 2)] : 0;
-
-            features.forEach(f => {
-                let score = 0;
-                if (f.pitch > 0) score += (f.pitch > medPitch ? 1 : -1) * 0.6;
-                if (f.centroid > 0 && medCentroid > 0) score += (f.centroid > medCentroid ? 1 : -1) * 0.4;
-                f.seg.speaker = score > 0 ? 'child' : 'teacher';
-            });
+          const ps = fs * HOP, pe = Math.min(sig16.length, fe * HOP + FRAME);
+          if ((pe - ps) / SR >= MIN_SEG_SEC) refined.push([ps, pe]);
         }
-    } else {
-        // === تحليل الطاقة + الطيف المركزي ===
-        const energies = features.map(f => f.energy).sort((a, b) => a - b);
-        const medE = energies[Math.floor(energies.length / 2)];
-        const centroids = features.map(f => f.centroid).filter(c => c > 0).sort((a, b) => a - b);
-        const medCentroid = centroids.length > 0 ? centroids[Math.floor(centroids.length / 2)] : 0;
+      }
 
-        features.forEach(f => {
-            let score = 0;
-            score += (f.energy >= medE ? 1 : -1) * 0.5;
-            if (f.centroid > 0 && medCentroid > 0) score += (f.centroid > medCentroid ? 1 : -1) * 0.3;
-            score += (f.zcr > 0.1 ? 1 : -1) * 0.2;
-            f.seg.speaker = score > 0 ? 'teacher' : 'child';
-        });
-    }
+      const classified = [];
+      for (const [s, e] of refined) {
+        const p = getSegMedianPitch(s, e);
+        const role = isTwoSpeakers ? (p >= threshold && p > 0 ? "C" : "T") : "T";
+        const prev = classified[classified.length - 1];
+        if (prev && prev.role === role && (s - prev.e) / SR < 0.35) {
+          prev.e = e;
+          prev.pitch = getSegMedianPitch(prev.s, prev.e);
+        } else classified.push({ s, e, role, pitch: p });
+      }
 
-    // === تصحيحات ما بعد التصنيف ===
-    // 1. أول مقطعين = بسملة (معلم ثم طفل)
-    if (speech.length > 0) speech[0].speaker = 'bismillah_teacher';
-    if (speech.length > 1) speech[1].speaker = 'bismillah_child';
-
-    // 2. تجنب 3 مقاطع متتالية لنفس المتحدث (بعد البسملتين)
-    for (let i = 2; i < speech.length - 1; i++) {
-        if (speech[i - 1].speaker === speech[i].speaker && speech[i].speaker === speech[i + 1]?.speaker) {
-            speech[i].speaker = speech[i].speaker === 'teacher' ? 'child' : 'teacher';
-        }
-    }
-
-    // 3. التحقق من أن هناك على الأقل مقطع واحد لكل متحدث
-    const hasTeacher = speech.some(s => s.speaker === 'teacher');
-    const hasChild = speech.some(s => s.speaker === 'child');
-    if (!hasTeacher || !hasChild) {
-        // فشل التحليل → رجوع للتبادل
-        speech.forEach((s, i) => {
-            if (i === 0) s.speaker = 'bismillah_teacher';
-            else if (i === 1) s.speaker = 'bismillah_child';
-            else s.speaker = (i % 2 === 0) ? 'teacher' : 'child';
-        });
-    }
-}
-
-// تقدير التردد الأساسي (Pitch) باستخدام Autocorrelation مُحسّن
-function estimatePitch(block, sr) {
-    const n = block.length;
-    const minLag = Math.floor(sr / 600); // 600 Hz
-    const maxLag = Math.min(Math.floor(sr / 60), n - 1); // 60 Hz
-    if (maxLag <= minLag) return 0;
-
-    // تطبيق نافذة هانينغ لتقليل التسرب الطيفي
-    const windowed = new Float32Array(n);
-    for (let i = 0; i < n; i++) {
-        windowed[i] = block[i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / (n - 1)));
-    }
-
-    // Autocorrelation مع NSDF (Normalized Square Difference Function)
-    let bestLag = minLag, bestCorr = -1;
-    for (let lag = minLag; lag <= maxLag; lag++) {
-        let corr = 0, norm1 = 0, norm2 = 0;
-        for (let i = 0; i < n - lag; i++) {
-            corr += windowed[i] * windowed[i + lag];
-            norm1 += windowed[i] * windowed[i];
-            norm2 += windowed[i + lag] * windowed[i + lag];
-        }
-        const denom = Math.sqrt(norm1 * norm2);
-        if (denom > 0) corr /= denom;
-        if (corr > bestCorr) { bestCorr = corr; bestLag = lag; }
-    }
-
-    // تحسين دقة التردد بالتقريب القطعي (parabolic interpolation)
-    if (bestLag > minLag && bestLag < maxLag) {
-        const getPeakCorr = (lag) => {
-            let c = 0, n1 = 0, n2 = 0;
-            for (let i = 0; i < n - lag; i++) {
-                c += windowed[i] * windowed[i + lag];
-                n1 += windowed[i] * windowed[i];
-                n2 += windowed[i + lag] * windowed[i + lag];
-            }
-            return Math.sqrt(n1 * n2) > 0 ? c / Math.sqrt(n1 * n2) : 0;
+      const pad = Math.floor(0.1 * SR);
+      let tCount = 0, cCount = 0;
+      const segs = classified.map((seg, i) => {
+        const prevE = i > 0 ? classified[i - 1].e : 0;
+        const nextS = i + 1 < classified.length ? classified[i + 1].s : sig16.length;
+        const safeS = Math.max(seg.s - pad, i > 0 ? Math.floor((prevE + seg.s) / 2) : 0);
+        const safeE = Math.min(seg.e + pad, i + 1 < classified.length ? Math.floor((seg.e + nextS) / 2) : sig16.length);
+        let name;
+        if (seg.role === "T") { tCount++; name = `teacher_${String(tCount).padStart(2, "0")}.wav`; }
+        else { cCount++; name = `child_${String(cCount).padStart(2, "0")}.wav`; }
+        return {
+          role: seg.role,
+          name,
+          start_sec: round2(safeS / SR),
+          end_sec: round2(safeE / SR),
+          duration_sec: round2((safeE - safeS) / SR),
+          pitch_hz: round1(seg.pitch),
+          text: "",
+          error: null,
         };
-        const y0 = getPeakCorr(bestLag - 1);
-        const y1 = bestCorr;
-        const y2 = getPeakCorr(bestLag + 1);
-        const denom = 2 * (2 * y1 - y0 - y2);
-        if (Math.abs(denom) > 1e-10) {
-            const refinedLag = bestLag + (y0 - y2) / denom;
-            return bestCorr > 0.35 ? sr / refinedLag : 0;
+      });
+
+      const report = {
+        source: audioSourceMode,
+        surah_file: fileName,
+        mode: isTwoSpeakers ? "teacher_child" : "single_speaker",
+        threshold_hz: round1(threshold),
+        pitch_low_hz: round1(cLow),
+        pitch_high_hz: round1(cHigh),
+        pitch_gap_hz: round1(cHigh - cLow),
+        teacher_clips: tCount,
+        child_clips: cCount,
+        pairs: [],
+        single_segments: [],
+        unmatched: [],
+        tuning_log: [],
+        summary: {},
+      };
+
+      if (!isTwoSpeakers) {
+        report.single_segments = segs.map((s) => {
+          const reasons = [];
+          if (s.duration_sec > maxNormalDur) reasons.push(`مقطع طويل (${s.duration_sec}ث)`);
+          return { ...s, needs_review: reasons.length > 0, reasons, adjusted: false };
+        });
+      } else {
+        const mergeGroup = (grp) => {
+          if (grp.length === 1) return grp[0];
+          const validP = grp.map((g) => g.pitch_hz).filter((p) => p > 0);
+          return {
+            role: grp[0].role,
+            name: `${grp[0].name}..${grp[grp.length - 1].name}`,
+            start_sec: grp[0].start_sec,
+            end_sec: grp[grp.length - 1].end_sec,
+            duration_sec: round2(grp[grp.length - 1].end_sec - grp[0].start_sec),
+            pitch_hz: validP.length ? round1(median(validP)) : 0,
+            text: "",
+            error: null,
+          };
+        };
+
+        let k = 0, idx = 0;
+        while (k < segs.length) {
+          if (mergeTurns) {
+            if (segs[k].role !== "T") { report.unmatched.push(segs[k]); k++; continue; }
+            const tGrp = [];
+            while (k < segs.length && segs[k].role === "T") tGrp.push(segs[k++]);
+            const cGrp = [];
+            while (k < segs.length && segs[k].role === "C") cGrp.push(segs[k++]);
+            if (tGrp.length && cGrp.length) {
+              idx++;
+              report.pairs.push(buildBrowserPair(idx, mergeGroup(tGrp), mergeGroup(cGrp), threshold, maxNormalDur));
+            } else report.unmatched.push(...tGrp);
+          } else {
+            if (segs[k].role === "T" && k + 1 < segs.length && segs[k + 1].role === "C") {
+              idx++;
+              report.pairs.push(buildBrowserPair(idx, segs[k], segs[k + 1], threshold, maxNormalDur));
+              k += 2;
+            } else { report.unmatched.push(segs[k]); k++; }
+          }
         }
+      }
+
+      openTunerIds.clear();
+      tunerDrafts.clear();
+      currentReport = report;
+      currentFilter = "all";
+      recomputeSummary(currentReport);
+      renderReport(currentReport);
+      setStatus(`تم تحليل <bdi>${escapeHtml(fileName)}</bdi> بنجاح — اضغط <strong>ضبط وتحسين</strong> داخل أي آية غير دقيقة لاستبدالها في مكانها.`, "ok");
     }
 
-    return bestCorr > 0.35 ? sr / bestLag : 0;
-}
+    function buildBrowserPair(idx, t, c, threshold, maxNormalDur) {
+      const durRatio = Math.max(t.duration_sec, c.duration_sec) > 0
+        ? (Math.min(t.duration_sec, c.duration_sec) / Math.max(t.duration_sec, c.duration_sec)) * 100
+        : 0;
+      const reasons = [];
+      if (durRatio < 78) reasons.push(`فرق واضح في المدة (${durRatio.toFixed(1)}%)`);
+      if (t.pitch_hz === 0 || Math.abs(t.pitch_hz - threshold) < 20) reasons.push(`تردد المعلم قريب من الحد الفاصل (${t.pitch_hz}Hz)`);
+      if (c.pitch_hz === 0 || Math.abs(c.pitch_hz - threshold) < 20) reasons.push(`تردد الطفل قريب من الحد الفاصل (${c.pitch_hz}Hz)`);
+      if (t.duration_sec > maxNormalDur || c.duration_sec > maxNormalDur) reasons.push("مقطع طويل — تأكد من عدم دمج آيتين");
 
-// دمج ذكي: يدمج المقاطع مع مراعاة السياق
-function mergeShort(segs) {
-    const minDur = parseFloat($('rMinSeg').value);
-    const result = [];
-    for (let i = 0; i < segs.length; i++) {
-        const s = segs[i];
-        if (s.type === 'speech' && s.duration < minDur && result.length > 0) {
-            // مقطع كلامي قصير → دمجه مع المقطع الكلامي الأقرب
-            const prev = result[result.length - 1];
-            if (prev.type === 'speech') {
-                prev.end = s.end;
-                prev.duration = prev.end - prev.start;
-                if (s.note) prev.note = prev.note ? prev.note + ' | ' + s.note : s.note;
-                continue;
-            }
-            // إذا كان السابق صمت، ابحث عن المقطع الكلامي التالي
-            const next = segs[i + 1];
-            if (next && next.type === 'speech') {
-                next.start = s.start;
-                next.duration = next.end - next.start;
-                if (s.note) next.note = next.note ? s.note + ' | ' + next.note : s.note;
-                continue;
-            }
-        }
-        // إزالة صمت قصير جداً بين مقطعين كلاميين من نفس النوع
-        if (s.type === 'silence' && s.duration < minDur * 0.5 && result.length > 0) {
-            const prev = result[result.length - 1];
-            const next = segs[i + 1];
-            if (prev.type === 'speech' && next && next.type === 'speech' && prev.speaker === next.speaker) {
-                prev.end = next.end;
-                prev.duration = prev.end - prev.start;
-                if (next.note) prev.note = prev.note ? prev.note + ' | ' + next.note : next.note;
-                i++; // تخطي المقطع التالي
-                continue;
-            }
-        }
-        result.push({ ...s });
-    }
-    return result;
-}
-
-// ======================================================================
-//  رسم الموجة الصوتية
-// ======================================================================
-function drawSegWave(){
-    const dpr=window.devicePixelRatio||1;
-    const rect=cvs.parentElement.getBoundingClientRect();
-    cvs.width=rect.width*dpr; cvs.height=rect.height*dpr;
-    cvs.style.width=rect.width+'px'; cvs.style.height=rect.height+'px';
-    cx.scale(dpr,dpr);
-
-    const W=rect.width, H=rect.height;
-    const ch=abuf.getChannelData(0), dur=abuf.duration;
-    const step=Math.ceil(ch.length/W);
-
-    cx.clearRect(0,0,W,H);
-    cx.fillStyle='rgba(5,10,24,0.95)'; cx.fillRect(0,0,W,H);
-
-    // خلفيات المقاطع
-    for(const seg of segs){
-        const x1=(seg.start/dur)*W, x2=(seg.end/dur)*W;
-        const bgCol=seg.speaker==='teacher'?'rgba(74,158,255,0.08)':seg.speaker==='child'?'rgba(52,211,153,0.08)':seg.speaker==='bismillah_teacher'?'rgba(245,158,11,0.1)':seg.speaker==='bismillah_child'?'rgba(251,146,60,0.1)':'rgba(90,106,138,0.04)';
-        cx.fillStyle=bgCol;
-        cx.fillRect(x1,0,x2-x1,H);
-        const brCol=seg.speaker==='teacher'?'rgba(74,158,255,0.2)':seg.speaker==='child'?'rgba(52,211,153,0.2)':seg.speaker==='bismillah_teacher'?'rgba(245,158,11,0.3)':seg.speaker==='bismillah_child'?'rgba(251,146,60,0.3)':'rgba(90,106,138,0.08)';
-        cx.strokeStyle=brCol;
-        cx.lineWidth=0.5;
-        cx.beginPath(); cx.moveTo(x1,0); cx.lineTo(x1,H); cx.stroke();
+      return {
+        index: idx, teacher: t, child: c,
+        text_score: null, dtw_score: null,
+        duration_score: round1(durRatio),
+        final_score: round1(durRatio),
+        diffs: [], needs_review: reasons.length > 0, reasons, adjusted: false,
+      };
     }
 
-    // خط الوسط
-    cx.strokeStyle='rgba(255,255,255,0.03)';cx.lineWidth=1;
-    cx.beginPath();cx.moveTo(0,H/2);cx.lineTo(W,H/2);cx.stroke();
-
-    // الموجة
-    for(let i=0;i<W;i++){
-        let mn=1,mx=-1;
-        for(let j=0;j<step;j++){
-            const idx=i*step+j;
-            if(idx<ch.length){if(ch[idx]<mn)mn=ch[idx];if(ch[idx]>mx)mx=ch[idx];}
-        }
-        const t=(i/W)*dur;
-        const seg=segs.find(s=>t>=s.start&&t<s.end);
-        cx.fillStyle=seg?.speaker==='teacher'?'rgba(74,158,255,0.65)':seg?.speaker==='child'?'rgba(52,211,153,0.65)':seg?.speaker==='bismillah_teacher'?'rgba(245,158,11,0.6)':seg?.speaker==='bismillah_child'?'rgba(251,146,60,0.6)':'rgba(90,106,138,0.25)';
-        const y=(1+mn)*H/2, h=Math.max(1,(mx-mn)*H/2);
-        cx.fillRect(i,y,1,h);
-    }
-
-    // علامات الوقت
-    cx.fillStyle='rgba(255,255,255,0.25)';cx.font='9px monospace';cx.textAlign='center';
-    const intv=dur>300?60:dur>60?10:5;
-    for(let t=intv;t<dur;t+=intv){
-        const x=(t/dur)*W;
-        cx.fillText(fmt(t),x,H-4);
-    }
-}
-
-// ======================================================================
-//  عرض المقاطع والإحصائيات
-// ======================================================================
-function segClass(s){ return s.speaker==='teacher'?'t':s.speaker==='child'?'c':s.speaker==='bismillah_teacher'?'b':s.speaker==='bismillah_child'?'bc':'s'; }
-function segLabel(s){ return s.speaker==='teacher'?'🎓 معلم':s.speaker==='child'?'👶 طفل':s.speaker==='bismillah_teacher'?'📖 بسملة المعلم':s.speaker==='bismillah_child'?'📖 بسملة الطفل':'⏸ صمت'; }
-
-function renderSegs(){
-    $('segList').innerHTML=segs.map((s,i)=>`
-        <div class="segRow ${segClass(s)}">
-            <span class="segN">#${i+1}</span>
-            <span class="segT ${segClass(s)}" onclick="togType(${i})" title="انقر لتغيير النوع">
-                ${segLabel(s)}
-            </span>
-            <div class="segW"><canvas id="sc${i}"></canvas></div>
-            <span class="segTime">${fmt(s.start)} → ${fmt(s.end)}</span>
-            <span class="segDur">${s.duration.toFixed(1)}ث</span>
-            <button class="segPlay" onclick="playSeg(${i})">▶</button>
-            <button class="segResplit" onclick="resplitSeg(${i})" title="إعادة تقسيم هذا المقطع">🔄</button>
-            <button class="segNote ${s.note?'has':''}" onclick="openNote(${i})" title="${s.note||'إضافة ملاحظة'}">📝</button>
-            <button class="segDel" onclick="delSeg(${i})" title="حذف المقطع">✕</button>
-        </div>
-        ${s.note?`<div style="grid-column:1/-1;padding:0 14px 8px;"><div class="noteBadge">📌 ${s.note} <span class="nb-del" onclick="clearNote(${i})">✕</span></div></div>`:''}
-    `).join('');
-
-    // رسم الموجات المصغرة
-    requestAnimationFrame(()=>segs.forEach((s,i)=>drawMini(i,s)));
-}
-
-function drawMini(i,seg){
-    const c=document.getElementById('sc'+i);
-    if(!c||!abuf)return;
-    const p=c.parentElement;
-    const dpr=window.devicePixelRatio||1;
-    c.width=p.offsetWidth*dpr; c.height=36*dpr;
-    c.style.width=p.offsetWidth+'px'; c.style.height='36px';
-    const x=c.getContext('2d'); x.scale(dpr,dpr);
-
-    const W=p.offsetWidth, H=36;
-    const ch=abuf.getChannelData(0);
-    const s0=Math.floor(seg.start*abuf.sampleRate), s1=Math.floor(seg.end*abuf.sampleRate);
-    const len=s1-s0, step=Math.max(1,Math.ceil(len/W));
-    const col=seg.speaker==='teacher'?'rgba(74,158,255,0.55)':seg.speaker==='child'?'rgba(52,211,153,0.55)':seg.speaker==='bismillah_teacher'?'rgba(245,158,11,0.55)':seg.speaker==='bismillah_child'?'rgba(251,146,60,0.55)':'rgba(90,106,138,0.25)';
-
-    x.fillStyle=col;
-    for(let i=0;i<W;i++){
-        let mn=1,mx=-1;
-        for(let j=0;j<step;j++){
-            const idx=s0+i*step+j;
-            if(idx<ch.length){if(ch[idx]<mn)mn=ch[idx];if(ch[idx]>mx)mx=ch[idx];}
-        }
-        const y=(1+mn)*H/2, h=Math.max(1,(mx-mn)*H/2);
-        x.fillRect(i,y,1,h);
-    }
-}
-
-function renderStats(){
-    const bt=segs.filter(s=>s.speaker==='bismillah_teacher'), bc=segs.filter(s=>s.speaker==='bismillah_child'), ts=segs.filter(s=>s.speaker==='teacher'), cs=segs.filter(s=>s.speaker==='child'), ss=segs.filter(s=>s.type==='silence');
-    const btd=bt.reduce((a,s)=>a+s.duration,0), bcd=bc.reduce((a,s)=>a+s.duration,0), td=ts.reduce((a,s)=>a+s.duration,0), cd=cs.reduce((a,s)=>a+s.duration,0), sd=ss.reduce((a,s)=>a+s.duration,0);
-    $('stGrid').innerHTML=`
-        <div class="stat"><div class="si">📊</div><div class="sv">${segs.length}</div><div class="sl">إجمالي المقاطع</div></div>
-        <div class="stat"><div class="si">📖</div><div class="sv">${bt.length}</div><div class="sl">بسملة المعلم (${fmt(btd)})</div></div>
-        <div class="stat"><div class="si">📖</div><div class="sv">${bc.length}</div><div class="sl">بسملة الطفل (${fmt(bcd)})</div></div>
-        <div class="stat"><div class="si">🎓</div><div class="sv">${ts.length}</div><div class="sl">المعلم (${fmt(td)})</div></div>
-        <div class="stat"><div class="si">👶</div><div class="sv">${cs.length}</div><div class="sl">الطفل (${fmt(cd)})</div></div>
-        <div class="stat"><div class="si">⏸</div><div class="sv">${ss.length}</div><div class="sl">صمت (${fmt(sd)})</div></div>
-        <div class="stat"><div class="si">⏱</div><div class="sv">${fmt(abuf?.duration||0)}</div><div class="sl">المدة الإجمالية</div></div>
-    `;
-}
-
-function togType(i){
-    if(segs[i].type==='silence')return;
-    const cycle=['bismillah_teacher','bismillah_child','teacher','child'];
-    const cur=cycle.indexOf(segs[i].speaker);
-    segs[i].speaker=cycle[(cur+1)%cycle.length];
-    renderSegs(); drawSegWave(); renderStats();
-}
-
-function delSeg(i){
-    segs.splice(i,1);
-    renderSegs(); drawSegWave(); renderStats();
-    toast('🗑️ تم حذف المقطع');
-}
-
-// ======================================================================
-//  إعادة تقسيم مقطع واحد بإعدادات أدق
-// ======================================================================
-function resplitSeg(idx) {
-    if (!abuf || idx < 0 || idx >= segs.length) return;
-    const seg = segs[idx];
-    if (seg.type === 'silence') { toast('⏸ لا يمكن تقسيم مقطع صمت'); return; }
-    if (seg.duration < 0.5) { toast('⚠️ المقطع قصير جداً للتقسيم'); return; }
-
-    const data = abuf.getChannelData(0);
-    const sr = abuf.sampleRate;
-    const s0 = Math.floor(seg.start * sr);
-    const s1 = Math.min(Math.floor(seg.end * sr), data.length);
-
-    // إعدادات أدق: عتبة أقل بـ50%، صمت أقصر بـ40%، مقطع أقصر بـ50%
-    const origThDB = parseFloat($('rThresh').value);
-    const origMinSil = parseFloat($('rMinSil').value);
-    const origMinSeg = parseFloat($('rMinSeg').value);
-
-    const tighterThDB = origThDB - 5; // أكثر حساسية
-    const tighterMinSil = Math.max(0.15, origMinSil * 0.6);
-    const tighterMinSeg = Math.max(0.2, origMinSeg * 0.5);
-    const thresh = Math.pow(10, tighterThDB / 20);
-
-    // تحليل طاقة عالي الدقة للمقطع فقط
-    const winSize = Math.floor(sr * 0.015); // 15ms
-    const hop = Math.floor(sr * 0.004);     // 4ms
-    const rawRms = [];
-    const frameTimes = [];
-    for (let i = s0; i < s1 - winSize; i += hop) {
-        let sum = 0;
-        for (let j = 0; j < winSize; j++) sum += data[i + j] * data[i + j];
-        rawRms.push(Math.sqrt(sum / winSize));
-        frameTimes.push(i / sr);
-    }
-    if (rawRms.length < 10) { toast('⚠️ المقطع قصير جداً'); return; }
-
-    // تنعيم غاوسي
-    const smooth = gaussianSmooth(rawRms, 5);
-
-    // كشف الصمت بهيستيريا
-    const thHigh = thresh * 1.15;
-    const thLow = thresh * 0.7;
-    let inSpeech = smooth[0] >= thHigh;
-    const regions = [];
-    let rStart = 0;
-
-    for (let i = 1; i < smooth.length; i++) {
-        if (inSpeech) {
-            if (smooth[i] < thLow) {
-                let sustained = true;
-                for (let k = 1; k < Math.min(6, smooth.length - i); k++) {
-                    if (smooth[i + k] >= thHigh) { sustained = false; break; }
-                }
-                if (sustained) {
-                    regions.push({ type: 'speech', si: rStart, ei: i });
-                    rStart = i;
-                    inSpeech = false;
-                }
-            }
-        } else {
-            if (smooth[i] >= thHigh) {
-                regions.push({ type: 'silence', si: rStart, ei: i });
-                rStart = i;
-                inSpeech = true;
-            }
-        }
-    }
-    regions.push({ type: inSpeech ? 'speech' : 'silence', si: rStart, ei: smooth.length - 1 });
-
-    // حساب الأوقات
-    regions.forEach(r => {
-        r.start = frameTimes[r.si];
-        r.end = frameTimes[r.ei];
-        r.duration = r.end - r.start;
-    });
-
-    // دمج صمت قصير
-    const merged = [];
-    for (const r of regions) {
-        if (r.type === 'silence' && r.duration < tighterMinSil) {
-            if (merged.length > 0 && merged[merged.length - 1].type === 'speech') {
-                merged[merged.length - 1].end = r.end;
-                merged[merged.length - 1].duration = merged[merged.length - 1].end - merged[merged.length - 1].start;
-            } else {
-                merged.push({ ...r, type: 'speech' });
-            }
-        } else {
-            if (r.type === 'speech' && merged.length > 0 && merged[merged.length - 1].type === 'speech') {
-                merged[merged.length - 1].end = r.end;
-                merged[merged.length - 1].duration = merged[merged.length - 1].end - merged[merged.length - 1].start;
-            } else {
-                merged.push({ ...r });
-            }
-        }
-    }
-
-    // بناء المقاطع الجديدة
-    const newSegs = [];
-    for (const r of merged) {
-        if (r.duration < 0.05) continue;
-        if (r.type === 'speech' && r.duration >= tighterMinSeg) {
-            newSegs.push({ start: r.start, end: r.end, duration: r.duration, type: 'speech', speaker: seg.speaker, note: '' });
-        } else if (r.type === 'silence' && r.duration >= tighterMinSil * 1.2) {
-            newSegs.push({ start: r.start, end: r.end, duration: r.duration, type: 'silence', speaker: 'silence', note: '' });
-        } else if (r.type === 'speech') {
-            // قصير → دمجه مع السابق
-            if (newSegs.length > 0 && newSegs[newSegs.length - 1].type === 'speech') {
-                newSegs[newSegs.length - 1].end = r.end;
-                newSegs[newSegs.length - 1].duration = newSegs[newSegs.length - 1].end - newSegs[newSegs.length - 1].start;
-            }
-        }
-    }
-
-    if (newSegs.length <= 1) {
-        toast('🔍 لم يُعثر على تقسيمات إضافية في هذا المقطع');
+    function recomputeSummary(report) {
+      if (!report) return;
+      const avg = (a) => (a.length ? round1(a.reduce((x, y) => x + y, 0) / a.length) : null);
+      if (report.mode === "single_speaker") {
+        const segs = report.single_segments || [];
+        report.teacher_clips = segs.length;
+        report.child_clips = 0;
+        report.summary = {
+          total_clips: segs.length,
+          flagged_for_review: segs.filter((s) => s.needs_review).length,
+          adjusted_pairs: segs.filter((s) => s.adjusted).length,
+        };
         return;
+      }
+      const pairs = report.pairs || [];
+      const unmatched = report.unmatched || [];
+      const flagged = pairs.filter((p) => p.needs_review).length;
+      const adjusted = pairs.filter((p) => p.adjusted).length;
+      const tScores = pairs.map((p) => p.text_score).filter((v) => v !== null && v !== undefined);
+      const dScores = pairs.map((p) => p.dtw_score).filter((v) => v !== null && v !== undefined);
+      const durScores = pairs.map((p) => p.duration_score).filter((v) => v !== null && v !== undefined);
+      const fScores = pairs.map((p) => p.final_score).filter((v) => v !== null && v !== undefined);
+
+      report.teacher_clips = pairs.length + unmatched.filter((u) => u.role === "T" || u.role === "معلم").length;
+      report.child_clips = pairs.length + unmatched.filter((u) => u.role === "C" || u.role === "طفل").length;
+      report.summary = {
+        total_pairs: pairs.length,
+        trusted_pairs: pairs.length - flagged,
+        flagged_pairs: flagged,
+        adjusted_pairs: adjusted,
+        unmatched_clips: unmatched.length,
+        avg_text_score: avg(tScores),
+        avg_dtw_score: avg(dScores),
+        avg_duration_score: avg(durScores),
+        avg_final_score: avg(fScores),
+      };
     }
 
-    // تصنيف المتحدثين للمقاطع الجديدة بالتبادل مع الحفاظ على السياق
-    const speechSegs = newSegs.filter(s => s.type === 'speech');
-    const prevSpeaker = idx > 0 ? segs[idx - 1].speaker : null;
-    let startAs = seg.speaker;
-    if (prevSpeaker === 'teacher') startAs = 'child';
-    else if (prevSpeaker === 'child') startAs = 'teacher';
-    else if (prevSpeaker === 'bismillah') startAs = 'teacher';
+    // --- الضبط التلقائي للآية ---
+    function scorePairCandidate(t, c, origT, origC, thr) {
+      const durMax = Math.max(t.duration_sec, c.duration_sec);
+      if (durMax <= 0 || t.duration_sec < 0.7 || c.duration_sec < 0.7) return -1;
+      const durRatio = Math.min(t.duration_sec, c.duration_sec) / durMax;
 
-    speechSegs.forEach((s, i) => {
-        if (i === 0) s.speaker = startAs;
-        else s.speaker = speechSegs[i - 1].speaker === 'teacher' ? 'child' : 'teacher';
+      let pitchScore = 0.25;
+      if (t.pitch_hz > 0 && c.pitch_hz > 0 && c.pitch_hz > t.pitch_hz + 15) {
+        const tMargin = clampNum((thr - t.pitch_hz) / 45, 0, 1);
+        const cMargin = clampNum((c.pitch_hz - thr) / 45, 0, 1);
+        const ratio = c.pitch_hz / Math.max(t.pitch_hz, 1);
+        const ratioScore = (ratio >= 1.35 && ratio <= 2.7) ? 1 : Math.max(0, 1 - Math.abs(ratio - 1.9) * 0.55);
+        pitchScore = 0.35 * tMargin + 0.35 * cMargin + 0.30 * ratioScore;
+      }
+
+      const origSpan = Math.max(1.2, origT.duration_sec + origC.duration_sec);
+      const cov = (t.duration_sec + c.duration_sec) / origSpan;
+      const covScore = (cov >= 0.72 && cov <= 1.28) ? 1 : Math.max(0, 1 - (cov < 0.72 ? (0.72 - cov) * 2.1 : (cov - 1.28) * 1.4));
+
+      const oStart = Math.min(origT.start_sec, origC.start_sec), oEnd = Math.max(origT.end_sec, origC.end_sec);
+      const nStart = Math.min(t.start_sec, c.start_sec), nEnd = Math.max(t.end_sec, c.end_sec);
+      const inter = Math.max(0, Math.min(oEnd, nEnd) - Math.max(oStart, nStart));
+      const union = Math.max(0.5, Math.max(oEnd, nEnd) - Math.min(oStart, nStart));
+      return round1(100 * (0.40 * durRatio + 0.25 * pitchScore + 0.20 * covScore + 0.15 * (inter / union)));
+    }
+
+    function runLocalSplit(winStartSec, winEndSec, topDb, thresholdHz, refRms, minSegSec = 0.55) {
+      const { sig16, rms, framePitches } = cachedAudio;
+      const fWinS = Math.max(0, Math.floor((winStartSec * SR) / HOP));
+      const fWinE = Math.min(rms.length - 1, Math.ceil((winEndSec * SR) / HOP));
+      const silenceThresh = refRms * Math.pow(10, -topDb / 20);
+      ensureLocalPitches(winStartSec, winEndSec);
+
+      const rawFrames = [];
+      let inSp = false, sF = fWinS;
+      for (let f = fWinS; f <= fWinE; f++) {
+        if (rms[f] >= silenceThresh && !inSp) { inSp = true; sF = f; }
+        else if (rms[f] < silenceThresh && inSp) {
+          inSp = false;
+          if (((f - sF) * HOP + FRAME) / SR >= 0.35) rawFrames.push([sF, f - 1]);
+        }
+      }
+      if (inSp && ((fWinE - sF) * HOP + FRAME) / SR >= 0.35) rawFrames.push([sF, fWinE]);
+      if (!rawFrames.length) return [];
+
+      const refined = [];
+      for (const [fs, fe] of rawFrames) {
+        const pieces = splitByPitchTransitions(fs, fe, framePitches, rms, thresholdHz, sig16.length, minSegSec);
+        for (const [ps, pe] of pieces) if ((pe - ps) / SR >= minSegSec) refined.push([ps, pe]);
+      }
+
+      const classified = [];
+      for (const [s, e] of refined) {
+        const p = getSegMedianPitch(s, e);
+        const role = (p >= thresholdHz && p > 0) ? "C" : "T";
+        const prev = classified[classified.length - 1];
+        if (prev && prev.role === role && (s - prev.e) / SR < 0.45) {
+          prev.e = e;
+          prev.pitch = getSegMedianPitch(prev.s, prev.e);
+        } else classified.push({ s, e, role, pitch: p });
+      }
+
+      const pad = Math.floor(0.08 * SR);
+      const minSamp = Math.floor(winStartSec * SR);
+      const maxSamp = Math.min(sig16.length, Math.ceil(winEndSec * SR));
+      const segs = classified.map((seg, i) => {
+        const prevE = i > 0 ? classified[i - 1].e : minSamp;
+        const nextS = i + 1 < classified.length ? classified[i + 1].s : maxSamp;
+        const safeS = Math.max(minSamp, seg.s - pad, i > 0 ? Math.floor((prevE + seg.s) / 2) : minSamp);
+        const safeE = Math.min(maxSamp, seg.e + pad, i + 1 < classified.length ? Math.floor((seg.e + nextS) / 2) : maxSamp);
+        return {
+          role: seg.role,
+          start_sec: round2(safeS / SR),
+          end_sec: round2(safeE / SR),
+          duration_sec: round2((safeE - safeS) / SR),
+          pitch_hz: round1(seg.pitch),
+        };
+      });
+
+      const pairs = [];
+      let k = 0;
+      while (k < segs.length) {
+        if (segs[k].role !== "T") { k++; continue; }
+        const tGrp = [];
+        while (k < segs.length && segs[k].role === "T") tGrp.push(segs[k++]);
+        const cGrp = [];
+        while (k < segs.length && segs[k].role === "C") cGrp.push(segs[k++]);
+        if (tGrp.length && cGrp.length) {
+          const tP = tGrp.map((g) => g.pitch_hz).filter((v) => v > 0);
+          const cP = cGrp.map((g) => g.pitch_hz).filter((v) => v > 0);
+          pairs.push({
+            teacher: {
+              start_sec: tGrp[0].start_sec, end_sec: tGrp[tGrp.length - 1].end_sec,
+              duration_sec: round2(tGrp[tGrp.length - 1].end_sec - tGrp[0].start_sec),
+              pitch_hz: tP.length ? round1(median(tP)) : 0,
+            },
+            child: {
+              start_sec: cGrp[0].start_sec, end_sec: cGrp[cGrp.length - 1].end_sec,
+              duration_sec: round2(cGrp[cGrp.length - 1].end_sec - cGrp[0].start_sec),
+              pitch_hz: cP.length ? round1(median(cP)) : 0,
+            },
+          });
+        }
+      }
+      return pairs;
+    }
+
+    function autoTunePairCandidates(pair, marginSec) {
+      const origT = pair.teacher, origC = pair.child;
+      const winS = Math.max(0, Math.min(origT.start_sec, origC.start_sec) - marginSec);
+      const winE = Math.min(cachedAudio.duration, Math.max(origT.end_sec, origC.end_sec) + marginSec);
+      const localK = estimateKMeansThreshold(ensureLocalPitches(winS, winE));
+
+      const baseThr = Number(currentReport?.threshold_hz || cachedAudio.globalThreshold || 240);
+      const thrs = [];
+      for (const th of [baseThr, baseThr - 30, baseThr - 15, baseThr + 15, baseThr + 30, localK.threshold]) {
+        const clamped = round1(clampNum(th, 130, 390));
+        if (!thrs.some((x) => Math.abs(x - clamped) < 8)) thrs.push(clamped);
+      }
+
+      const topDbs = [16, 18, 20, 22, 24, 26, 28, 30, 32, 34];
+      const fS = Math.max(0, Math.floor((winS * SR) / HOP));
+      const fE = Math.min(cachedAudio.rms.length - 1, Math.ceil((winE * SR) / HOP));
+      let localMaxRms = 0;
+      for (let f = fS; f <= fE; f++) if (cachedAudio.rms[f] > localMaxRms) localMaxRms = cachedAudio.rms[f];
+      const refs = [{ label: "عام", val: cachedAudio.maxRms }];
+      if (localMaxRms > 1e-4 && localMaxRms < cachedAudio.maxRms * 0.65) refs.push({ label: "محلي", val: localMaxRms });
+
+      const origStart = Math.min(origT.start_sec, origC.start_sec), origEnd = Math.max(origT.end_sec, origC.end_sec);
+      const rawCandidates = [];
+
+      for (const ref of refs) {
+        for (const db of topDbs) {
+          for (const thr of thrs) {
+            const cands = runLocalSplit(winS, winE, db, thr, ref.val, 0.55);
+            if (!cands.length) continue;
+            let bestOv = -1, picked = null;
+            for (const cand of cands) {
+              const ov = Math.max(0, Math.min(origEnd, Math.max(cand.teacher.end_sec, cand.child.end_sec)) - Math.max(origStart, Math.min(cand.teacher.start_sec, cand.child.start_sec)));
+              if (ov > bestOv) { bestOv = ov; picked = cand; }
+            }
+            if (!picked || bestOv <= 0.2) continue;
+            const hScore = scorePairCandidate(picked.teacher, picked.child, origT, origC, thr);
+            if (hScore <= 0) continue;
+            rawCandidates.push({
+              mode: "auto", refLabel: ref.label, topDb: db, thresholdHz: thr, marginSec,
+              heuristicScore: hScore,
+              durRatio: round1((Math.min(picked.teacher.duration_sec, picked.child.duration_sec) / Math.max(picked.teacher.duration_sec, picked.child.duration_sec)) * 100),
+              teacher: picked.teacher, child: picked.child,
+            });
+          }
+        }
+      }
+
+      rawCandidates.sort((a, b) => b.heuristicScore - a.heuristicScore || b.durRatio - a.durRatio);
+      const unique = [];
+      for (const c of rawCandidates) {
+        if (!unique.some((u) =>
+          Math.abs(u.teacher.start_sec - c.teacher.start_sec) < 0.18 &&
+          Math.abs(u.teacher.end_sec - c.teacher.end_sec) < 0.18 &&
+          Math.abs(u.child.start_sec - c.child.start_sec) < 0.18 &&
+          Math.abs(u.child.end_sec - c.child.end_sec) < 0.18
+        )) unique.push(c);
+        if (unique.length >= 3) break;
+      }
+      return unique;
+    }
+
+    function getOrCreatePairDraft(pair) {
+      const key = `pair_${pair.index}`;
+      if (!tunerDrafts.has(key)) {
+        tunerDrafts.set(key, {
+          topDb: Number(el("topDbRange").value) || 24,
+          marginSec: 2.5,
+          thresholdHz: round1(Number(currentReport?.threshold_hz || cachedAudio?.globalThreshold || 240)),
+          tStart: pair.teacher.start_sec, tEnd: pair.teacher.end_sec,
+          cStart: pair.child.start_sec, cEnd: pair.child.end_sec,
+          tPitch: pair.teacher.pitch_hz, cPitch: pair.child.pitch_hz,
+          candidates: [], selectedCandIdx: -1, sourceMode: "manual", msg: "",
+        });
+      }
+      return tunerDrafts.get(key);
+    }
+
+    function applyPairDraftInPlace(pair) {
+      const key = `pair_${pair.index}`;
+      const d = tunerDrafts.get(key);
+      if (!d) return;
+      const tS = round2(Math.max(0, Number(d.tStart)));
+      const tE = round2(Math.max(tS + 0.1, Number(d.tEnd)));
+      const cS = round2(Math.max(0, Number(d.cStart)));
+      const cE = round2(Math.max(cS + 0.1, Number(d.cEnd)));
+
+      const oldSnapshot = deepClone(pair);
+      delete oldSnapshot.previous;
+      const tDur = round2(tE - tS), cDur = round2(cE - cS);
+      const durRatio = round1((Math.min(tDur, cDur) / Math.max(tDur, cDur)) * 100);
+      const oldDurRatio = pair.duration_score;
+
+      pair.previous = oldSnapshot;
+      pair.teacher = { ...pair.teacher, start_sec: tS, end_sec: tE, duration_sec: tDur, pitch_hz: cachedAudio ? (getSegMedianPitch(Math.floor(tS * SR), Math.floor(tE * SR)) || pair.teacher.pitch_hz) : pair.teacher.pitch_hz };
+      pair.child = { ...pair.child, start_sec: cS, end_sec: cE, duration_sec: cDur, pitch_hz: cachedAudio ? (getSegMedianPitch(Math.floor(cS * SR), Math.floor(cE * SR)) || pair.child.pitch_hz) : pair.child.pitch_hz };
+      pair.duration_score = durRatio;
+      pair.final_score = (pair.text_score !== null && pair.text_score !== undefined)
+        ? round1(pair.dtw_score !== null && pair.dtw_score !== undefined ? pair.text_score * 0.65 + durRatio * 0.20 + pair.dtw_score * 0.15 : pair.text_score * 0.70 + durRatio * 0.30)
+        : durRatio;
+      pair.previous_reasons = pair.reasons ? pair.reasons.slice() : [];
+      pair.reasons = [];
+      pair.needs_review = false;
+      pair.adjusted = true;
+      pair.adjusted_meta = { mode: d.sourceMode || "manual", top_db: d.topDb, threshold_hz: d.thresholdHz, old_duration_score: oldDurRatio, new_duration_score: durRatio, updated_at: new Date().toISOString() };
+
+      openTunerIds.delete(key);
+      tunerDrafts.delete(key);
+      lastUpdatedKey = key;
+      recomputeSummary(currentReport);
+      renderReport(currentReport);
+      setStatus(`تم استبدال النتيجة القديمة في <strong>مقطع ${pair.index}</strong> (توافق المدة: <bdi>${oldDurRatio ?? "—"}% ← ${durRatio}%</bdi>).`, "ok");
+    }
+
+    function undoPairInPlace(pair) {
+      if (!pair.previous) return;
+      const key = `pair_${pair.index}`;
+      const restored = deepClone(pair.previous);
+      Object.keys(pair).forEach((k) => delete pair[k]);
+      Object.assign(pair, restored);
+      tunerDrafts.delete(key);
+      lastUpdatedKey = key;
+      recomputeSummary(currentReport);
+      renderReport(currentReport);
+      setStatus(`تم التراجع وإرجاع النتيجة السابقة في <strong>مقطع ${pair.index}</strong>.`, "warn");
+    }
+
+    function parseReportTxt(rawText) {
+      const text = rawText.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n");
+      const surahMatch = text.match(/للسورة:\s*([^\s]+)/);
+      const thrMatch = text.match(/الحد الفاصل:\s*([\d.]+)\s*Hz\s*\(فرق التردد:\s*([\d.]+)\s*Hz\)/);
+      const report = {
+        source: "report_txt",
+        surah_file: surahMatch ? surahMatch[1].trim() : "",
+        mode: /الوضع:\s*صوت واحد/.test(text) ? "single_speaker" : "teacher_child",
+        threshold_hz: thrMatch ? Number(thrMatch[1]) : 0,
+        pitch_gap_hz: thrMatch ? Number(thrMatch[2]) : 0,
+        pairs: [], single_segments: [], unmatched: [], tuning_log: [], summary: {},
+      };
+      let curPair = null, inDiffs = false, inUnmatched = false;
+      const pairRe = /^\[مقطع\s+(\d+)\]\s+(موثوق|يحتاج مراجعة)\s*\|\s*([^\s(]+)\s*\(([\d.]+)-([\d.]+)ث\s*\/\s*([\d.]+)ث\s*\/\s*([\d.]+)Hz\)\s*↔\s*([^\s(]+)\s*\(([\d.]+)-([\d.]+)ث\s*\/\s*([\d.]+)ث\s*\/\s*([\d.]+)Hz\)/;
+      const unmatchedRe = /^-\s*([^\s(]+)\s*\((معلم|طفل)[،,]\s*([\d.]+)-([\d.]+)ث[،,]\s*([\d.]+)ث[،,]\s*([\d.]+)Hz\)/;
+      for (const line of text.split("\n")) {
+        const t = line.trim();
+        if (!t) continue;
+        if (t.startsWith("مقاطع منفردة")) { inUnmatched = true; curPair = null; continue; }
+        if (t.startsWith("===")) { inDiffs = false; inUnmatched = false; continue; }
+        const pm = t.match(pairRe);
+        if (pm) {
+          inDiffs = false; inUnmatched = false;
+          curPair = {
+            index: Number(pm[1]), needs_review: pm[2] === "يحتاج مراجعة",
+            teacher: { name: pm[3], start_sec: Number(pm[4]), end_sec: Number(pm[5]), duration_sec: Number(pm[6]), pitch_hz: Number(pm[7]), text: "", error: null },
+            child: { name: pm[8], start_sec: Number(pm[9]), end_sec: Number(pm[10]), duration_sec: Number(pm[11]), pitch_hz: Number(pm[12]), text: "", error: null },
+            text_score: null, dtw_score: null, duration_score: null, final_score: null, diffs: [], reasons: [], adjusted: false,
+          };
+          report.pairs.push(curPair);
+          continue;
+        }
+        if (inUnmatched) {
+          const um = t.match(unmatchedRe);
+          if (um) report.unmatched.push({ role: um[2] === "معلم" ? "T" : "C", name: um[1], start_sec: Number(um[3]), end_sec: Number(um[4]), duration_sec: Number(um[5]), pitch_hz: Number(um[6]) });
+          continue;
+        }
+        if (curPair) {
+          if (t.startsWith("المعلم :")) { curPair.teacher.text = t.slice(8).trim(); inDiffs = false; }
+          else if (t.startsWith("الطفل")) { const ic = t.indexOf(":"); if (ic !== -1) curPair.child.text = t.slice(ic + 1).trim(); inDiffs = false; }
+          else if (t.startsWith("تطابق الكلمات:")) {
+            const mt = t.match(/تطابق الكلمات:\s*([\d.]+)%/), md = t.match(/DTW\):\s*([\d.]+)%/), mu = t.match(/المدة:\s*([\d.]+)%/), mf = t.match(/النتيجة:\s*([\d.]+)%/);
+            curPair.text_score = mt ? Number(mt[1]) : null;
+            curPair.dtw_score = md ? Number(md[1]) : null;
+            curPair.duration_score = mu ? Number(mu[1]) : null;
+            curPair.final_score = mf ? Number(mf[1]) : null;
+            inDiffs = false;
+          } else if (t.startsWith("الملاحظات على الكلمات:")) inDiffs = true;
+          else if (inDiffs && t.startsWith("*")) curPair.diffs.push(t.slice(1).trim());
+          else if (t.startsWith("أسباب المراجعة:")) { inDiffs = false; curPair.reasons = t.slice(15).split("|").map((s) => s.trim()).filter(Boolean); }
+        }
+      }
+      recomputeSummary(report);
+      return report;
+    }
+
+    function renderPairTuner(pair, cardEl) {
+      const key = `pair_${pair.index}`;
+      const d = getOrCreatePairDraft(pair);
+      const wrap = document.createElement("div");
+      wrap.className = "tuner-panel";
+      const origDurRatio = pair.duration_score ?? (Math.max(pair.teacher.duration_sec, pair.child.duration_sec) > 0 ? round1(Math.min(pair.teacher.duration_sec, pair.child.duration_sec) / Math.max(pair.teacher.duration_sec, pair.child.duration_sec) * 100) : 0);
+      const dTDur = Math.max(0, round2(d.tEnd - d.tStart)), dCDur = Math.max(0, round2(d.cEnd - d.cStart));
+      const newDurRatio = Math.max(dTDur, dCDur) > 0 ? round1(Math.min(dTDur, dCDur) / Math.max(dTDur, dCDur) * 100) : 0;
+
+      wrap.innerHTML = `
+        <div class="tuner-header">
+          <span class="tuner-title">تحريك الإعدادات وتحسين مقطع ${escapeHtml(pair.index)}</span>
+          <div class="row" style="margin:0;">
+            <button class="primary auto-run-btn">⚡ ضبط تلقائي</button>
+            <button class="mini-btn close-tuner-btn">إغلاق</button>
+          </div>
+        </div>
+        <div class="tuner-sliders">
+          <div class="slider-box"><bdi>TOP_DB</bdi>: <strong class="lbl-db">${d.topDb}</strong><input type="range" class="inp-db" min="16" max="36" step="1" value="${d.topDb}" /></div>
+          <div class="slider-box">هامش البحث: <strong class="lbl-margin">${d.marginSec}ث</strong><input type="range" class="inp-margin" min="0.5" max="8" step="0.5" value="${d.marginSec}" /></div>
+          <div class="slider-box">الحد الفاصل: <strong class="lbl-thr">${d.thresholdHz}Hz</strong><input type="range" class="inp-thr" min="130" max="390" step="5" value="${d.thresholdHz}" /></div>
+        </div>
+        <div class="row" style="margin-top:0;">
+          <button class="tune-btn resplit-btn">↻ إعادة تحليل الآية</button>
+          <button class="swap-btn">⇄ تبديل المعلم والطفل</button>
+          <span style="font-size:0.81rem; color:var(--muted);">${escapeHtml(d.msg || "")}</span>
+        </div>
+        ${d.candidates.length ? `<div class="candidates-list">${d.candidates.map((c, ci) => `<button type="button" class="cand-chip ${ci === d.selectedCandIdx ? "active" : ""}" data-ci="${ci}">اقتراح ${ci + 1}: <bdi>DB=${c.topDb} | ${c.thresholdHz}Hz (${c.refLabel})</bdi> — مدة <bdi>${c.durRatio}%</bdi></button>`).join("")}</div>` : ""}
+        <div class="time-edit-grid">
+          <div class="time-box t-box"><h4>المعلم (<bdi>${dTDur}s</bdi>)</h4><div class="nudge-row"><div><div style="font-size:0.75rem;">البداية</div><div class="nudge-group"><button type="button" class="mini-btn" data-nudge="tStart:-0.2">−</button><input type="number" step="0.05" class="inp-tStart" value="${d.tStart}" /><button type="button" class="mini-btn" data-nudge="tStart:0.2">+</button></div></div><div><div style="font-size:0.75rem;">النهاية</div><div class="nudge-group"><button type="button" class="mini-btn" data-nudge="tEnd:-0.2">−</button><input type="number" step="0.05" class="inp-tEnd" value="${d.tEnd}" /><button type="button" class="mini-btn" data-nudge="tEnd:0.2">+</button></div></div></div></div>
+          <div class="time-box c-box"><h4>الطفل (<bdi>${dCDur}s</bdi>)</h4><div class="nudge-row"><div><div style="font-size:0.75rem;">البداية</div><div class="nudge-group"><button type="button" class="mini-btn" data-nudge="cStart:-0.2">−</button><input type="number" step="0.05" class="inp-cStart" value="${d.cStart}" /><button type="button" class="mini-btn" data-nudge="cStart:0.2">+</button></div></div><div><div style="font-size:0.75rem;">النهاية</div><div class="nudge-group"><button type="button" class="mini-btn" data-nudge="cEnd:-0.2">−</button><input type="number" step="0.05" class="inp-cEnd" value="${d.cEnd}" /><button type="button" class="mini-btn" data-nudge="cEnd:0.2">+</button></div></div></div></div>
+        </div>
+        <div class="preview-compare">
+          <div><strong>القديم:</strong> معلم <bdi>${pair.teacher.start_sec}–${pair.teacher.end_sec}s</bdi> | طفل <bdi>${pair.child.start_sec}–${pair.child.end_sec}s</bdi> | مدة <bdi>${origDurRatio}%</bdi></div>
+          <div><strong>الجديد:</strong> معلم <bdi>${d.tStart}–${d.tEnd}s</bdi> | طفل <bdi>${d.cStart}–${d.cEnd}s</bdi> | مدة <bdi>${newDurRatio}%</bdi></div>
+        </div>
+        <div class="row" style="justify-content:space-between;">
+          <div class="row" style="margin:0;">
+            <button type="button" class="teacher-btn mini-btn prev-t-btn">▶ معاينة المعلم</button>
+            <button type="button" class="child-btn mini-btn prev-c-btn">▶ معاينة الطفل</button>
+            <button type="button" class="mini-btn prev-both-btn">▶ معاينة الزوج</button>
+          </div>
+          <button type="button" class="primary apply-replace-btn">✅ اعتماد واستبدال النتيجة القديمة</button>
+        </div>`;
+
+      const refresh = () => renderReport(currentReport);
+      wrap.querySelector(".close-tuner-btn").addEventListener("click", () => { openTunerIds.delete(key); refresh(); });
+      wrap.querySelector(".inp-db").addEventListener("input", (e) => { d.topDb = Number(e.target.value); wrap.querySelector(".lbl-db").textContent = d.topDb; });
+      wrap.querySelector(".inp-margin").addEventListener("input", (e) => { d.marginSec = Number(e.target.value); wrap.querySelector(".lbl-margin").textContent = `${d.marginSec}ث`; });
+      wrap.querySelector(".inp-thr").addEventListener("input", (e) => { d.thresholdHz = Number(e.target.value); wrap.querySelector(".lbl-thr").textContent = `${d.thresholdHz}Hz`; });
+      ["tStart", "tEnd", "cStart", "cEnd"].forEach((f) => wrap.querySelector(`.inp-${f}`).addEventListener("change", (e) => { d[f] = round2(Math.max(0, Number(e.target.value) || 0)); d.sourceMode = "manual"; refresh(); }));
+      wrap.querySelectorAll("[data-nudge]").forEach((btn) => btn.addEventListener("click", () => {
+        const [f, delta] = btn.dataset.nudge.split(":");
+        d[f] = round2(clampNum(Number(d[f]) + Number(delta), 0, cachedAudio ? cachedAudio.duration : (audioPlayer.duration || 9999)));
+        d.sourceMode = "manual"; refresh();
+      }));
+      wrap.querySelector(".swap-btn").addEventListener("click", () => {
+        [d.tStart, d.cStart] = [d.cStart, d.tStart];
+        [d.tEnd, d.cEnd] = [d.cEnd, d.tEnd];
+        [d.tPitch, d.cPitch] = [d.cPitch, d.tPitch];
+        d.sourceMode = "manual_swap"; d.msg = "تم تبديل المعلم والطفل."; refresh();
+      });
+      wrap.querySelector(".auto-run-btn").addEventListener("click", async () => {
+        try {
+          await ensureAudioForTuning();
+          const cands = autoTunePairCandidates(pair, d.marginSec);
+          if (!cands.length) { d.msg = "لم يُعثر على تقسيم أفضل تلقائياً."; refresh(); return; }
+          d.candidates = cands; d.selectedCandIdx = 0;
+          const best = cands[0];
+          d.topDb = best.topDb; d.thresholdHz = best.thresholdHz;
+          d.tStart = best.teacher.start_sec; d.tEnd = best.teacher.end_sec; d.tPitch = best.teacher.pitch_hz;
+          d.cStart = best.child.start_sec; d.cEnd = best.child.end_sec; d.cPitch = best.child.pitch_hz;
+          d.sourceMode = "auto"; d.msg = `وُجدت ${cands.length} اقتراحات — تم تحديد الأفضل.`; refresh();
+        } catch (err) { d.msg = `تعذّر الضبط: ${err.message}`; refresh(); }
+      });
+      wrap.querySelector(".resplit-btn").addEventListener("click", async () => {
+        try {
+          await ensureAudioForTuning();
+          const winS = Math.max(0, Math.min(pair.teacher.start_sec, pair.child.start_sec) - d.marginSec);
+          const winE = Math.min(cachedAudio.duration, Math.max(pair.teacher.end_sec, pair.child.end_sec) + d.marginSec);
+          const cands = runLocalSplit(winS, winE, d.topDb, d.thresholdHz, cachedAudio.maxRms, 0.55);
+          if (!cands.length) { d.msg = `لا يوجد زوج عند DB=${d.topDb} و ${d.thresholdHz}Hz.`; refresh(); return; }
+          const origS = Math.min(pair.teacher.start_sec, pair.child.start_sec), origE = Math.max(pair.teacher.end_sec, pair.child.end_sec);
+          let best = cands[0], bestOv = -1;
+          for (const c of cands) {
+            const ov = Math.max(0, Math.min(origE, Math.max(c.teacher.end_sec, c.child.end_sec)) - Math.max(origS, Math.min(c.teacher.start_sec, c.child.start_sec)));
+            if (ov > bestOv) { bestOv = ov; best = c; }
+          }
+          d.tStart = best.teacher.start_sec; d.tEnd = best.teacher.end_sec; d.tPitch = best.teacher.pitch_hz;
+          d.cStart = best.child.start_sec; d.cEnd = best.child.end_sec; d.cPitch = best.child.pitch_hz;
+          d.sourceMode = "manual_resplit"; d.msg = `أُعيد التقسيم عند DB=${d.topDb} و ${d.thresholdHz}Hz.`; refresh();
+        } catch (err) { d.msg = `تعذرت إعادة التحليل: ${err.message}`; refresh(); }
+      });
+      wrap.querySelectorAll(".cand-chip").forEach((chip) => chip.addEventListener("click", () => {
+        const ci = Number(chip.dataset.ci), c = d.candidates[ci];
+        if (!c) return;
+        d.selectedCandIdx = ci; d.topDb = c.topDb; d.thresholdHz = c.thresholdHz;
+        d.tStart = c.teacher.start_sec; d.tEnd = c.teacher.end_sec; d.tPitch = c.teacher.pitch_hz;
+        d.cStart = c.child.start_sec; d.cEnd = c.child.end_sec; d.cPitch = c.child.pitch_hz;
+        d.sourceMode = "auto"; refresh();
+      }));
+      wrap.querySelector(".prev-t-btn").addEventListener("click", () => playClipSequence([{ start: d.tStart, end: d.tEnd, label: `معاينة المعلم — مقطع ${pair.index}` }], cardEl));
+      wrap.querySelector(".prev-c-btn").addEventListener("click", () => playClipSequence([{ start: d.cStart, end: d.cEnd, label: `معاينة الطفل — مقطع ${pair.index}` }], cardEl));
+      wrap.querySelector(".prev-both-btn").addEventListener("click", () => playClipSequence([{ start: d.tStart, end: d.tEnd, label: `معاينة المعلم — مقطع ${pair.index}` }, { start: d.cStart, end: d.cEnd, label: `معاينة الطفل — مقطع ${pair.index}` }], cardEl));
+      wrap.querySelector(".apply-replace-btn").addEventListener("click", () => applyPairDraftInPlace(pair));
+      return wrap;
+    }
+
+    function renderReport(report) {
+      const sumBox = el("summarySection"), toolbar = el("toolbar"), out = el("resultsContainer");
+      sumBox.classList.remove("hidden");
+      toolbar.classList.remove("hidden");
+      const s = report.summary || {};
+      const isSingle = report.mode === "single_speaker";
+      el("exportChildBtn").disabled = isSingle && !(report.pairs || []).length;
+
+      const kpis = isSingle
+        ? [{ val: "صوت واحد", lbl: "الوضع" }, { val: s.total_clips ?? 0, lbl: "المقاطع" }, { val: s.flagged_for_review ?? 0, lbl: "يحتاج مراجعة" }, { val: s.adjusted_pairs ?? 0, lbl: "مُعدّلة" }]
+        : [
+            { val: report.surah_file || "—", lbl: "السورة" },
+            { val: `${report.threshold_hz || 0} Hz`, lbl: "الحد الفاصل" },
+            { val: `${s.trusted_pairs ?? 0} / ${s.total_pairs ?? 0}`, lbl: "الموثوقة" },
+            { val: `${s.flagged_pairs ?? 0} + ${s.unmatched_clips ?? 0}`, lbl: "مراجعة + منفرد" },
+            { val: s.adjusted_pairs ?? 0, lbl: "مُحسّنة ومستبدلة" },
+            { val: s.avg_final_score !== null && s.avg_final_score !== undefined ? `${s.avg_final_score}%` : "—", lbl: "المتوسط" },
+          ];
+      sumBox.innerHTML = kpis.map((k) => `<div class="kpi"><div class="val"><bdi>${escapeHtml(k.val)}</bdi></div><div class="lbl">${escapeHtml(k.lbl)}</div></div>`).join("");
+      document.querySelectorAll(".filter-btn").forEach((b) => b.classList.toggle("active-filter", b.dataset.filter === currentFilter));
+      out.innerHTML = "";
+
+      if (isSingle) {
+        (report.single_segments || []).filter((seg) => currentFilter === "trusted" ? !seg.needs_review : currentFilter === "review" ? seg.needs_review : true).forEach((seg, i) => {
+          const card = document.createElement("div");
+          card.className = `pair-card ${seg.needs_review ? "review" : "trusted"}`;
+          card.innerHTML = `<div class="pair-top"><strong>${escapeHtml(seg.name || `مقطع ${i + 1}`)}</strong><span class="pill ${seg.needs_review ? "warn" : "ok"}">${seg.needs_review ? "يحتاج مراجعة" : "موثوق"}</span></div><div class="speaker-row"><button class="teacher-btn">تشغيل</button><div class="speaker-meta"><bdi>${seg.start_sec}s - ${seg.end_sec}s | ${seg.duration_sec}s | ${seg.pitch_hz}Hz</bdi></div></div>`;
+          card.querySelector("button").addEventListener("click", () => playClipSequence([{ start: seg.start_sec, end: seg.end_sec, label: seg.name || "مقطع" }], card));
+          out.appendChild(card);
+        });
+        return;
+      }
+
+      if (currentFilter !== "unmatched") {
+        (report.pairs || []).filter((p) => currentFilter === "trusted" ? !p.needs_review : currentFilter === "review" ? p.needs_review : true).forEach((p) => {
+          const key = `pair_${p.index}`;
+          const card = document.createElement("div");
+          card.dataset.cardKey = key;
+          card.className = `pair-card ${p.needs_review ? "review" : "trusted"} ${lastUpdatedKey === key ? "just-updated" : ""}`;
+          const t = p.teacher, c = p.child;
+          card.innerHTML = `
+            <div class="pair-top">
+              <div class="row" style="margin:0;">
+                <strong>مقطع ${escapeHtml(p.index)}</strong>
+                <span class="pill ${p.needs_review ? "warn" : "ok"}">${p.needs_review ? "يحتاج مراجعة" : "موثوق"}</span>
+                ${p.adjusted ? `<span class="pill adjusted">مُحسّن ومستبدل</span>` : ""}
+              </div>
+              <div class="row" style="margin:0;">
+                <span class="pill metric">المدة: <bdi>${p.duration_score ?? "—"}%</bdi></span>
+                <button class="both-btn">تشغيل الزوج</button>
+                <button class="tune-btn toggle-tuner-btn ${p.needs_review ? "warn-emphasis" : ""}">${openTunerIds.has(key) ? "إخفاء الضبط" : (p.needs_review ? "⚡ ضبط وتحسين" : "تعديل")}</button>
+                ${p.previous ? `<button class="mini-btn undo-pair-btn">↩ تراجع</button>` : ""}
+              </div>
+            </div>
+            <div class="speaker-row"><button class="teacher-btn">▶ المعلم</button><div><div class="speaker-meta"><bdi>${escapeHtml(t.name)} | ${t.start_sec}s - ${t.end_sec}s | ${t.duration_sec}s | ${t.pitch_hz}Hz</bdi></div>${t.text ? `<div class="speaker-text">${escapeHtml(t.text)}</div>` : ""}</div></div>
+            <div class="speaker-row"><button class="child-btn">▶ الطفل</button><div><div class="speaker-meta"><bdi>${escapeHtml(c.name)} | ${c.start_sec}s - ${c.end_sec}s | ${c.duration_sec}s | ${c.pitch_hz}Hz</bdi></div>${c.text ? `<div class="speaker-text">${escapeHtml(c.text)}</div>` : ""}</div></div>
+            ${(p.reasons || []).length ? `<div class="reasons"><strong>أسباب المراجعة:</strong> ${escapeHtml(p.reasons.join(" | "))}</div>` : ""}`;
+          card.querySelector(".teacher-btn").addEventListener("click", () => playClipSequence([{ start: t.start_sec, end: t.end_sec, label: `المعلم — مقطع ${p.index}` }], card));
+          card.querySelector(".child-btn").addEventListener("click", () => playClipSequence([{ start: c.start_sec, end: c.end_sec, label: `الطفل — مقطع ${p.index}` }], card));
+          card.querySelector(".both-btn").addEventListener("click", () => playClipSequence([{ start: t.start_sec, end: t.end_sec, label: `المعلم — مقطع ${p.index}` }, { start: c.start_sec, end: c.end_sec, label: `الطفل — مقطع ${p.index}` }], card));
+          card.querySelector(".toggle-tuner-btn").addEventListener("click", () => { if (openTunerIds.has(key)) openTunerIds.delete(key); else openTunerIds.add(key); renderReport(currentReport); });
+          const undoBtn = card.querySelector(".undo-pair-btn");
+          if (undoBtn) undoBtn.addEventListener("click", () => undoPairInPlace(p));
+          if (openTunerIds.has(key)) card.appendChild(renderPairTuner(p, card));
+          out.appendChild(card);
+        });
+      }
+      if (currentFilter === "all" || currentFilter === "unmatched") {
+        (report.unmatched || []).forEach((u, ui) => {
+          const isT = u.role === "T" || u.role === "معلم";
+          const card = document.createElement("div");
+          card.className = "pair-card review";
+          card.innerHTML = `<div class="pair-top"><strong>مقطع منفرد: <bdi>${escapeHtml(u.name)}</bdi></strong><div class="row" style="margin:0;"><span class="pill warn">${isT ? "معلم" : "طفل"}</span><button class="mini-btn flip-role-btn">⇄ تبديل</button><button class="mini-btn del-btn">حذف</button></div></div><div class="speaker-row"><button class="${isT ? "teacher-btn" : "child-btn"}">▶ تشغيل</button><div class="speaker-meta"><bdi>${u.start_sec}s - ${u.end_sec}s | ${u.duration_sec}s | ${u.pitch_hz}Hz</bdi></div></div>`;
+          card.querySelector(`.${isT ? "teacher-btn" : "child-btn"}`).addEventListener("click", () => playClipSequence([{ start: u.start_sec, end: u.end_sec, label: u.name }], card));
+          card.querySelector(".flip-role-btn").addEventListener("click", () => { u.role = isT ? "C" : "T"; recomputeSummary(currentReport); renderReport(currentReport); });
+          card.querySelector(".del-btn").addEventListener("click", () => { report.unmatched.splice(ui, 1); recomputeSummary(currentReport); renderReport(currentReport); });
+          out.appendChild(card);
+        });
+      }
+    }
+
+    function buildRoleJson(roleKey) {
+      const isTeacher = roleKey === "teacher";
+      const surahFile = currentReport.surah_file || "";
+      const segments = [];
+      if (currentReport.mode === "single_speaker") {
+        if (isTeacher) {
+          (currentReport.single_segments || []).forEach((s, i) => segments.push({
+            index: i + 1, pair_index: null, name: s.name || `teacher_${String(i + 1).padStart(2, "0")}.wav`,
+            start_sec: s.start_sec, end_sec: s.end_sec, duration_sec: s.duration_sec, pitch_hz: s.pitch_hz,
+            text: s.text || "", adjusted: Boolean(s.adjusted), needs_review: Boolean(s.needs_review), unmatched: false,
+          }));
+        }
+      } else {
+        (currentReport.pairs || []).forEach((p) => {
+          const s = isTeacher ? p.teacher : p.child;
+          segments.push({
+            index: 0, pair_index: p.index, name: s.name,
+            start_sec: s.start_sec, end_sec: s.end_sec, duration_sec: s.duration_sec, pitch_hz: s.pitch_hz,
+            text: s.text || "", adjusted: Boolean(p.adjusted), needs_review: Boolean(p.needs_review), unmatched: false,
+          });
+        });
+        (currentReport.unmatched || []).forEach((u) => {
+          if ((u.role === "T" || u.role === "معلم") !== isTeacher) return;
+          segments.push({
+            index: 0, pair_index: null, name: u.name,
+            start_sec: u.start_sec, end_sec: u.end_sec, duration_sec: u.duration_sec, pitch_hz: u.pitch_hz,
+            text: u.text || "", adjusted: false, needs_review: true, unmatched: true,
+          });
+        });
+        segments.sort((a, b) => a.start_sec - b.start_sec);
+        segments.forEach((s, i) => { s.index = i + 1; });
+      }
+      return {
+        schema_version: "1.0",
+        role: roleKey,
+        surah_file: surahFile,
+        source_mode: audioSourceMode,
+        audio_url: surahFile ? (audioSourceMode === "local_dir" ? resolveLocalUrl(surahFile) : resolveHfUrl(surahFile)) : "",
+        threshold_hz: currentReport.threshold_hz ?? 0,
+        total_segments: segments.length,
+        generated_at: new Date().toISOString(),
+        segments,
+      };
+    }
+
+    function downloadFile(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    // --- ربط الأحداث ---
+    el("srcInternetBtn").addEventListener("click", () => switchAudioSourceMode("internet"));
+    el("srcLocalDirBtn").addEventListener("click", () => switchAudioSourceMode("local_dir"));
+    el("topDbRange").addEventListener("input", (e) => { el("topDbVal").textContent = e.target.value; });
+    el("refreshListBtn").addEventListener("click", fetchSurahList);
+    el("stopBtn").addEventListener("click", stopSegmentPlayback);
+
+    el("localFolderInput").addEventListener("change", (e) => {
+      localDirFilesMap.clear();
+      const files = Array.from(e.target.files || []).filter((f) => /\.(mp3|wav|m4a|ogg|flac)$/i.test(f.name));
+      files.forEach((f) => localDirFilesMap.set(f.name, f));
+      if (!files.length) return setStatus("لم يُعثر على ملفات صوتية داخل المجلد المختار.", "err");
+      fetchSurahList();
     });
 
-    // استبدال المقطع الأصلي بالمقاطع الجديدة
-    segs.splice(idx, 1, ...newSegs);
-    renderSegs(); drawSegWave(); renderStats();
-    toast(`✅ تم تقسيم المقطع #${idx + 1} إلى ${newSegs.length} أجزاء`);
-}
+    el("loadAudioOnlyBtn").addEventListener("click", () => {
+      const f = el("surahSelect").value;
+      if (!f) return setStatus("اختر سورة من القائمة أولاً.", "err");
+      setAudioSource(resolveActiveAudioUrl(f), f);
+      setStatus(`تم تجهيز الصوت: <bdi>${escapeHtml(f)}</bdi>`, "ok");
+    });
 
-// ======================================================================
-//  نظام الملاحظات
-// ======================================================================
-let notePopupIdx = -1;
-
-function openNote(i) {
-    notePopupIdx = i;
-    const existing = segs[i].note || '';
-    const overlay = document.createElement('div');
-    overlay.className = 'noteOverlay';
-    overlay.id = 'noteOverlay';
-    overlay.onclick = () => closeNote();
-    document.body.appendChild(overlay);
-
-    const popup = document.createElement('div');
-    popup.className = 'notePopup';
-    popup.id = 'notePopup';
-    popup.innerHTML = `
-        <h3>📝 ملاحظة على المقطع #${i + 1}</h3>
-        <div class="noteQuick">
-            <button onclick="quickNote('⏳ هذا المقطع يأخذ وقت تركيز كبير')">⏳ يأخذ وقت تركيز كبير</button>
-            <button onclick="quickNote('⚠️ يحتاج مراجعة')">⚠️ يحتاج مراجعة</button>
-            <button onclick="quickNote('🔁 تكرار مطلوب')">🔁 تكرار مطلوب</button>
-            <button onclick="quickNote('✂️ يحتاج قص')">✂️ يحتاج قص</button>
-            <button onclick="quickNote('🎯 مقطع مهم')">🎯 مقطع مهم</button>
-            <button onclick="quickNote('🐌 بطيء — يحتاج صبر')">🐌 بطيء — يحتاج صبر</button>
-        </div>
-        <textarea id="noteText" placeholder="اكتب ملاحظتك هنا..." dir="rtl">${existing}</textarea>
-        <div class="noteActions">
-            <button class="btn" onclick="closeNote()">إلغاء</button>
-            <button class="btn g" onclick="saveNote()">💾 حفظ</button>
-        </div>
-    `;
-    document.body.appendChild(popup);
-    document.getElementById('noteText').focus();
-}
-
-function quickNote(text) {
-    const ta = document.getElementById('noteText');
-    if (ta) {
-        ta.value = ta.value ? ta.value + ' | ' + text : text;
-    }
-}
-
-function saveNote() {
-    if (notePopupIdx < 0 || notePopupIdx >= segs.length) return;
-    const ta = document.getElementById('noteText');
-    segs[notePopupIdx].note = ta ? ta.value.trim() : '';
-    closeNote();
-    renderSegs();
-    toast(segs[notePopupIdx].note ? '📝 تم حفظ الملاحظة' : '🗑️ تم مسح الملاحظة');
-}
-
-function clearNote(i) {
-    segs[i].note = '';
-    renderSegs();
-    toast('🗑️ تم مسح الملاحظة');
-}
-
-function closeNote() {
-    notePopupIdx = -1;
-    const overlay = document.getElementById('noteOverlay');
-    const popup = document.getElementById('notePopup');
-    if (overlay) overlay.remove();
-    if (popup) popup.remove();
-}
-
-// ======================================================================
-//  تشغيل الصوت
-// ======================================================================
-function togPlay(){
-    if(!abuf)return;
-    playing?stopP():startP(tPause);
-}
-function startP(off=0){
-    stopP();
-    asrc=actx.createBufferSource();
-    asrc.buffer=abuf; asrc.connect(actx.destination); asrc.start(0,off);
-    t0=actx.currentTime-off; playing=true; $('pBtn').textContent='⏸';
-    asrc.onended=()=>{if(playing){playing=false;$('pBtn').textContent='▶';tPause=0;}};
-    updProg();
-}
-function stopP(){
-    if(asrc){try{asrc.stop();}catch(e){}} asrc=null;
-    if(af){cancelAnimationFrame(af);af=null;}
-    if(playing)tPause=actx.currentTime-t0;
-    playing=false; $('pBtn').textContent='▶';
-}
-function updProg(){
-    if(!playing||!abuf)return;
-    const ct=actx.currentTime-t0;
-    $('pCur').textContent=fmt(ct);
-    $('pSeek').value=(ct/abuf.duration)*100;
-    af=requestAnimationFrame(updProg);
-}
-function seek(v){
-    if(!abuf)return;
-    const t=(v/100)*abuf.duration; tPause=t;
-    if(playing)startP(t);
-    $('pCur').textContent=fmt(t);
-}
-function skip(s){
-    if(!abuf)return;
-    let ct=playing?actx.currentTime-t0:tPause;
-    ct=Math.max(0,Math.min(abuf.duration,ct+s));
-    tPause=ct; if(playing)startP(ct);
-    $('pCur').textContent=fmt(ct);
-    $('pSeek').value=(ct/abuf.duration)*100;
-}
-function playSeg(i){
-    const s=segs[i]; if(!abuf)return;
-    stopP();
-    asrc=actx.createBufferSource();
-    asrc.buffer=abuf; asrc.connect(actx.destination); asrc.start(0,s.start,s.duration);
-    t0=actx.currentTime-s.start; playing=true; $('pBtn').textContent='⏸';
-    asrc.onended=()=>{playing=false;$('pBtn').textContent='▶';tPause=s.end;};
-    updProg();
-}
-async function playType(type){
-    const arr=segs.filter(s=>s.speaker===type);
-    if(!arr.length){toast('لا توجد مقاطع');return;}
-    toast(`▶ تشغيل ${arr.length} مقطع ${type==='teacher'?'للمعلم':'للطفل'}...`);
-    for(const s of arr){
-        await new Promise(r=>{
-            stopP();
-            asrc=actx.createBufferSource();
-            asrc.buffer=abuf;asrc.connect(actx.destination);asrc.start(0,s.start,s.duration);
-            playing=true;$('pBtn').textContent='⏸';
-            asrc.onended=()=>{playing=false;r();};
-        });
-        await new Promise(r=>setTimeout(r,150));
-    }
-    $('pBtn').textContent='▶'; toast('✅ انتهى التشغيل');
-}
-
-// نقر على الموجة للتنقل
-cvs.onclick=e=>{
-    if(!abuf)return;
-    const r=cvs.getBoundingClientRect(), x=e.clientX-r.left, ratio=x/r.width;
-    const t=ratio*abuf.duration; tPause=t;
-    if(playing)startP(t);
-    $('pCur').textContent=fmt(t); $('pSeek').value=ratio*100;
-};
-
-// ======================================================================
-//  التصدير
-// ======================================================================
-function expFileName(){
-    const fn=files[curIdx]?.name||'';
-    const num=parseInt(fn.replace(/\D/g,''));
-    const ar=SURAH[num];
-    return ar ? `سورة_${ar}_${num}` : fn.replace('.mp3','');
-}
-function speakerAr(sp){ return sp==='teacher'?'معلم':sp==='child'?'طفل':sp==='bismillah_teacher'?'بسملة_المعلم':sp==='bismillah_child'?'بسملة_الطفل':'صمت'; }
-
-function expJSON(){
-    if(!segs.length)return;
-    const name=expFileName();
-    const d={file:files[curIdx]?.name||'',surah:surahName(files[curIdx]?.name||''),totalDuration:abuf?.duration||0,
-        segments:segs.map((s,i)=>({index:i+1,speaker:s.speaker,speakerAr:speakerAr(s.speaker),type:s.type,start:+s.start.toFixed(3),end:+s.end.toFixed(3),duration:+s.duration.toFixed(3),note:s.note||''}))};
-    dl(JSON.stringify(d,null,2),`${name}_تقسيم.json`,'application/json');
-    toast('✅ تم تصدير JSON');
-}
-function expCSV(){
-    if(!segs.length)return;
-    const name=expFileName();
-    let csv='\uFEFFالرقم,النوع,المتحدث,البداية,النهاية,المدة,ملاحظة\n';
-    segs.forEach((s,i)=>csv+=`${i+1},${s.type},${speakerAr(s.speaker)},${s.start.toFixed(3)},${s.end.toFixed(3)},${s.duration.toFixed(3)},"${(s.note||'').replace(/"/g,'""')}"\n`);
-    dl(csv,`${name}_تقسيم.csv`,'text/csv;charset=utf-8');
-    toast('✅ تم تصدير CSV');
-}
-async function expAudio(type){
-    if(!abuf||!segs.length)return;
-    const typeAr=type==='teacher'?'المعلم':type==='child'?'الطفل':type==='bismillah_teacher'?'بسملة المعلم':type==='bismillah_child'?'بسملة الطفل':'البسملة';
-    toast(`⏳ جاري إنشاء ملف ${typeAr}...`);
-    const arr=segs.filter(s=>s.speaker===type);
-    if(!arr.length){toast('لا توجد مقاطع');return;}
-    const gap=0.25;
-    const totDur=arr.reduce((a,s)=>a+s.duration,0)+(arr.length-1)*gap;
-    const offCtx=new OfflineAudioContext(abuf.numberOfChannels,Math.ceil(totDur*abuf.sampleRate),abuf.sampleRate);
-    let off=0;
-    for(const s of arr){
-        const src=offCtx.createBufferSource();src.buffer=abuf;src.connect(offCtx.destination);
-        src.start(off,s.start,s.duration);off+=s.duration+gap;
-    }
-    const rendered=await offCtx.startRendering();
-    const wav=toWav(rendered);
-    const blob=new Blob([wav],{type:'audio/wav'});
-    const url=URL.createObjectURL(blob);
-    const name=expFileName();
-    const a=document.createElement('a');a.href=url;
-    a.download=`${name}_${speakerAr(type)}.wav`;
-    a.click();URL.revokeObjectURL(url);
-    toast(`✅ تم تصدير صوت ${typeAr}`);
-}
-
-// WAV encoder
-function toWav(buf){
-    const nc=buf.numberOfChannels,sr=buf.sampleRate,bd=16,bs=nc*(bd/8);
-    const ds=buf.length*bs, ab=new ArrayBuffer(44+ds), v=new DataView(ab);
-    const ws=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
-    ws(0,'RIFF');v.setUint32(4,36+ds,true);ws(8,'WAVE');ws(12,'fmt ');
-    v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,nc,true);
-    v.setUint32(24,sr,true);v.setUint32(28,sr*bs,true);v.setUint16(32,bs,true);
-    v.setUint16(34,bd,true);ws(36,'data');v.setUint32(40,ds,true);
-    let o=44;
-    for(let i=0;i<buf.length;i++)for(let c=0;c<nc;c++){
-        const s=Math.max(-1,Math.min(1,buf.getChannelData(c)[i]));
-        v.setInt16(o,s<0?s*0x8000:s*0x7FFF,true);o+=2;
-    }
-    return ab;
-}
-
-function dl(content,name,type){
-    const b=new Blob([content],{type});const u=URL.createObjectURL(b);
-    const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(u);
-}
-
-// ======================================================================
-//  أدوات مساعدة
-// ======================================================================
-function prog(p,l){$('pBar').style.width=p+'%';$('pLbl').textContent=l;$('pPct').textContent=Math.round(p)+'%';}
-function showMsg(m,t){const e=$('sMsg');e.textContent=m;e.className='msg show '+t;}
-function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),3000);}
-
-// اختصارات لوحة المفاتيح
-document.onkeydown=e=>{
-    if(e.target.matches('input,select,textarea'))return;
-    if(e.code==='Space'){e.preventDefault();togPlay();}
-    if(e.code==='ArrowRight')skip(-5);
-    if(e.code==='ArrowLeft')skip(5);
-};
-
-// تغيير حجم النافذة
-window.onresize=()=>{if(abuf&&segs.length)drawSegWave();};
-
-// ======================================================================
-//  جسيمات ذهبية متحركة
-// ======================================================================
-(function initParticles(){
-    const c=document.getElementById('particles');
-    const x=c.getContext('2d');
-    let W,H;
-    function resize(){W=c.width=window.innerWidth;H=c.height=window.innerHeight;}
-    resize(); window.addEventListener('resize',resize);
-
-    const pts=[];
-    for(let i=0;i<60;i++){
-        pts.push({
-            x:Math.random()*W, y:Math.random()*H,
-            r:Math.random()*1.5+0.3,
-            dx:(Math.random()-0.5)*0.3,
-            dy:(Math.random()-0.5)*0.3,
-            a:Math.random()*0.3+0.05
-        });
-    }
-
-    function draw(){
-        x.clearRect(0,0,W,H);
-        for(const p of pts){
-            p.x+=p.dx; p.y+=p.dy;
-            if(p.x<0)p.x=W; if(p.x>W)p.x=0;
-            if(p.y<0)p.y=H; if(p.y>H)p.y=0;
-            x.beginPath();
-            x.arc(p.x,p.y,p.r,0,Math.PI*2);
-            x.fillStyle=`rgba(212,168,83,${p.a})`;
-            x.fill();
+    el("analyzeHfBtn").addEventListener("click", async () => {
+      const f = el("surahSelect").value;
+      if (!f) return setStatus("اختر سورة من القائمة أولاً.", "err");
+      try {
+        const clean = String(f).replace(/^.*[\\/]/, "");
+        if (audioSourceMode === "local_dir" && localDirFilesMap.has(clean)) {
+          const fObj = localDirFilesMap.get(clean);
+          setAudioSource(URL.createObjectURL(fObj), clean);
+          await analyzeArrayBuffer(await fObj.arrayBuffer(), clean);
+          return;
         }
-        // خطوط بين الجسيمات القريبة
-        for(let i=0;i<pts.length;i++){
-            for(let j=i+1;j<pts.length;j++){
-                const dx=pts[i].x-pts[j].x, dy=pts[i].y-pts[j].y;
-                const d=Math.sqrt(dx*dx+dy*dy);
-                if(d<120){
-                    x.beginPath();
-                    x.moveTo(pts[i].x,pts[i].y);
-                    x.lineTo(pts[j].x,pts[j].y);
-                    x.strokeStyle=`rgba(212,168,83,${0.03*(1-d/120)})`;
-                    x.stroke();
-                }
-            }
-        }
-        requestAnimationFrame(draw);
-    }
-    draw();
-})();
-</script>
+        const url = resolveActiveAudioUrl(f);
+        setAudioSource(url, f);
+        setStatus(`جاري تحميل <bdi>${escapeHtml(f)}</bdi> للتحليل...`);
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        await analyzeArrayBuffer(await res.arrayBuffer(), f);
+      } catch (err) {
+        setStatus(`تعذّر سحب الملف (${escapeHtml(err.message)}). بدّل إلى <bdi>H:\\Amine_Audio</bdi> أو اختر الملف من جهازك.`, "err");
+      }
+    });
+
+    el("localAudioInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (localAudioUrl) URL.revokeObjectURL(localAudioUrl);
+      localAudioFile = file; cachedAudio = null;
+      localAudioUrl = URL.createObjectURL(file);
+      setAudioSource(localAudioUrl, file.name);
+      el("analyzeLocalBtn").disabled = false;
+      setStatus(`تم تحميل الملف المحلي: <bdi>${escapeHtml(file.name)}</bdi>.`, "ok");
+    });
+
+    el("analyzeLocalBtn").addEventListener("click", async () => {
+      if (!localAudioFile) return;
+      try { await analyzeArrayBuffer(await localAudioFile.arrayBuffer(), localAudioFile.name); }
+      catch (err) { setStatus(`فشل تحليل الملف: ${escapeHtml(err.message)}`, "err"); }
+    });
+
+    el("reportInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const report = file.name.toLowerCase().endsWith(".json") ? JSON.parse(text) : parseReportTxt(text);
+        openTunerIds.clear(); tunerDrafts.clear(); cachedAudio = null;
+        currentReport = report; currentFilter = "all";
+        recomputeSummary(currentReport); renderReport(currentReport);
+        if (report.surah_file && !localAudioFile) setAudioSource(resolveActiveAudioUrl(report.surah_file), report.surah_file);
+        setStatus(`تم استيراد التقرير (${escapeHtml(file.name)}).`, "ok");
+      } catch (err) { setStatus(`تعذرت قراءة التقرير: ${escapeHtml(err.message)}`, "err"); }
+    });
+
+    document.querySelectorAll(".filter-btn").forEach((btn) => btn.addEventListener("click", () => {
+      currentFilter = btn.dataset.filter;
+      if (currentReport) renderReport(currentReport);
+    }));
+
+    el("exportTeacherBtn").addEventListener("click", () => {
+      if (!currentReport) return;
+      const base = safeBaseName(currentReport.surah_file);
+      const data = buildRoleJson("teacher");
+      downloadFile(`teacher_${base}.json`, JSON.stringify(data, null, 2), "application/json;charset=utf-8");
+      setStatus(`تم تصدير <bdi>teacher_${escapeHtml(base)}.json</bdi> (${data.total_segments} مقطع).`, "ok");
+    });
+
+    el("exportChildBtn").addEventListener("click", () => {
+      if (!currentReport) return;
+      const base = safeBaseName(currentReport.surah_file);
+      const data = buildRoleJson("child");
+      downloadFile(`child_${base}.json`, JSON.stringify(data, null, 2), "application/json;charset=utf-8");
+      setStatus(`تم تصدير <bdi>child_${escapeHtml(base)}.json</bdi> (${data.total_segments} مقطع).`, "ok");
+    });
+
+    el("exportJsonBtn").addEventListener("click", () => {
+      if (!currentReport) return;
+      const base = safeBaseName(currentReport.surah_file);
+      downloadFile(`report_${base}.json`, JSON.stringify(currentReport, null, 2), "application/json;charset=utf-8");
+    });
+
+    el("exportReviewBtn").addEventListener("click", () => {
+      if (!currentReport) return;
+      const base = safeBaseName(currentReport.surah_file);
+      const lines = [`قائمة المقاطع التي تحتاج مراجعة — ${currentReport.surah_file || ""}`, "=".repeat(55)];
+      (currentReport.pairs || []).filter((p) => p.needs_review).forEach((p) => lines.push(`- [مقطع ${p.index}] ${p.teacher.name} ↔ ${p.child.name}: ${(p.reasons || []).join(" | ")}`));
+      (currentReport.unmatched || []).forEach((u) => lines.push(`- مقطع منفرد: ${u.name} (${u.start_sec}-${u.end_sec}ث)`));
+      if (lines.length === 2) lines.push("لا توجد مقاطع معلّمة للمراجعة.");
+      downloadFile(`needs_review_${base}.txt`, lines.join("\n"), "text/plain;charset=utf-8");
+    });
+
+    // يبدأ افتراضياً من الإنترنت
+    fetchSurahList();
+  </script>
 </body>
 </html>

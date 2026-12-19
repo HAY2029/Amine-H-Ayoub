@@ -42,20 +42,12 @@ export default function CloudLoginPrompt({
         </div>
 
         <div className="px-4 pb-4">
-          <CloudAuthCard note="" onSignedIn={() => onClose()} />
+          <CloudAuthCard note="" onSignedIn={() => onClose()} onSkip={onClose} />
 
           <div className="mt-2.5 flex items-center justify-center gap-1.5 text-[10px] font-bold text-muted-foreground">
             <ShieldCheck className="h-3.5 w-3.5 text-accent" />
             <span>بياناتك في حسابك الخاص فقط</span>
           </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="mt-2 w-full rounded-2xl py-2 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground"
-          >
-            المتابعة بدون حساب
-          </button>
         </div>
       </div>
     </div>

@@ -1,10 +1,8 @@
 package __ANDROID_PACKAGE__
 
-import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
-import android.content.Intent
 import android.widget.RemoteViews
 import java.util.Calendar
 
@@ -35,17 +33,18 @@ class QuranDhikrWidgetProvider : AppWidgetProvider() {
             val dhikr = ADHKAR[Math.abs(day) % ADHKAR.size]
             views.setTextViewText(R.id.widget_dhikr_text, dhikr.first)
             views.setTextViewText(R.id.widget_dhikr_hint, dhikr.second)
-
-            val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
-                ?: Intent()
-            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            val pending = PendingIntent.getActivity(
-                context,
-                1,
-                launch,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            views.setOnClickPendingIntent(
+                R.id.widget_dhikr_root,
+                QuranWidgetProvider.buildPending(context, 1, null)
             )
-            views.setOnClickPendingIntent(R.id.widget_dhikr_root, pending)
+            views.setOnClickPendingIntent(
+                R.id.widget_btn_mushaf,
+                QuranWidgetProvider.buildPending(context, 4, "mushaf")
+            )
+            views.setOnClickPendingIntent(
+                R.id.widget_btn_listen,
+                QuranWidgetProvider.buildPending(context, 5, "listen_verse")
+            )
             appWidgetManager.updateAppWidget(appWidgetId, views)
         }
     }

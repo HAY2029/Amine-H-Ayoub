@@ -44,6 +44,16 @@ const HOME_STEPS: TourStep[] = [
     title: "قائمة السور",
     body: "اضغط أي سورة ليبدأ تشغيلها، والمشغّل يبقى معك أثناء التنقّل. التطبيق يتذكّر موضعك في كل سورة، فلو رجعت لها بعد يوم تُكمل من حيث توقّفت — وتقدر تبدأ من الأول بالضغط مطوّلاً أو من زر إعادة التشغيل.",
   },
+  {
+    route: "/",
+    title: "أزرار التشغيل",
+    body: "زر ▶ الكبير يشغّل التلاوة أو يوقفها. زر ⏭ التالي للسورة التالية و⏮ السابق للسورة السابقة. شريط الصوت يتحكّم بالصوت، وزر التكرار يعيد الآية أو السورة لتثبيت الحفظ.",
+  },
+  {
+    route: "/",
+    title: "تحميل السور بدون إنترنت",
+    body: "لكل سورة زر «تحميل» بضغطة واحدة، وزر «تحميل الكل» يحمّل كل السور من الفاتحة إلى الناس. بعد التحميل تعمل التلاوة بدون إنترنت.",
+  },
 ];
 
 // خطوات الأقسام: كل خطوة تفتح صفحتها وتعرض شرحها
@@ -77,6 +87,78 @@ const SECTION_STEPS: TourStep[] = [
     route: "/settings",
     title: "الإعدادات والحماية",
     body: "المظهر الليلي، رمز PIN لحماية وضع الأطفال، التظليل، النسخ الاحتياطي، والعمل بدون إنترنت — كل شيء تتحكّم فيه من هنا.",
+  },
+  {
+    route: "/settings",
+    title: "الودجت على الهاتف",
+    body: "على الهاتف فقط: اختر شكل الودجت من 6 أشكال وحجمه من 3×3 أو 4×3 وغيرها، ثم أضفه من الشاشة الرئيسية كما يظهر في نافذة «طريقة إضافة الودجت».",
+  },
+  {
+    route: "/settings",
+    title: "زر شرح التطبيق",
+    body: "من أعلى صفحة الإعدادات تقدر تعيد هذه الجولة في أي وقت بالضغط على زر «شرح التطبيق».",
+  },
+];
+
+// جولة خاصة بساحة الألعاب: كل زر له شرحه
+const GAME_TOUR_STEPS: TourStep[] = [
+  {
+    route: "/games",
+    title: "أهلاً بك في ساحة ألعاب الأبطال 🎮",
+    body: "هذه الساحة فيها ألعاب قرآنية ممتعة تُثبّت الحفظ وتُربح منها النجوم. كل زر هنا له شرح واضح، وهذا شرح لكل زر بالترتيب.",
+  },
+  {
+    route: "/games",
+    target: "games-guide",
+    title: "زر دليل الألعاب ❓",
+    body: "يضغط الطفل عليه في أي وقت ليجد الشرح الكامل: كيف يلعب خطوة بخطوة، شرح كل لعبة، وشرح كل زر في الساحة. الدليل مقسّم لتبويبات ملوّنة ومحمّسة.",
+  },
+  {
+    route: "/games",
+    target: "games-random",
+    title: "زر تحدٍّ عشوائي الآن 🎲",
+    body: "يختار لعبة متاحة عشوائياً ويبدأها فوراً مع مؤثرات الحماس — مفيد عندما يحب الطفل التنويع وعدم الاختيار الطويل.",
+  },
+  {
+    route: "/games",
+    target: "games-sound",
+    title: "زر صوت الألعاب 🔊",
+    body: "يفتح لوحة الصوت: تشغيل أو إيقاف المؤثرات، صوت التشجيع، مستوى الصوت، وتجربة كل مؤثر بضغطة — حتى يختار الطفل الصوت الذي يحبه.",
+  },
+  {
+    route: "/games",
+    target: "games-wheel",
+    title: "زر عجلة البركة 🎡",
+    body: "عجلة يومية تمنح الطفل مكافأة (نجوم أو أكثر). تظهر عليها كلمة «جاهزة» عندما يحين وقت الدوران، وتدور مرة واحدة كل يوم.",
+  },
+  {
+    route: "/games",
+    target: "games-badges",
+    title: "زر الأوسمة والإنجازات 🏅",
+    body: "يعرض الأوسمة التي جمعها الطفل من قراءته وألعابه ومداومته اليومية.",
+  },
+  {
+    route: "/games",
+    target: "games-certificate",
+    title: "زر شهادة التقدم 🏆",
+    body: "يعرض شهادة حماسية باسم الطفل وصورته الحقيقية ونجومه، ويمكن تصديرها صورة أو مشاركتها مع الأهل.",
+  },
+  {
+    route: "/games",
+    target: "games-parent",
+    title: "زر إعدادات ولي الأمر ⚙️",
+    body: "يفتح إعدادات ولي الأمر بعد رمز PIN: وقت الورد، وقت اللعب، السورة الحالية، والألعاب المسموحة.",
+  },
+  {
+    route: "/games",
+    title: "بطاقات الألعاب وفئاتها 🎴",
+    body: "كل بطاقة لعبة: اضغطها لبدء اللعبة. إن كانت مقفلة يظهر سبب القفل، وإن كانت مدفوعة تُفتح بالنجوم. التبويبات أعلاه تصفّي الألعاب حسب الفئة، وزر «سورة التحدي» يغيّر السورة التي تُبنى عليها الأسئلة.",
+  },
+  {
+    route: "/games",
+    target: "games-exit",
+    title: "زر إلى تلاوات القرآن 🎧",
+    body: "ينقل الطفل إلى التلاوات للاستماع والقراءة — وهي الطريق الأفضل لربح النجوم الحقيقية.",
   },
 ];
 
@@ -148,7 +230,7 @@ export default function AppGuide({ onClose }: { onClose: () => void }) {
 
   // الجولة كاملة دائماً: الشاشة الأولى + كل الأقسام
   useEffect(() => {
-    setSteps([INTRO_STEP, ...HOME_STEPS, ...SECTION_STEPS, OUTRO_STEP]);
+    setSteps([INTRO_STEP, ...HOME_STEPS, ...SECTION_STEPS, ...GAME_TOUR_STEPS, OUTRO_STEP]);
   }, []);
 
   // فتح صفحة الخطوة الحالية تلقائياً قبل عرضها
@@ -295,11 +377,12 @@ export default function AppGuide({ onClose }: { onClose: () => void }) {
               }`}
             />
           )}
-          <div className="relative overflow-y-auto overscroll-contain rounded-2xl border border-amber-300/50 bg-card p-3.5 shadow-[0_18px_50px_-16px_rgba(0,0,0,0.55)] sm:p-4" style={{ maxHeight: vh - 32 }}>
+          <div className="relative overflow-y-auto overscroll-contain rounded-2xl border-2 border-amber-300/70 bg-card p-3.5 shadow-[0_18px_50px_-16px_rgba(0,0,0,0.55)] sm:p-4" style={{ maxHeight: vh - 32 }}>
+            <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-1.5 bg-gradient-to-l from-amber-400 via-rose-500 to-violet-500" />
             <div className="mb-1.5 flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/25 bg-amber-500/10 px-2.5 py-0.5 text-[10.5px] font-black text-amber-700 dark:text-amber-300">
-                <Sparkles className="h-3 w-3 text-amber-500" />
-                جولة التطبيق
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-gradient-to-l from-amber-500/15 to-rose-500/10 px-2.5 py-1 text-[10.5px] font-black text-amber-700 dark:text-amber-300">
+                <Sparkles className="h-3 w-3 text-amber-500 arena-twinkle" />
+                جولة التطبيق الحماسية
                 <span className="font-bold text-muted-foreground">
                   {step + 1}/{total}
                 </span>
@@ -317,6 +400,9 @@ export default function AppGuide({ onClose }: { onClose: () => void }) {
 
             <h2 className="text-base font-black leading-snug text-foreground sm:text-lg">{cur.title}</h2>
             <p className="mt-1 text-[12px] font-bold leading-relaxed text-muted-foreground sm:text-[12.5px]">{cur.body}</p>
+            <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-secondary" aria-hidden>
+              <div className="h-full rounded-full bg-gradient-to-l from-amber-400 via-rose-500 to-violet-500 transition-all duration-500" style={{ width: `${Math.round(((step + 1) / Math.max(1, total)) * 100)}%` }} />
+            </div>
 
             <div className="mt-3 flex items-center gap-2">
               <button

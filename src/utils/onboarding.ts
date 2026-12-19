@@ -65,6 +65,25 @@ export const resetAppGuide = (): void => {
   }
 };
 
+/* ===== طلب تفعيل الودجت على الهاتف (مرة واحدة) ===== */
+const WIDGET_PROMPT_KEY = "mushaf:widgetPromptSeen:v1";
+
+export const hasSeenWidgetPrompt = (): boolean => {
+  try {
+    return localStorage.getItem(WIDGET_PROMPT_KEY) === "1";
+  } catch {
+    return true;
+  }
+};
+
+export const markWidgetPromptSeen = (): void => {
+  try {
+    localStorage.setItem(WIDGET_PROMPT_KEY, "1");
+  } catch {
+    /* ignore */
+  }
+};
+
 /* ===== شاشة التميمة عند أول فتح ===== */
 const MASCOT_KEY = "mushaf:mascotIntroSeen:v1";
 

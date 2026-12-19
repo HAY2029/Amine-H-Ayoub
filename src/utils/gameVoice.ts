@@ -3,6 +3,7 @@
  * الملفات موجودة في public/audio/praise (نسخة من مجلد «ملجد اصوت»).
  */
 import { speakWithBrowserVoice } from "../services/browserSpeechService";
+import { getSoundPrefs } from "./gameSfx";
 
 const BASE = "/audio/praise";
 
@@ -165,11 +166,16 @@ const normalize = (text: string): string =>
 /** مستودع مؤقت للأصوات لتفادي إعادة التحميل والتقطيع */
 const buffer = new Map<string, HTMLAudioElement>();
 let current: HTMLAudioElement | null = null;
-let muted = false;
+const MUTED_KEY = "mushaf:gameVoiceMuted:v1";
+const readMuted = (): boolean => {
+  try { return localStorage.getItem(MUTED_KEY) === "1"; } catch { return false; }
+};
+let muted = readMuted();
 
 /** يكتم/يُشغّل كل أصوات التشجيع (تُضبط من إعدادات وليّ الأمر) */
 export const setGameVoiceMuted = (on: boolean) => {
   muted = on;
+  try { localStorage.setItem(MUTED_KEY, on ? "1" : "0"); } catch { /* ignore */ }
   if (on) stopGameVoice();
 };
 
@@ -292,7 +298,7 @@ export const listMissingVoices = (): string[] =>
  * التشغيل التلقائي قبل أول تفاعل من المستخدم، وهذا طبيعي ولا يعطّل اللعبة).
  */
 export const playGameVoice = (text: string): boolean => {
-  if (muted || typeof window === "undefined") return false;
+  if (muted || !getSoundPrefs().enabled || typeof window === "undefined") return false;
   const file = resolveFile(text);
   if (!file) {
     // احتياطي صوتي فوري بالنطق المحلي (Web Speech API) بصوت تشجيعي لطيف
@@ -345,7 +351,6 @@ export const precacheGameVoice = () => {
 export const warmUpGameVoices = () => {
   if (typeof window === "undefined") return;
   if ("requestIdleCallback" in window) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (window as any).requestIdleCallback(() => precacheGameVoice(), { timeout: 8000 });
   } else {
     setTimeout(precacheGameVoice, 6000);

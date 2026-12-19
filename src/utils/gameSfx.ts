@@ -59,6 +59,17 @@ export function saveSoundPrefs(patch: Partial<GameSoundPrefs>): GameSoundPrefs {
   return next;
 }
 
+/** الاستماع لتغييرات إعدادات الصوت (لتفعيل زر الصوت في الألعاب) */
+export function subscribeSoundPrefs(cb: (prefs: GameSoundPrefs) => void): () => void {
+  const handler = () => cb(getSoundPrefs());
+  window.addEventListener(PREFS_EVENT, handler);
+  window.addEventListener("storage", handler);
+  return () => {
+    window.removeEventListener(PREFS_EVENT, handler);
+    window.removeEventListener("storage", handler);
+  };
+}
+
 /** مستوى الصوت النهائي بعد تطبيق كتم الصوت العام */
 function outVolume(volume: number): number {
   const prefs = getSoundPrefs();
@@ -388,6 +399,20 @@ export function playDrumrollSfx() {
   });
 }
 
+/** نغمة بدء اللعبة الحماسية: مرور سريع + صعود مشرق */
+export function playGameStartSfx() {
+  playWhooshSfx();
+  playSfxClip(SFX_PATHS.levelUp, {
+    volume: 0.5,
+    playbackRate: 1.25,
+    fallback: () => {
+      [523.25, 659.25, 880].forEach((freq, idx) => {
+        tone({ freq, type: "triangle", duration: 0.16, volume: 0.18, delay: idx * 0.05 });
+      });
+    },
+  });
+}
+
 /** فقاعة مائية عند اللمس */
 export function playBubbleSfx() {
   playSfxClip(SFX_PATHS.bubble, {
@@ -407,18 +432,18 @@ export interface GameSoundItem {
 }
 
 export const GAME_SOUNDS: GameSoundItem[] = [
-  { id: "tap", title: "نقرة الزر", hint: "لمسة خفيفة لكل زر", emoji: "", play: playTapSfx },
-  { id: "pop", title: "فرقعة ظهور", hint: "ظهور بطاقة أو عنصر", emoji: "", play: playPopSfx },
-  { id: "whoosh", title: "مرور سريع", hint: "انتقال بين الشاشات", emoji: "", play: playWhooshSfx },
-  { id: "success", title: "إجابة صحيحة", hint: "تطابق أو إجابة موفقة", emoji: "", play: playMatchSuccessSfx },
-  { id: "wrong", title: "محاولة لطيفة", hint: "تنبيه غير منفّر للطفل", emoji: "", play: playMismatchSfx },
-  { id: "star", title: "جمع نجمة", hint: "نجمة أو مكافأة", emoji: "", play: playStarCollectSfx },
-  { id: "coin", title: "رنين النجوم", hint: "زيادة الرصيد", emoji: "", play: playCoinSfx },
-  { id: "bell", title: "جرس لطيف", hint: "تنبيه أو تذكير", emoji: "", play: playBellSfx },
-  { id: "sparkle", title: "شرارات سحرية", hint: "لمعة وإنجاز", emoji: "", play: playSparkleSfx },
-  { id: "bubble", title: "فقاعة ماء", hint: "الحدائق والماء", emoji: "", play: playBubbleSfx },
-  { id: "drumroll", title: "طبلة التشويق", hint: "قبل كشف النتيجة", emoji: "", play: playDrumrollSfx },
-  { id: "levelup", title: "ترقية المستوى", hint: "فتح إنجاز جديد", emoji: "", play: playLevelUpSfx },
-  { id: "victory", title: "احتفال الفوز", hint: "إتمام اللعبة", emoji: "", play: playVictoryFanfareSfx },
-  { id: "combo", title: "سلسلة متتالية", hint: "إجابات صحيحة متتابعة", emoji: "", play: () => playComboStreakSfx(4) },
+  { id: "tap", title: "نقرة الزر", hint: "لمسة خفيفة لكل زر", emoji: "👆", play: playTapSfx },
+  { id: "pop", title: "فرقعة ظهور", hint: "ظهور بطاقة أو عنصر", emoji: "🎈", play: playPopSfx },
+  { id: "whoosh", title: "مرور سريع", hint: "انتقال بين الشاشات", emoji: "💨", play: playWhooshSfx },
+  { id: "success", title: "إجابة صحيحة", hint: "تطابق أو إجابة موفقة", emoji: "✅", play: playMatchSuccessSfx },
+  { id: "wrong", title: "محاولة لطيفة", hint: "تنبيه غير منفّر للطفل", emoji: "🤔", play: playMismatchSfx },
+  { id: "star", title: "جمع نجمة", hint: "نجمة أو مكافأة", emoji: "⭐", play: playStarCollectSfx },
+  { id: "coin", title: "رنين النجوم", hint: "زيادة الرصيد", emoji: "🪙", play: playCoinSfx },
+  { id: "bell", title: "جرس لطيف", hint: "تنبيه أو تذكير", emoji: "🔔", play: playBellSfx },
+  { id: "sparkle", title: "شرارات سحرية", hint: "لمعة وإنجاز", emoji: "✨", play: playSparkleSfx },
+  { id: "bubble", title: "فقاعة ماء", hint: "الحدائق والماء", emoji: "💧", play: playBubbleSfx },
+  { id: "drumroll", title: "طبلة التشويق", hint: "قبل كشف النتيجة", emoji: "🥁", play: playDrumrollSfx },
+  { id: "levelup", title: "ترقية المستوى", hint: "فتح إنجاز جديد", emoji: "🚀", play: playLevelUpSfx },
+  { id: "victory", title: "احتفال الفوز", hint: "إتمام اللعبة", emoji: "🏆", play: playVictoryFanfareSfx },
+  { id: "combo", title: "سلسلة متتالية", hint: "إجابات صحيحة متتابعة", emoji: "🔥", play: () => playComboStreakSfx(4) },
 ];

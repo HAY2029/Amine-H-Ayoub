@@ -1,0 +1,156 @@
+import { useEffect, useState } from "react";
+import { Volume2, VolumeX, X, Sparkles, Star, PartyPopper } from "lucide-react";
+import {
+  GAME_SOUNDS,
+  getSoundPrefs,
+  saveSoundPrefs,
+  subscribeSoundPrefs,
+  playVictoryFanfareSfx,
+  playWhooshSfx,
+  type GameSoundPrefs,
+} from "../utils/gameSfx";
+import { isGameVoiceMuted, setGameVoiceMuted, playGameVoice } from "../utils/gameVoice";
+
+/** لوحة صوت الألعاب: تشغيل/إيقاف، مستوى الصوت، صوت التشجيع، وتجربة كل المؤثرات. */
+export default function GameSoundPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [prefs, setPrefs] = useState<GameSoundPrefs>(() => getSoundPrefs());
+  const [voiceOn, setVoiceOn] = useState(() => !isGameVoiceMuted());
+  const [lastPlayed, setLastPlayed] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setPrefs(getSoundPrefs());
+    setVoiceOn(!isGameVoiceMuted());
+    return subscribeSoundPrefs(setPrefs);
+  }, [open]);
+
+  if (!open) return null;
+
+  const update = (patch: Partial<GameSoundPrefs>) => setPrefs(saveSoundPrefs(patch));
+  const toggleVoice = () => {
+    const next = !voiceOn;
+    setGameVoiceMuted(!next);
+    setVoiceOn(next);
+  };
+  const trySound = (id: string, play: () => void) => {
+    setLastPlayed(id);
+    play();
+  };
+  const tryHype = () => {
+    playWhooshSfx();
+    setTimeout(() => playVictoryFanfareSfx(), 160);
+    setTimeout(() => playGameVoice("أنت أسطورة القرآن!"), 420);
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-[130] flex items-end sm:items-center justify-center bg-background/70 backdrop-blur-sm p-3 sm:p-4"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label="صوت الألعاب"
+    >
+      <div
+        className="arena-sound-panel card-nour relative w-full max-w-md max-h-[88vh] overflow-hidden rounded-[2rem] border-2 border-indigo-400/35 bg-card shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="relative overflow-hidden bg-gradient-to-l from-indigo-600 via-violet-600 to-sky-500 px-4 py-3.5 text-white">
+          <span aria-hidden className="pointer-events-none absolute -top-10 -left-8 h-28 w-28 rounded-full bg-amber-300/25 blur-2xl" />
+          <div className="relative flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className={`w-10 h-10 rounded-2xl flex items-center justify-center border border-white/30 shadow-md ${prefs.enabled ? "bg-emerald-400/25 arena-hype-pulse" : "bg-white/15"}`}>
+                {prefs.enabled ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
+              </span>
+              <div>
+                <h2 className="font-black text-base sm:text-lg leading-tight">صوت الألعاب الحماسي</h2>
+                <p className="text-[11px] font-bold text-white/80">مؤثرات + تشجيع صوتي لكل إجابة</p>
+              </div>
+            </div>
+            <button onClick={onClose} aria-label="إغلاق" className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center active:scale-95 transition-all">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        <div className="p-4 space-y-4 overflow-y-auto max-h-[calc(88vh-74px)]">
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              onClick={() => update({ enabled: !prefs.enabled })}
+              className={`rounded-2xl border-2 p-3 text-right transition-all active:scale-95 ${prefs.enabled ? "border-emerald-400/60 bg-emerald-500/10" : "border-border bg-secondary/40 opacity-70"}`}
+            >
+              <span className="flex items-center gap-1.5 font-black text-sm text-foreground">
+                {prefs.enabled ? <Volume2 className="w-4 h-4 text-emerald-600" /> : <VolumeX className="w-4 h-4 text-muted-foreground" />}
+                المؤثرات الصوتية
+              </span>
+              <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-black ${prefs.enabled ? "bg-emerald-500 text-white" : "bg-secondary text-muted-foreground"}`}>
+                {prefs.enabled ? "مفعّلة" : "مكتومة"}
+              </span>
+            </button>
+            <button
+              onClick={toggleVoice}
+              className={`rounded-2xl border-2 p-3 text-right transition-all active:scale-95 ${voiceOn ? "border-amber-400/60 bg-amber-500/10" : "border-border bg-secondary/40 opacity-70"}`}
+            >
+              <span className="flex items-center gap-1.5 font-black text-sm text-foreground">
+                <Star className={`w-4 h-4 ${voiceOn ? "text-amber-500 fill-amber-400" : "text-muted-foreground"}`} />
+                صوت التشجيع
+              </span>
+              <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-black ${voiceOn ? "bg-amber-500 text-white" : "bg-secondary text-muted-foreground"}`}>
+                {voiceOn ? "مفعّل" : "مكتوم"}
+              </span>
+            </button>
+          </div>
+
+          <div className="rounded-2xl border border-border bg-secondary/30 p-3 space-y-2">
+            <div className="flex items-center justify-between text-xs font-black text-foreground">
+              <span>مستوى الصوت</span>
+              <span className="text-accent">{Math.round(prefs.volume * 100)}%</span>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={Math.round(prefs.volume * 100)}
+              onChange={(e) => update({ volume: Number(e.target.value) / 100 })}
+              aria-label="مستوى صوت الألعاب"
+              className="w-full h-2 rounded-full accent-indigo-600 cursor-pointer"
+            />
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <p className="font-black text-xs text-foreground inline-flex items-center gap-1">
+                <Sparkles className="w-3.5 h-3.5 text-amber-500" /> جرّب المؤثرات
+              </p>
+              {lastPlayed && <span className="text-[10px] font-bold text-emerald-600">يعمل ✓</span>}
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {GAME_SOUNDS.map((sfx) => (
+                <button
+                  key={sfx.id}
+                  onClick={() => trySound(sfx.id, sfx.play)}
+                  className={`group flex items-center gap-2 rounded-xl border px-2.5 py-2 text-right transition-all active:scale-95 ${lastPlayed === sfx.id ? "border-indigo-400 bg-indigo-500/10" : "border-border bg-card hover:border-indigo-400/50 hover:bg-secondary/50"}`}
+                >
+                  <span className={`w-8 h-8 rounded-lg flex items-center justify-center text-base shrink-0 ${lastPlayed === sfx.id ? "bg-indigo-500 text-white" : "bg-secondary"}`}>
+                    {sfx.emoji}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-[11px] font-black text-foreground truncate">{sfx.title}</span>
+                    <span className="block text-[9px] font-bold text-muted-foreground truncate">{sfx.hint}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <button
+            onClick={tryHype}
+            className="w-full rounded-2xl bg-gradient-to-l from-amber-500 via-orange-500 to-rose-500 text-white font-black py-3 flex items-center justify-center gap-2 shadow-lg hover:brightness-110 active:scale-[0.98] transition-all arena-hype-pulse"
+          >
+            <PartyPopper className="w-4 h-4" /> جرّب حماس الأبطال!
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

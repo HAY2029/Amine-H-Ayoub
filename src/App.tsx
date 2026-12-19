@@ -1,7 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { HashRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { setupTauriCloseHandler, closeTauriApp } from "./utils/tauriUtils";
-import { isOnboarded } from "./utils/onboarding";
+import { isOnboarded, hasSeenAppGuide, hasSeenWidgetPrompt } from "./utils/onboarding";
+import { isPhoneOrTablet } from "./utils/notifications";
+import WidgetPrompt from "./components/WidgetPrompt";
 import { isKidsMode, setKidsLocked, isParentSessionUnlocked, unlockParentSession } from "./data/kidsLock";
 import ParentalGateModal from "./components/ParentalGateModal";
 import { Toaster as Sonner } from "./components/ui/sonner";
@@ -118,7 +120,6 @@ const NavigationAudioGuard = () => {
     }
     // إيقاف أصوات التشجيع في الألعاب
     try {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const gv = (window as any).__stopGameVoice;
       if (typeof gv === "function") gv();
     } catch { /* ignore */ }
@@ -316,13 +317,27 @@ function AppGuideHost() {
     window.addEventListener("mushaf:open_app_guide", onOpen);
     return () => window.removeEventListener("mushaf:open_app_guide", onOpen);
   }, []);
-  return open ? <AppGuide onClose={() => setOpen(false)} /> : null;
+  return open ? (
+    <AppGuide
+      onClose={() => {
+        setOpen(false);
+        if (isPhoneOrTablet() && !hasSeenWidgetPrompt()) {
+          window.setTimeout(() => window.dispatchEvent(new Event("mushaf:open_widget_prompt")), 350);
+        }
+      }}
+    />
+  ) : null;
 }
 
 const TEACHER_TOOLS_ENABLED = import.meta.env.VITE_TEACHER_TOOLS !== "false";
 
 const App = () => {
   const [showSiteLinks, setShowSiteLinks] = useState(false);
+  useEffect(() => {
+    const onPrompt = () => setShowWidgetPrompt(true);
+    window.addEventListener("mushaf:open_widget_prompt", onPrompt);
+    return () => window.removeEventListener("mushaf:open_widget_prompt", onPrompt);
+  }, []);
   //  نافذة الودجت: نعرض صفحة الودجت مباشرة حتى لو لم يُطبَّق المسار من عنوان النافذة
   const [isWidgetWindow, setIsWidgetWindow] = useState(false);
   useEffect(() => {
@@ -341,6 +356,8 @@ const App = () => {
   const [cloudPrompt, setCloudPrompt] = useState<CloudPromptKind | null>(null);
   // شاشة الترحيب في أول تشغيل (تهيئة) — تُعرض مرّة واحدة ثم تُخفى
   const [showWelcome, setShowWelcome] = useState(() => !isOnboarded());
+  // طلب تفعيل الودجت على الهاتف — أول مرة فقط
+  const [showWidgetPrompt, setShowWidgetPrompt] = useState(false);
 
   useEffect(() => {
     const onPrompt = (event: Event) => {
@@ -369,6 +386,20 @@ const App = () => {
       window.removeEventListener("focus", applyWidgetNav);
       window.removeEventListener("storage", applyWidgetNav);
     };
+  }, []);
+
+  // مسح one-time لبيانات التوقيت (ليس التظليل) بناءً على طلب المستخدم
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("mushaf:timingClear:v1")) return;
+      localStorage.removeItem("mushaf:ayahTimings:v1");
+      localStorage.removeItem("mushaf:surahLink:v1");
+      localStorage.removeItem("mushaf:surahTiming:v1");
+      localStorage.setItem("mushaf:timingClear:v1", "1");
+      // best-effort: حذف من TiDB store
+      fetch("/api/store", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: "mushaf:ayahTimings:v1" }) }).catch(() => {});
+      fetch("/api/store", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: "mushaf:surahLink:v1" }) }).catch(() => {});
+    } catch { /* ignore */ }
   }, []);
 
   useEffect(() => {
@@ -513,7 +544,17 @@ const App = () => {
         <WidgetPage />
       ) : showWelcome ? (
         <Suspense fallback={null}>
-          <WelcomeOverlay onDone={() => setShowWelcome(false)} />
+          <WelcomeOverlay
+            onDone={() => {
+              setShowWelcome(false);
+              if (!hasSeenAppGuide()) {
+                // عرض الشرح العام أولاً، ثم يُطلب تفعيل الودجت عند إغلاقه
+                window.setTimeout(() => window.dispatchEvent(new Event("mushaf:open_app_guide")), 700);
+              } else if (isPhoneOrTablet() && !hasSeenWidgetPrompt()) {
+                window.setTimeout(() => setShowWidgetPrompt(true), 700);
+              }
+            }}
+          />
         </Suspense>
       ) : (
       <>
@@ -582,6 +623,7 @@ const App = () => {
               {cloudPrompt && <CloudLoginPrompt kind={cloudPrompt} onClose={() => setCloudPrompt(null)} />}
             </Suspense>
             <AppGuideHost />
+            {showWidgetPrompt && <WidgetPrompt isOpen={showWidgetPrompt} onClose={() => setShowWidgetPrompt(false)} />}
             {showExitGate && (
               <ParentalGateModal
                 title="إغلاق التطبيق (حماية وضع الأطفال)"

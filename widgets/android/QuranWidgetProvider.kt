@@ -18,7 +18,7 @@ class QuranWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
-        private val VERSES = arrayOf(
+        val VERSES = arrayOf(
             Pair("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ", "الفاتحة • 1"),
             Pair("وَقُل رَّبِّ زِدْنِي عِلْمًا", "طه • 114"),
             Pair("إِنَّ مَعَ الْعُسْرِ يُسْرًا", "الشرح • 6"),
@@ -39,18 +39,29 @@ class QuranWidgetProvider : AppWidgetProvider() {
             val verse = VERSES[Math.abs(day) % VERSES.size]
             views.setTextViewText(R.id.widget_verse, verse.first)
             views.setTextViewText(R.id.widget_ref, verse.second)
+            attachClicks(context, views, R.id.widget_root)
+            appWidgetManager.updateAppWidget(appWidgetId, views)
+        }
 
+        /** يفتح التطبيق مع تحديد الإجراء المطلوب (null = الصفحة الرئيسية). */
+        fun buildPending(context: Context, requestCode: Int, action: String?): PendingIntent {
             val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
                 ?: Intent()
             launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            val pending = PendingIntent.getActivity(
+            if (action != null) launch.putExtra("widget_action", action)
+            return PendingIntent.getActivity(
                 context,
-                0,
+                requestCode,
                 launch,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            views.setOnClickPendingIntent(R.id.widget_root, pending)
-            appWidgetManager.updateAppWidget(appWidgetId, views)
+        }
+
+        /** أزرار الودجت: البطاقة تفتح التطبيق، و«افتح المصحف» و«اسمع الآية» أزرار تفاعلية. */
+        fun attachClicks(context: Context, views: RemoteViews, rootId: Int) {
+            views.setOnClickPendingIntent(rootId, buildPending(context, 0, null))
+            views.setOnClickPendingIntent(R.id.widget_btn_mushaf, buildPending(context, 2, "mushaf"))
+            views.setOnClickPendingIntent(R.id.widget_btn_listen, buildPending(context, 3, "listen_verse"))
         }
     }
 }

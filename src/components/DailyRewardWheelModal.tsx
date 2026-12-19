@@ -177,7 +177,7 @@ export default function DailyRewardWheelModal({ isOpen, onClose }: DailyRewardWh
       dir="rtl"
     >
       <div 
-        className="relative my-auto bg-gradient-to-b from-stone-950 via-stone-900 to-stone-950 text-white border-2 border-amber-400/60 rounded-[2rem] p-4 sm:p-7 max-w-2xl w-full text-center space-y-5 shadow-[0_0_90px_-15px_rgba(245,158,11,0.55)] overflow-hidden"
+        className="relative my-auto bg-gradient-to-b from-[#06302b] via-[#042421] to-[#021714] text-white border-2 border-emerald-300/45 rounded-[2.5rem] p-4 sm:p-7 max-w-2xl w-full text-center space-y-5 shadow-[0_0_90px_-18px_rgba(16,185,129,0.55)] overflow-hidden"
         onClick={e => e.stopPropagation()}
       >
         {/* وهج وأشعة خلفية سينمائية للعجلة */}
@@ -186,7 +186,7 @@ export default function DailyRewardWheelModal({ isOpen, onClose }: DailyRewardWh
           className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[520px] h-[520px] rounded-full opacity-30 blur-2xl animate-[spin_28s_linear_infinite]"
           style={{
             background:
-              "conic-gradient(from 0deg, rgba(245,158,11,0.35), transparent 22%, rgba(16,185,129,0.3) 45%, transparent 65%, rgba(250,204,21,0.4) 85%, transparent)",
+              "conic-gradient(from 0deg, rgba(52,211,153,0.4), transparent 22%, rgba(253,224,71,0.3) 45%, transparent 65%, rgba(45,212,191,0.42) 85%, transparent)",
           }}
         />
         {/* زر الإغلاق */}
@@ -200,17 +200,17 @@ export default function DailyRewardWheelModal({ isOpen, onClose }: DailyRewardWh
 
         {/* رأس النافذة */}
         <div className="relative z-10 space-y-2 pt-1">
-          <div className="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-black shadow-sm">
+          <div className="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-emerald-400/15 border border-emerald-300/40 text-emerald-200 text-xs font-black shadow-sm">
             <Sparkles className="w-4 h-4 fill-current animate-pulse" />
             <span>عجلة البركة اليومية للأبطال</span>
           </div>
-          <h2 className="text-2xl sm:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-l from-amber-200 via-yellow-400 to-emerald-300 drop-shadow-sm">
-            العجلة اليومية الكبرى
+          <h2 className="text-2xl sm:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-l from-emerald-200 via-amber-200 to-yellow-300 drop-shadow-sm">
+            عجلة البركة
           </h2>
-          <p className="text-xs text-stone-300 max-w-md mx-auto">
-            دوّر العجلة اليومية المفتوحة الآن للاختبار؛ كل جائزة تربحها تُضاف فوراً إلى حسابك
+          <p className="text-xs text-emerald-50/75 max-w-md mx-auto">
+            دوّر العجلة اليومية؛ كل جائزة تربحها تُضاف فوراً إلى حسابك
           </p>
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-amber-400/30 px-3.5 py-1 text-xs font-black text-amber-200">
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-emerald-300/30 px-3.5 py-1 text-xs font-black text-amber-200">
             <Star className="w-3.5 h-3.5 fill-amber-300 text-amber-300" />
             <span>رصيد حسابك: {formatCoins(coins)} نجمة</span>
           </div>
@@ -218,7 +218,7 @@ export default function DailyRewardWheelModal({ isOpen, onClose }: DailyRewardWh
 
         {showCelebration && wonPrize ? (
           /* بطاقة الاحتفال بالجائزة المحصودة */
-          <div className="relative z-10 rounded-3xl bg-gradient-to-br from-amber-500/25 via-yellow-500/15 to-emerald-500/25 border-2 border-amber-400 p-6 space-y-4 animate-fade-up shadow-xl overflow-hidden">
+          <div className="relative z-10 rounded-[2rem] bg-gradient-to-br from-emerald-500/25 via-teal-500/10 to-amber-400/20 border-2 border-emerald-300/60 p-6 space-y-4 animate-fade-up shadow-xl overflow-hidden">
             <span className="absolute -top-10 -right-10 w-32 h-32 rounded-full bg-yellow-400/25 blur-xl pointer-events-none" />
             <div className="w-28 h-28 mx-auto relative flex items-center justify-center">
               {wonRewardItem?.type === "frame" ? (
@@ -281,10 +281,10 @@ export default function DailyRewardWheelModal({ isOpen, onClose }: DailyRewardWh
           <div className="relative z-10 flex flex-col items-center justify-center py-1 space-y-5">
             {/* مؤشر التاج الذهبي العلوي */}
             <div className="relative z-30 -mb-6 flex flex-col items-center">
-              <div className="w-9 h-9 rounded-full bg-gradient-to-b from-amber-300 to-amber-600 border-2 border-white shadow-[0_0_20px_rgba(251,191,36,0.9)] flex items-center justify-center">
-                <Star className="w-4 h-4 fill-stone-950 text-stone-950" />
+              <div className="w-10 h-10 rounded-2xl rotate-45 bg-gradient-to-br from-emerald-200 to-emerald-500 border-2 border-white shadow-[0_0_22px_rgba(52,211,153,0.9)] flex items-center justify-center">
+                <Star className="w-4 h-4 -rotate-45 fill-emerald-950 text-emerald-950" />
               </div>
-              <div className="w-0 h-0 -mt-1 border-l-[15px] border-l-transparent border-r-[15px] border-r-transparent border-t-[26px] border-t-amber-400 drop-shadow-[0_4px_10px_rgba(0,0,0,0.8)]" />
+              <div className="w-0 h-0 -mt-1 border-l-[15px] border-l-transparent border-r-[15px] border-r-transparent border-t-[26px] border-t-emerald-300 drop-shadow-[0_4px_10px_rgba(0,0,0,0.8)]" />
             </div>
 
             {/* غلاف العجلة الضخم مع هالة دوارة وإضاءات مهرجان */}
@@ -300,7 +300,7 @@ export default function DailyRewardWheelModal({ isOpen, onClose }: DailyRewardWh
               />
 
               {/* العجلة الكبيرة */}
-              <div className="relative w-[300px] h-[300px] sm:w-[400px] sm:h-[400px] rounded-full p-2.5 sm:p-3 bg-gradient-to-b from-amber-300 via-amber-500 to-amber-800 shadow-[0_20px_70px_-10px_rgba(245,158,11,0.65),inset_0_2px_10px_rgba(255,255,255,0.65)] flex items-center justify-center">
+              <div className="relative w-[300px] h-[300px] sm:w-[400px] sm:h-[400px] rounded-full p-2.5 sm:p-3 bg-gradient-to-b from-emerald-200 via-emerald-400 to-teal-700 shadow-[0_20px_70px_-12px_rgba(16,185,129,0.65),inset_0_2px_10px_rgba(255,255,255,0.65)] flex items-center justify-center">
                 {/* 24 مصباحاً مضيئاً على الإطار الخارجي */}
                 {Array.from({ length: 24 }).map((_, i) => {
                   const deg = (i * 360) / 24;
@@ -324,7 +324,7 @@ export default function DailyRewardWheelModal({ isOpen, onClose }: DailyRewardWh
                   );
                 })}
 
-                <div className="relative w-full h-full rounded-full overflow-hidden bg-stone-950 ring-4 ring-stone-950/90 shadow-inner flex items-center justify-center">
+                <div className="relative w-full h-full rounded-full overflow-hidden bg-emerald-950 ring-4 ring-emerald-950/90 shadow-inner flex items-center justify-center">
                   <svg
                     viewBox="0 0 360 360"
                     className="w-full h-full"
@@ -453,7 +453,7 @@ export default function DailyRewardWheelModal({ isOpen, onClose }: DailyRewardWh
                     disabled={isSpinning}
                     onClick={spinWheel}
                     className={cn(
-                      "absolute z-30 w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-gradient-to-b from-yellow-200 via-amber-400 to-amber-700 border-4 border-white shadow-[0_0_30px_rgba(245,158,11,0.85),inset_0_3px_8px_rgba(255,255,255,0.85)] flex flex-col items-center justify-center text-stone-950 font-black text-xs sm:text-sm transition-transform hover:scale-105 active:scale-95 cursor-pointer",
+                      "absolute z-30 w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-gradient-to-b from-emerald-100 via-emerald-400 to-teal-700 border-4 border-white shadow-[0_0_30px_rgba(16,185,129,0.85),inset_0_3px_8px_rgba(255,255,255,0.85)] flex flex-col items-center justify-center text-emerald-950 font-black text-xs sm:text-sm transition-transform hover:scale-105 active:scale-95 cursor-pointer",
                       isSpinning && "opacity-90 scale-95"
                     )}
                   >
@@ -472,8 +472,8 @@ export default function DailyRewardWheelModal({ isOpen, onClose }: DailyRewardWh
               className={cn(
                 "w-full py-3.5 sm:py-4 px-6 rounded-2xl font-black text-sm sm:text-base text-white shadow-xl flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer border",
                 isSpinning
-                  ? "bg-stone-700 border-stone-600 text-stone-300"
-                  : "bg-gradient-to-l from-amber-500 via-yellow-500 to-emerald-500 border-amber-300/60 hover:brightness-110 shadow-[0_10px_30px_-5px_rgba(245,158,11,0.55)]"
+                  ? "bg-emerald-900 border-emerald-800 text-emerald-200/70"
+                  : "bg-gradient-to-l from-emerald-500 via-teal-500 to-emerald-600 border-emerald-200/60 hover:brightness-110 shadow-[0_10px_30px_-5px_rgba(16,185,129,0.55)]"
               )}
             >
               <Sparkles className="w-5 h-5 fill-white text-white" />

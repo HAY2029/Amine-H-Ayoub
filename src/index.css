@@ -3087,57 +3087,8 @@ html[data-page-hidden="true"] *::after {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════════
-   ساحة الألعاب «الجنون» — طبقة حركة خفيفة: عوامات + لمعة بطاقات + انفجار فتح اللعبة.
-   كل الحركات بـ transform/opacity فقط (رخيصة على المعالج) وتُلغى مع تقليل الحركة.
+   ساحة الألعاب — عملة نابضة + انفجار الاحتفال عند فتح اللعبة.
    ═══════════════════════════════════════════════════════════════════════════════ */
-.arena-crazy { position: relative; isolation: isolate; }
-.arena-crazy-bg {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-  z-index: 0;
-}
-.arena-crazy-bg > span {
-  position: absolute;
-  opacity: 0.12;
-  will-change: transform;
-  animation: arena-drift 9s ease-in-out infinite;
-  filter: saturate(1.1);
-}
-@keyframes arena-drift {
-  0%   { transform: translate3d(0, 0, 0) rotate(-8deg) scale(1); }
-  50%  { transform: translate3d(14px, -26px, 0) rotate(10deg) scale(1.06); }
-  100% { transform: translate3d(0, 0, 0) rotate(-8deg) scale(1); }
-}
-
-/* لمعة تمرّ على بطاقة اللعبة عند المرور */
-.arena-sheen::before {
-  content: "";
-  position: absolute;
-  inset: -60% -40%;
-  background: linear-gradient(115deg, transparent 42%, rgba(255, 255, 255, 0.5) 50%, transparent 58%);
-  transform: translateX(-130%);
-  opacity: 0;
-  pointer-events: none;
-}
-.arena-sheen:hover::before,
-.arena-sheen:focus-visible::before {
-  animation: arena-sheen-run 0.85s ease-out;
-}
-@keyframes arena-sheen-run {
-  0%   { transform: translateX(-130%); opacity: 0; }
-  20%  { opacity: 0.85; }
-  100% { transform: translateX(130%); opacity: 0; }
-}
-
-/* دخول اللعبة كانفجار بوابة */
-@keyframes arena-open-pop {
-  0%   { transform: scale(0.93) translateY(14px); opacity: 0; filter: blur(5px); }
-  60%  { transform: scale(1.012) translateY(0); filter: blur(0); }
-  100% { transform: scale(1) translateY(0); opacity: 1; filter: blur(0); }
-}
-.arena-open { animation: arena-open-pop 0.5s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
 
 /* نبض النجمة/العملة */
 @keyframes arena-coin-pop {
@@ -3146,19 +3097,8 @@ html[data-page-hidden="true"] *::after {
 }
 .arena-coin-pop { animation: arena-coin-pop 2.6s ease-in-out infinite; }
 
-/* توهج نص عنوان الساحة */
-@keyframes arena-title-hue {
-  0%, 100% { filter: hue-rotate(0deg) drop-shadow(0 0 6px rgba(245, 158, 11, 0.25)); }
-  50%      { filter: hue-rotate(18deg) drop-shadow(0 0 12px rgba(16, 185, 129, 0.3)); }
-}
-.arena-title-crazy { animation: arena-title-hue 6s ease-in-out infinite; }
-
 @media (prefers-reduced-motion: reduce) {
-  .arena-crazy-bg > span,
-  .arena-sheen::before,
-  .arena-open,
-  .arena-coin-pop,
-  .arena-title-crazy { animation: none !important; }
+  .arena-coin-pop { animation: none !important; }
 }
 
 /* انفجار الاحتفال عند فتح لعبة: جزيئات تطير من المنتصف */
@@ -3174,6 +3114,104 @@ html[data-page-hidden="true"] *::after {
 
 @media (prefers-reduced-motion: reduce) {
   .crazy-burst-particle { animation: none !important; opacity: 0; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   ساحة الألعاب — الشكل الجديد «سماء وزمرّد»
+   ═══════════════════════════════════════════════════════════════════════════════ */
+.arena-v2 {
+  position: relative;
+  isolation: isolate;
+  background:
+    linear-gradient(180deg, rgba(238, 242, 255, 0.55) 0%, rgba(236, 253, 245, 0.35) 45%, transparent 100%);
+}
+html.dark .arena-v2 {
+  background:
+    linear-gradient(180deg, rgba(49, 46, 129, 0.28) 0%, rgba(6, 78, 59, 0.2) 45%, transparent 100%);
+}
+.arena-v2-bg {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(46rem 26rem at 88% -8%, rgba(245, 158, 11, 0.16), transparent 62%),
+    radial-gradient(42rem 26rem at -12% 18%, rgba(16, 185, 129, 0.16), transparent 62%),
+    radial-gradient(40rem 24rem at 50% 112%, rgba(99, 102, 241, 0.14), transparent 62%);
+}
+.arena-v2-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.5;
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='56'%20height='56'%20viewBox='0%200%2056%2056'%3E%3Cpath%20d='M28%206%20L50%2028%20L28%2050%20L6%2028%20Z'%20fill='none'%20stroke='%236366f1'%20stroke-width='1'%20stroke-opacity='0.16'/%3E%3Ccircle%20cx='28'%20cy='28'%20r='4'%20fill='none'%20stroke='%2310b981'%20stroke-width='1'%20stroke-opacity='0.2'/%3E%3C/svg%3E");
+  background-size: 56px 56px;
+}
+.arena-game-card {
+  box-shadow: 0 10px 26px -20px rgba(30, 27, 75, 0.55);
+}
+.arena-game-card::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #f59e0b, #10b981, #6366f1);
+  opacity: 0.85;
+  pointer-events: none;
+}
+.arena-game-card:hover {
+  transform: translateY(-6px) rotate(-0.4deg);
+  box-shadow: 0 22px 42px -22px rgba(79, 70, 229, 0.55);
+}
+.arena-v2-shell {
+  background: hsl(var(--card) / 0.72);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .arena-game-card:hover { transform: none; }
+}
+
+/* شاشات اللعب الداخلية داخل الساحة الجديدة */
+.arena-v2 [data-game-panel] {
+  position: relative;
+  border-radius: 2rem;
+  border: 1px solid rgba(99, 102, 241, 0.35);
+  background: linear-gradient(180deg, hsl(var(--card) / 0.97) 0%, hsl(var(--secondary) / 0.5) 100%);
+  box-shadow: 0 26px 60px -34px rgba(79, 70, 229, 0.6);
+  overflow: hidden;
+}
+.arena-v2 [data-game-panel]::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #f59e0b, #10b981, #6366f1);
+  opacity: 0.85;
+  pointer-events: none;
+}
+.arena-v2 [data-game-panel] .btn-gold {
+  box-shadow: 0 10px 24px -14px rgba(16, 185, 129, 0.55);
+}
+
+/* لمسة حماس: نبض خفيف للأزرار المهمة */
+@keyframes arena-hype-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.5); transform: translateY(0); }
+  50% { box-shadow: 0 0 0 7px rgba(245, 158, 11, 0); transform: translateY(-1px); }
+}
+.arena-hype-pulse { animation: arena-hype-pulse 1.8s ease-in-out infinite; }
+
+/* دخول لوحة صوت الألعاب */
+@keyframes arena-sound-in {
+  from { opacity: 0; transform: translateY(18px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.arena-sound-panel { animation: arena-sound-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .arena-hype-pulse, .arena-sound-panel { animation: none !important; }
 }
 
 /* تميمة التطبيق: طفو ناعم في شاشة الترحيب */
@@ -3240,4 +3278,12 @@ html[data-page-hidden="true"] *::after {
   .mascot-foot-left,
   .mascot-foot-right,
   .mascot-flame { animation: none !important; }
+}
+
+/* تحسين أداء الهواتف: تقليل التأثيرات الضبابية الثقيلة على الشاشات الصغيرة */
+@media (max-width: 640px) {
+  [class*="backdrop-blur"] {
+    backdrop-filter: blur(4px) !important;
+    -webkit-backdrop-filter: blur(4px) !important;
+  }
 }

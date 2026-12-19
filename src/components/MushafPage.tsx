@@ -919,7 +919,7 @@ const MushafPage = ({ onBack }: Props) => {
                 src={page.src}
                 alt={page.name}
                 className="absolute inset-0 h-full w-full select-none animate-fade-in object-fill"
-                loading="eager"
+                loading={idx === 0 ? "eager" : "lazy"}
                 decoding="async"
                 draggable={false}
               />
@@ -944,7 +944,7 @@ const MushafPage = ({ onBack }: Props) => {
                         !hideShading &&
                         activeAyah !== null &&
                         activeAyah === box.ayah &&
-                        box.surah === selectedSurah?.number;
+                        box.surah === (activeSurah?.number ?? selectedSurah?.number);
                       // نمط التظليل للآية غير النشطة: خلفية خفيفة جداً لا تشوش على الصفحة
                       const inactiveStyle = getAyahShadingStyle(
                         activeColor || DEFAULT_SETTINGS.teacherColor,
@@ -1351,4 +1351,5 @@ const MushafPage = ({ onBack }: Props) => {
   );
 };
 
-export default MushafPage;
+import React from "react";
+export default React.memo(MushafPage);

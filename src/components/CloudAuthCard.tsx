@@ -26,9 +26,12 @@ type Mode = "in" | "up";
  */
 export default function CloudAuthCard({
   onSignedIn,
+  onSkip,
   note = "سجّل ليُحفظ تقدّمك في السحابة ويُستعاد على أي جهاز.",
 }: {
   onSignedIn?: (email: string) => void;
+  /** متابعة بدون حساب — الحفظ على هذا الجهاز فقط */
+  onSkip?: () => void;
   note?: string;
 }) {
   const [mode, setMode] = useState<Mode>("in");
@@ -116,21 +119,27 @@ export default function CloudAuthCard({
     void run(m);
   };
 
-  const tab = (value: Mode, label: string, Icon: typeof LogIn) => (
+  const tab = (value: Mode, label: string, hint: string, Icon: typeof LogIn) => (
     <button
       type="button"
+      role="tab"
+      aria-selected={mode === value}
       onClick={() => {
         setMode(value);
         setError(null);
       }}
-      aria-pressed={mode === value}
-      className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-xs font-extrabold transition-all ${
+      className={`flex flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-2 text-xs font-extrabold transition-all ${
         mode === value
-          ? "bg-white text-emerald-800 shadow-sm ring-1 ring-emerald-600/25 dark:bg-stone-800 dark:text-emerald-300"
-          : "text-emerald-900/60 hover:text-emerald-900 dark:text-stone-400 dark:hover:text-stone-200"
+          ? value === "up"
+            ? "bg-white text-amber-800 shadow-sm ring-2 ring-amber-500/50 dark:bg-stone-800 dark:text-amber-300"
+            : "bg-white text-emerald-800 shadow-sm ring-2 ring-emerald-600/40 dark:bg-stone-800 dark:text-emerald-300"
+          : "text-emerald-900/55 hover:text-emerald-900 dark:text-stone-400 dark:hover:text-stone-200"
       }`}
     >
-      <Icon className="h-4 w-4" /> {label}
+      <span className="flex items-center gap-1.5">
+        <Icon className="h-4 w-4" /> {label}
+      </span>
+      <span className={`text-[9.5px] font-bold ${mode === value ? "opacity-75" : "opacity-60"}`}>{hint}</span>
     </button>
   );
 
@@ -195,13 +204,34 @@ export default function CloudAuthCard({
               <p className="px-0.5 text-[11px] leading-relaxed text-stone-500 dark:text-stone-400">{note}</p>
             ) : null}
 
+            {/* بطاقة ترحيبية لأول مرة: فائدة الحساب المجاني في 3 نقاط */}
+            <div className="rounded-2xl border border-emerald-700/15 bg-emerald-50/70 px-3 py-2.5 dark:border-stone-700 dark:bg-stone-900/60">
+              <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-black text-emerald-900 dark:text-emerald-200">
+                <Cloud className="h-3.5 w-3.5 text-emerald-600" /> مرحباً بك! لماذا تنشئ حساباً مجانياً؟
+              </p>
+              <ul className="grid gap-1.5">
+                {[
+                  { title: "حفظ دائم لتقدّم الطفل", text: "النجوم، السور المتقنة، والآيات المسموعة لا تضيع عند مسح الكاش أو تغيير الهاتف." },
+                  { title: "مزامنة بين الأجهزة", text: "ادخل بنفس البريد وكلمة السر من أي هاتف أو حاسوب لمتابعة الحفظ من نفس النقطة." },
+                  { title: "يعمل بدون إنترنت أيضاً", text: "يمكن للطفل المواصلة أوفلاين، ويُرفع التقدّم تلقائياً عند توفر الاتصال." },
+                ].map((item) => (
+                  <li key={item.title} className="flex items-start gap-1.5 text-[10.5px] leading-relaxed text-emerald-900/85 dark:text-emerald-100/85">
+                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                    <span><span className="font-black">{item.title}:</span> {item.text}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
             <div
+              role="tablist"
+              aria-label="اختر الدخول أو إنشاء حساب"
               className={`flex gap-1 rounded-2xl p-1 transition-colors ${
                 signUp ? "bg-amber-100/70 dark:bg-stone-900" : "bg-emerald-50 dark:bg-stone-900"
               }`}
             >
-              {tab("in", "تسجيل الدخول", LogIn)}
-              {tab("up", "إنشاء حساب", UserPlus)}
+              {tab("in", "تسجيل الدخول", "لديّ حساب بالفعل", LogIn)}
+              {tab("up", "إنشاء حساب", "حساب جديد مجاني", UserPlus)}
             </div>
 
             <form
@@ -254,17 +284,6 @@ export default function CloudAuthCard({
                 </button>
               </label>
 
-              {signUp && !error && (
-                <ul className="grid gap-1 rounded-2xl border border-amber-500/25 bg-amber-50/70 px-3 py-2 text-[10.5px] font-bold leading-relaxed text-amber-900 dark:border-amber-400/20 dark:bg-amber-400/10 dark:text-amber-200">
-                  {["نجوم الطفل وتقدّمه محفوظة في حسابك", "يُستعاد كل شيء على أي جهاز", "ترجع لملف الطفل من أي متصفح"].map((line) => (
-                    <li key={line} className="flex items-start gap-1.5">
-                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
-                      <span>{line}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-
               {error && (
                 <div className="flex items-start gap-2 rounded-xl border border-red-300/70 bg-red-50 px-3 py-2 dark:border-red-500/30 dark:bg-red-500/10">
                   <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-600 dark:text-red-400" />
@@ -300,6 +319,19 @@ export default function CloudAuthCard({
                   : "كلمة السر ٦ أحرف على الأقل. احفظها لتدخل بها من أي جهاز."}
               </span>
             </p>
+
+            {onSkip && (
+              <button
+                type="button"
+                onClick={onSkip}
+                className="w-full rounded-2xl border border-dashed border-stone-300 bg-white px-3 py-2.5 text-center transition-colors hover:border-emerald-500/50 dark:border-stone-700 dark:bg-stone-900"
+              >
+                <span className="block text-xs font-extrabold text-stone-700 dark:text-stone-200">متابعة بدون حساب الآن</span>
+                <span className="mt-0.5 block text-[10px] font-bold text-stone-500 dark:text-stone-400">
+                  حفظ على هذا الجهاز فقط — يمكنك إنشاء الحساب لاحقاً من الإعدادات
+                </span>
+              </button>
+            )}
           </>
         )}
       </div>

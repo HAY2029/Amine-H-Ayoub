@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, Play, RefreshCw, BookOpen, Lock, Settings, Bell, Headphones, Loader2, RotateCcw, ListOrdered, LayoutGrid, Scale, Trophy, Gift, Star, Hash, Grid3x3, Flame, Sparkles, Gamepad2, Puzzle, X, Crown, Brain, Camera, Award, Download, Share2, Clock, Mic, Landmark, Trees, BookMarked, Sunrise, Droplets, MapPin, Heart, BadgeCheck, HandHeart, Moon, Flower2, Compass, CircleDollarSign, Rainbow, Lightbulb, KeyRound, Feather, Volume2, PartyPopper } from "lucide-react";
+import { ArrowRight, Play, RefreshCw, BookOpen, Lock, Settings, Bell, Headphones, Loader2, RotateCcw, ListOrdered, LayoutGrid, Scale, Trophy, Gift, Star, Hash, Grid3x3, Flame, Sparkles, Gamepad2, Puzzle, X, Crown, Brain, Camera, Award, Download, Share2, Clock, Mic, Landmark, Trees, BookMarked, Sunrise, Droplets, MapPin, Heart, BadgeCheck, HandHeart, Moon, Flower2, Compass, CircleDollarSign, Rainbow, Lightbulb, KeyRound, Feather, Volume2, VolumeX, PartyPopper, Copy, HelpCircle } from "lucide-react";
 import { getAllSurahs } from "../data/quranData";
 import { getSurahAudioUrl, hasCloudAudio, getFallbackAudioUrl } from "../data/audioUrls";
 import { getProfile, getProgress, getProfiles, getCoins, addCoins, kidsRouteBlocked, setCurrentSurah, addPlayMinutes, setAppMode, ownItem, unlockItem, getActiveId, getAppMode, isPureMode, formatCoins, profileAge, gamesAgeAllowed, fifthBirthdayCountdown, MIN_GAMES_AGE, isGamesLocked, getRemainingStudyMinutes } from "../data/kidsProfile";
@@ -43,7 +43,9 @@ import { isTimeAllowed } from "../data/kidsSchedule";
 import { calculateStreak, recordTodayActivity } from "../data/kidsBadges";
 import { showLocalNotification } from "../utils/notifications";
 import { playGameVoice, stopGameVoice, precacheGameVoice } from "../utils/gameVoice";
-import { playCardFlipSfx, playMatchSuccessSfx, playMismatchSfx, playVictoryFanfareSfx, playStarCollectSfx } from "../utils/gameSfx";
+import { playCardFlipSfx, playMatchSuccessSfx, playMismatchSfx, playVictoryFanfareSfx, playStarCollectSfx, playGameStartSfx, preloadGameSfx, getSoundPrefs, subscribeSoundPrefs } from "../utils/gameSfx";
+import GameSoundPanel from "../components/GameSoundPanel";
+import GamesGuideModal from "../components/GamesGuideModal";
 import { focusFirst } from "../utils/controllerNavigation";
 import { GameCelebrationBurst, VictoryConfettiRain, VictoryTrophyBadge } from "../components/GameAnimations";
 
@@ -2148,7 +2150,7 @@ export default function KidsGames() {
   // انفجار احتفالي عند فتح لعبة (جزيئات transform/opacity فقط — خفيفة)
   const [burst, setBurst] = useState<{ id: number; bits: Array<{ i: number; bx: number; by: number; br: number; emoji: string; dur: number }> } | null>(null);
   const fireBurst = () => {
-    const emojis = ["", "", "", "", "", ""];
+    const emojis = ["\u2B50", "\u2728", "\uD83C\uDF89", "\uD83C\uDF1F", "\uD83C\uDF8A", "\uD83C\uDF08"];
     const bits = Array.from({ length: 18 }, (_, i) => {
       const angle = (Math.PI * 2 * i) / 18 + Math.random() * 0.35;
       const dist = 90 + Math.random() * 150;
@@ -2182,6 +2184,12 @@ export default function KidsGames() {
 
   // شهادة التقدم (زر المشكلة)
   const [showCertificate, setShowCertificate] = useState(false);
+  const [showSoundPanel, setShowSoundPanel] = useState(false);
+  const [showGamesGuide, setShowGamesGuide] = useState(false);
+  const [soundOn, setSoundOn] = useState(() => getSoundPrefs().enabled);
+
+  useEffect(() => subscribeSoundPrefs((p) => setSoundOn(p.enabled)), []);
+  const [certificatePreview, setCertificatePreview] = useState<string | null>(null);
   const [certificateReady, setCertificateReady] = useState(false);
   const [streakDays, setStreakDays] = useState(calculateStreak().currentStreak);
   const [showWheelModal, setShowWheelModal] = useState(false);
@@ -2333,7 +2341,7 @@ export default function KidsGames() {
   }, []);
 
   // تسخين أصوات التشجيع (ملفات MP3) لتعمل فوراً ودون إنترنت
-  useEffect(() => { precacheGameVoice(); }, []);
+  useEffect(() => { precacheGameVoice(); preloadGameSfx(); }, []);
 
   const [showBadges, setShowBadges] = useState(false);
   const [showTimeModal, setShowTimeModal] = useState(false);
@@ -2566,6 +2574,7 @@ export default function KidsGames() {
       return;
     }
     fireBurst();
+    playGameStartSfx();
     setActive(id);
     setIsGameCompleted(false);
   };
@@ -2599,6 +2608,7 @@ export default function KidsGames() {
       const id = unlockDef.id;
       setUnlockDef(null);
       setIsGameCompleted(false);
+      playGameStartSfx();
       setActive(id);
     } else {
       toast({ title: "نجومك لا تكفي", description: "استمع واقرأ أكثر لتربح نجوماً وتفتح ألعاباً جديدة", variant: "destructive" });
@@ -2646,16 +2656,27 @@ export default function KidsGames() {
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
 
-    // 1. تدرج الخلفية العاجية الفاخرة
+    // 1. خلفية حماسية: عاجية دافئة مع هالات ملوّنة وزخارف نجمية
     const bg = ctx.createLinearGradient(0, 0, canvasW, canvasH);
-    bg.addColorStop(0, "#FAF6EE");
-    bg.addColorStop(0.5, "#F8F2E2");
-    bg.addColorStop(1, "#F3E9D2");
+    bg.addColorStop(0, "#FFF9EC");
+    bg.addColorStop(0.5, "#FBF1DC");
+    bg.addColorStop(1, "#F6E7C8");
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, canvasW, canvasH);
 
+    const glow = (gx: number, gy: number, gr: number, color: string) => {
+      const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, gr);
+      g.addColorStop(0, color);
+      g.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, canvasW, canvasH);
+    };
+    glow(120, 120, 320, "rgba(16,185,129,0.20)");
+    glow(canvasW - 120, 160, 340, "rgba(99,102,241,0.20)");
+    glow(canvasW / 2, canvasH, 420, "rgba(245,158,11,0.22)");
+
     // شبكة زخرفية إسلامية رقيقة في الخلفية
-    ctx.strokeStyle = "rgba(197, 160, 89, 0.08)";
+    ctx.strokeStyle = "rgba(197, 160, 89, 0.09)";
     ctx.lineWidth = 1.5;
     for (let x = 40; x < canvasW; x += 60) {
       ctx.beginPath();
@@ -2668,6 +2689,23 @@ export default function KidsGames() {
       ctx.moveTo(0, y);
       ctx.lineTo(canvasW, y);
       ctx.stroke();
+    }
+
+    // قصاصات احتفال ونجوم ملوّنة متناثرة (مواضع ثابتة)
+    const confettiColors = ["#F59E0B", "#10B981", "#6366F1", "#EC4899", "#0EA5E9"];
+    for (let i = 0; i < 46; i++) {
+      const fx = 70 + ((i * 197) % (canvasW - 140));
+      const fy = 80 + ((i * 311) % (canvasH - 160));
+      ctx.save();
+      ctx.translate(fx, fy);
+      ctx.rotate((i * 47) * Math.PI / 180);
+      ctx.fillStyle = confettiColors[i % confettiColors.length] + "80";
+      if (i % 3 === 0) {
+        drawCanvasStar(ctx, 0, 0, 8 + (i % 4), confettiColors[i % confettiColors.length] + "AA");
+      } else {
+        ctx.fillRect(-4, -9, 8, 18);
+      }
+      ctx.restore();
     }
 
     // 2. إطار ذهبي مزدوج مع زوايا أندلسية
@@ -2722,33 +2760,112 @@ export default function KidsGames() {
     ctx.stroke();
 
     ctx.fillStyle = "#FFF7D6";
-    ctx.font = "bold 38px 'Traditional Arabic', 'Amiri', 'Cairo', 'Tahoma', serif";
-    ctx.fillText("شَهَادَةُ تَمَيُّزٍ وَإِنْجَازٍ قُرْآنِيّ", canvasW / 2, ribbonY + 52);
+    ctx.font = "bold 40px 'Traditional Arabic', 'Amiri', 'Cairo', 'Tahoma', serif";
+    ctx.fillText("شَهَادَةُ بَطَلِ القُرْآنِ الكَرِيمِ", canvasW / 2, ribbonY + 53);
+    drawCanvasStar(ctx, ribbonX + 46, ribbonY + ribbonH / 2, 16, "#FDE047");
+    drawCanvasStar(ctx, ribbonX + ribbonW - 46, ribbonY + ribbonH / 2, 16, "#FDE047");
+    drawCanvasStar(ctx, ribbonX + 78, ribbonY + ribbonH / 2, 9, "#FFF7D6");
+    drawCanvasStar(ctx, ribbonX + ribbonW - 78, ribbonY + ribbonH / 2, 9, "#FFF7D6");
 
-    ctx.fillStyle = "#444444";
+    ctx.fillStyle = "#5B4A2A";
     ctx.font = "bold 25px 'Cairo', 'Tahoma', 'Arial'";
-    ctx.fillText("تُمنح هذه الشهادة المباركة تقديراً واعتزازاً بالهمة العالية", canvasW / 2, 238);
+    ctx.fillText("تُمنح هذه الشهادة الحماسية بكل فخر واعتزاز لصاحب الهمة العالية", canvasW / 2, 240);
 
-    // 5. صورة شخصية الطفل (Avatar) متوّجة بالإطار النجمي الملكي المختار
-    const avatarCenterY = 345;
-    const avatarRadius = 82;
+    // 5. صورة الطفل الحقيقية (الأفاتار) متوّجة بإطار نجمي ملكي وأشعة حماسية
+    const avatarCenterY = 350;
+    const avatarRadius = 90;
     const avatarImg = await loadCanvasImage(getAvatarSrc(profile.avatar));
-    drawAvatarWithStarFrame(ctx, canvasW / 2, avatarCenterY, avatarRadius, avatarImg, profile.frame);
 
-    // 6. صفة واسم الطالب بتنسيق ملكي سليم يمنع انقلاب النص
+    // أشعة ذهبية دوّارة خلف الصورة
+    ctx.save();
+    ctx.translate(canvasW / 2, avatarCenterY);
+    for (let i = 0; i < 24; i++) {
+      ctx.rotate((Math.PI * 2) / 24);
+      ctx.fillStyle = i % 2 === 0 ? "rgba(245,158,11,0.20)" : "rgba(16,185,129,0.14)";
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(avatarRadius + 120, -16);
+      ctx.lineTo(avatarRadius + 120, 16);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+    // هالة إضاءة خلف الصورة
+    const halo = ctx.createRadialGradient(canvasW / 2, avatarCenterY, avatarRadius * 0.6, canvasW / 2, avatarCenterY, avatarRadius + 70);
+    halo.addColorStop(0, "rgba(255,255,255,0.95)");
+    halo.addColorStop(0.65, "rgba(253,224,71,0.35)");
+    halo.addColorStop(1, "rgba(253,224,71,0)");
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(canvasW / 2, avatarCenterY, avatarRadius + 70, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (avatarImg) {
+      drawAvatarWithStarFrame(ctx, canvasW / 2, avatarCenterY, avatarRadius, avatarImg, profile.frame);
+    } else {
+      // بديل أنيق إن تعذّر تحميل الصورة
+      ctx.fillStyle = "#0E4D2B";
+      ctx.beginPath();
+      ctx.arc(canvasW / 2, avatarCenterY, avatarRadius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#E5C058";
+      ctx.lineWidth = 8;
+      ctx.stroke();
+    }
+
+    // شارة صغيرة تحت الصورة
+    ctx.save();
+    ctx.fillStyle = "#F59E0B";
+    ctx.beginPath();
+    ctx.roundRect(canvasW / 2 - 92, avatarCenterY + avatarRadius + 16, 184, 30, 15);
+    ctx.fill();
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "bold 16px 'Cairo', 'Tahoma', 'Arial'";
+    ctx.textAlign = "center";
+    ctx.fillText("بطل القرآن الكريم", canvasW / 2, avatarCenterY + avatarRadius + 37);
+    ctx.restore();
+
+    // 6. صفة واسم الطفل في لوحة ذهبية بارزة
     ctx.fillStyle = "#8C6514";
-    ctx.font = "bold 28px 'Traditional Arabic', 'Amiri', 'Cairo', serif";
-    ctx.fillText("الْقَارِئُ الْحَافِظُ الْمُبَارَكُ", canvasW / 2, 458);
+    ctx.font = "bold 24px 'Traditional Arabic', 'Amiri', 'Cairo', serif";
+    ctx.textAlign = "center";
+    ctx.fillText("الْقَارِئُ الْحَافِظُ الْمُبَارَكُ", canvasW / 2, 492);
 
     const displayName = (!profile.name || profile.name === "طفلي" || profile.name === "الطفل 1") ? "بطل القرآن الكريم" : profile.name;
 
+    // قياس الاسم لتصغيره تلقائياً إن كان طويلاً
+    let nameFontSize = 58;
+    ctx.font = `bold ${nameFontSize}px 'Traditional Arabic', 'Amiri', 'Cairo', 'Tahoma', serif`;
+    const maxNameW = 820;
+    while (ctx.measureText(displayName).width > maxNameW && nameFontSize > 30) {
+      nameFontSize -= 2;
+      ctx.font = `bold ${nameFontSize}px 'Traditional Arabic', 'Amiri', 'Cairo', 'Tahoma', serif`;
+    }
+
+    // لوحة الاسم الذهبية
+    const namePlateW = Math.min(900, Math.max(420, ctx.measureText(displayName).width + 150));
+    const namePlateX = (canvasW - namePlateW) / 2;
+    ctx.fillStyle = "rgba(255, 250, 235, 0.92)";
+    ctx.beginPath();
+    ctx.roundRect(namePlateX, 504, namePlateW, 74, 22);
+    ctx.fill();
+    ctx.strokeStyle = "#E5C058";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    drawCanvasStar(ctx, namePlateX + 30, 541, 12, "#E5C058");
+    drawCanvasStar(ctx, namePlateX + namePlateW - 30, 541, 12, "#E5C058");
+
+    ctx.textAlign = "center";
+    ctx.save();
+    ctx.shadowColor = "rgba(229, 192, 88, 0.65)";
+    ctx.shadowBlur = 10;
     ctx.fillStyle = "#0E4D2B";
-    ctx.font = "bold 52px 'Traditional Arabic', 'Amiri', 'Cairo', 'Tahoma', serif";
-    ctx.fillText(displayName, canvasW / 2, 510);
+    ctx.fillText(displayName, canvasW / 2, 557);
+    ctx.restore();
 
     ctx.fillStyle = "#4B5563";
-    ctx.font = "bold 21px 'Cairo', 'Tahoma', 'Arial'";
-    ctx.fillText("لمواظبته على تلاوة وحفظ كتاب الله الكريم برواية ورش عن نافع", canvasW / 2, 548);
+    ctx.font = "bold 20px 'Cairo', 'Tahoma', 'Arial'";
+    ctx.fillText("لمواظبته على تلاوة وحفظ كتاب الله الكريم برواية ورش عن نافع", canvasW / 2, 604);
 
     // 7. شبكة بطاقات الإحصائيات (2 × 2)
     const curSurahName = SURAHS.find(s => s.number === profile.currentSurah)?.name || "النبأ";
@@ -2762,21 +2879,24 @@ export default function KidsGames() {
     const cardW = 430;
     const cardH = 92;
     const cardPositions = [
-      { x: 95, y: 588, w: cardW, h: cardH },
-      { x: 555, y: 588, w: cardW, h: cardH },
-      { x: 95, y: 696, w: cardW, h: cardH },
-      { x: 555, y: 696, w: cardW, h: cardH },
+      { x: 95, y: 624, w: cardW, h: cardH },
+      { x: 555, y: 624, w: cardW, h: cardH },
+      { x: 95, y: 726, w: cardW, h: cardH },
+      { x: 555, y: 726, w: cardW, h: cardH },
     ];
 
     statCards.forEach((st, idx) => {
       const pos = cardPositions[idx];
-      ctx.fillStyle = "#FFFFFF";
+      const cardBg = ctx.createLinearGradient(pos.x, pos.y, pos.x + pos.w, pos.y + pos.h);
+      cardBg.addColorStop(0, "#FFFFFF");
+      cardBg.addColorStop(1, st.color + "22");
+      ctx.fillStyle = cardBg;
       ctx.beginPath();
       ctx.roundRect(pos.x, pos.y, pos.w, pos.h, 20);
       ctx.fill();
 
-      ctx.strokeStyle = "#E8DCBF";
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = st.color + "70";
+      ctx.lineWidth = 2.5;
       ctx.stroke();
 
       ctx.fillStyle = st.color;
@@ -2834,7 +2954,7 @@ export default function KidsGames() {
     });
 
     // 8. لوحة الحديث الشريف المحفز
-    const hadithY = 812;
+    const hadithY = 836;
     const hadithW = 780;
     const hadithH = 78;
     const hadithX = (canvasW - hadithW) / 2;
@@ -2859,7 +2979,31 @@ export default function KidsGames() {
     ctx.font = "bold 16px 'Cairo', 'Tahoma', 'Arial'";
     ctx.fillText("— قال رسول الله ﷺ —", canvasW / 2, hadithY + 66);
 
+    // 9. ختم ذهبي وتاريخ الإصدار واسم التطبيق
+    ctx.save();
+    ctx.translate(110, 908);
+    ctx.strokeStyle = "#C9A227";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, 26, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, 0, 19, 0, Math.PI * 2);
+    ctx.stroke();
+    drawCanvasStar(ctx, 0, 0, 10, "#E5C058");
+    ctx.restore();
+
     const today = new Date();
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#8C6514";
+    ctx.font = "bold 16px 'Cairo', 'Tahoma', 'Arial'";
+    ctx.fillText(`تاريخ الإصدار: ${today.getDate()} / ${today.getMonth() + 1} / ${today.getFullYear()} م`, canvasW - 80, 922);
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#6B7280";
+    ctx.font = "bold 15px 'Cairo', 'Tahoma', 'Arial'";
+    ctx.fillText("تطبيق المصحف المرتل برواية ورش — القارئ الشيخ حاج أيوب أمين", canvasW / 2, 922);
+
     const safeName = displayName.replace(/\s+/g, "-");
     const filename = `شهادة-${safeName}-${today.toISOString().split("T")[0]}.png`;
     return { canvas, filename, displayName };
@@ -3152,6 +3296,43 @@ export default function KidsGames() {
     }, "image/png");
   };
 
+  // تجهيز معاينة صورة الشهادة عند فتح نافذة التصدير
+  useEffect(() => {
+    if (!showCertificate) return;
+    let cancelled = false;
+    setCertificatePreview(null);
+    void (async () => {
+      try {
+        const built = await buildProgressCertificateCanvas();
+        if (!cancelled && built) setCertificatePreview(built.canvas.toDataURL("image/png"));
+      } catch {
+        /* ignore */
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [showCertificate]);
+
+  // نسخ ملخص الإنجاز كنص للمشاركة السريعة
+  const copyProgressSummary = async () => {
+    const cur = SURAHS.find(s => s.number === profile.currentSurah)?.name || "النبأ";
+    const name = profile.name || "بطل القرآن";
+    const text = [
+      "شهادة تقدم قرآنية",
+      `الاسم: ${name}`,
+      `السورة الحالية: سورة ${cur}`,
+      `دقائق التلاوة والمدارسة: ${progress.minutes || 0}`,
+      `النجوم المكتسبة: ${formatCoins(getCoins())}`,
+      `الأيام المتتالية: ${streakDays || 1}`,
+      "— تطبيق المصحف المرتل برواية ورش، القارئ الشيخ حاج أيوب أمين",
+    ].join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      toast({ title: "تم نسخ ملخص الشهادة", description: "يمكنك لصقه في أي تطبيق للمشاركة" });
+    } catch {
+      toast({ title: "تعذر النسخ", description: "المتصفح لا يسمح بالوصول إلى الحافظة", variant: "destructive" });
+    }
+  };
+
   // فتح نافذة الشهادة مع معاينة
   const openCertificate = () => {
     setStreakDays(calculateStreak().currentStreak);
@@ -3207,35 +3388,9 @@ export default function KidsGames() {
   }
 
   return (
-    <div className="min-h-screen-safe page-nour text-foreground w-full kids-games-wrap arena-crazy" dir="rtl">
-      {/* خلفية ساحة مجنونة: صور رمزية طافية (transform فقط) */}
-      <div className="arena-crazy-bg" aria-hidden>
-        {[
-          { e: "", t: "6%", l: "6%", s: 26, d: "8s", delay: "0s" },
-          { e: "", t: "16%", l: "84%", s: 20, d: "10s", delay: "1.1s" },
-          { e: "", t: "30%", l: "12%", s: 22, d: "9s", delay: "0.6s" },
-          { e: "", t: "44%", l: "88%", s: 24, d: "11s", delay: "1.6s" },
-          { e: "", t: "58%", l: "5%", s: 22, d: "9.5s", delay: "0.3s" },
-          { e: "", t: "68%", l: "78%", s: 18, d: "7.5s", delay: "2.1s" },
-          { e: "", t: "82%", l: "14%", s: 24, d: "10.5s", delay: "1.3s" },
-          { e: "", t: "88%", l: "86%", s: 20, d: "8.5s", delay: "0.9s" },
-          { e: "", t: "24%", l: "50%", s: 18, d: "12s", delay: "2.4s" },
-          { e: "", t: "72%", l: "46%", s: 18, d: "9s", delay: "1.8s" },
-        ].map((p, i) => (
-          <span
-            key={`arena-bg-${i}`}
-            style={{
-              top: p.t,
-              left: p.l,
-              fontSize: `${p.s}px`,
-              animationDuration: p.d,
-              animationDelay: p.delay,
-            }}
-          >
-            {p.e}
-          </span>
-        ))}
-      </div>
+    <div className="min-h-screen-safe page-nour text-foreground w-full kids-games-wrap arena-v2" dir="rtl">
+      {/* خلفية الساحة الجديدة — سماء وزمرّد */}
+      <div className="arena-v2-bg" aria-hidden />
 
       {burst && (
         <div className="pointer-events-none fixed inset-0 z-[95] flex items-center justify-center overflow-hidden" aria-hidden>
@@ -3256,40 +3411,61 @@ export default function KidsGames() {
         </div>
       )}
       <div className={`relative z-[1] mx-auto w-full px-3 py-3 sm:px-4 sm:py-4 space-y-3 sm:space-y-4 container-mobile transition-all duration-300 ${active ? "max-w-3xl" : ""}`}>
-        <header className="flex flex-wrap items-center justify-between gap-2">
-          <button onClick={headerBack} className="flex h-9 sm:h-10 shrink-0 items-center gap-1.5 rounded-full bg-secondary text-secondary-foreground px-3 sm:px-4 text-xs sm:text-sm font-extrabold hover:brightness-95 active:scale-95 border border-border shadow-sm">
+        <header className="relative overflow-hidden rounded-[1.9rem] border border-white/25 bg-gradient-to-l from-indigo-600 via-violet-600 to-sky-500 p-3 sm:p-4 text-white shadow-[0_18px_45px_-18px_rgba(79,70,229,0.65)] flex flex-wrap items-center justify-between gap-2">
+          <span aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.16]" style={{ backgroundImage: "radial-gradient(circle, #fff 1.2px, transparent 1.3px)", backgroundSize: "22px 22px" }} />
+          <span aria-hidden className="pointer-events-none absolute -top-12 -left-10 h-36 w-36 rounded-full bg-amber-300/25 blur-3xl" />
+          <button onClick={headerBack} title={active ? "الرجوع إلى قائمة الألعاب" : "الخروج إلى التلاوات"} data-tour="games-back" className="relative flex h-9 sm:h-10 shrink-0 items-center gap-1.5 rounded-full bg-white/15 text-white px-3 sm:px-4 text-xs sm:text-sm font-extrabold hover:bg-white/25 active:scale-95 border border-white/25 shadow-sm backdrop-blur-sm">
             <ArrowRight className="h-4 w-4" /> {active ? (isGameCompleted ? "إنهاء والرجوع للألعاب" : "الرجوع للألعاب") : "الخروج للتلاوات"}
           </button>
 
           {active && def ? (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-card border border-border shadow-sm">
-              {(() => { const I = iconFor(def.icon); return <I className="w-4 h-4 text-accent" />; })()}
-              <span className="font-extrabold text-xs sm:text-sm text-foreground">{def.title}</span>
+            <div className="relative flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/15 border border-white/25 shadow-sm backdrop-blur-sm">
+              {(() => { const I = iconFor(def.icon); return <I className="w-4 h-4 text-amber-200" />; })()}
+              <span className="font-extrabold text-xs sm:text-sm text-white">{def.title}</span>
             </div>
           ) : (
-            <h1 className="font-extrabold text-base sm:text-lg text-gradient-gold order-first w-full text-center sm:w-auto sm:order-none inline-flex items-center justify-center gap-1.5">
-              <Crown className="w-4 h-4 text-amber-500 arena-crown-bob" />
-              <span>تحديات الأبطال</span>
+            <h1 className="relative font-extrabold text-base sm:text-lg text-white order-first w-full text-center sm:w-auto sm:order-none inline-flex items-center justify-center gap-1.5 drop-shadow-sm">
+              <Crown className="w-4 h-4 text-amber-200 arena-crown-bob" />
+              <span>ساحة ألعاب الأبطال</span>
             </h1>
           )}
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="relative flex items-center gap-1.5 shrink-0">
 
-            <span className="inline-flex items-center gap-1 rounded-full bg-accent/15 text-accent font-extrabold text-xs sm:text-sm px-2.5 sm:px-3 h-9 sm:h-10 shrink-0 shadow-sm">
-              <Star className="arena-coin-pop w-4 h-4 shrink-0 fill-current" /> <span>{formatCoins(coins)} نجمة</span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-white/20 border border-white/25 text-white font-extrabold text-xs sm:text-sm px-2.5 sm:px-3 h-9 sm:h-10 shrink-0 shadow-sm backdrop-blur-sm">
+              <Star className="arena-coin-pop w-4 h-4 shrink-0 fill-amber-300 text-amber-300" /> <span>{formatCoins(coins)} نجمة</span>
             </span>
 
             {!active && (
               <>
                 <button
+                  onClick={() => setShowGamesGuide(true)}
+                  aria-label="دليل الألعاب"
+                  title="دليل الألعاب: طريقة اللعب وشرح كل زر"
+                  data-tour="games-guide"
+                  className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-2xl bg-amber-300/25 text-amber-100 hover:bg-amber-300/40 flex items-center justify-center active:scale-95 border border-amber-200/50 shadow-md arena-hype-pulse"
+                >
+                  <HelpCircle className="w-5 h-5" />
+                </button>
+                <button
+                  onClick={() => setShowSoundPanel(true)}
+                  aria-label="صوت الألعاب"
+                  title="صوت الألعاب الحماسي"
+                  data-tour="games-sound"
+                  className={`relative w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-2xl flex items-center justify-center active:scale-95 border shadow-md transition-all ${soundOn ? "bg-white/15 text-white hover:bg-white/25 border-white/25" : "bg-rose-500/30 text-white hover:bg-rose-500/45 border-white/40 arena-hype-pulse"}`}
+                >
+                  {soundOn ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
+                </button>
+                <button
                   onClick={() => setShowWheelModal(true)}
                   aria-label="عجلة البركة اليومية"
                   title="عجلة البركة اليومية"
-                  className="relative w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full bg-gradient-to-br from-amber-400 via-amber-500 to-orange-500 text-stone-950 hover:brightness-95 flex items-center justify-center active:scale-95 border border-amber-300/80 shadow-sm"
+                  data-tour="games-wheel"
+                  className="relative w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-2xl bg-gradient-to-br from-emerald-300 via-amber-300 to-amber-500 text-emerald-950 hover:brightness-105 flex items-center justify-center active:scale-95 border border-white/60 shadow-md"
                 >
                   <RefreshCw className="w-4 h-4 sm:w-5 sm:h-5" />
                   {!hasSpunWheelToday() && !hasSeenWheelToday() && canSpinWheelNow().canSpin && (
-                    <span className="absolute -top-2 -right-2 rounded-full bg-emerald-500 px-1.5 py-0.5 text-[8px] font-black text-white shadow-md ring-2 ring-background animate-pulse">
+                    <span className="absolute -top-2 -right-2 rounded-full bg-emerald-500 px-1.5 py-0.5 text-[8px] font-black text-white shadow-md ring-2 ring-indigo-600 animate-pulse">
                       جاهزة
                     </span>
                   )}
@@ -3298,13 +3474,13 @@ export default function KidsGames() {
                   onClick={() => navigate("/profiles")}
                   aria-label="تبديل الحساب"
                   title="تبديل الحساب"
-                  className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:brightness-95 flex items-center justify-center active:scale-95 border border-emerald-500/30 shadow-sm"
+                  className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-2xl bg-white/15 text-white hover:bg-white/25 flex items-center justify-center active:scale-95 border border-white/25 shadow-sm backdrop-blur-sm"
                 >
                   <Sparkles className="w-4 h-4" />
                 </button>
-                <button onClick={() => setShowBadges(true)} aria-label="الأوسمة والإنجازات" title="الأوسمة والإنجازات" className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full bg-amber-500/15 text-amber-500 hover:brightness-95 flex items-center justify-center active:scale-95 border border-amber-500/30 shadow-sm"><Trophy className="w-5 h-5" /></button>
-                <button onClick={openParent} aria-label="إعدادات ولي الأمر" title="إعدادات ولي الأمر" className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full bg-secondary text-secondary-foreground hover:brightness-95 flex items-center justify-center active:scale-95"><Settings className="w-5 h-5" /></button>
-                <button onClick={openCertificate} aria-label="شهادة التقدم" title="شهادة التقدم" className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full bg-rose-500/15 text-rose-500 hover:brightness-95 flex items-center justify-center active:scale-95 border border-rose-500/30 shadow-sm"><Award className="w-5 h-5" /></button>
+                <button                   onClick={() => setShowBadges(true)} aria-label="الأوسمة والإنجازات" title="الأوسمة والإنجازات" data-tour="games-badges" className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-2xl bg-white/15 text-amber-200 hover:bg-white/25 flex items-center justify-center active:scale-95 border border-white/25 shadow-sm backdrop-blur-sm"><Trophy className="w-5 h-5" /></button>
+                <button onClick={openParent} aria-label="إعدادات ولي الأمر" title="إعدادات ولي الأمر" data-tour="games-parent" className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-2xl bg-white/15 text-white hover:bg-white/25 flex items-center justify-center active:scale-95 border border-white/25 shadow-sm backdrop-blur-sm"><Settings className="w-5 h-5" /></button>
+                <button onClick={openCertificate} aria-label="شهادة التقدم" title="تصدير الشهادة" data-tour="games-certificate" className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-2xl bg-white/15 text-amber-200 hover:bg-white/25 flex items-center justify-center active:scale-95 border border-white/25 shadow-sm backdrop-blur-sm"><Award className="w-5 h-5" /></button>
               </>
             )}
           </div>
@@ -3540,7 +3716,7 @@ export default function KidsGames() {
               };
               return (
                 <>
-                  <div className="arena-rise mt-4 relative overflow-hidden rounded-[1.8rem] border-2 border-accent/35 bg-gradient-to-l from-accent/15 via-card to-emerald-500/10 p-3.5 sm:p-4 shadow-lg">
+                  <div className="arena-rise mt-4 relative overflow-hidden rounded-[2rem] border border-indigo-400/30 arena-v2-shell p-4 sm:p-5 shadow-[0_22px_55px_-30px_rgba(79,70,229,0.6)]">
                     {/* شفق سحري متحرك خلف الساحة */}
                     <span className="arena-aurora pointer-events-none absolute inset-0 opacity-[0.14] dark:opacity-[0.22]" aria-hidden />
                     <span className="pointer-events-none absolute -top-10 -left-10 w-32 h-32 rounded-full bg-accent/20 blur-2xl" aria-hidden />
@@ -3577,7 +3753,9 @@ export default function KidsGames() {
                         {!tilesLocked && filteredGames.length > 0 && (
                           <button
                             onClick={pickRandomGame}
-                            className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-600 text-white px-3.5 py-1.5 text-[11px] sm:text-xs font-black shadow-md hover:brightness-105 active:scale-95 transition-all shrink-0"
+                            title="اختر لعبة عشوائية متاحة وابدأها الآن"
+                            data-tour="games-random"
+                            className="arena-hype-pulse inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-600 text-white px-3.5 py-1.5 text-[11px] sm:text-xs font-black shadow-md hover:brightness-105 active:scale-95 transition-all shrink-0"
                           >
                             <Sparkles className="arena-twinkle w-3.5 h-3.5" />
                             <span>تحدٍّ عشوائي الآن</span>
@@ -3598,6 +3776,7 @@ export default function KidsGames() {
                           <button
                             key={tab.key}
                             onClick={() => setGameCategory(tab.key)}
+                            title={`عرض ألعاب فئة: ${tab.label}`}
                             className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] sm:text-xs font-extrabold transition-all active:scale-95 ${activeTab
                               ? "bg-accent text-accent-foreground shadow-md ring-2 ring-accent/30"
                               : "bg-card/80 text-muted-foreground border border-border hover:border-accent/40 hover:text-foreground"
@@ -3623,10 +3802,11 @@ export default function KidsGames() {
                         <button
                           key={g.id}
                           onClick={() => tapGame(g.id)}
+                          title={`${g.title} — ${g.cost > 0 ? `تُفتح بـ ${g.cost} نجمة` : "مجانية"} — اضغط للعب`}
                           {...(gi === 0 ? { "data-game-entry": "" } : {})}
-                          className={`arena-card group relative overflow-hidden rounded-[1.5rem] sm:rounded-[1.75rem] border-2 bg-card p-3 sm:p-4 text-right transition-all duration-200 animate-fade-up ${tilesLocked
+                          className={`arena-card arena-game-card group relative overflow-hidden rounded-[1.75rem] border bg-gradient-to-b from-card via-card to-secondary/55 p-3 sm:p-4 text-right transition-all duration-200 animate-fade-up ${tilesLocked
                             ? "opacity-65 border-border"
-                            : "border-border hover:border-accent/60 hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-accent/20 active:scale-95"
+                            : "border-white/70 dark:border-white/10 hover:border-indigo-400/60 active:scale-95"
                             }`}
                           style={{ animationDelay: `${Math.min(gi, 10) * 50}ms` }}
                         >
@@ -3647,8 +3827,8 @@ export default function KidsGames() {
                               </span>
                             </div>
 
-                            <span className={`mt-0.5 w-14 h-14 sm:w-[4.5rem] sm:h-[4.5rem] rounded-2xl sm:rounded-[1.4rem] flex items-center justify-center shadow-lg ring-2 ring-white/25 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3 ${g.tint}`}>
-                              <I className="w-7 h-7 sm:w-9 sm:h-9" />
+                            <span className={`mt-0.5 w-16 h-16 sm:w-[4.75rem] sm:h-[4.75rem] rounded-[1.4rem] flex items-center justify-center shadow-[0_14px_30px_-14px_rgba(0,0,0,0.55)] ring-4 ring-card/80 transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6 ${g.tint}`}>
+                              <I className="w-8 h-8 sm:w-10 sm:h-10 drop-shadow-sm" />
                             </span>
 
                             <span className="block w-full font-black text-foreground text-sm sm:text-base leading-snug line-clamp-2 min-h-[2.4em]">
@@ -3660,7 +3840,7 @@ export default function KidsGames() {
                                 <Lock className="w-3 h-3 fill-current" /> مقفل
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-extrabold text-emerald-600 dark:text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 group-hover:bg-emerald-500 group-hover:text-white rounded-full px-3 py-0.5 transition-colors">
+                              <span className="arena-hype-pulse inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-extrabold text-white bg-gradient-to-l from-indigo-600 to-sky-500 shadow-sm rounded-full px-3.5 py-1 transition-all group-hover:brightness-110 group-hover:gap-1.5">
                                 <Play className="w-3 h-3 fill-current" /> العب الآن
                               </span>
                             )}
@@ -3684,7 +3864,7 @@ export default function KidsGames() {
             })()}
 
             {/* ── بطاقة الخروج للتلاوات ── */}
-            <button onClick={() => navigate("/audio")} className="mt-3.5 relative overflow-hidden rounded-[1.6rem] p-[2px] active:scale-[0.98] transition-transform hover:shadow-xl hover:shadow-accent/30">
+            <button onClick={() => navigate("/audio")} title="الانتقال إلى تلاوات القرآن" data-tour="games-exit" className="mt-3.5 relative overflow-hidden rounded-[1.6rem] p-[2px] active:scale-[0.98] transition-transform hover:shadow-xl hover:shadow-accent/30">
               <div className="absolute inset-0 bg-gradient-to-l from-accent via-amber-500 to-emerald-500 opacity-90" />
               <div className="relative rounded-[1.55rem] bg-card/95 backdrop-blur-md p-3.5 sm:p-4 flex items-center gap-3">
                 <span className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-accent/15 text-accent flex items-center justify-center shrink-0"><Headphones className="w-7 h-7" /></span>
@@ -3768,9 +3948,19 @@ export default function KidsGames() {
         <div className="fixed inset-0 z-[230] flex items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto" onClick={() => setShowCertificate(false)}>
           <div className="w-full max-w-md bg-card rounded-3xl shadow-2xl border border-border p-4 sm:p-6 max-h-[92vh] overflow-y-auto animate-fade-up" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-3 sm:mb-4">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-500/15 text-rose-500 font-extrabold text-xs px-3 py-1.5"><Award className="w-3.5 h-3.5" /> شهادة التقدم</span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-l from-amber-500 to-rose-500 text-white font-extrabold text-xs px-3 py-1.5 shadow-sm"><Award className="w-3.5 h-3.5" /> شهادة الحماس</span>
               <button onClick={() => setShowCertificate(false)} aria-label="إغلاق" className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center active:scale-95 transition-transform"><X className="w-4 h-4" /></button>
             </div>
+
+            {certificatePreview ? (
+              <div className="mb-4 overflow-hidden rounded-2xl border-2 border-amber-400/40 shadow-lg bg-secondary/30">
+                <img src={certificatePreview} alt="معاينة شهادة التقدم" className="w-full h-auto block" />
+              </div>
+            ) : (
+              <div className="mb-4 rounded-2xl border border-dashed border-border bg-secondary/30 p-6 text-center text-[11px] font-bold text-muted-foreground">
+                جاري تجهيز معاينة الشهادة...
+              </div>
+            )}
 
             <div className="text-center space-y-4">
               <div className="mx-auto w-24 h-24 flex items-center justify-center">
@@ -3778,7 +3968,7 @@ export default function KidsGames() {
               </div>
 
               <div className="space-y-1">
-                <p className="text-muted-foreground text-sm">تُمنح هذه الشهادة إلى</p>
+                <p className="text-muted-foreground text-sm">تُمنح هذه الشهادة الحماسية إلى</p>
                 <p className="text-2xl font-extrabold">
                   <span className="magical-kid-name">{profile.name || "بطل القرآن"}</span>
                 </p>
@@ -3805,13 +3995,18 @@ export default function KidsGames() {
               </div>
 
               <div className="flex flex-col gap-2">
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 gap-2">
                   <button onClick={generateCertificate} className="p-3 rounded-xl bg-gradient-to-l from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 active:scale-95 transition-all shadow-lg">
-                    <Download className="w-4 h-4 shrink-0" /> تحميل الشهادة
+                    <Download className="w-4 h-4 shrink-0" /> تصدير وتحميل الشهادة (PNG)
                   </button>
-                  <button onClick={shareProgressCertificate} className="p-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 active:scale-95 transition-all shadow-lg">
-                    <Share2 className="w-4 h-4 shrink-0" /> مشاركة البطاقة
-                  </button>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button onClick={shareProgressCertificate} className="p-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 active:scale-95 transition-all shadow-lg">
+                      <Share2 className="w-4 h-4 shrink-0" /> مشاركة الصورة
+                    </button>
+                    <button onClick={() => void copyProgressSummary()} className="p-3 rounded-xl bg-secondary hover:bg-secondary/80 text-secondary-foreground border border-border font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 active:scale-95 transition-all">
+                      <Copy className="w-4 h-4 shrink-0" /> نسخ الملخص
+                    </button>
+                  </div>
                 </div>
                 <button onClick={() => setShowCertificate(false)} className="w-full p-2.5 rounded-xl bg-secondary text-secondary-foreground font-bold active:scale-95 transition-all">
                   إغلاق
@@ -3970,6 +4165,29 @@ export default function KidsGames() {
                 }} className="w-full p-3 rounded-xl bg-gradient-to-l from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 text-black font-bold flex items-center justify-center gap-2 active:scale-95 transition-all shadow-lg">
                   <Camera className="w-5 h-5" /> تحميل الشهادة الأسطورية
                 </button>
+                <button
+                  onClick={async () => {
+                    const curName = SURAHS.find(s => s.number === profile.currentSurah)?.name || "النبأ";
+                    const text = [
+                      `إنجاز قرآني: ${milestoneData.title}`,
+                      `${milestoneData.message}`,
+                      `الاسم: ${profile.name || "بطل القرآن"}`,
+                      `أيام متتالية: ${milestoneData.days} يوم`,
+                      `السورة: سورة ${curName}`,
+                      `النجوم: ${formatCoins(getCoins())}`,
+                      "— تطبيق المصحف المرتل برواية ورش، القارئ الشيخ حاج أيوب أمين",
+                    ].join("\n");
+                    try {
+                      await navigator.clipboard.writeText(text);
+                      toast({ title: "تم نسخ ملخص الإنجاز", description: "يمكنك لصقه في أي تطبيق للمشاركة" });
+                    } catch {
+                      toast({ title: "تعذر النسخ", variant: "destructive" });
+                    }
+                  }}
+                  className="w-full p-2.5 rounded-xl bg-white/10 text-amber-100 font-bold active:scale-95 transition-all hover:bg-white/20 flex items-center justify-center gap-2"
+                >
+                  <Copy className="w-4 h-4" /> نسخ ملخص الإنجاز
+                </button>
                 <button onClick={() => setShowMilestone(false)} className="w-full p-2.5 rounded-xl bg-white/10 text-amber-200 font-bold active:scale-95 transition-all hover:bg-white/20">
                   متابعة اللعب
                 </button>
@@ -3985,6 +4203,12 @@ export default function KidsGames() {
         onClose={() => setShowLockGateModal(false)}
         targetName="تحديات"
       />
+
+      {/* لوحة صوت الألعاب */}
+      <GameSoundPanel open={showSoundPanel} onClose={() => setShowSoundPanel(false)} />
+
+      {/* دليل الألعاب الشامل */}
+      <GamesGuideModal open={showGamesGuide} onClose={() => setShowGamesGuide(false)} />
 
       {/* عجلة البركة اليومية */}
       <DailyRewardWheelModal

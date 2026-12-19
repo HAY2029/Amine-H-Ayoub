@@ -345,7 +345,7 @@ export default function KidsShop() {
             <button
               onClick={() => setShowWheelModal(true)}
               title="عجلة البركة اليومية"
-              className="relative inline-flex items-center gap-1.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-stone-950 font-black text-xs sm:text-sm px-3 sm:px-4 h-11 border border-amber-300 shadow-md active:scale-95 transition-transform"
+              className="relative inline-flex items-center gap-1.5 rounded-2xl bg-gradient-to-r from-emerald-400 via-amber-300 to-amber-500 text-emerald-950 font-black text-xs sm:text-sm px-3 sm:px-4 h-11 border border-white/60 shadow-md active:scale-95 transition-transform"
             >
               <Sparkles className="w-4 h-4 fill-stone-950 text-stone-950" />
               <span>عجلة البركة</span>

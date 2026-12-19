@@ -25,10 +25,13 @@ import {
   fillMissingTimings, boundariesInSilence, buildSurahTimingPayload, uniqueAyahsWithField,
 } from "@/data/surahAutoLink";
 import { getCustomPages } from "@/data/customPages";
+import { ensureCorpus, normalizeArabic } from "@/data/quranText";
+import { parseSegmentsJson, resolveSegmentAudioUrl } from "@/utils/quranSegmentsLoader";
 import { toast } from "@/hooks/use-toast";
 import AppNav from "@/components/AppNav";
 import PartsStudio from "@/components/PartsStudio";
-import SegmentsStudio from "@/components/SegmentsStudio";
+import { lazy, Suspense } from "react";
+const SegmentsStudio = lazy(() => import("@/components/SegmentsStudio"));
 import { downloadShadedMushafZip } from "@/utils/shadingHtmlExport";
 import "./sync-audio-light.css";
 
@@ -173,6 +176,9 @@ export default function AudioShadingSyncPage() {
     }
   }, [selectedSurahNum]);
   const selectedSurah = useMemo(() => getSurahByNumber(selectedSurahNum), [selectedSurahNum]);
+
+  const segmentImportInputRef = useRef<HTMLInputElement | null>(null);
+  const pendingImportRef = useRef<{ data: any; surah: number } | null>(null);
 
   // وضع المزامنة النشط: إما المعلم أو الطفل
   const [activeSyncSpeaker, setActiveSyncSpeaker] = useState<"teacher" | "kids">("teacher");
@@ -499,6 +505,136 @@ export default function AudioShadingSyncPage() {
       description: `${f.name} (${(f.size / (1024 * 1024)).toFixed(2)} MB) - جاهز للتشغيل والمزامنة الفورية`,
     });
   };
+
+  /**
+   * تطبيق مقاطع JSON (schema_version/role/segments) على توقيتات السورة.
+   * يطابق كل مقطع بآية عبر نصّ الآية (text)، ويكتب start_sec/end_sec
+   * في audioStart/audioEnd (معلم) أو kidsStart/kidsEnd (طفل) لجميع صفحات السورة.
+   */
+  const applyImportedSegments = useCallback(async (pending: { data: any; surah: number }) => {
+    const { data, surah } = pending;
+    const role: "teacher" | "kids" = data?.role === "kids" ? "kids" : "teacher";
+
+    if (typeof data?.audio_url === "string" && data.audio_url) {
+      const resolvedUrl = resolveSegmentAudioUrl(data as any, getFallbackAudioUrl(surah));
+      if (role === "kids") {
+        setKidsCustomUrl(resolvedUrl);
+        setKidsSourceType("custom");
+      } else {
+        setTeacherCustomUrl(resolvedUrl);
+        setTeacherSourceType("custom");
+      }
+    }
+
+    const corpus = await ensureCorpus();
+    const surahText = corpus.find((s) => s.std === surah || s.app === surah);
+    const ayahs = surahText?.ayahs ?? [];
+    const normToAyah = new Map<string, number>();
+    ayahs.forEach((a) => normToAyah.set(normalizeArabic(a.text), a.n));
+    const BASMALA = normalizeArabic("بسم الله الرحمن الرحيم");
+
+    const timingMap = new Map<number, { start: number; end: number }>();
+    let unmatched = 0;
+    for (const seg of Array.isArray(data?.segments) ? data.segments : []) {
+      const segText = String(seg?.text || "");
+      const n = normalizeArabic(segText);
+      let ayah: number | null = null;
+      if (n && normToAyah.has(n)) {
+        ayah = normToAyah.get(n)!;
+      } else if (n) {
+        for (const [t, num] of normToAyah) {
+          if (t && (t.includes(n) || n.includes(t))) { ayah = num; break; }
+        }
+      }
+      if (ayah === null && n) {
+        const hasBasmalaBox = Object.values(pageBoxMapRef.current).some((pages) =>
+          Array.isArray(pages) && pages.some((b: AyahBox) => b.surah === surah && b.ayah === 0),
+        );
+        if (hasBasmalaBox && (n === BASMALA || (n.startsWith(BASMALA) && n.length <= BASMALA.length + 8))) {
+          ayah = 0;
+        }
+      }
+      if (ayah === null) { unmatched++; continue; }
+      if (!timingMap.has(ayah)) {
+        const s = Number(seg?.start_sec);
+        const e = Number(seg?.end_sec);
+        if (Number.isFinite(s) && Number.isFinite(e) && e > s) {
+          timingMap.set(ayah, { start: s, end: e });
+        } else {
+          unmatched++;
+        }
+      }
+    }
+
+    dirtySyncRef.current = true;
+    setPageBoxMap((prev) => {
+      const next: Record<string, AyahBox[]> = { ...prev };
+      let changed = false;
+      Object.keys(next).forEach((page) => {
+        let pageChanged = false;
+        next[page] = (next[page] ?? []).map((b: AyahBox) => {
+          if (b.surah !== surah) return b;
+          const t = timingMap.get(b.ayah);
+          if (!t) return b;
+          pageChanged = true;
+          const start = Number(t.start.toFixed(2));
+          const end = Number(t.end.toFixed(2));
+          return role === "kids"
+            ? { ...b, kidsStart: start, kidsEnd: end }
+            : { ...b, audioStart: start, audioEnd: end };
+        });
+        if (pageChanged) changed = true;
+      });
+      if (changed) pageBoxMapRef.current = next;
+      return changed ? next : prev;
+    });
+
+    toast({
+      title: "تم استيراد المقاطع",
+      description: `تم تطبيق ${timingMap.size} آية (${role === "kids" ? "طفل" : "معلم"})${unmatched ? ` — ${unmatched} مقطع غير مطابق` : ""}. اضغط «حفظ الكل» للاحتفاظ.` ,
+    });
+  }, []);
+
+  const handleImportSegmentsJson = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const input = e.target;
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
+    let parsedResult;
+    try {
+      parsedResult = parseSegmentsJson(await file.text());
+    } catch {
+      toast({ title: "ملف غير صالح", description: "تعذّر قراءة JSON", variant: "destructive" });
+      return;
+    }
+    if (!parsedResult.ok || !parsedResult.file) {
+      toast({ title: "ملف غير صالح", description: parsedResult.errors.join(" • "), variant: "destructive" });
+      return;
+    }
+    const data: any = parsedResult.file;
+    const surahFromFile = parseInt(String(data?.surah_file || "").replace(/\D/g, ""), 10);
+    const targetSurah = Number.isFinite(surahFromFile) && surahFromFile > 0 ? surahFromFile : selectedSurahNum;
+    pendingImportRef.current = { data, surah: targetSurah };
+    if (targetSurah !== selectedSurahNum) {
+      setSelectedSurahNum(targetSurah);
+    } else {
+      await applyImportedSegments({ data, surah: targetSurah });
+      pendingImportRef.current = null;
+    }
+  };
+
+  // تطبيق استيراد مقاطع معلّق بعد تحميل مربعات السورة
+  useEffect(() => {
+    const pending = pendingImportRef.current;
+    if (!pending || pending.surah !== selectedSurahNum) return;
+    const hasBoxes = Object.values(pageBoxMap).some((pages) =>
+      Array.isArray(pages) && pages.some((b: AyahBox) => b.surah === pending.surah),
+    );
+    if (!hasBoxes) return;
+    void applyImportedSegments(pending).then(() => {
+      pendingImportRef.current = null;
+    });
+  }, [selectedSurahNum, pageBoxMap, applyImportedSegments]);
 
   // المربعات التابعة للسورة المحددة في الصفحة الحالية
   const surahBoxes = useMemo(() => {
@@ -2112,6 +2248,16 @@ export default function AudioShadingSyncPage() {
             </button>
           </div>
 
+          <input ref={segmentImportInputRef} type="file" accept="application/json,.json" className="hidden" onChange={handleImportSegmentsJson} />
+          <button
+            onClick={() => segmentImportInputRef.current?.click()}
+            className="px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 bg-white/10 hover:bg-white/20 text-white border border-white/15 transition-all"
+            title="استيراد ملف مقاطع JSON (schema_version/role/segments)"
+          >
+            <Upload className="w-4 h-4" />
+            <span>استيراد مقاطع JSON</span>
+          </button>
+
           <button                onClick={() => handleSaveSync()}
             disabled={isSaving}
             className={`px-4 py-2 rounded-xl text-black font-extrabold text-xs flex items-center gap-1.5 transition-all shadow-lg active:scale-95 disabled:opacity-50 ${
@@ -2582,6 +2728,7 @@ export default function AudioShadingSyncPage() {
             </div>
 
             {/* 📼 استوديو المقاطع: المرحلة 1 تسجيل حر · المرحلة 2 ربط المقاطع بالآية */}
+            <Suspense fallback={null}>
             <SegmentsStudio
               surahNum={selectedSurahNum}
               surahName={selectedSurah?.name}
@@ -2597,6 +2744,7 @@ export default function AudioShadingSyncPage() {
               onExportMushaf={exportShadedMushafZip}
               exportingMushaf={exportingMushafZip}
             />
+            </Suspense>
 
             {/* 🔗 لوحة واحدة لكل أدوات الربط: مفتاح تلقائي + ثلاثة إجراءات — بدل أزرار مبعثرة */}
             <div className="rounded-2xl border border-white/10 bg-black/30 p-3 space-y-2.5">

@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -36,7 +36,20 @@ const readQuranPageFileNames = (): string[] => {
   }
 };
 
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ mode }) => {
+  // قراءة .env.local (مثل DATABASE_URL) وتوفيرها لمسارات /api المحلية أثناء التطوير
+  const fileEnv = loadEnv(mode, __dirname, "");
+  const pickDbUrl = (raw: string | undefined): string => {
+    let url = String(raw || "").trim().replace(/^["']+|["']+$/g, "").trim();
+    return url.replace(/[?&]ssl=$/, "").trim();
+  };
+  const envDbUrl = pickDbUrl(fileEnv.DATABASE_URL);
+  if (envDbUrl && !process.env.DATABASE_URL) {
+    process.env.DATABASE_URL = envDbUrl;
+  } else if (process.env.DATABASE_URL) {
+    process.env.DATABASE_URL = pickDbUrl(process.env.DATABASE_URL);
+  }
+  return ({
   base: mode === "development" ? "/" : process.env.VITE_BASE_URL || "/",
   server: {
     host: "0.0.0.0",
@@ -522,6 +535,108 @@ export default defineConfig(({ mode }) => ({
             res.end('Method Not Allowed');
           }
         });
+
+        // 5. تشغيل مسارات /api المحلية (api/*.ts) أثناء التطوير مباشرة — بلا حاجة إلى Vercel
+        // كل مسار يرجع JSON دائماً (نجاحاً أو خطأً)، فلا ينهار العميل بخطأ JSON فارغ.
+        server.middlewares.use(async (req: any, res: any, next: any) => {
+          const rawUrl = (req.url || "").split("?")[0];
+          if (!rawUrl.startsWith("/api/")) return next();
+          const alreadyHandled = [
+            "/api/quran-pages",
+            "/api/save-boxes",
+            "/api/save-timings",
+            "/api/save-surah-info",
+            "/api/send-email",
+          ];
+          if (alreadyHandled.includes(rawUrl)) return next();
+
+          const sendJson = (status: number, body: any) => {
+            if (res.writableEnded) return;
+            res.statusCode = status;
+            res.setHeader("Content-Type", "application/json; charset=utf-8");
+            res.end(JSON.stringify(body ?? {}));
+          };
+
+          const rel = rawUrl.replace(/^\/api\//, "").replace(/\/+$/, "");
+          if (!rel || !/^[a-zA-Z0-9_\-/]+$/.test(rel) || rel.includes("..")) {
+            return sendJson(404, { ok: false, error: "المسار غير موجود" });
+          }
+          const apiRoot = path.resolve(__dirname, "api");
+          const apiFile = path.resolve(apiRoot, `${rel}.ts`);
+          if (!apiFile.startsWith(apiRoot) || !fs.existsSync(apiFile)) {
+            return sendJson(404, { ok: false, error: "المسار غير موجود" });
+          }
+
+          try {
+            const query: Record<string, string> = {};
+            const qs = new URL(req.url || "", "http://localhost").searchParams;
+            qs.forEach((value: string, key: string) => { query[key] = value; });
+
+            let parsedBody: any = {};
+            if (req.method !== "GET" && req.method !== "HEAD") {
+              let rawBody = "";
+              await new Promise<void>((resolve) => {
+                req.on("data", (chunk: any) => { rawBody += chunk; });
+                req.on("end", () => resolve());
+                req.on("error", () => resolve());
+              });
+              if (rawBody.trim()) {
+                try {
+                  parsedBody = JSON.parse(rawBody);
+                } catch {
+                  return sendJson(400, { ok: false, error: "صيغة الطلب غير صحيحة" });
+                }
+              }
+            }
+
+            const apiId = "/" + path.relative(__dirname, apiFile).replace(/\\/g, "/");
+            const mod = await server.ssrLoadModule(apiId);
+            const handler = mod.default;
+            if (typeof handler !== "function") {
+              return sendJson(500, { ok: false, error: "ملف الـ API لا يصدّر دالة معالجة" });
+            }
+
+            const shimRes: any = {
+              statusCode: 200,
+              status(code: number) {
+                this.statusCode = code;
+                return this;
+              },
+              setHeader(k: string, v: any) {
+                res.setHeader(k, v);
+                return this;
+              },
+                json(body: any) {
+                if (res.writableEnded) return this;
+                res.statusCode = this.statusCode || 200;
+                res.setHeader("Content-Type", "application/json; charset=utf-8");
+                res.end(JSON.stringify(body ?? {}));
+                return this;
+              },
+                end(body?: any) {
+                if (res.writableEnded) return this;
+                res.statusCode = this.statusCode || 200;
+                res.setHeader("Content-Type", "application/json; charset=utf-8");
+                res.end(typeof body === "string" ? body : JSON.stringify(body ?? {}));
+                return this;
+              },
+            };
+
+            await handler(
+              { method: req.method, query, body: parsedBody, headers: req.headers },
+              shimRes
+            );
+            if (!res.writableEnded) {
+              sendJson(500, { ok: false, error: "لم يرجع مسار الـ API أي استجابة JSON" });
+            }
+          } catch (err: any) {
+            console.error("[api-dev] error:", err);
+            sendJson(500, {
+              ok: false,
+              error: `تعذّر تشغيل مسار الـ API محلياً: ${err?.message || "خطأ غير معروف"}`,
+            });
+          }
+        });
       }
     },
     // نسخة واحدة فقط من صور المصحف تعيش في "صفحة قران".
@@ -672,4 +787,5 @@ export default defineConfig(({ mode }) => ({
   optimizeDeps: {
     exclude: ["@ricky0123/vad-web", "onnxruntime-web"],
   },
-}));
+  });
+});

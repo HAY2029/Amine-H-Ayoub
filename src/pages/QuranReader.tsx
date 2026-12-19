@@ -1,3 +1,4 @@
+import React from "react";
 import { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo, startTransition } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Play, Pause, Maximize2, Minimize2, X, Shuffle, Pencil, Check, Settings, SplitSquareHorizontal, SplitSquareVertical, Volume2, VolumeX, Menu, Eye, EyeOff, List, Lock, Baby, Bookmark as BookmarkIcon, Trash2, Plus, Wrench, Headphones, Download, Mic, Repeat, Palette, LayoutGrid, GripVertical, SkipForward, SkipBack, Sun, Moon, Layers, Search, Sparkles, ToggleRight, GraduationCap, Square, BookmarkCheck, RefreshCw, Users, BookOpen, SlidersHorizontal, HelpCircle, ImageOff } from "lucide-react";
@@ -241,7 +242,7 @@ const SPEAKER_LABELS: Record<Speaker, string> = { teacher: "المعلم", kids:
 // سرعات التلاوة المتاحة في الشريط العائم (دورة بنقرة)
 const SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2];
 
-export default function QuranReader() {
+function QuranReader() {
   const navigate = useNavigate();
   const safeNavigate = (to: string) => {
     startTransition(() => {
@@ -4079,7 +4080,8 @@ export default function QuranReader() {
                   data-page-src={page.src}
                   // نخفض أولوية بقية الصور فقط، مع تمرير الخاصية بحروف صغيرة لمنع تحذير React
                   {...(idx === 0 ? { fetchpriority: "high" } : {})}
-                 className={`mushaf-page-img absolute inset-0 w-full h-full object-fill select-none transition-opacity duration-200 ${loadedImgs.has(page.src) ? "opacity-100" : "opacity-0"}`}
+                                   loading={idx === 0 ? "eager" : "lazy"}
+                  className={`mushaf-page-img absolute inset-0 w-full h-full object-fill select-none transition-opacity duration-200 ${loadedImgs.has(page.src) ? "opacity-100" : "opacity-0"}`}
                   draggable={false} decoding="async" referrerPolicy="no-referrer"
                   onLoad={(e) => {
                     const el = e.currentTarget;
@@ -5539,3 +5541,5 @@ export default function QuranReader() {
     </div>
   );
 }
+
+export default React.memo(QuranReader);
