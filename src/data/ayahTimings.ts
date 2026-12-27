@@ -35,7 +35,7 @@ export interface SurahTimings {
 }
 
 const dumpTimings = Object.fromEntries(
-  Object.entries(timingsDump as Record<string, SurahTimings>).map(([k, v]) => [Number(k), v]),
+  Object.entries(timingsDump as unknown as Record<string, SurahTimings>).map(([k, v]) => [Number(k), v]),
 );
 
 type SegmentRange = [number, number];
