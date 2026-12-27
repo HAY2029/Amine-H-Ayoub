@@ -1,0 +1,88 @@
+{
+  "schema_version": "1.0",
+  "role": "child",
+  "surah_file": "108.mp3",
+  "source_mode": "local",
+  "audio_url": "https://huggingface.co/datasets/hammoualiyoucef20/quran-audio/resolve/main/108.mp3",
+  "threshold_hz": 282.6,
+  "total_segments": 4,
+  "generated_at": "2026-12-26T06:19:28.353Z",
+  "segments": [
+    {
+      "index": 1,
+      "pair_index": 1,
+      "name": "child_01.wav",
+      "start_sec": 5.53,
+      "end_sec": 10.37,
+      "duration_sec": 4.84,
+      "pitch_hz": 386.9,
+      "confidence": 0.942,
+      "votes": {
+        "timbre_qda": "child",
+        "spectral_shape": "child",
+        "pitch_yin": "child"
+      },
+      "text": "البسملة طفل",
+      "adjusted": false,
+      "needs_review": false,
+      "unmatched": false
+    },
+    {
+      "index": 2,
+      "pair_index": 2,
+      "name": "child_02.wav",
+      "start_sec": 17.54,
+      "end_sec": 23.18,
+      "duration_sec": 5.64,
+      "pitch_hz": 419.2,
+      "confidence": 0.973,
+      "votes": {
+        "timbre_qda": "child",
+        "spectral_shape": "child",
+        "pitch_yin": "child"
+      },
+      "text": "1 طفل",
+      "adjusted": true,
+      "needs_review": false,
+      "unmatched": false
+    },
+    {
+      "index": 3,
+      "pair_index": 3,
+      "name": "child_03.wav",
+      "start_sec": 27.21,
+      "end_sec": 30.66,
+      "duration_sec": 3.45,
+      "pitch_hz": 411.5,
+      "confidence": 0.971,
+      "votes": {
+        "timbre_qda": "child",
+        "spectral_shape": "child",
+        "pitch_yin": "child"
+      },
+      "text": "2 طفل",
+      "adjusted": false,
+      "needs_review": false,
+      "unmatched": false
+    },
+    {
+      "index": 4,
+      "pair_index": 4,
+      "name": "child_04.wav",
+      "start_sec": 35.15,
+      "end_sec": 38.87,
+      "duration_sec": 3.72,
+      "pitch_hz": 380.4,
+      "confidence": 0.934,
+      "votes": {
+        "timbre_qda": "child",
+        "spectral_shape": "child",
+        "pitch_yin": "child"
+      },
+      "text": "3 طفل",
+      "adjusted": false,
+      "needs_review": false,
+      "unmatched": false
+    }
+  ]
+}

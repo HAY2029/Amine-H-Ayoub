@@ -1,0 +1,126 @@
+{
+  "schema_version": "1.0",
+  "role": "teacher",
+  "surah_file": "105.mp3",
+  "source_mode": "local",
+  "audio_url": "https://huggingface.co/datasets/hammoualiyoucef20/quran-audio/resolve/main/105.mp3",
+  "threshold_hz": 271.2,
+  "total_segments": 6,
+  "generated_at": "2026-12-26T06:30:55.484Z",
+  "segments": [
+    {
+      "index": 1,
+      "pair_index": 1,
+      "name": "teacher_01.wav",
+      "start_sec": 0.38,
+      "end_sec": 5.45,
+      "duration_sec": 5.07,
+      "pitch_hz": 171.4,
+      "confidence": 0.981,
+      "votes": {
+        "timbre_qda": "teacher",
+        "spectral_shape": "teacher",
+        "pitch_yin": "teacher"
+      },
+      "text": "البسملة معلم",
+      "adjusted": true,
+      "needs_review": false,
+      "unmatched": false
+    },
+    {
+      "index": 2,
+      "pair_index": 2,
+      "name": "teacher_02.wav",
+      "start_sec": 11.46,
+      "end_sec": 18.27,
+      "duration_sec": 6.81,
+      "pitch_hz": 198,
+      "confidence": 0.938,
+      "votes": {
+        "timbre_qda": "teacher",
+        "spectral_shape": "teacher",
+        "pitch_yin": "teacher"
+      },
+      "text": "1 معلم",
+      "adjusted": true,
+      "needs_review": false,
+      "unmatched": false
+    },
+    {
+      "index": 3,
+      "pair_index": 3,
+      "name": "teacher_03.wav",
+      "start_sec": 25.8,
+      "end_sec": 30.83,
+      "duration_sec": 5.03,
+      "pitch_hz": 209.9,
+      "confidence": 0.916,
+      "votes": {
+        "timbre_qda": "teacher",
+        "spectral_shape": "teacher",
+        "pitch_yin": "teacher"
+      },
+      "text": "2 معلم",
+      "adjusted": true,
+      "needs_review": false,
+      "unmatched": false
+    },
+    {
+      "index": 4,
+      "pair_index": 4,
+      "name": "teacher_04.wav",
+      "start_sec": 36.44,
+      "end_sec": 41.55,
+      "duration_sec": 5.11,
+      "pitch_hz": 193.7,
+      "confidence": 0.956,
+      "votes": {
+        "timbre_qda": "teacher",
+        "spectral_shape": "teacher",
+        "pitch_yin": "teacher"
+      },
+      "text": "3 معلم",
+      "adjusted": true,
+      "needs_review": false,
+      "unmatched": false
+    },
+    {
+      "index": 5,
+      "pair_index": 5,
+      "name": "teacher_05.wav",
+      "start_sec": 47.27,
+      "end_sec": 53.9,
+      "duration_sec": 6.63,
+      "pitch_hz": 184.6,
+      "confidence": 0.978,
+      "votes": {
+        "timbre_qda": "teacher",
+        "spectral_shape": "teacher",
+        "pitch_yin": "teacher"
+      },
+      "text": "4 معلم",
+      "adjusted": true,
+      "needs_review": false,
+      "unmatched": false
+    },
+    {
+      "index": 6,
+      "pair_index": 6,
+      "name": "teacher_06.wav",
+      "start_sec": 61.13,
+      "end_sec": 66.39,
+      "duration_sec": 5.26,
+      "pitch_hz": 181.1,
+      "confidence": 0.975,
+      "votes": {
+        "timbre_qda": "teacher",
+        "spectral_shape": "teacher",
+        "pitch_yin": "teacher"
+      },
+      "text": "5 معلم",
+      "adjusted": true,
+      "needs_review": false,
+      "unmatched": false
+    }
+  ]
+}

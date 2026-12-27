@@ -1,0 +1,202 @@
+{
+  "schema_version": "1.0",
+  "role": "child",
+  "surah_file": "104.mp3",
+  "source_mode": "local",
+  "audio_url": "https://huggingface.co/datasets/hammoualiyoucef20/quran-audio/resolve/main/104.mp3",
+  "threshold_hz": 290.7,
+  "total_segments": 10,
+  "generated_at": "2026-12-26T06:34:01.686Z",
+  "segments": [
+    {
+      "index": 1,
+      "pair_index": 1,
+      "name": "child_01.wav",
+      "start_sec": 5.57,
+      "end_sec": 10.54,
+      "duration_sec": 4.97,
+      "pitch_hz": 413.3,
+      "confidence": 0.972,
+      "votes": {
+        "timbre_qda": "child",
+        "spectral_shape": "child",
+        "pitch_yin": "child"
+      },
+      "text": "البسملة طفل",
+      "adjusted": false,
+      "needs_review": false,
+      "unmatched": false
+    },
+    {
+      "index": 2,
+      "pair_index": 2,
+      "name": "child_02.wav",
+      "start_sec": 15.57,
+      "end_sec": 19.84,
+      "duration_sec": 4.27,
+      "pitch_hz": 424.8,
+      "confidence": 0.971,
+      "votes": {
+        "timbre_qda": "child",
+        "spectral_shape": "child",
+        "pitch_yin": "child"
+      },
+      "text": "1 طفل",
+      "adjusted": false,
+      "needs_review": false,
+      "unmatched": false
+    },
+    {
+      "index": 3,
+      "pair_index": 3,
+      "name": "child_03.wav",
+      "start_sec": 25.48,
+      "end_sec": 30.3,
+      "duration_sec": 4.82,
+      "pitch_hz": 382.7,
+      "confidence": 0.947,
+      "votes": {
+        "timbre_qda": "child",
+        "spectral_shape": "child",
+        "pitch_yin": "child"
+      },
+      "text": "2 طفل",
+      "adjusted": false,
+      "needs_review": false,
+      "unmatched": false
+    },
+    {
+      "index": 4,
+      "pair_index": 4,
+      "name": "child_04.wav",
+      "start_sec": 37.4,
+      "end_sec": 43.44,
+      "duration_sec": 6.04,
+      "pitch_hz": 378.2,
+      "confidence": 0.897,
+      "votes": {
+        "timbre_qda": "child",
+        "spectral_shape": "child",
+        "pitch_yin": "child"
+      },
+      "text": "3 طفل",
+      "adjusted": false,
+      "needs_review": false,
+      "unmatched": false
+    },
+    {
+      "index": 5,
+      "pair_index": 5,
+      "name": "child_05.wav",
+      "start_sec": 49.18,
+      "end_sec": 53.79,
+      "duration_sec": 4.61,
+      "pitch_hz": 434.8,
+      "confidence": 0.974,
+      "votes": {
+        "timbre_qda": "child",
+        "spectral_shape": "child",
+        "pitch_yin": "child"
+      },
+      "text": "4 طفل",
+      "adjusted": true,
+      "needs_review": false,
+      "unmatched": false
+    },
+    {
+      "index": 6,
+      "pair_index": 6,
+      "name": "child_06.wav",
+      "start_sec": 59.91,
+      "end_sec": 64.68,
+      "duration_sec": 4.77,
+      "pitch_hz": 415.1,
+      "confidence": 0.978,
+      "votes": {
+        "timbre_qda": "child",
+        "spectral_shape": "child",
+        "pitch_yin": "child"
+      },
+      "text": "5 طفل",
+      "adjusted": false,
+      "needs_review": false,
+      "unmatched": false
+    },
+    {
+      "index": 7,
+      "pair_index": 7,
+      "name": "child_07.wav",
+      "start_sec": 68.85,
+      "end_sec": 72.19,
+      "duration_sec": 3.34,
+      "pitch_hz": 428.6,
+      "confidence": 0.964,
+      "votes": {
+        "timbre_qda": "child",
+        "spectral_shape": "teacher",
+        "pitch_yin": "child"
+      },
+      "text": "6 طفل",
+      "adjusted": false,
+      "needs_review": false,
+      "unmatched": false
+    },
+    {
+      "index": 8,
+      "pair_index": 8,
+      "name": "child_08.wav",
+      "start_sec": 77.07,
+      "end_sec": 81.14,
+      "duration_sec": 4.07,
+      "pitch_hz": 434.7,
+      "confidence": 0.982,
+      "votes": {
+        "timbre_qda": "child",
+        "spectral_shape": "child",
+        "pitch_yin": "child"
+      },
+      "text": "7 طفل",
+      "adjusted": false,
+      "needs_review": false,
+      "unmatched": false
+    },
+    {
+      "index": 9,
+      "pair_index": 9,
+      "name": "child_09.wav",
+      "start_sec": 86.45,
+      "end_sec": 90.62,
+      "duration_sec": 4.17,
+      "pitch_hz": 425.3,
+      "confidence": 0.955,
+      "votes": {
+        "timbre_qda": "child",
+        "spectral_shape": "child",
+        "pitch_yin": "child"
+      },
+      "text": "8 طفل",
+      "adjusted": false,
+      "needs_review": false,
+      "unmatched": false
+    },
+    {
+      "index": 10,
+      "pair_index": 10,
+      "name": "child_10.wav",
+      "start_sec": 94.77,
+      "end_sec": 98.27,
+      "duration_sec": 3.5,
+      "pitch_hz": 384.8,
+      "confidence": 0.914,
+      "votes": {
+        "timbre_qda": "child",
+        "spectral_shape": "child",
+        "pitch_yin": "child"
+      },
+      "text": "9 طفل",
+      "adjusted": false,
+      "needs_review": false,
+      "unmatched": false
+    }
+  ]
+}

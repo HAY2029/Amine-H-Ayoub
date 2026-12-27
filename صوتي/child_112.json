@@ -1,0 +1,107 @@
+{
+  "schema_version": "1.0",
+  "role": "child",
+  "surah_file": "112.mp3",
+  "source_mode": "local",
+  "audio_url": "https://huggingface.co/datasets/hammoualiyoucef20/quran-audio/resolve/main/112.mp3",
+  "threshold_hz": 285.3,
+  "total_segments": 5,
+  "generated_at": "2026-12-26T06:08:59.452Z",
+  "segments": [
+    {
+      "index": 1,
+      "pair_index": 1,
+      "name": "child_01.wav",
+      "start_sec": 5.55,
+      "end_sec": 10.52,
+      "duration_sec": 4.97,
+      "pitch_hz": 420.5,
+      "confidence": 0.98,
+      "votes": {
+        "timbre_qda": "child",
+        "spectral_shape": "child",
+        "pitch_yin": "child"
+      },
+      "text": "البسملة طفل",
+      "adjusted": false,
+      "needs_review": false,
+      "unmatched": false
+    },
+    {
+      "index": 2,
+      "pair_index": 2,
+      "name": "child_02.wav",
+      "start_sec": 14.34,
+      "end_sec": 17.22,
+      "duration_sec": 2.88,
+      "pitch_hz": 420.6,
+      "confidence": 0.969,
+      "votes": {
+        "timbre_qda": "child",
+        "spectral_shape": "child",
+        "pitch_yin": "child"
+      },
+      "text": "1 طفل",
+      "adjusted": false,
+      "needs_review": false,
+      "unmatched": false
+    },
+    {
+      "index": 3,
+      "pair_index": 3,
+      "name": "child_03.wav",
+      "start_sec": 20.43,
+      "end_sec": 22.72,
+      "duration_sec": 2.29,
+      "pitch_hz": 384.7,
+      "confidence": 0.923,
+      "votes": {
+        "timbre_qda": "child",
+        "spectral_shape": "child",
+        "pitch_yin": "child"
+      },
+      "text": "2 طفل",
+      "adjusted": true,
+      "needs_review": false,
+      "unmatched": false
+    },
+    {
+      "index": 4,
+      "pair_index": 4,
+      "name": "child_04.wav",
+      "start_sec": 26.88,
+      "end_sec": 30.11,
+      "duration_sec": 3.23,
+      "pitch_hz": 430.9,
+      "confidence": 0.976,
+      "votes": {
+        "timbre_qda": "child",
+        "spectral_shape": "child",
+        "pitch_yin": "child"
+      },
+      "text": "3 طفل",
+      "adjusted": false,
+      "needs_review": false,
+      "unmatched": false
+    },
+    {
+      "index": 5,
+      "pair_index": 5,
+      "name": "child_05.wav",
+      "start_sec": 34.91,
+      "end_sec": 39.03,
+      "duration_sec": 4.12,
+      "pitch_hz": 362.5,
+      "confidence": 0.883,
+      "votes": {
+        "timbre_qda": "child",
+        "spectral_shape": "child",
+        "pitch_yin": "child"
+      },
+      "text": "4 طفل",
+      "adjusted": false,
+      "needs_review": false,
+      "unmatched": false
+    }
+  ]
+}

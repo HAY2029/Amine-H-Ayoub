@@ -1,0 +1,164 @@
+{
+  "schema_version": "1.0",
+  "role": "child",
+  "surah_file": "1.mp3",
+  "source_mode": "local",
+  "audio_url": "https://huggingface.co/datasets/hammoualiyoucef20/quran-audio/resolve/main/1.mp3",
+  "threshold_hz": 236.4,
+  "total_segments": 8,
+  "generated_at": "2026-12-26T06:39:41.308Z",
+  "segments": [
+    {
+      "index": 1,
+      "pair_index": 1,
+      "name": "child_01.wav",
+      "start_sec": 21.34,
+      "end_sec": 26.99,
+      "duration_sec": 5.65,
+      "pitch_hz": 277.1,
+      "confidence": 0.877,
+      "votes": {
+        "timbre_qda": "child",
+        "spectral_shape": "child",
+        "pitch_yin": "child"
+      },
+      "text": "1 طفل",
+      "adjusted": false,
+      "needs_review": false,
+      "unmatched": false
+    },
+    {
+      "index": 2,
+      "pair_index": 2,
+      "name": "child_02.wav",
+      "start_sec": 33.99,
+      "end_sec": 39.44,
+      "duration_sec": 5.45,
+      "pitch_hz": 352.9,
+      "confidence": 0.987,
+      "votes": {
+        "timbre_qda": "child",
+        "spectral_shape": "child",
+        "pitch_yin": "child"
+      },
+      "text": "2 طفل",
+      "adjusted": true,
+      "needs_review": false,
+      "unmatched": false
+    },
+    {
+      "index": 3,
+      "pair_index": 3,
+      "name": "child_03.wav",
+      "start_sec": 44.61,
+      "end_sec": 48.24,
+      "duration_sec": 3.63,
+      "pitch_hz": 346.5,
+      "confidence": 0.985,
+      "votes": {
+        "timbre_qda": "child",
+        "spectral_shape": "child",
+        "pitch_yin": "child"
+      },
+      "text": "3 طفل",
+      "adjusted": false,
+      "needs_review": false,
+      "unmatched": false
+    },
+    {
+      "index": 4,
+      "pair_index": 4,
+      "name": "child_04.wav",
+      "start_sec": 52.91,
+      "end_sec": 56.21,
+      "duration_sec": 3.3,
+      "pitch_hz": 312.3,
+      "confidence": 0.918,
+      "votes": {
+        "timbre_qda": "child",
+        "spectral_shape": "child",
+        "pitch_yin": "child"
+      },
+      "text": "4 طفل",
+      "adjusted": false,
+      "needs_review": false,
+      "unmatched": false
+    },
+    {
+      "index": 5,
+      "pair_index": 5,
+      "name": "child_05.wav",
+      "start_sec": 63.61,
+      "end_sec": 69.64,
+      "duration_sec": 6.03,
+      "pitch_hz": 340.5,
+      "confidence": 0.967,
+      "votes": {
+        "timbre_qda": "child",
+        "spectral_shape": "child",
+        "pitch_yin": "child"
+      },
+      "text": "5 طفل",
+      "adjusted": true,
+      "needs_review": false,
+      "unmatched": false
+    },
+    {
+      "index": 6,
+      "pair_index": 6,
+      "name": "child_06.wav",
+      "start_sec": 75.13,
+      "end_sec": 79.72,
+      "duration_sec": 4.59,
+      "pitch_hz": 405.8,
+      "confidence": 0.993,
+      "votes": {
+        "timbre_qda": "child",
+        "spectral_shape": "child",
+        "pitch_yin": "child"
+      },
+      "text": "6 طفل",
+      "adjusted": false,
+      "needs_review": false,
+      "unmatched": false
+    },
+    {
+      "index": 7,
+      "pair_index": 7,
+      "name": "child_07.wav",
+      "start_sec": 85.54,
+      "end_sec": 90.24,
+      "duration_sec": 4.7,
+      "pitch_hz": 362.7,
+      "confidence": 0.992,
+      "votes": {
+        "timbre_qda": "child",
+        "spectral_shape": "child",
+        "pitch_yin": "child"
+      },
+      "text": "7 طفل",
+      "adjusted": false,
+      "needs_review": false,
+      "unmatched": false
+    },
+    {
+      "index": 8,
+      "pair_index": 8,
+      "name": "child_08.wav",
+      "start_sec": 101.54,
+      "end_sec": 110.9,
+      "duration_sec": 9.36,
+      "pitch_hz": 303.3,
+      "confidence": 0.928,
+      "votes": {
+        "timbre_qda": "child",
+        "spectral_shape": "teacher",
+        "pitch_yin": "child"
+      },
+      "text": "8 طفل",
+      "adjusted": false,
+      "needs_review": false,
+      "unmatched": false
+    }
+  ]
+}
