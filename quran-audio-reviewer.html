@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مراجع ومختبر تقسيم الصوت القرآني — Teacher & Child</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-2: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --teacher: #10b981;
+      --teacher-bg: rgba(16, 185, 129, 0.14);
+      --child: #38bdf8;
+      --child-bg: rgba(56, 189, 248, 0.14);
+      --warn: #f59e0b;
+      --warn-bg: rgba(245, 158, 11, 0.16);
+      --danger: #ef4444;
+      --accent: #6366f1;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    header {
+      background: linear-gradient(135deg, #0f172a, #1e1b4b);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header h1 { font-size: 1.25rem; font-weight: 700; }
+    header p { font-size: 0.85rem; color: var(--muted); }
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 18px 20px 60px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .uploads-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 12px;
+    }
+    .upload-box {
+      background: var(--panel-2);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: border-color 0.2s;
+    }
+    .upload-box.loaded { border-style: solid; border-color: var(--teacher); }
+    .upload-box label {
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .upload-box input[type="file"] {
+      font-size: 0.78rem;
+      color: var(--muted);
+      width: 100%;
+    }
+    .status-text { font-size: 0.76rem; color: var(--muted); word-break: break-all; }
+    .status-text.ok { color: var(--teacher); }
+
+    .player-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    button {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+    button:hover { background: #334155; }
+    button:active { transform: scale(0.98); }
+    button.primary { background: var(--accent); border-color: var(--accent); font-weight: 600; }
+    button.primary:hover { background: #4f46e5; }
+    button.teacher-btn { background: var(--teacher-bg); border-color: var(--teacher); color: #6ee7b7; }
+    button.child-btn { background: var(--child-bg); border-color: var(--child); color: #7dd3fc; }
+    button.warn-btn { background: var(--warn-bg); border-color: var(--warn); color: #fcd34d; }
+    button.active { outline: 2px solid #fff; }
+    select, input[type="text"], input[type="number"] {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 0.84rem;
+    }
+    .time-badge {
+      font-family: monospace;
+      font-size: 0.95rem;
+      background: var(--bg);
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      color: #e2e8f0;
+      direction: ltr;
+    }
+
+    /* Timeline canvas */
+    .timeline-wrap {
+      position: relative;
+      width: 100%;
+      background: #020617;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    canvas#waveform {
+      display: block;
+      width: 100%;
+      height: 110px;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .dot {
+      display: inline-block;
+      width: 10px; height: 10px;
+      border-radius: 3px;
+      margin-left: 5px;
+      vertical-align: middle;
+    }
+
+    /* Stats */
+    .stats-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .stat-pill {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+    }
+    .stat-pill strong { color: #fff; margin-right: 4px; }
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 58vh;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+    }
+    th, td {
+      padding: 9px 10px;
+      border-bottom: 1px solid #1f2937;
+      text-align: right;
+      vertical-align: middle;
+    }
+    th {
+      background: #0f172a;
+      color: var(--muted);
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      font-weight: 600;
+    }
+    tr.teacher-row { background: rgba(16, 185, 129, 0.04); }
+    tr.child-row { background: rgba(56, 189, 248, 0.04); }
+    tr.review-row { background: rgba(245, 158, 11, 0.09); }
+    tr.playing-row {
+      outline: 2px solid #818cf8;
+      background: rgba(99, 102, 241, 0.18) !important;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+    }
+    .badge.teacher { background: var(--teacher-bg); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.4); }
+    .badge.child { background: var(--child-bg); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.4); }
+    .badge.review { background: var(--warn-bg); color: #fcd34d; border: 1px solid rgba(245,158,11,0.4); }
+    .badge.ok { background: rgba(34,197,94,0.12); color: #86efac; }
+    .num-input { width: 74px; direction: ltr; text-align: center; }
+    .ayah-input { width: 170px; }
+    .votes-cell { font-size: 0.72rem; color: var(--muted); direction: ltr; text-align: left; }
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #10b981;
+      color: #022c22;
+      font-weight: 700;
+      padding: 10px 18px;
+      border-radius: 8px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+      display: none;
+      z-index: 999;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🎧 مراجع ومختبر تقسيم الصوت القرآني</h1>
+    <p>ارفع ملفات JSON الناتجة من Rust/Colab + الصوت (اختياري) أو اسحبه مباشرة من رابط Hugging Face الموجود داخل الملف</p>
+  </div>
+  <div class="controls-row">
+    <button class="teacher-btn" id="btnExportTeacher">⬇ تصدير teacher JSON</button>
+    <button class="child-btn" id="btnExportChild">⬇ تصدير child JSON</button>
+  </div>
+</header>
+
+<div class="container">
+  <!-- 1) Uploads -->
+  <section class="card">
+    <div class="uploads-grid">
+      <div class="upload-box" id="boxTeacher">
+        <label for="fileTeacher">1. ملف المعلم (teacher_*.json)</label>
+        <input type="file" id="fileTeacher" accept=".json,application/json" />
+        <div class="status-text" id="statusTeacher">لم يُرفع بعد</div>
+      </div>
+      <div class="upload-box" id="boxChild">
+        <label for="fileChild">2. ملف الطفل (child_*.json)</label>
+        <input type="file" id="fileChild" accept=".json,application/json" />
+        <div class="status-text" id="statusChild">لم يُرفع بعد</div>
+      </div>
+      <div class="upload-box" id="boxAudio">
+        <label for="fileAudio">3. ملف الصوت (MP3/WAV) — أو من الرابط تلقائياً</label>
+        <input type="file" id="fileAudio" accept="audio/*" />
+        <div class="status-text" id="statusAudio">سيُحمّل من audio_url داخل JSON إن وُجد</div>
+      </div>
+    </div>
+    <div class="controls-row" style="margin-top:10px;">
+      <input type="text" id="urlAudioInput" placeholder="أو الصق رابط الصوت المباشر هنا (Hugging Face URL)..." style="flex:1; min-width:260px; direction:ltr;" />
+      <button id="btnLoadUrl">تحميل من الرابط</button>
+    </div>
+  </section>
+
+  <!-- 2) Player & Timeline -->
+  <section class="card player-bar">
+    <div class="controls-row">
+      <button class="primary" id="btnPlayPause">▶ تشغيل / إيقاف</button>
+      <button id="btnStop">■ إيقاف المقطع</button>
+      <button id="btnPrevSeg">⏮ السابق</button>
+      <button id="btnNextSeg">⏭ التالي</button>
+      <span class="time-badge" id="timeDisplay">00:00.00 / 00:00.00</span>
+      <label style="font-size:0.82rem; color:var(--muted);">
+        السرعة:
+        <select id="speedSelect">
+          <option value="0.75">0.75x</option>
+          <option value="1" selected>1.0x</option>
+          <option value="1.25">1.25x</option>
+          <option value="1.5">1.5x</option>
+        </select>
+      </label>
+      <label style="font-size:0.82rem; color:var(--muted); display:flex; align-items:center; gap:4px; cursor:pointer;">
+        <input type="checkbox" id="chkAutoNext" /> تشغيل متتابع
+      </label>
+    </div>
+
+    <div class="timeline-wrap" id="timelineWrap" title="اضغط في أي مكان للانتقال إليه">
+      <canvas id="waveform"></canvas>
+    </div>
+    <div class="legend">
+      <span><span class="dot" style="background:var(--teacher)"></span>معلم (Teacher)</span>
+      <span><span class="dot" style="background:var(--child)"></span>طفل (Child)</span>
+      <span><span class="dot" style="background:var(--warn)"></span>محجوز للمراجعة (needs_review)</span>
+      <span><span class="dot" style="background:#fff"></span>مؤشر التشغيل الحالي</span>
+    </div>
+    <audio id="audio" preload="auto" crossorigin="anonymous"></audio>
+  </section>
+
+  <!-- 3) Filters & Stats -->
+  <section class="card">
+    <div class="controls-row" style="justify-content:space-between;">
+      <div class="stats-row" id="statsRow">
+        <div class="stat-pill">الإجمالي: <strong id="stTotal">0</strong></div>
+        <div class="stat-pill">معلم: <strong id="stTeacher" style="color:var(--teacher)">0</strong></div>
+        <div class="stat-pill">طفل: <strong id="stChild" style="color:var(--child)">0</strong></div>
+        <div class="stat-pill">للمراجعة: <strong id="stReview" style="color:var(--warn)">0</strong></div>
+      </div>
+      <div class="controls-row">
+        <button class="active" data-filter="all">الكل</button>
+        <button class="teacher-btn" data-filter="teacher">المعلم فقط</button>
+        <button class="child-btn" data-filter="child">الطفل فقط</button>
+        <button class="warn-btn" data-filter="review">المحجوز فقط</button>
+      </div>
+    </div>
+
+    <div class="table-wrap" style="margin-top:12px;">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>الدور</th>
+            <th>الزوج</th>
+            <th>تشغيل</th>
+            <th>البداية (ث)</th>
+            <th>النهاية (ث)</th>
+            <th>المدة</th>
+            <th>التردد (Hz)</th>
+            <th>الثقة</th>
+            <th>الحالة / التصويت</th>
+            <th>النص / الآية</th>
+            <th>تبديل</th>
+          </tr>
+        </thead>
+        <tbody id="segTbody">
+          <tr><td colspan="12" class="empty-state">ارفع ملف <strong>teacher_*.json</strong> و/أو <strong>child_*.json</strong> للبدء.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const audio = document.getElementById("audio");
+  const canvas = document.getElementById("waveform");
+  const ctx = canvas.getContext("2d");
+
+  let teacherMeta = null;
+  let childMeta = null;
+  let segments = []; // unified list with _uid and role
+  let currentFilter = "all";
+  let stopAtSec = null;
+  let activeUid = null;
+  let uidCounter = 1;
+
+  function toast(msg, isErr = false) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.style.background = isErr ? "#ef4444" : "#10b981";
+    el.style.color = isErr ? "#fff" : "#022c22";
+    el.style.display = "block";
+    clearTimeout(el._t);
+    el._t = setTimeout(() => (el.style.display = "none"), 2600);
+  }
+
+  function fmtTime(sec) {
+    if (!isFinite(sec) || sec < 0) sec = 0;
+    const m = Math.floor(sec / 60);
+    const s = sec - m * 60;
+    return String(m).padStart(2, "0") + ":" + s.toFixed(2).padStart(5, "0");
+  }
+
+  function loadJsonFile(file, role) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(reader.result);
+        if (!Array.isArray(data.segments)) {
+          throw new Error("الملف لا يحتوي مصفوفة segments صالحة.");
+        }
+        // Remove previous entries of this role
+        segments = segments.filter(s => s._role !== role);
+        const mapped = data.segments.map(s => ({
+          ...s,
+          _uid: uidCounter++,
+          _role: role,
+          start_sec: Number(s.start_sec) || 0,
+          end_sec: Number(s.end_sec) || 0,
+          duration_sec: Number(s.duration_sec) || Math.max(0, (Number(s.end_sec) || 0) - (Number(s.start_sec) || 0)),
+          text: s.text || "",
+          adjusted: Boolean(s.adjusted),
+          needs_review: Boolean(s.needs_review),
+        }));
+        segments.push(...mapped);
+        segments.sort((a, b) => a.start_sec - b.start_sec);
+
+        if (role === "teacher") {
+          teacherMeta = { ...data }; delete teacherMeta.segments;
+          document.getElementById("boxTeacher").classList.add("loaded");
+          const st = document.getElementById("statusTeacher");
+          st.textContent = `✓ ${file.name} (${mapped.length} مقطع)`;
+          st.classList.add("ok");
+        } else {
+          childMeta = { ...data }; delete childMeta.segments;
+          document.getElementById("boxChild").classList.add("loaded");
+          const st = document.getElementById("statusChild");
+          st.textContent = `✓ ${file.name} (${mapped.length} مقطع)`;
+          st.classList.add("ok");
+        }
+
+        // Auto-fill audio_url if available and no audio loaded yet
+        if (data.audio_url && !audio.src) {
+          document.getElementById("urlAudioInput").value = data.audio_url;
+          setAudioSrc(data.audio_url, `رابط تلقائي: ${data.surah_file || "audio"}`);
+        }
+
+        renderAll();
+        toast(`تم تحميل ${mapped.length} مقطع من ${file.name}`);
+      } catch (err) {
+        toast(`خطأ في قراءة ${file.name}: ${err.message}`, true);
+      }
+    };
+    reader.readAsText(file, "utf-8");
+  }
+
+  function setAudioSrc(url, label) {
+    audio.src = url;
+    audio.load();
+    document.getElementById("boxAudio").classList.add("loaded");
+    const st = document.getElementById("statusAudio");
+    st.textContent = `✓ ${label}`;
+    st.classList.add("ok");
+  }
+
+  document.getElementById("fileTeacher").addEventListener("change", e => {
+    if (e.target.files[0]) loadJsonFile(e.target.files[0], "teacher");
+  });
+  document.getElementById("fileChild").addEventListener("change", e => {
+    if (e.target.files[0]) loadJsonFile(e.target.files[0], "child");
+  });
+  document.getElementById("fileAudio").addEventListener("change", e => {
+    const f = e.target.files[0];
+    if (f) {
+      const objUrl = URL.createObjectURL(f);
+      setAudioSrc(objUrl, f.name);
+      toast(`تم ربط الصوت المحلي: ${f.name}`);
+    }
+  });
+  document.getElementById("btnLoadUrl").addEventListener("click", () => {
+    const u = document.getElementById("urlAudioInput").value.trim();
+    if (!u) return toast("أدخل رابط الصوت أولاً", true);
+    setAudioSrc(u, u);
+    toast("جاري تحميل الصوت من الرابط...");
+  });
+
+  function getFiltered() {
+    if (currentFilter === "teacher") return segments.filter(s => s._role === "teacher");
+    if (currentFilter === "child") return segments.filter(s => s._role === "child");
+    if (currentFilter === "review") return segments.filter(s => s.needs_review);
+    return segments;
+  }
+
+  function playSegment(seg) {
+    if (!audio.src) {
+      toast("ارفع ملف الصوت أو اضغط 'تحميل من الرابط' أولاً", true);
+      return;
+    }
+    activeUid = seg._uid;
+    stopAtSec = seg.end_sec;
+    audio.currentTime = Math.max(0, seg.start_sec);
+    audio.play().catch(err => toast("تعذّر تشغيل الصوت: " + err.message, true));
+    highlightActiveRow();
+    drawTimeline();
+  }
+
+  function highlightActiveRow() {
+    document.querySelectorAll("#segTbody tr").forEach(tr => {
+      tr.classList.toggle("playing-row", Number(tr.dataset.uid) === activeUid);
+    });
+  }
+
+  function renderStats() {
+    document.getElementById("stTotal").textContent = segments.length;
+    document.getElementById("stTeacher").textContent = segments.filter(s => s._role === "teacher").length;
+    document.getElementById("stChild").textContent = segments.filter(s => s._role === "child").length;
+    document.getElementById("stReview").textContent = segments.filter(s => s.needs_review).length;
+  }
+
+  function renderTable() {
+    const tbody = document.getElementById("segTbody");
+    const list = getFiltered();
+    if (!list.length) {
+      tbody.innerHTML = `<tr><td colspan="12" class="empty-state">لا توجد مقاطع مطابقة للفلتر الحالي.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = "";
+    list.forEach((seg, idx) => {
+      const tr = document.createElement("tr");
+      tr.dataset.uid = seg._uid;
+      tr.className = `${seg._role}-row${seg.needs_review ? " review-row" : ""}${seg._uid === activeUid ? " playing-row" : ""}`;
+
+      const vText = seg.votes
+        ? Object.entries(seg.votes).map(([k, v]) => `${k.split("_")[0]}:${v === "teacher" ? "T" : v === "child" ? "C" : "-"}`).join(" ")
+        : "";
+
+      tr.innerHTML = `
+        <td>${idx + 1}</td>
+        <td><span class="badge ${seg._role}">${seg._role === "teacher" ? "معلم" : "طفل"}</span></td>
+        <td>${seg.pair_index ?? "—"}</td>
+        <td><button data-act="play">▶</button></td>
+        <td><input type="number" step="0.05" class="num-input" data-field="start_sec" value="${seg.start_sec.toFixed(2)}" /></td>
+        <td><input type="number" step="0.05" class="num-input" data-field="end_sec" value="${seg.end_sec.toFixed(2)}" /></td>
+        <td>${(seg.end_sec - seg.start_sec).toFixed(2)}ث</td>
+        <td style="direction:ltr; text-align:center;">${seg.pitch_hz ? Number(seg.pitch_hz).toFixed(1) : "—"}</td>
+        <td>${seg.confidence != null ? (Number(seg.confidence) * 100).toFixed(0) + "%" : "—"}</td>
+        <td>
+          ${seg.needs_review ? '<span class="badge review">مراجعة</span>' : '<span class="badge ok">موثوق</span>'}
+          <div class="votes-cell">${vText}</div>
+        </td>
+        <td><input type="text" class="ayah-input" data-field="text" placeholder="اكتب رقم/نص الآية..." value="${(seg.text || "").replace(/"/g, "&quot;")}" /></td>
+        <td><button data-act="swap" title="تبديل الدور بين معلم وطفل">⇄</button></td>
+      `;
+
+      tr.querySelector('[data-act="play"]').addEventListener("click", () => playSegment(seg));
+      tr.querySelector('[data-act="swap"]').addEventListener("click", () => {
+        seg._role = seg._role === "teacher" ? "child" : "teacher";
+        seg.adjusted = true;
+        renderAll();
+      });
+      tr.querySelector('[data-field="start_sec"]').addEventListener("change", e => {
+        const v = Number(e.target.value);
+        if (isFinite(v) && v >= 0 && v < seg.end_sec) {
+          seg.start_sec = Number(v.toFixed(2));
+          seg.duration_sec = Number((seg.end_sec - seg.start_sec).toFixed(2));
+          seg.adjusted = true;
+          renderAll();
+        }
+      });
+      tr.querySelector('[data-field="end_sec"]').addEventListener("change", e => {
+        const v = Number(e.target.value);
+        if (isFinite(v) && v > seg.start_sec) {
+          seg.end_sec = Number(v.toFixed(2));
+          seg.duration_sec = Number((seg.end_sec - seg.start_sec).toFixed(2));
+          seg.adjusted = true;
+          renderAll();
+        }
+      });
+      tr.querySelector('[data-field="text"]').addEventListener("input", e => {
+        seg.text = e.target.value;
+        seg.adjusted = true;
+      });
+      tbody.appendChild(tr);
+    });
+  }
+
+  function drawTimeline() {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    const W = Math.max(300, Math.floor(rect.width));
+    const H = 110;
+    if (canvas.width !== W * dpr || canvas.height !== H * dpr) {
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    ctx.fillStyle = "#020617";
+    ctx.fillRect(0, 0, W, H);
+
+    const maxSegEnd = segments.reduce((m, s) => Math.max(m, s.end_sec || 0), 0);
+    const dur = Math.max(isFinite(audio.duration) ? audio.duration : 0, maxSegEnd, 1);
+
+    // Draw segments as colored blocks
+    segments.forEach(seg => {
+      const x1 = (seg.start_sec / dur) * W;
+      const x2 = (seg.end_sec / dur) * W;
+      const w = Math.max(2, x2 - x1);
+      const isT = seg._role === "teacher";
+      ctx.fillStyle = seg.needs_review
+        ? "rgba(245, 158, 11, 0.50)"
+        : (isT ? "rgba(16, 185, 129, 0.48)" : "rgba(56, 189, 248, 0.48)");
+      const y = isT ? 14 : 56;
+      const h = 38;
+      ctx.fillRect(x1, y, w, h);
+
+      if (seg._uid === activeUid) {
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x1, y, w, h);
+      }
+    });
+
+    // Divider line
+    ctx.strokeStyle = "#1e293b";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, 54);
+    ctx.lineTo(W, 54);
+    ctx.stroke();
+
+    // Playhead
+    const px = ((audio.currentTime || 0) / dur) * W;
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(px, 0);
+    ctx.lineTo(px, H);
+    ctx.stroke();
+  }
+
+  function renderAll() {
+    renderStats();
+    renderTable();
+    drawTimeline();
+  }
+
+  // Controls
+  document.getElementById("btnPlayPause").addEventListener("click", () => {
+    if (!audio.src) return toast("ارفع الصوت أو الرابط أولاً", true);
+    if (audio.paused) audio.play().catch(() => {});
+    else audio.pause();
+  });
+  document.getElementById("btnStop").addEventListener("click", () => {
+    audio.pause();
+    stopAtSec = null;
+  });
+  document.getElementById("speedSelect").addEventListener("change", e => {
+    audio.playbackRate = Number(e.target.value) || 1;
+  });
+
+  function stepSeg(dir) {
+    const list = getFiltered();
+    if (!list.length) return;
+    let idx = list.findIndex(s => s._uid === activeUid);
+    if (idx === -1) idx = 0;
+    else idx = (idx + dir + list.length) % list.length;
+    playSegment(list[idx]);
+  }
+  document.getElementById("btnPrevSeg").addEventListener("click", () => stepSeg(-1));
+  document.getElementById("btnNextSeg").addEventListener("click", () => stepSeg(1));
+
+  document.querySelectorAll("[data-filter]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-filter]").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      currentFilter = btn.dataset.filter;
+      renderTable();
+    });
+  });
+
+  canvas.addEventListener("click", e => {
+    if (!audio.src && !segments.length) return;
+    const rect = canvas.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    const maxSegEnd = segments.reduce((m, s) => Math.max(m, s.end_sec || 0), 0);
+    const dur = Math.max(isFinite(audio.duration) ? audio.duration : 0, maxSegEnd, 1);
+    const target = ratio * dur;
+    stopAtSec = null;
+    if (audio.src) {
+      audio.currentTime = target;
+      audio.play().catch(() => {});
+    }
+    drawTimeline();
+  });
+
+  audio.addEventListener("timeupdate", () => {
+    const t = audio.currentTime || 0;
+    document.getElementById("timeDisplay").textContent = `${fmtTime(t)} / ${fmtTime(audio.duration || 0)}`;
+    if (stopAtSec !== null && t >= stopAtSec) {
+      audio.pause();
+      const autoNext = document.getElementById("chkAutoNext").checked;
+      stopAtSec = null;
+      if (autoNext) stepSeg(1);
+    }
+    drawTimeline();
+  });
+
+  window.addEventListener("resize", drawTimeline);
+
+  function exportRole(role) {
+    const meta = role === "teacher" ? (teacherMeta || {}) : (childMeta || {});
+    const list = segments
+      .filter(s => s._role === role)
+      .sort((a, b) => a.start_sec - b.start_sec)
+      .map((s, idx) => {
+        const clean = { ...s };
+        delete clean._uid;
+        delete clean._role;
+        clean.index = idx + 1;
+        clean.duration_sec = Number((clean.end_sec - clean.start_sec).toFixed(2));
+        return clean;
+      });
+    const out = {
+      schema_version: meta.schema_version || "1.0",
+      role,
+      surah_file: meta.surah_file || "surah.mp3",
+      source_mode: meta.source_mode || "internet",
+      audio_url: meta.audio_url || document.getElementById("urlAudioInput").value.trim(),
+      threshold_hz: meta.threshold_hz || 0,
+      total_segments: list.length,
+      generated_at: new Date().toISOString(),
+      segments: list,
+    };
+    const blob = new Blob([JSON.stringify(out, null, 2)], { type: "application/json;charset=utf-8" });
+    const a = document.createElement("a");
+    const base = (out.surah_file || "surah").replace(/\.[^.]+$/, "");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${role}_${base}.json`;
+    a.click();
+    toast(`تم تصدير ${a.download}`);
+  }
+
+  document.getElementById("btnExportTeacher").addEventListener("click", () => exportRole("teacher"));
+  document.getElementById("btnExportChild").addEventListener("click", () => exportRole("child"));
+
+  drawTimeline();
+})();
+</script>
+</body>
+</html>
