@@ -1,5 +1,6 @@
 import { supabase, hasValidSupabaseKey } from "../lib/supabase";
 import timingsDump from "./shading/timings-dump.json";
+import segmentTimings from "./shading/segment-timings.json";
 import localCorpus from "./localQuranCorpus.json";
 
 /**
@@ -13,20 +14,6 @@ import localCorpus from "./localQuranCorpus.json";
  *   }
  *
  * الصيغة المختصرة (للتوافق مع القديم): مصفوفة أرقام = توقيتات المعلم فقط.
- *
- * كيفية ملء التوقيتات:
- *  1) افتح ملف الصوت في أي مشغّل (VLC / Audacity).
- *  2) دوّن ثانية بداية كل آية بدقة.
- *  3) إذا كان نفس الملف يحوي المعلم ثم الطفل، اكتب kidsStart = الثانية التي يبدأ فيها الطفل،
- *     ثم اكتب توقيتات آيات الطفل في kids[] (محسوبة من بداية الملف، ليس من kidsStart).
- *  4) إذا لا يوجد قسم طفل، اكتفِ بـ teacher فقط.
- *
- * مثال (الفاتحة): المعلم 0:00→0:42، الطفل 0:43→1:25
- *   1: {
- *     teacher: [0, 5.5, 12.0, 18.0, 24.5, 31.0, 37.0],
- *     kidsStart: 43.0,
- *     kids:    [43.0, 48.5, 55.0, 61.0, 67.5, 74.0, 80.0],
- *   }
  */
 
 export interface AudioSegment {
@@ -51,6 +38,77 @@ const dumpTimings = Object.fromEntries(
   Object.entries(timingsDump as Record<string, SurahTimings>).map(([k, v]) => [Number(k), v]),
 );
 
+type SegmentRange = [number, number];
+interface SegmentAyahData {
+  teacher: SegmentRange[];
+  child?: SegmentRange[];
+}
+interface SegmentSurahData {
+  basmala?: SegmentAyahData;
+  ayahs: Record<string, SegmentAyahData>;
+}
+
+/**
+ * توقيتات مقاطع ملفات «صوتي» (teacher_N.json / child_N.json):
+ * teacher = ثانية بداية كل آية (أول جزء للآيات الطويلة)، وkids = نفسها لتلاوة الطفل،
+ * وsegments = مقطع لكل آية بمتحدثها (مع البسملة كآية 0) لمزامنة التظليل مع الصوت.
+ */
+const segmentTimingsBySurah: Record<number, SurahTimings> = (() => {
+  const out: Record<number, SurahTimings> = {};
+  const source = ((segmentTimings as unknown as { surahs?: Record<string, SegmentSurahData> }).surahs) || {};
+  for (const [key, data] of Object.entries(source)) {
+    const surahNumber = Number(key);
+    const ayahNums = Object.keys(data.ayahs || {}).map(Number).filter((n) => n > 0).sort((a, b) => a - b);
+    if (!Number.isFinite(surahNumber) || ayahNums.length === 0) continue;
+    const teacher: number[] = [];
+    const kids: number[] = [];
+    const segments: AudioSegment[] = [];
+    const pushSegments = (ayah: number, entry: SegmentAyahData | undefined) => {
+      if (!entry) return;
+      const tRanges = entry.teacher || [];
+      const kRanges = entry.child || [];
+      const label = ayah === 0 ? "البسملة" : `آية ${ayah}`;
+      if (tRanges.length > 0) {
+        segments.push({
+          id: `seg_teacher_${surahNumber}_${ayah}`,
+          start: tRanges[0][0],
+          end: tRanges[tRanges.length - 1][1],
+          speaker: "teacher",
+          ayah,
+          label,
+        });
+      }
+      if (kRanges.length > 0) {
+        segments.push({
+          id: `seg_kids_${surahNumber}_${ayah}`,
+          start: kRanges[0][0],
+          end: kRanges[kRanges.length - 1][1],
+          speaker: "kids",
+          ayah,
+          label,
+        });
+      }
+    };
+    pushSegments(0, data.basmala);
+    ayahNums.forEach((ayah) => {
+      const entry = data.ayahs[String(ayah)];
+      const tRanges = entry?.teacher || [];
+      const kRanges = entry?.child || [];
+      if (tRanges.length > 0) teacher.push(tRanges[0][0]);
+      if (kRanges.length > 0) kids.push(kRanges[0][0]);
+      pushSegments(ayah, entry);
+    });
+    if (teacher.length === 0) continue;
+    const built: SurahTimings = { teacher, segments };
+    if (kids.length > 0) {
+      built.kidsStart = kids[0];
+      built.kids = kids;
+    }
+    out[surahNumber] = built;
+  }
+  return out;
+})();
+
 export const AYAH_TIMINGS: Record<number, SurahTimings | number[]> = {
   1: {
     teacher: [0, 5.5, 12.0, 18.0, 24.5, 31.0, 37.0],
@@ -58,6 +116,7 @@ export const AYAH_TIMINGS: Record<number, SurahTimings | number[]> = {
     kids: [43.0, 48.5, 55.0, 61.0, 67.5, 74.0, 80.0],
   },
   ...dumpTimings,
+  ...segmentTimingsBySurah,
 };
 
 
