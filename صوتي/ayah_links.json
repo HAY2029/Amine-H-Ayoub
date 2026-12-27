@@ -1,0 +1,156 @@
+{
+  "schema_version": "1.0",
+  "type": "quran_ayah_links",
+  "source_folder": "صوتي",
+  "rule": "Per ayah: teacher clip first, then child clip. The basmala is kept separate and is not ayah 1.",
+  "audio_base": "https://huggingface.co/datasets/hammoualiyoucef20/quran-audio/resolve/main/",
+  "surahs": {
+    "1": {
+      "surah_file": "1.mp3",
+      "basmala": null,
+      "ayahs": [
+        {"ayah": 1, "teacher": {"name": "teacher_01.wav", "start_sec": 15.27, "end_sec": 20.66}, "child": {"name": "child_01.wav", "start_sec": 21.34, "end_sec": 26.99}},
+        {"ayah": 2, "teacher": {"name": "teacher_02.wav", "start_sec": 27.73, "end_sec": 33.25}, "child": {"name": "child_02.wav", "start_sec": 33.99, "end_sec": 39.44}},
+        {"ayah": 3, "teacher": {"name": "teacher_03.wav", "start_sec": 40.04, "end_sec": 43.73}, "child": {"name": "child_03.wav", "start_sec": 44.61, "end_sec": 48.24}},
+        {"ayah": 4, "teacher": {"name": "teacher_04.wav", "start_sec": 48.82, "end_sec": 52.47}, "child": {"name": "child_04.wav", "start_sec": 52.91, "end_sec": 56.21}},
+        {"ayah": 5, "teacher": {"name": "teacher_05.wav", "start_sec": 56.77, "end_sec": 62.9}, "child": {"name": "child_05.wav", "start_sec": 63.61, "end_sec": 69.64}},
+        {"ayah": 6, "teacher": {"name": "teacher_06.wav", "start_sec": 70.05, "end_sec": 74.63}, "child": {"name": "child_06.wav", "start_sec": 75.13, "end_sec": 79.72}},
+        {"ayah": 7, "teacher": {"name": "teacher_07.wav", "start_sec": 80.1, "end_sec": 84.73}, "child": {"name": "child_07.wav", "start_sec": 85.54, "end_sec": 90.24}},
+        {"ayah": 8, "teacher": {"name": "teacher_08.wav", "start_sec": 90.73, "end_sec": 100.65}, "child": {"name": "child_08.wav", "start_sec": 101.54, "end_sec": 110.9}}
+      ]
+    },
+    "103": {
+      "surah_file": "103.mp3",
+      "basmala": {"teacher": {"name": "teacher_01.wav", "start_sec": 0.26, "end_sec": 5.03}, "child": {"name": "child_01.wav", "start_sec": 5.57, "end_sec": 10.21}},
+      "ayahs": [
+        {"ayah": 1, "teacher": {"name": "teacher_02.wav", "start_sec": 10.58, "end_sec": 11.87}, "child": {"name": "child_02.wav", "start_sec": 12.28, "end_sec": 13.6}},
+        {"ayah": 2, "teacher": {"name": "teacher_03.wav", "start_sec": 13.91, "end_sec": 18.1}, "child": {"name": "child_03.wav", "start_sec": 18.71, "end_sec": 22.73}},
+        {"ayah": 3, "teacher": {"name": "teacher_04.wav", "start_sec": 23.37, "end_sec": 30.92}, "child": {"name": "child_04.wav", "start_sec": 31.48, "end_sec": 39.0}},
+        {"ayah": 4, "teacher": {"name": "teacher_05.wav", "start_sec": 39.29, "end_sec": 44.75}, "child": {"name": "child_05.wav", "start_sec": 45.38, "end_sec": 50.92}}
+      ]
+    },
+    "104": {
+      "surah_file": "104.mp3",
+      "basmala": {"teacher": {"name": "teacher_01.wav", "start_sec": 0.27, "end_sec": 5.13}, "child": {"name": "child_01.wav", "start_sec": 5.57, "end_sec": 10.54}},
+      "ayahs": [
+        {"ayah": 1, "teacher": {"name": "teacher_02.wav", "start_sec": 10.8, "end_sec": 15.15}, "child": {"name": "child_02.wav", "start_sec": 15.57, "end_sec": 19.84}},
+        {"ayah": 2, "teacher": {"name": "teacher_03.wav", "start_sec": 20.18, "end_sec": 24.82}, "child": {"name": "child_03.wav", "start_sec": 25.48, "end_sec": 30.3}},
+        {"ayah": 3, "teacher": {"name": "teacher_04.wav", "start_sec": 30.46, "end_sec": 36.83}, "child": {"name": "child_04.wav", "start_sec": 37.4, "end_sec": 43.44}},
+        {"ayah": 4, "teacher": {"name": "teacher_05.wav", "start_sec": 44.08, "end_sec": 48.74}, "child": {"name": "child_05.wav", "start_sec": 49.18, "end_sec": 53.79}},
+        {"ayah": 5, "teacher": {"name": "teacher_06.wav", "start_sec": 54.31, "end_sec": 59.4}, "child": {"name": "child_06.wav", "start_sec": 59.91, "end_sec": 64.68}},
+        {"ayah": 6, "teacher": {"name": "teacher_07.wav", "start_sec": 65.26, "end_sec": 68.42}, "child": {"name": "child_07.wav", "start_sec": 68.85, "end_sec": 72.19}},
+        {"ayah": 7, "teacher": {"name": "teacher_08.wav", "start_sec": 72.48, "end_sec": 76.51}, "child": {"name": "child_08.wav", "start_sec": 77.07, "end_sec": 81.14}},
+        {"ayah": 8, "teacher": {"name": "teacher_09.wav", "start_sec": 81.51, "end_sec": 85.84}, "child": {"name": "child_09.wav", "start_sec": 86.45, "end_sec": 90.62}},
+        {"ayah": 9, "teacher": {"name": "teacher_10.wav", "start_sec": 91.06, "end_sec": 94.25}, "child": {"name": "child_10.wav", "start_sec": 94.77, "end_sec": 98.27}}
+      ]
+    },
+    "105": {
+      "surah_file": "105.mp3",
+      "basmala": {"teacher": {"name": "teacher_01.wav", "start_sec": 0.38, "end_sec": 5.45}, "child": {"name": "child_01.wav", "start_sec": 5.82, "end_sec": 10.68}},
+      "ayahs": [
+        {"ayah": 1, "teacher": {"name": "teacher_02.wav", "start_sec": 11.46, "end_sec": 18.27}, "child": {"name": "child_02.wav", "start_sec": 18.64, "end_sec": 25.45}},
+        {"ayah": 2, "teacher": {"name": "teacher_03.wav", "start_sec": 25.8, "end_sec": 30.83}, "child": {"name": "child_03.wav", "start_sec": 31.27, "end_sec": 36.31}},
+        {"ayah": 3, "teacher": {"name": "teacher_04.wav", "start_sec": 36.44, "end_sec": 41.55}, "child": {"name": "child_04.wav", "start_sec": 41.9, "end_sec": 46.95}},
+        {"ayah": 4, "teacher": {"name": "teacher_05.wav", "start_sec": 47.27, "end_sec": 53.9}, "child": {"name": "child_05.wav", "start_sec": 54.26, "end_sec": 60.83}},
+        {"ayah": 5, "teacher": {"name": "teacher_06.wav", "start_sec": 61.13, "end_sec": 66.39}, "child": {"name": "child_06.wav", "start_sec": 66.57, "end_sec": 72.29}}
+      ]
+    },
+    "106": {
+      "surah_file": "106.mp3",
+      "basmala": {"teacher": {"name": "teacher_01.wav", "start_sec": 0.0, "end_sec": 4.64}, "child": {"name": "child_01.wav", "start_sec": 5.17, "end_sec": 9.75}},
+      "ayahs": [
+        {"ayah": 1, "teacher": {"name": "teacher_02.wav", "start_sec": 10.2, "end_sec": 13.2}, "child": {"name": "child_02.wav", "start_sec": 13.65, "end_sec": 17.0}},
+        {"ayah": 2, "teacher": {"name": "teacher_03.wav", "start_sec": 17.28, "end_sec": 24.69}, "child": {"name": "child_03.wav", "start_sec": 25.37, "end_sec": 32.48}},
+        {"ayah": 3, "teacher": {"name": "teacher_04.wav", "start_sec": 32.93, "end_sec": 37.59}, "child": {"name": "child_04.wav", "start_sec": 37.98, "end_sec": 42.44}},
+        {"ayah": 4, "teacher": {"name": "teacher_05.wav", "start_sec": 42.82, "end_sec": 53.57}, "child": {"name": "child_05.wav", "start_sec": 54.14, "end_sec": 66.5}}
+      ]
+    },
+    "107": {
+      "surah_file": "107.mp3",
+      "basmala": {"teacher": {"name": "teacher_01.wav", "start_sec": 0.37, "end_sec": 5.38}, "child": {"name": "child_01.wav", "start_sec": 5.61, "end_sec": 10.33}},
+      "ayahs": [
+        {"ayah": 1, "teacher": {"name": "teacher_02.wav", "start_sec": 10.65, "end_sec": 17.06}, "child": {"name": "child_02.wav", "start_sec": 17.62, "end_sec": 23.73}},
+        {"ayah": 2, "teacher": {"name": "teacher_03.wav", "start_sec": 24.07, "end_sec": 29.02}, "child": {"name": "child_03.wav", "start_sec": 29.46, "end_sec": 34.11}},
+        {"ayah": 3, "teacher": {"name": "teacher_04.wav", "start_sec": 34.43, "end_sec": 39.84}, "child": {"name": "child_04.wav", "start_sec": 40.21, "end_sec": 45.47}},
+        {"ayah": 4, "teacher": {"name": "teacher_05.wav", "start_sec": 45.52, "end_sec": 49.41}, "child": {"name": "child_05.wav", "start_sec": 49.61, "end_sec": 53.46}},
+        {"ayah": 5, "teacher": {"name": "teacher_06.wav", "start_sec": 53.71, "end_sec": 59.68}, "child": {"name": "child_06.wav", "start_sec": 60.09, "end_sec": 66.02}},
+        {"ayah": 6, "teacher": {"name": "teacher_07.wav", "start_sec": 66.38, "end_sec": 75.05}, "child": {"name": "child_07.wav", "start_sec": 75.75, "end_sec": 85.16}}
+      ]
+    },
+    "108": {
+      "surah_file": "108.mp3",
+      "basmala": {"teacher": {"name": "teacher_01.wav", "start_sec": 0.22, "end_sec": 4.89}, "child": {"name": "child_01.wav", "start_sec": 5.53, "end_sec": 10.37}},
+      "ayahs": [
+        {"ayah": 1, "teacher": {"name": "teacher_02.wav", "start_sec": 10.76, "end_sec": 16.89}, "child": {"name": "child_02.wav", "start_sec": 17.54, "end_sec": 23.18}},
+        {"ayah": 2, "teacher": {"name": "teacher_03.wav", "start_sec": 23.57, "end_sec": 26.93}, "child": {"name": "child_03.wav", "start_sec": 27.21, "end_sec": 30.66}},
+        {"ayah": 3, "teacher": {"name": "teacher_04.wav", "start_sec": 30.92, "end_sec": 34.76}, "child": {"name": "child_04.wav", "start_sec": 35.15, "end_sec": 38.87}}
+      ]
+    },
+    "109": {
+      "surah_file": "109.mp3",
+      "basmala": {"teacher": {"name": "teacher_01.wav", "start_sec": 0.22, "end_sec": 4.97}, "child": {"name": "child_01.wav", "start_sec": 5.58, "end_sec": 10.21}},
+      "ayahs": [
+        {"ayah": 1, "teacher": {"name": "teacher_02.wav", "start_sec": 10.77, "end_sec": 17.08}, "child": {"name": "child_02.wav", "start_sec": 17.69, "end_sec": 23.7}},
+        {"ayah": 2, "teacher": {"name": "teacher_03.wav", "start_sec": 24.28, "end_sec": 30.67}, "child": {"name": "child_03.wav", "start_sec": 31.11, "end_sec": 37.19}},
+        {"ayah": 3, "teacher": {"name": "teacher_04.wav", "start_sec": 37.69, "end_sec": 46.14}, "child": {"name": "child_04.wav", "start_sec": 46.72, "end_sec": 55.05}},
+        {"ayah": 4, "teacher": {"name": "teacher_05.wav", "start_sec": 55.63, "end_sec": 61.45}, "child": {"name": "child_05.wav", "start_sec": 62.02, "end_sec": 67.54}},
+        {"ayah": 5, "teacher": {"name": "teacher_06.wav", "start_sec": 68.16, "end_sec": 77.61}, "child": {"name": "child_06.wav", "start_sec": 78.29, "end_sec": 86.57}},
+        {"ayah": 6, "teacher": {"name": "teacher_07.wav", "start_sec": 87.03, "end_sec": 91.07}, "child": {"name": "child_07.wav", "start_sec": 91.55, "end_sec": 96.45}}
+      ]
+    },
+    "110": {
+      "surah_file": "110.mp3",
+      "basmala": {"teacher": {"name": "teacher_01.wav", "start_sec": 0.17, "end_sec": 4.66}, "child": {"name": "child_01.wav", "start_sec": 5.36, "end_sec": 9.87}},
+      "ayahs": [
+        {"ayah": 1, "teacher": {"name": "teacher_02.wav", "start_sec": 10.37, "end_sec": 16.11}, "child": {"name": "child_02.wav", "start_sec": 16.76, "end_sec": 22.43}},
+        {"ayah": 2, "teacher": {"name": "teacher_03.wav", "start_sec": 22.94, "end_sec": 31.0}, "child": {"name": "child_03.wav", "start_sec": 31.44, "end_sec": 39.44}},
+        {"ayah": 3, "teacher": {"name": "teacher_04.wav", "start_sec": 39.77, "end_sec": 44.46}, "child": {"name": "child_04.wav", "start_sec": 45.2, "end_sec": 50.01}},
+        {"ayah": 4, "teacher": {"name": "teacher_05.wav", "start_sec": 50.42, "end_sec": 55.05}, "child": {"name": "child_05.wav", "start_sec": 55.43, "end_sec": 60.11}}
+      ]
+    },
+    "111": {
+      "surah_file": "111.mp3",
+      "basmala": {"teacher": {"name": "teacher_01.wav", "start_sec": 0.0, "end_sec": 5.2}, "child": {"name": "child_01.wav", "start_sec": 5.6, "end_sec": 10.57}},
+      "ayahs": [
+        {"ayah": 1, "teacher": {"name": "teacher_02.wav", "start_sec": 11.07, "end_sec": 18.18}, "child": {"name": "child_02.wav", "start_sec": 18.84, "end_sec": 25.42}},
+        {"ayah": 2, "teacher": {"name": "teacher_03.wav", "start_sec": 26.04, "end_sec": 32.69}, "child": {"name": "child_03.wav", "start_sec": 33.32, "end_sec": 39.65}},
+        {"ayah": 3, "teacher": {"name": "teacher_04.wav", "start_sec": 39.99, "end_sec": 44.51}, "child": {"name": "child_04.wav", "start_sec": 44.78, "end_sec": 49.37}},
+        {"ayah": 4, "teacher": {"name": "teacher_05.wav", "start_sec": 49.57, "end_sec": 54.19}, "child": {"name": "child_05.wav", "start_sec": 54.74, "end_sec": 59.66}},
+        {"ayah": 5, "teacher": {"name": "teacher_06.wav", "start_sec": 59.88, "end_sec": 65.05}, "child": {"name": "child_06.wav", "start_sec": 65.59, "end_sec": 70.99}}
+      ]
+    },
+    "112": {
+      "surah_file": "112.mp3",
+      "basmala": {"teacher": {"name": "teacher_01.wav", "start_sec": 0.19, "end_sec": 4.98}, "child": {"name": "child_01.wav", "start_sec": 5.55, "end_sec": 10.52}},
+      "ayahs": [
+        {"ayah": 1, "teacher": {"name": "teacher_02.wav", "start_sec": 10.8, "end_sec": 13.79}, "child": {"name": "child_02.wav", "start_sec": 14.34, "end_sec": 17.22}},
+        {"ayah": 2, "teacher": {"name": "teacher_03.wav", "start_sec": 17.56, "end_sec": 19.98}, "child": {"name": "child_03.wav", "start_sec": 20.43, "end_sec": 22.72}},
+        {"ayah": 3, "teacher": {"name": "teacher_04.wav", "start_sec": 23.29, "end_sec": 26.39}, "child": {"name": "child_04.wav", "start_sec": 26.88, "end_sec": 30.11}},
+        {"ayah": 4, "teacher": {"name": "teacher_05.wav", "start_sec": 30.37, "end_sec": 34.35}, "child": {"name": "child_05.wav", "start_sec": 34.91, "end_sec": 39.03}}
+      ]
+    },
+    "113": {
+      "surah_file": "113.mp3",
+      "basmala": {"teacher": {"name": "teacher_01.wav", "start_sec": 0.13, "end_sec": 5.09}, "child": {"name": "child_01.wav", "start_sec": 5.69, "end_sec": 10.54}},
+      "ayahs": [
+        {"ayah": 1, "teacher": {"name": "teacher_02.wav", "start_sec": 11.03, "end_sec": 14.29}, "child": {"name": "child_02.wav", "start_sec": 14.92, "end_sec": 18.15}},
+        {"ayah": 2, "teacher": {"name": "teacher_03.wav", "start_sec": 18.67, "end_sec": 21.87}, "child": {"name": "child_03.wav", "start_sec": 22.22, "end_sec": 25.41}},
+        {"ayah": 3, "teacher": {"name": "teacher_04.wav", "start_sec": 25.67, "end_sec": 30.53}, "child": {"name": "child_04.wav", "start_sec": 30.88, "end_sec": 35.6}},
+        {"ayah": 4, "teacher": {"name": "teacher_05.wav", "start_sec": 35.9, "end_sec": 41.29}, "child": {"name": "child_05.wav", "start_sec": 41.69, "end_sec": 47.1}},
+        {"ayah": 5, "teacher": {"name": "teacher_06.wav", "start_sec": 47.44, "end_sec": 52.24}, "child": {"name": "child_06.wav", "start_sec": 52.66, "end_sec": 57.11}}
+      ]
+    },
+    "114": {
+      "surah_file": "114.mp3",
+      "basmala": {"teacher": {"name": "teacher_01.wav", "start_sec": 0.16, "end_sec": 4.99}, "child": {"name": "child_01.wav", "start_sec": 5.69, "end_sec": 10.59}},
+      "ayahs": [
+        {"ayah": 1, "teacher": {"name": "teacher_02.wav", "start_sec": 11.19, "end_sec": 15.72}, "child": {"name": "child_02.wav", "start_sec": 16.1, "end_sec": 20.51}},
+        {"ayah": 2, "teacher": {"name": "teacher_03.wav", "start_sec": 21.0, "end_sec": 24.32}, "child": {"name": "child_03.wav", "start_sec": 24.87, "end_sec": 28.32}},
+        {"ayah": 3, "teacher": {"name": "teacher_04.wav", "start_sec": 28.76, "end_sec": 32.14}, "child": {"name": "child_04.wav", "start_sec": 32.68, "end_sec": 36.15}},
+        {"ayah": 4, "teacher": {"name": "teacher_05.wav", "start_sec": 36.47, "end_sec": 42.28}, "child": {"name": "child_05.wav", "start_sec": 42.85, "end_sec": 48.56}},
+        {"ayah": 5, "teacher": {"name": "teacher_06.wav", "start_sec": 49.11, "end_sec": 55.16}, "child": {"name": "child_06.wav", "start_sec": 55.75, "end_sec": 61.81}},
+        {"ayah": 6, "teacher": {"name": "teacher_07.wav", "start_sec": 62.03, "end_sec": 66.98}, "child": {"name": "child_07.wav", "start_sec": 67.41, "end_sec": 72.13}}
+      ]
+    }
+  }
+}
