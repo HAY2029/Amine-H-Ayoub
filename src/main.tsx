@@ -3,6 +3,8 @@ import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
 import { SupportErrorBoundary } from "./components/SupportErrorBoundary";
+// توقيتات مقاطع المعلم والطفل (ملفات «صوتي») تُدمج في مربعات تظليل المصحف قبل أي عرض
+import "./data/shading/segmentTimingsRuntime";
 // @ts-ignore - virtual module
 // @ts-ignore - virtual:pwa-register is provided by vite-plugin-pwa at build time
 import { registerSW } from "virtual:pwa-register";
