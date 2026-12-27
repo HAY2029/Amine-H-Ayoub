@@ -65,16 +65,15 @@ export const resetAppGuide = (): void => {
   }
 };
 
-/* ===== طلب تفعيل الودجت على الهاتف (مرة واحدة) ===== */
+/* ===== طلب تفعيل الودجت على الهاتف ===== */
 const WIDGET_PROMPT_KEY = "mushaf:widgetPromptSeen:v1";
 
-export const hasSeenWidgetPrompt = (): boolean => {
-  try {
-    return localStorage.getItem(WIDGET_PROMPT_KEY) === "1";
-  } catch {
-    return true;
-  }
-};
+/**
+ * الإصدار 1.1.126: لم تعد نافذة «فعّل الودجت على هاتفك» تظهر تلقائياً عند الدخول
+ * من الهاتف (كانت تظهر بعد الترحيب أو دليل التطبيق). نعيد true دائماً لإيقاف
+ * الظهور التلقائي؛ ويبقى الوصول إلى الودجت من الإعدادات أو من المسار #/widget.
+ */
+export const hasSeenWidgetPrompt = (): boolean => true;
 
 export const markWidgetPromptSeen = (): void => {
   try {
