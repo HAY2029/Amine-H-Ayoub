@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { X, ChevronLeft, ChevronRight, Check, Sparkles, MousePointerClick } from "lucide-react";
-import { markAppGuideSeen } from "../utils/onboarding";
+import { markAppGuideSeen, setAppGuideActive } from "../utils/onboarding";
 
 /**
  * جولة تعريفية داخل التطبيق نفسه:
  * تظهر واجهة التطبيق كما هي، ويُحاط العنصر المعني بدائرة مع شرح بجانبه.
  * الخطوات تُبنى من العناصر الظاهرة فعلاً في شريط التنقّل (وضع الأطفال/التلاوات فقط يغيّر العناصر).
+ * أثناء الجولة تُفتح كل الأقسام للعرض (الألعاب والمتجر والإعدادات...) ثم تعود البوابات بعد إغلاقها.
  */
 
 interface TourStep {
@@ -21,7 +22,7 @@ interface TourStep {
 const INTRO_STEP: TourStep = {
   route: "/",
   title: "أهلاً بك في تطبيق القرآن للأطفال",
-  body: "تطبيق واحد يجمع: المصحف كاملاً برواية ورش عن نافع بصوت الشيخ حاج أيوب أمين، والتظليل الذي يتحرّك مع الصوت آية بآية، وملفّ مستقل لكل طفل فيه ورده اليومي ونجومه وألعابه. سنمرّ معاً على كل أقسام التطبيق: التلاوات، المصحف، الألعاب، المتجر، لوحة الوالدين، والإعدادات. تقدر تتنقّل بزرّي «التالي» و«السابق»، وتتخطّى الجولة في أي وقت.",
+  body: "تطبيق واحد يجمع: المصحف كاملاً برواية ورش عن نافع بصوت الشيخ حاج أيوب أمين، والتظليل الذي يتحرّك مع الصوت آية بآية، وملفّ مستقل لكل طفل فيه ورده اليومي ونجومه وألعابه.\nسنمرّ معاً على كل أقسام التطبيق: التلاوات، المصحف، الألعاب، المتجر، لوحة الوالدين، والإعدادات. تقدر تتنقّل بزرّي «التالي» و«السابق»، وتتخطّى الجولة في أي وقت.",
 };
 
 // خطوات الشاشة الأولى
@@ -129,7 +130,7 @@ const GAME_TOUR_STEPS: TourStep[] = [
     route: "/games",
     target: "games-wheel",
     title: "زر عجلة البركة 🎡",
-    body: "عجلة يومية تمنح الطفل مكافأة (نجوم أو أكثر). تظهر عليها كلمة «جاهزة» عندما يحين وقت الدوران، وتدور مرة واحدة كل يوم.",
+    body: "عجلة يومية تمنح الطفل مكافأة (نجوم أو أكثر).\nتظهر عليها كلمة «جاهزة» عندما يحين وقت الدوران، وتدور مرة واحدة كل يوم.",
   },
   {
     route: "/games",
@@ -152,7 +153,7 @@ const GAME_TOUR_STEPS: TourStep[] = [
   {
     route: "/games",
     title: "بطاقات الألعاب وفئاتها 🎴",
-    body: "كل بطاقة لعبة: اضغطها لبدء اللعبة. إن كانت مقفلة يظهر سبب القفل، وإن كانت مدفوعة تُفتح بالنجوم. التبويبات أعلاه تصفّي الألعاب حسب الفئة، وزر «سورة التحدي» يغيّر السورة التي تُبنى عليها الأسئلة.",
+    body: "كل بطاقة لعبة: اضغطها لبدء اللعبة.\nإن كانت مقفلة يظهر سبب القفل، وإن كانت مدفوعة تُفتح بالنجوم. التبويبات أعلاه تصفّي الألعاب حسب الفئة، وزر «سورة التحدي» يغيّر السورة التي تُبنى عليها الأسئلة.",
   },
   {
     route: "/games",
@@ -201,6 +202,9 @@ const pickElement = (target?: string): HTMLElement | null => {
   return candidates.find((el) => insideViewport(el.getBoundingClientRect())) ?? candidates[0] ?? null;
 };
 
+const MARGIN = 12;
+const GAP = 14;
+
 export default function AppGuide({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -208,9 +212,32 @@ export default function AppGuide({ onClose }: { onClose: () => void }) {
   const [step, setStep] = useState(0);
   const [rect, setRect] = useState<Box | null>(null);
   const [locating, setLocating] = useState(false);
+  const [vp, setVp] = useState(() => ({
+    w: typeof window !== "undefined" ? window.innerWidth : 1024,
+    h: typeof window !== "undefined" ? window.innerHeight : 800,
+  }));
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [cardH, setCardH] = useState(200);
 
   const total = steps?.length ?? 0;
   const cur = steps?.[step];
+
+  // أثناء الجولة: يُفتح كل قسم للعرض فقط، وتعود البوابات فور إغلاق الجولة
+  useEffect(() => {
+    setAppGuideActive(true);
+    return () => setAppGuideActive(false);
+  }, []);
+
+  // متابعة مقاس الشاشة (الهاتف: شريط العنوان والدوران)
+  useEffect(() => {
+    const onResize = () => setVp({ w: window.innerWidth, h: window.innerHeight });
+    window.addEventListener("resize", onResize);
+    window.addEventListener("orientationchange", onResize);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("orientationchange", onResize);
+    };
+  }, []);
 
   const finish = useCallback(() => {
     markAppGuideSeen();
@@ -263,7 +290,6 @@ export default function AppGuide({ onClose }: { onClose: () => void }) {
       setRect({ top: r.top, left: r.left, width: r.width, height: r.height });
       return true;
     };
-
     const started = Date.now();
     const tick = () => {
       if (cancelled) return;
@@ -297,7 +323,7 @@ export default function AppGuide({ onClose }: { onClose: () => void }) {
       window.removeEventListener("resize", relayout);
       window.removeEventListener("scroll", relayout, true);
     };
-  }, [cur]);
+  }, [cur, vp.w, vp.h]);
 
   // لوحة المفاتيح
   useEffect(() => {
@@ -310,42 +336,64 @@ export default function AppGuide({ onClose }: { onClose: () => void }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [finish, next]);
 
-  const vw = typeof window !== "undefined" ? window.innerWidth : 1024;
-  const vh = typeof window !== "undefined" ? window.innerHeight : 800;
-  const cardW = Math.min(360, vw - 24);
-  const GAP = 14;
-  // البطاقة تُوضع ملاصقة للعنصر نفسه: تحته إن كان في النصف العلوي، وفوقه إن كان في السفلي
-  const room = rect
-    ? {
-        below: vh - (rect.top + rect.height) - GAP,
-        above: rect.top - GAP,
-      }
-    : { below: 0, above: 0 };
-  // نفضّل الأسفل إلا لو مفيش مساحة كافية له وكان فوق أوسع
-  const placeBelow = rect ? room.below >= 190 || room.below >= room.above : false;
-  const cardLeft = rect
-    ? Math.min(Math.max(12, rect.left + rect.width / 2 - cardW / 2), Math.max(12, vw - cardW - 12))
-    : 12;
+  // قياس الارتفاع الطبيعي للبطاقة حتى لا تخرج عن الشاشة على الهاتف
+  useLayoutEffect(() => {
+    const el = cardRef.current;
+    if (!el) return;
+    const h = Math.ceil(el.scrollHeight) + 8;
+    if (h > 0 && Math.abs(h - cardH) > 2) setCardH(h);
+  });
 
-  const cardStyle: CSSProperties = rect
-    ? {
-        width: cardW,
-        left: cardLeft,
-        ...(placeBelow
-          ? { top: Math.min(rect.top + rect.height + GAP, Math.max(12, vh - 12 - 190)) }
-          : { bottom: Math.min(Math.max(12, vh - rect.top + GAP), Math.max(12, vh - 12 - 190)) }),
-      }
-    : { width: cardW, left: "50%", top: "50%", transform: "translate(-50%, -50%)" };
+  const vw = vp.w;
+  const vh = vp.h;
+  const cardW = Math.max(220, Math.min(360, vw - MARGIN * 2));
+  const fullH = Math.min(cardH, vh - MARGIN * 2);
+
+  // المساحة المتاحة تحت العنصر المضاء وفوقه
+  const spaceBelow = rect ? vh - (rect.top + rect.height) - GAP - MARGIN : 0;
+  const spaceAbove = rect ? rect.top - GAP - MARGIN : 0;
+  let placeBelow = true;
+  if (rect) {
+    if (spaceBelow >= fullH) placeBelow = true;
+    else if (spaceAbove >= fullH) placeBelow = false;
+    else placeBelow = spaceBelow >= spaceAbove;
+  }
+  const avail = rect ? (placeBelow ? spaceBelow : spaceAbove) : vh - MARGIN * 2;
+  // البطاقة تبقى داخل الشاشة دائماً؛ إن ضاقت المساحة تمرّر محتواها داخلياً
+  const maxCardH = Math.max(140, Math.min(vh - MARGIN * 2, avail));
+  const usedH = Math.min(cardH, maxCardH);
+
+  let cardTop = Math.round((vh - usedH) / 2);
+  if (rect) {
+    cardTop = placeBelow ? rect.top + rect.height + GAP : rect.top - GAP - usedH;
+    cardTop = Math.min(Math.max(MARGIN, cardTop), Math.max(MARGIN, vh - MARGIN - usedH));
+  }
+  const cardLeft = rect
+    ? Math.round(Math.min(Math.max(MARGIN, rect.left + rect.width / 2 - cardW / 2), Math.max(MARGIN, vw - cardW - MARGIN)))
+    : Math.round((vw - cardW) / 2);
+
+  const cardStyle: CSSProperties = {
+    width: cardW,
+    left: cardLeft,
+    top: cardTop,
+  };
 
   // السهم يشير إلى منتصف العنصر لا إلى منتصف البطاقة
-  const arrowLeft = rect ? Math.min(Math.max(18, rect.left + rect.width / 2 - cardLeft), cardW - 18) : cardW / 2;
+  const arrowLeft = rect
+    ? Math.round(Math.min(Math.max(18, rect.left + rect.width / 2 - cardLeft), cardW - 18))
+    : cardW / 2;
   // العناصر الكبيرة (مثل قائمة السور) تُحاط بزوايا مستديرة لا بشكل بيضاوي
   const bigTarget = rect ? rect.width > 300 || rect.height > 120 : false;
 
   return (
     <div className="fixed inset-0 z-[120] text-foreground" dir="rtl" role="dialog" aria-modal="true" aria-label="جولة تعريفية في التطبيق">
-      {/* طبقة تمنع اللمس في الصفحة أثناء الجولة */}
-      <div className="absolute inset-0" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()} />
+      {/* طبقة تمنع اللمس والتمرير في الصفحة أثناء الجولة */}
+      <div
+        className="absolute inset-0"
+        style={{ touchAction: "none" }}
+        onClick={(e) => e.stopPropagation()}
+        onPointerDown={(e) => e.stopPropagation()}
+      />
 
       {/* تعتيم مع ثقب عند موضع العنصر */}
       {rect ? (
@@ -377,9 +425,13 @@ export default function AppGuide({ onClose }: { onClose: () => void }) {
               }`}
             />
           )}
-          <div className="relative overflow-y-auto overscroll-contain rounded-2xl border-2 border-amber-300/70 bg-card p-3.5 shadow-[0_18px_50px_-16px_rgba(0,0,0,0.55)] sm:p-4" style={{ maxHeight: vh - 32 }}>
+          <div
+            ref={cardRef}
+            className="relative overflow-y-auto overscroll-contain rounded-2xl border-2 border-amber-300/70 bg-card p-3.5 shadow-[0_18px_50px_-16px_rgba(0,0,0,0.55)] sm:p-4"
+            style={{ maxHeight: maxCardH }}
+          >
             <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-1.5 bg-gradient-to-l from-amber-400 via-rose-500 to-violet-500" />
-            <div className="mb-1.5 flex items-center justify-between gap-2">
+            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-gradient-to-l from-amber-500/15 to-rose-500/10 px-2.5 py-1 text-[10.5px] font-black text-amber-700 dark:text-amber-300">
                 <Sparkles className="h-3 w-3 text-amber-500 arena-twinkle" />
                 جولة التطبيق الحماسية
@@ -390,18 +442,21 @@ export default function AppGuide({ onClose }: { onClose: () => void }) {
               <button
                 type="button"
                 onClick={finish}
-                className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10.5px] font-bold text-muted-foreground transition-colors hover:text-foreground active:scale-95"
+                className="inline-flex min-h-[32px] touch-manipulation items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold text-muted-foreground transition-colors hover:text-foreground active:scale-95"
                 aria-label="إغلاق الجولة"
               >
-                <X className="h-3 w-3" />
+                <X className="h-3.5 w-3.5" />
                 تخطّي
               </button>
             </div>
 
-            <h2 className="text-base font-black leading-snug text-foreground sm:text-lg">{cur.title}</h2>
+            <h2 className="text-[15px] font-black leading-snug text-foreground sm:text-lg">{cur.title}</h2>
             <p className="mt-1 text-[12px] font-bold leading-relaxed text-muted-foreground sm:text-[12.5px]">{cur.body}</p>
             <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-secondary" aria-hidden>
-              <div className="h-full rounded-full bg-gradient-to-l from-amber-400 via-rose-500 to-violet-500 transition-all duration-500" style={{ width: `${Math.round(((step + 1) / Math.max(1, total)) * 100)}%` }} />
+              <div
+                className="h-full rounded-full bg-gradient-to-l from-amber-400 via-rose-500 to-violet-500 transition-all duration-500"
+                style={{ width: `${Math.round(((step + 1) / Math.max(1, total)) * 100)}%` }}
+              />
             </div>
 
             <div className="mt-3 flex items-center gap-2">
@@ -409,27 +464,15 @@ export default function AppGuide({ onClose }: { onClose: () => void }) {
                 type="button"
                 onClick={prev}
                 disabled={step === 0}
-                className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl border border-border/70 bg-secondary/60 px-2.5 py-2 text-[11.5px] font-black text-foreground transition-all hover:border-accent/40 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex min-h-[42px] flex-1 touch-manipulation items-center justify-center gap-1 rounded-xl border border-border/70 bg-secondary/60 px-2.5 py-2 text-xs font-black text-foreground transition-all hover:border-accent/40 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 sm:text-[11.5px]"
               >
                 <ChevronRight className="h-3.5 w-3.5" />
                 السابق
               </button>
-
-              <div className="flex items-center gap-1" aria-hidden>
-                {steps?.map((s, i) => (
-                  <span
-                    key={s.title}
-                    className={`rounded-full transition-all duration-300 ${
-                      i === step ? "h-1.5 w-4 bg-amber-500" : "h-1.5 w-1.5 bg-border"
-                    }`}
-                  />
-                ))}
-              </div>
-
               <button
                 type="button"
                 onClick={next}
-                className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl bg-gradient-to-l from-amber-500 to-amber-400 px-2.5 py-2 text-[11.5px] font-black text-stone-950 shadow-sm transition-all hover:brightness-105 active:scale-[0.99]"
+                className="inline-flex min-h-[42px] flex-1 touch-manipulation items-center justify-center gap-1 rounded-xl bg-gradient-to-l from-amber-500 to-amber-400 px-2.5 py-2 text-xs font-black text-stone-950 shadow-sm transition-all hover:brightness-105 active:scale-[0.99] sm:text-[11.5px]"
               >
                 {step === total - 1 ? (
                   <>
