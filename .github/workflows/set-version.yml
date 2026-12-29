@@ -26,10 +26,13 @@ jobs:
       - name: Update version in project files
         run: node scripts/set-version.mjs "${{ inputs.version }}"
 
-      - name: Commit and push version change
+      - name: Apply app guide fixes
+        run: node scripts/apply-guide-fixes.mjs
+
+      - name: Commit and push changes
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package.json src-tauri/tauri.conf.json src-tauri/Cargo.toml src/components/DownloadModal.tsx
-          git diff --cached --quiet || git commit -m "chore: bump version to ${{ inputs.version }}"
+          git add package.json src-tauri/tauri.conf.json src-tauri/Cargo.toml src/components/DownloadModal.tsx src/utils/onboarding.ts src/App.tsx src/data/kidsProfile.ts src/data/kidsSchedule.ts
+          git diff --cached --quiet || git commit -m "chore: bump version to ${{ inputs.version }} and fix app guide"
           git push origin main
