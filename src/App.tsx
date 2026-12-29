@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { HashRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { setupTauriCloseHandler, closeTauriApp } from "./utils/tauriUtils";
-import { isOnboarded, hasSeenAppGuide, hasSeenWidgetPrompt } from "./utils/onboarding";
+import { isOnboarded, hasSeenAppGuide, hasSeenWidgetPrompt, isAppGuideActive } from "./utils/onboarding";
 import { isPhoneOrTablet } from "./utils/notifications";
 import WidgetPrompt from "./components/WidgetPrompt";
 import { isKidsMode, setKidsLocked, isParentSessionUnlocked, unlockParentSession } from "./data/kidsLock";
@@ -185,19 +185,23 @@ function KidsModeGuard({ children }: { children: ReactNode }) {
   const location = useLocation();
   const navigate = useNavigate();
   // مُشغّل إعادة الرسم بعد نجاح التحقق (قيمة مُهملة، الغرض تحديث الحالة فقط)
-  const [, setGateTick] = useState(0);
+  const [gateTick, setGateTick] = useState(0);
 
   const path = location.pathname;
   const inKidsMode = isKidsMode();
   // بوابة حساب الطفل: لا ألعاب ولا إعدادات قبل وجود ملف طفل
-  const needsChildAccount = CHILD_ACCOUNT_ROUTES.has(path) && getProfiles().length === 0;
+    // أثناء جولة شرح التطبيق: تُفتح كل الأقسام للعرض فقط بلا بوابات
+  const guideMode = isAppGuideActive();
+  const needsChildAccount = !guideMode && CHILD_ACCOUNT_ROUTES.has(path) && getProfiles().length === 0;
   // قرار متزامن أثناء الرسم: الصفحة لا تُركَّب قبل التحقق فلا تظهر خلف الرمز إطلاقاً
-  const gated = inKidsMode && PARENT_ROUTES.has(path) && !isParentSessionUnlocked();
-  const gamesLockedGated = inKidsMode && (path === "/games" || path === "/shop") && isGamesLocked();
+  const gated = !guideMode && inKidsMode && PARENT_ROUTES.has(path) && !isParentSessionUnlocked();
+  const gamesLockedGated = !guideMode && inKidsMode && (path === "/games" || path === "/shop") && isGamesLocked();
 
   useEffect(() => {
     const checkMode = () => {
       if (!isKidsMode()) return;
+      // أثناء جولة شرح التطبيق: لا تُطبَّق بوابات الطرد
+      if (isAppGuideActive()) return;
       const p = location.pathname;
       // إذا كانت البوابة ظاهرة (لا يوجد حساب طفل) نتركها تعرض رسالتها بدل الطرد
       if (CHILD_ACCOUNT_ROUTES.has(p) && getProfiles().length === 0) return;
@@ -227,7 +231,7 @@ function KidsModeGuard({ children }: { children: ReactNode }) {
       window.removeEventListener("mushaf:appmode", checkMode);
       window.removeEventListener("mushaf:reading_progress", checkMode);
     };
-  }, [location.pathname, navigate]);
+  }, [location.pathname, navigate, gateTick]);
 
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -240,6 +244,7 @@ function KidsModeGuard({ children }: { children: ReactNode }) {
 
     const handlePopState = () => {
       if (!isKidsMode()) return;
+      if (isAppGuideActive()) return;
       const p = window.location.hash.replace(/^#/, "").split("?")[0] || "/";
       if (CHILD_ACCOUNT_ROUTES.has(p) && getProfiles().length === 0) return;
       if ((p === "/games" || p === "/shop") && isGamesLocked()) {
@@ -276,9 +281,11 @@ function KidsModeGuard({ children }: { children: ReactNode }) {
     // قد تُطلق من داخل دالة تهيئة أثناء رسم مكوّن آخر، فيرفض React تحديث هذا المكوّن حينها.
     const bump = () => { queueMicrotask(() => setGateTick((n) => n + 1)); };
     window.addEventListener("mushaf:activeprofile", bump);
+    window.addEventListener("mushaf:guide_mode", bump);
     window.addEventListener("storage", bump);
     return () => {
       window.removeEventListener("mushaf:activeprofile", bump);
+      window.removeEventListener("mushaf:guide_mode", bump);
       window.removeEventListener("storage", bump);
     };
   }, []);

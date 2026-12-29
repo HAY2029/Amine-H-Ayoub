@@ -102,6 +102,16 @@ export const markMascotIntroSeen = (): void => {
   }
 };
 
+/* ===== جولة شرح التطبيق: تُفتح الأقسام للعرض أثناء الجولة فقط ===== */
+let appGuideActive = false;
+export const setAppGuideActive = (active: boolean): void => {
+  appGuideActive = active;
+  try {
+    if (typeof window !== "undefined") window.dispatchEvent(new Event("mushaf:guide_mode"));
+  } catch { /* ignore */ }
+};
+export const isAppGuideActive = (): boolean => appGuideActive;
+
 export const resetMascotIntro = (): void => {
   try {
     localStorage.removeItem(MASCOT_KEY);

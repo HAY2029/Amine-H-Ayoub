@@ -15,6 +15,8 @@ const DEFAULT_SCHEDULE: KidsSchedule = {
   autoOpenOnSchedule: false
 };
 
+import { isAppGuideActive } from "../utils/onboarding";
+
 const SCHEDULE_KEY = "mushaf:kids_schedule";
 
 export function getKidsSchedule(): KidsSchedule {
@@ -32,6 +34,7 @@ export function saveKidsSchedule(schedule: KidsSchedule) {
 }
 
 export function isTimeAllowed(): { allowed: boolean; reason?: string } {
+  if (isAppGuideActive()) return { allowed: true };
   const schedule = getKidsSchedule();
   if (!schedule.enabled) return { allowed: true };
 

@@ -8,6 +8,7 @@
 import { hasValidSupabaseKey } from "../lib/supabaseEnv";
 import { isMushafDevEnabled } from "../utils/tauriUtils";
 import { logActivity } from "./activityLog";
+import { isAppGuideActive } from "../utils/onboarding";
 
 /** وضع التطبيق: لوليّ الأمر فقط أو للأطفال فقط. */
 export type AppMode = "parent" | "kids";
@@ -456,7 +457,7 @@ export const profileAge = (p?: KidsProfile | null): number => {
 };
 
 /** هل بلغ الطفل سنّ فتح الألعاب؟ (٦ سنوات فأكثر — ٥ سنوات فأقل ممنوع) */
-export const gamesAgeAllowed = (p?: KidsProfile | null): boolean => profileAge(p) >= MIN_GAMES_AGE;
+export const gamesAgeAllowed = (p?: KidsProfile | null): boolean => isAppGuideActive() || profileAge(p) >= MIN_GAMES_AGE;
 
 /** عدّ الأيام المتبقية حتى بلوغ سنّ فتح الألعاب — لعرضها للطفل الصغير. */
 export const fifthBirthdayCountdown = (birthDate?: string): number | null => {
@@ -622,6 +623,7 @@ export const kidsEnabled = (): boolean => {
  *  في الوضع العادي (pure): يمنع الوصول تماماً حتى في وضع المطور.
  *  في وضع التنقل المرن: يُسمح للمالك بدخولها للتجربة والاختبار. */
 export const kidsRouteBlocked = (): boolean => {
+  if (isAppGuideActive()) return false; // أثناء جولة شرح التطبيق: تُفتح الأقسام للعرض فقط
   // في الوضع العادي: منع كامل حتى في وضع المطور
   if (isPureMode()) return true;
   // في وضع التنقل المرن أو وضع الأطفال: يُسمح للمالك بالدخول للتجربة
@@ -858,6 +860,7 @@ export const unlockToday = () => {
  */
 export const isGamesLocked = (): boolean => {
   if (typeof window === "undefined") return false;
+  if (isAppGuideActive()) return false; // أثناء جولة الشرح تُعرض الألعاب بشكلها الكامل
   try {
     const prof = getProfile();
     const prog = getProgress();
