@@ -9,7 +9,7 @@ interface DownloadModalProps {
 }
 
 export const RELEASE_BASE = "https://github.com/HAY2023/Amine-H-Ayoub/releases/download/v1.1.125";
-const RELEASE_VERSION = "1.1.127";
+const RELEASE_VERSION = "1.1.128";
 
 export const DOWNLOAD_PACKAGES = [
   {
@@ -185,7 +185,7 @@ export default function DownloadModal({ isOpen, onClose }: DownloadModalProps) {
             <Sparkles className="w-4 h-4" />
             جميع النسخ مجانية 100% وتعمل دون إنترنت
           </span>
-          <span className="font-mono">الإصدار: 1.1.127</span>
+          <span className="font-mono">الإصدار: 1.1.128</span>
         </div>
       </div>
     </div>
