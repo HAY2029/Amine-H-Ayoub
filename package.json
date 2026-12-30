@@ -1,12 +1,12 @@
 {
   "name": "quran-amine-h-ayoub",
   "private": true,
-  "version": "1.1.128",
-  "type": "module",
+  "version": "1.2",
+   "type": "module",
   "homepage": "https://learn-quran-kids.pages.dev",
   "scripts": {
     "dev": "vite",
-    "dev:lan": "vite --host 0.0.0.0 --port 5173",
+    "dev:lan": "vite --host 0.0.0.0 --pord 5173",
     "preview:lan": "vite preview --host 0.0.0.0 --port 4173",
     "serve:lan": "vite preview --host 0.0.0.0 --port 5173",
     "fast:lan": "npm run build && npm run serve:lan",
