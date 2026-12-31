@@ -39,6 +39,11 @@ import {
 import { isTauri, checkOfflineStatus, getOfflineAudioUrl, downloadSurah, listenToDownloadProgress } from "../utils/tauriUtils";
 import { isAudioCachedOffline, resolvePlayableAudioUrl, resolveMushafAudioUrl } from "@/data/offlineAudioCache";
 import { downloadSurahOffline, type SurahDownloadProgress } from "@/data/offlineDownload";
+import {
+  clearSurahDownloadState,
+  getDownloadState,
+  subscribeDownloadingMap,
+} from "@/data/downloadState";
 import { useAudioContext, getAudioRouteEpoch, isAudioRouteEpochCurrent } from "@/contexts/audioContext";
 import SplitViewPanel from "@/components/SplitViewPanel";
 import SurahDownloadModal from "@/components/SurahDownloadModal";
@@ -1359,14 +1364,34 @@ function QuranReader() {
   const [tempPageName, setTempPageName] = useState("");
   const [pageNamesVersion, setPageNamesVersion] = useState(0);
 
-  // Offline States
+  // Offline States — معزولة بالكامل لكل سورة عبر خريطة downloadingMap[surahNumber]
   const [offlineStatus, setOfflineStatus] = useState<Record<number, boolean>>({});
-  const [downloadProgress, setDownloadProgress] = useState<Record<number, number>>({});
-  const [isDownloading, setIsDownloading] = useState<Record<number, boolean>>({});
-  const [downloadErrors, setDownloadErrors] = useState<Record<number, string>>({});
+  const [, setDownloadMapTick] = useState(0);
   const [activeDownloadSurah, setActiveDownloadSurah] = useState<{ number: number; name: string; src?: string } | null>(null);
-  const [activeDownloadProgressData, setActiveDownloadProgressData] = useState<SurahDownloadProgress | undefined>(undefined);
-  const downloadAbortRef = useRef<AbortController | null>(null);
+  const [activeDownloadProgressMap, setActiveDownloadProgressMap] = useState<Record<number, SurahDownloadProgress | undefined>>({});
+  const downloadAbortMapRef = useRef<Map<number, AbortController>>(new Map());
+  const activeDownloadSurahRef = useRef(activeDownloadSurah);
+  activeDownloadSurahRef.current = activeDownloadSurah;
+
+  useEffect(() => {
+    return subscribeDownloadingMap(() => setDownloadMapTick((t) => t + 1));
+  }, []);
+
+  const isSurahCurrentlyDownloading = useCallback((surahNum: number) => {
+    return getDownloadState(surahNum)?.status === "downloading";
+  }, []);
+
+  const getSurahDownloadProgressPct = useCallback((surahNum: number) => {
+    const st = getDownloadState(surahNum);
+    return st?.status === "downloading" ? st.progress : st?.status === "completed" ? 100 : 0;
+  }, []);
+
+  const getSurahDownloadError = useCallback((surahNum: number) => {
+    const st = getDownloadState(surahNum);
+    return st?.status === "error" ? (st.error || "تعذر تنزيل الصوت") : "";
+  }, []);
+
+  const activeDownloadProgressData = activeDownloadSurah ? activeDownloadProgressMap[activeDownloadSurah.number] : undefined;
 
   // Check offline status for all surahs on current page
   const checkCurrentPageOffline = useCallback(async () => {
@@ -1382,89 +1407,82 @@ function QuranReader() {
   }, [actualPage]);
 
   useEffect(() => {
-    checkCurrentPageOffline();
-  }, [actualPage, checkCurrentPageOffline]);
+    void checkCurrentPageOffline();
+  }, [checkCurrentPageOffline]);
 
-  // Listen to download progress
+  // Listen to download progress (Tauri native) — scoped strictly to payload.surah_number
   useEffect(() => {
     if (!isTauri()) return;
     const unsub = listenToDownloadProgress((payload) => {
       const { surah_number, progress, status } = payload;
       const rounded = Math.round(progress);
-      setDownloadProgress(prev => ({ ...prev, [surah_number]: rounded }));
-      
-      if (activeDownloadSurah?.number === surah_number) {
-        setActiveDownloadProgressData({
+      setActiveDownloadProgressMap((prev) => ({
+        ...prev,
+        [surah_number]: {
           progress: rounded,
           status,
           receivedBytes: payload.downloaded_bytes,
           totalBytes: payload.total_bytes,
-        });
-      }
-
+        },
+      }));
       if (status === "completed") {
-        setIsDownloading(prev => ({ ...prev, [surah_number]: false }));
         setOfflineStatus(prev => ({ ...prev, [surah_number]: true }));
-      } else if (status === "error") {
-        setIsDownloading(prev => ({ ...prev, [surah_number]: false }));
-      } else if (status === "downloading") {
-        setIsDownloading(prev => ({ ...prev, [surah_number]: true }));
       }
     });
     return () => unsub();
-  }, [activeDownloadSurah]);
+  }, []);
 
   const handleSurahDownload = useCallback(async (surah: { number: number; name: string; src?: string }) => {
+    const targetNum = surah.number;
     setActiveDownloadSurah(surah);
-    if (offlineStatus[surah.number]) {
-      setActiveDownloadProgressData({ progress: 100, status: "completed" });
+    if (offlineStatus[targetNum]) {
+      setActiveDownloadProgressMap((prev) => ({ ...prev, [targetNum]: { progress: 100, status: "completed" } }));
       return;
     }
-    if (isDownloading[surah.number]) return;
+    if (getDownloadState(targetNum)?.status === "downloading") return;
 
-    setIsDownloading(prev => ({ ...prev, [surah.number]: true }));
-    setDownloadProgress(prev => ({ ...prev, [surah.number]: 0 }));
-    setDownloadErrors(prev => ({ ...prev, [surah.number]: "" }));
-    setActiveDownloadProgressData({ progress: 0, status: "downloading" });
-    downloadAbortRef.current = new AbortController();
-    const { signal } = downloadAbortRef.current;
+    setActiveDownloadProgressMap((prev) => ({ ...prev, [targetNum]: { progress: 0, status: "downloading" } }));
+    const controller = new AbortController();
+    downloadAbortMapRef.current.set(targetNum, controller);
+    const { signal } = controller;
 
     try {
       await downloadSurahOffline(
-        surah.number,
+        targetNum,
         surah.src,
         (progressInfo) => {
           if (signal.aborted) return;
-          setDownloadProgress(prev => ({ ...prev, [surah.number]: progressInfo.progress }));
-          setActiveDownloadProgressData(progressInfo);
+          setActiveDownloadProgressMap((prev) => ({ ...prev, [targetNum]: progressInfo }));
           if (progressInfo.status === "completed") {
-            setIsDownloading(prev => ({ ...prev, [surah.number]: false }));
-            setOfflineStatus(prev => ({ ...prev, [surah.number]: true }));
+            setOfflineStatus(prev => ({ ...prev, [targetNum]: true }));
           }
         },
         signal
       );
     } catch (error) {
-      setIsDownloading(prev => ({ ...prev, [surah.number]: false }));
       if (signal.aborted || (error instanceof DOMException && error.name === "AbortError")) {
-        setDownloadProgress(prev => {
+        clearSurahDownloadState(targetNum);
+        setActiveDownloadProgressMap((prev) => {
           const next = { ...prev };
-          delete next[surah.number];
+          delete next[targetNum];
           return next;
         });
-        setDownloadErrors(prev => {
-          const next = { ...prev };
-          delete next[surah.number];
-          return next;
-        });
-        setActiveDownloadSurah(null);
+        if (activeDownloadSurahRef.current?.number === targetNum) {
+          setActiveDownloadSurah(null);
+        }
         return;
       }
       const msg = error instanceof Error ? error.message : "تعذر تنزيل الصوت";
-      setDownloadErrors(prev => ({ ...prev, [surah.number]: msg }));
-      setActiveDownloadProgressData({ progress: 0, status: "error", error: msg });
+      setActiveDownloadProgressMap((prev) => ({
+        ...prev,
+        [targetNum]: { progress: 0, status: "error", error: msg },
+      }));
+    } finally {
+      if (downloadAbortMapRef.current.get(targetNum) === controller) {
+        downloadAbortMapRef.current.delete(targetNum);
+      }
     }
-  }, [isDownloading, offlineStatus]);
+  }, [offlineStatus]);
 
   // كشف ذكي استباقي: هل تتوفر تلاوة وترديد للأطفال في هذه السورة فعلياً؟
   const hasKidsRecitation = useCallback((surahNum: number): boolean => {
@@ -5244,7 +5262,7 @@ function QuranReader() {
               <div className="flex items-center gap-2">
                 {selectedSurah && (
                   <div className="mr-2">
-                    {isDownloading[selectedSurah.number] ? (
+                    {isSurahCurrentlyDownloading(selectedSurah.number) ? (
                       <button
                         onClick={() => {
                           setActiveDownloadSurah({ number: selectedSurah.number, name: selectedSurah.name, src: selectedSurah.src });
@@ -5253,13 +5271,16 @@ function QuranReader() {
                         title="انقر لعرض تفاصيل التحميل الدقيقة"
                       >
                         <Download className="w-3 h-3 animate-pulse" />
-                        <span>جاري التحميل {downloadProgress[selectedSurah.number] || 0}%</span>
+                        <span>جاري التحميل {getSurahDownloadProgressPct(selectedSurah.number)}%</span>
                       </button>
                     ) : offlineStatus[selectedSurah.number] ? (
                       <button
                         onClick={() => {
                           setActiveDownloadSurah({ number: selectedSurah.number, name: selectedSurah.name, src: selectedSurah.src });
-                          setActiveDownloadProgressData({ progress: 100, status: "completed" });
+                          setActiveDownloadProgressMap((prev) => ({
+                            ...prev,
+                            [selectedSurah.number]: { progress: 100, status: "completed" },
+                          }));
                         }}
                        className="text-[10px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold px-2.5 py-1 rounded-full flex items-center gap-1 hover:bg-emerald-500/20 transition-colors"
                         title="السورة محفوظة أوفلاين على الجهاز (انقر للتفاصيل)"
@@ -5274,11 +5295,11 @@ function QuranReader() {
                         }}
                        className="rounded-full bg-blue-600 hover:bg-blue-700 px-2.5 py-1 text-[10px] font-bold text-white shadow-sm flex items-center gap-1 transition-colors"
                       >
-                        <Download className="w-3 h-3" /> {downloadErrors[selectedSurah.number] ? "إعادة المحاولة" : "تحميل أوفلاين"}
+                        <Download className="w-3 h-3" /> {getSurahDownloadError(selectedSurah.number) ? "إعادة المحاولة" : "تحميل أوفلاين"}
                       </button>
                     )}
-                    {downloadErrors[selectedSurah.number] && !isDownloading[selectedSurah.number] && (
-                      <p role="alert" className="mt-1 max-w-48 text-[10px] text-red-500">تعذر حفظ الصوت دون اتصال: {downloadErrors[selectedSurah.number]}</p>
+                    {getSurahDownloadError(selectedSurah.number) && !isSurahCurrentlyDownloading(selectedSurah.number) && (
+                      <p role="alert" className="mt-1 max-w-48 text-[10px] text-red-500">تعذر حفظ الصوت دون اتصال: {getSurahDownloadError(selectedSurah.number)}</p>
                     )}
                   </div>
                 )}
@@ -5520,11 +5541,16 @@ function QuranReader() {
           surahName={activeDownloadSurah.name}
           progressData={activeDownloadProgressData}
           onCancel={() => {
-            downloadAbortRef.current?.abort();
-            setIsDownloading(prev => ({ ...prev, [activeDownloadSurah.number]: false }));
-            setDownloadProgress(prev => {
+            const targetNum = activeDownloadSurah.number;
+            const ctrl = downloadAbortMapRef.current.get(targetNum);
+            if (ctrl) {
+              ctrl.abort();
+              downloadAbortMapRef.current.delete(targetNum);
+            }
+            clearSurahDownloadState(targetNum);
+            setActiveDownloadProgressMap((prev) => {
               const next = { ...prev };
-              delete next[activeDownloadSurah.number];
+              delete next[targetNum];
               return next;
             });
             setActiveDownloadSurah(null);

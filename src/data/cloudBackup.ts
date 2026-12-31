@@ -25,18 +25,51 @@ function toCloudUser(u: TiDBUser | null): CloudUser | null {
   return u ? { id: u.id, email: u.email } : null;
 }
 
+function isOfflineNow(): boolean {
+  return typeof navigator !== "undefined" && navigator.onLine === false;
+}
+
 function arabicAuthError(message: string): string {
-  const m = message.toLowerCase();
+  const m = (message || "").toLowerCase();
+  if (isOfflineNow()) return "لا يوجد اتصال بالإنترنت حالياً — يمكنك متابعة استخدام التطبيق أوفلاين.";
+  if (m.includes("abort") || m.includes("timeout")) return "انتهت مهلة الاتصال بالخادم — تحقق من جودة الشبكة وأعد المحاولة.";
   if (m.includes("invalid credentials")) return "البريد أو كلمة السر غير صحيحة.";
   if (m.includes("already registered") || m.includes("already been")) return "هذا البريد مسجّل بالفعل — استخدم «دخول».";
   if (m.includes("password too short") || m.includes("too short")) return "كلمة السر قصيرة — ٦ أحرف على الأقل.";
   if (m.includes("failed to fetch") || m.includes("network")) return "تعذّر الاتصال بالإنترنت.";
-  return message;
+  return message || "تعذّر إتمام العملية.";
+}
+
+async function fetchStoreWithTimeout(url: string, init?: RequestInit, timeoutMs = 10000): Promise<any> {
+  if (isOfflineNow()) throw new Error("offline");
+  const hasAbort = typeof AbortController !== "undefined";
+  const controller = hasAbort ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => { try { controller.abort(); } catch { /* ignore */ } }, timeoutMs) : null;
+  try {
+    const res = await fetch(url, controller ? { ...init, signal: controller.signal } : init);
+    const text = await res.text();
+    let data: any = null;
+    try {
+      data = text.trim() ? JSON.parse(text) : null;
+    } catch {
+      throw new Error(`استجابة غير صالحة من الخادم (${res.status}).`);
+    }
+    if (!res.ok || !data?.ok) {
+      throw new Error(data?.error || `تعذّر الاتصال بالخادم (${res.status}).`);
+    }
+    return data;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
 export async function getCloudUser(): Promise<CloudUser | null> {
-  const u = await getCurrentUser();
-  return toCloudUser(u);
+  try {
+    const u = await getCurrentUser();
+    return toCloudUser(u);
+  } catch {
+    return null;
+  }
 }
 
 export async function signInCloud(email: string, password: string): Promise<CloudResult> {
@@ -65,23 +98,20 @@ export interface CloudBackupMeta {
 }
 
 async function storeGet(key: string): Promise<any> {
-  const res = await fetch(`/api/store?key=${encodeURIComponent(key)}`);
-  const data = await res.json();
-  if (!res.ok || !data?.ok) throw new Error(data?.error || "store get failed");
+  const data = await fetchStoreWithTimeout(`/api/store?key=${encodeURIComponent(key)}`);
   return data.data;
 }
 
 async function storeSet(key: string, value: any): Promise<void> {
-  const res = await fetch("/api/store", {
+  await fetchStoreWithTimeout("/api/store", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ key, value }),
   });
-  const data = await res.json();
-  if (!res.ok || !data?.ok) throw new Error(data?.error || "store set failed");
 }
 
 export async function saveCloudBackup(): Promise<CloudResult<{ savedAt: string }>> {
+  if (isOfflineNow()) return { ok: false, error: "لا يوجد اتصال بالإنترنت حالياً — محفوظ محلياً على جهازك." };
   const user = await getCloudUser();
   if (!user) return { ok: false, error: "سجّل الدخول بحسابك أولاً." };
 
@@ -101,6 +131,7 @@ export async function saveCloudBackup(): Promise<CloudResult<{ savedAt: string }
 }
 
 export async function getCloudBackupMeta(): Promise<CloudBackupMeta | null> {
+  if (isOfflineNow()) return null;
   const user = await getCloudUser();
   if (!user) return null;
   try {
@@ -113,6 +144,7 @@ export async function getCloudBackupMeta(): Promise<CloudBackupMeta | null> {
 }
 
 export async function loadCloudBackup(): Promise<CloudResult<{ file: KidsBackupFile; meta: CloudBackupMeta | null }>> {
+  if (isOfflineNow()) return { ok: false, error: "لا يوجد اتصال بالإنترنت حالياً — بياناتك المحلية متاحة أوفلاين." };
   const user = await getCloudUser();
   if (!user) return { ok: false, error: "سجّل الدخول بحسابك أولاً." };
 

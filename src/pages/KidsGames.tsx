@@ -34,6 +34,7 @@ const AyahEndingGame = lazy(() => import("../games/AyahEndingGame"));
 const KindHeartGame = lazy(() => import("../games/KindHeartGame"));
 import RemoteGameFrame from "../components/RemoteGameFrame";
 import Avatar, { getAvatarSrc } from "../components/Avatar";
+import UnifiedCertificateCard from "../components/UnifiedCertificateCard";
 import { drawQRCodeOnCanvas } from "../utils/qrCode";
 const BadgesModal = lazy(() => import("../components/BadgesModal"));
 import QuranLockGateModal from "../components/QuranLockGateModal";
@@ -2655,8 +2656,30 @@ export default function KidsGames() {
   };
   markArrived();
 
-  // إنشاء شهادة التقدم الفاخرة كصورة إسلامية ملكية فائقة الجودة (مشتركة للتحميل والمشاركة)
+  // إنشاء شهادة التقدم الموحّدة الأنيقة (مشتركة للتحميل والمشاركة)
   const buildProgressCertificateCanvas = async () => {
+    const { buildUnifiedCertificateCanvas, sanitizeChildName } = await import("../utils/certificateGenerator");
+    const displayName = sanitizeChildName(profile.name);
+    const currentSurahName = SURAHS.find((s) => s.number === profile.currentSurah)?.name || "النبأ";
+    const canvas = await buildUnifiedCertificateCanvas({
+      kind: "enthusiasm",
+      studentName: displayName,
+      avatarName: profile.avatar,
+      frameName: profile.frame,
+      subtitle: `سورة ${currentSurahName}`,
+      stats: [
+        { label: "وقت الدراسة", value: `${progress.minutes} د` },
+        { label: "النجوم", value: formatCoins(getCoins()) },
+        { label: "الحماس", value: `${streakDays || 1} يوم` },
+      ],
+    });
+    if (!canvas) return null;
+    const safeName = displayName.replace(/\s+/g, "-");
+    const filename = `شهادة-حماس-${safeName}-${new Date().toISOString().split("T")[0]}.png`;
+    return { canvas, filename, displayName };
+  };
+
+  const _unusedLegacyProgressCertificate = async () => {
     if (typeof document !== "undefined" && document.fonts?.ready) {
       try { await document.fonts.ready; } catch { /* ignore */ }
     }
@@ -3964,57 +3987,29 @@ export default function KidsGames() {
         </div>
       )}
 
-      {/* نافذة شهادة التقدم */}
+      {/* نافذة شهادة التقدم الموحّدة */}
       {showCertificate && (
         <div className="fixed inset-0 z-[230] flex items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto" onClick={() => setShowCertificate(false)}>
-          <div className="w-full max-w-md bg-card rounded-3xl shadow-2xl border border-border p-4 sm:p-6 max-h-[92vh] overflow-y-auto animate-fade-up" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-3 sm:mb-4">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-l from-amber-500 to-rose-500 text-white font-extrabold text-xs px-3 py-1.5 shadow-sm"><Award className="w-3.5 h-3.5" /> شهادة الحماس</span>
-              <button onClick={() => setShowCertificate(false)} aria-label="إغلاق" className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center active:scale-95 transition-transform"><X className="w-4 h-4" /></button>
+          <div className="w-full max-w-md bg-card rounded-3xl shadow-2xl border border-border p-4 sm:p-5 max-h-[92vh] overflow-y-auto space-y-3 animate-fade-up" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500 text-white font-extrabold text-xs px-3 py-1 shadow-sm"><Award className="w-3.5 h-3.5" /> شهادة الحماس</span>
+              <button onClick={() => setShowCertificate(false)} aria-label="إغلاق" className="w-9 h-9 rounded-full bg-secondary flex items-center justify-center active:scale-95 transition-transform"><X className="w-4 h-4" /></button>
             </div>
 
-            {certificatePreview ? (
-              <div className="mb-4 overflow-hidden rounded-2xl border-2 border-amber-400/40 shadow-lg bg-secondary/30">
-                <img src={certificatePreview} alt="معاينة شهادة التقدم" className="w-full h-auto block" />
-              </div>
-            ) : (
-              <div className="mb-4 rounded-2xl border border-dashed border-border bg-secondary/30 p-6 text-center text-[11px] font-bold text-muted-foreground">
-                جاري تجهيز معاينة الشهادة...
-              </div>
-            )}
+            <UnifiedCertificateCard
+              kind="enthusiasm"
+              childName={profile.name || "بطل القرآن"}
+              avatar={profile.avatar}
+              frame={profile.frame}
+              subtitle={`سورة ${SURAHS.find(s => s.number === profile.currentSurah)?.name || "النبأ"}`}
+              stats={[
+                { label: "وقت الدراسة", value: `${progress.minutes} د` },
+                { label: "النجوم", value: formatCoins(getCoins()) },
+                { label: "الحماس", value: `${streakDays || 1} يوم` },
+              ]}
+            />
 
-            <div className="text-center space-y-4">
-              <div className="mx-auto w-24 h-24 flex items-center justify-center">
-                <Avatar name={profile.avatar} frame={profile.frame} className="w-full h-full drop-shadow-xl" />
-              </div>
-
-              <div className="space-y-1">
-                <p className="text-muted-foreground text-sm">تُمنح هذه الشهادة الحماسية إلى</p>
-                <p className="text-2xl font-extrabold">
-                  <span className="magical-kid-name">{profile.name || "بطل القرآن"}</span>
-                </p>
-                <p className="text-muted-foreground text-sm">لمشاركته في تعلم القرآن الكريم</p>
-              </div>
-
-              <div className="bg-secondary/50 rounded-2xl p-4 space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">السورة الحالية</span>
-                  <span className="font-bold text-foreground">سورة {SURAHS.find(s => s.number === profile.currentSurah)?.name || "النبأ"}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">وقت الدراسة</span>
-                  <span className="font-bold text-foreground">{progress.minutes} دقيقة</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">النجوم المكتسبة</span>
-                  <span className="font-bold text-accent">{formatCoins(getCoins())}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">الأيام المتتالية</span>
-                  <span className="font-bold text-success">{streakDays || 1} يوم</span>
-                </div>
-              </div>
-
+            <div className="space-y-3">
               <div className="flex flex-col gap-2">
                 <div className="grid grid-cols-1 gap-2">
                   <button onClick={generateCertificate} className="p-3 rounded-xl bg-gradient-to-l from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 active:scale-95 transition-all shadow-lg">

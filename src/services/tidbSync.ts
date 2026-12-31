@@ -35,25 +35,37 @@ async function readJsonSafe(res: Response): Promise<any> {
 }
 
 async function fetchRemote(path: string): Promise<any> {
+  let timer: ReturnType<typeof setTimeout> | null = null;
   try {
     if (typeof navigator !== "undefined" && navigator.onLine === false) return null;
-    const res = await fetch(path, { cache: "no-store" });
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    if (controller) timer = setTimeout(() => { try { controller.abort(); } catch { /* ignore */ } }, 6000);
+    const res = await fetch(path, controller ? { cache: "no-store", signal: controller.signal } : { cache: "no-store" });
     if (!res.ok) return null;
     const json = await readJsonSafe(res);
     if (json && json.ok && json.data) return json.data;
     return null;
   } catch {
     return null;
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 }
 
 function postBestEffort(path: string, body: any): void {
   try {
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => { try { controller.abort(); } catch { /* ignore */ } }, 6000) : null;
     void fetch(path, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
-    }).then((res) => readJsonSafe(res)).catch(() => { /* يُترك للطابور/المحاولة القادمة */ });
+      ...(controller ? { signal: controller.signal } : {}),
+    })
+      .then((res) => readJsonSafe(res))
+      .catch(() => { /* يُترك للطابور/المحاولة القادمة */ })
+      .finally(() => { if (timer) clearTimeout(timer); });
   } catch { /* ignore */ }
 }
 

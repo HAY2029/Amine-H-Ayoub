@@ -1,6 +1,11 @@
-import { memo } from "react";
-import { Mic, Plus, Check } from "lucide-react";
+import { memo, useEffect, useState } from "react";
+import { Mic, Plus, Check, Download } from "lucide-react";
 import { SurahItem } from "@/hooks/useSurahData";
+import {
+  downloadingMap,
+  subscribeDownloadingMap,
+  type SurahDownloadState,
+} from "@/data/downloadState";
 
 interface Props {
   surahs: SurahItem[];
@@ -15,16 +20,19 @@ interface CardProps {
   surah: SurahItem;
   isActive: boolean;
   queueIndex: number;
+  downloadState?: SurahDownloadState;
   hasCustomQueueHandler: boolean;
   onSelect: (surah: SurahItem) => void;
   onAddToCustomQueue?: (surah: SurahItem) => void;
 }
 
-const SurahCard = memo(({ surah, isActive, queueIndex, hasCustomQueueHandler, onSelect, onAddToCustomQueue }: CardProps) => {
+const SurahCard = memo(({ surah, isActive, queueIndex, downloadState, hasCustomQueueHandler, onSelect, onAddToCustomQueue }: CardProps) => {
+  const isDownloadingThis = downloadState?.status === "downloading";
+
   return (
     <button
       onClick={() => (onAddToCustomQueue ? onAddToCustomQueue(surah) : onSelect(surah))}
-      className={`surah-card surface-lux lux-lift group relative flex items-center gap-2.5 sm:gap-3 p-2.5 sm:p-3 rounded-2xl border text-right min-h-[64px] w-full focus-visible:ring-4 focus-visible:ring-amber-500 focus-visible:ring-offset-2 focus-visible:outline-none ${
+      className={`surah-card surface-lux lux-lift group relative flex items-center gap-2.5 sm:gap-3 p-2.5 sm:p-3 rounded-2xl border text-right min-h-[64px] w-full min-w-0 overflow-hidden focus-visible:ring-4 focus-visible:ring-amber-500 focus-visible:ring-offset-2 focus-visible:outline-none ${
         isActive
           ? "border-accent/70 bg-amber-500/20 dark:bg-amber-950/50 ring-2 ring-accent/40 shadow-[var(--shadow-lux-2)]"
           : "border-accent/25 hover:border-accent/55"
@@ -74,6 +82,17 @@ const SurahCard = memo(({ surah, isActive, queueIndex, hasCustomQueueHandler, on
         ) : null}
       </div>
 
+      {/* مؤشر التحميل المستقل لهذه السورة وحدها */}
+      {isDownloadingThis && (
+        <span
+          className="shrink-0 inline-flex items-center gap-1 rounded-full bg-blue-500/15 border border-blue-500/30 px-2 py-1 text-[10px] font-black text-blue-700 dark:text-blue-300 tabular-nums"
+          aria-label={`جاري تحميل سورة ${surah.name} ${downloadState.progress}%`}
+        >
+          <Download className="w-3 h-3 animate-pulse shrink-0" />
+          <span>{downloadState.progress}%</span>
+        </span>
+      )}
+
       {/* Wave animation for active */}
       {isActive && (
         <div className="flex items-center gap-[3px] h-6 shrink-0">
@@ -108,7 +127,7 @@ const SurahCard = memo(({ surah, isActive, queueIndex, hasCustomQueueHandler, on
             </>
           )}
         </div>
-      ) : !isActive && (
+      ) : !isActive && !isDownloadingThis && (
         <div className="hidden sm:flex shrink-0 w-8 h-8 rounded-full bg-amber-500/0 group-hover:bg-amber-500/15 items-center justify-center transition-all duration-300 opacity-0 group-hover:opacity-100 translate-x-1 group-hover:translate-x-0">
           <svg className="w-4 h-4 text-amber-600 dark:text-amber-400 mr-[-2px]" viewBox="0 0 24 24" fill="currentColor">
             <path d="M8 5v14l11-7z" />
@@ -128,14 +147,21 @@ const SurahList = memo(({
   customQueueOrder,
   onAddToCustomQueue,
 }: Props) => {
+  const [, setDownloadTick] = useState(0);
+
+  useEffect(() => {
+    return subscribeDownloadingMap(() => setDownloadTick((t) => t + 1));
+  }, []);
+
   return (
-    <div className={className}>
+    <div className={`${className} min-w-0`}>
       {surahs.map((surah) => (
         <SurahCard
           key={surah.number}
           surah={surah}
           isActive={currentPlaying === surah.number}
           queueIndex={customQueueOrder ? customQueueOrder.indexOf(surah.number) : -1}
+          downloadState={downloadingMap[surah.number]}
           hasCustomQueueHandler={!!onAddToCustomQueue}
           onSelect={onSelect}
           onAddToCustomQueue={onAddToCustomQueue}

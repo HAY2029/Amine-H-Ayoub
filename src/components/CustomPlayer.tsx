@@ -6,6 +6,11 @@ import {
 } from "lucide-react";
 import { isAudioCachedOffline, resolvePlayableAudioUrl } from "@/data/offlineAudioCache";
 import { downloadSurahOffline, type SurahDownloadProgress } from "@/data/offlineDownload";
+import {
+  clearSurahDownloadState,
+  getDownloadState,
+  subscribeDownloadingMap,
+} from "@/data/downloadState";
 import { isTauri, listenToDownloadProgress } from "@/utils/tauriUtils";
 import { useAudioContext, getAudioRouteEpoch, isAudioRouteEpochCurrent } from "@/contexts/audioContext";
 import { updateMediaSession, setMediaPlaybackState } from "@/utils/backgroundAudio";
@@ -94,12 +99,23 @@ const CustomPlayer = forwardRef<CustomPlayerHandle, Props>(
     const [playbackRate, setPlaybackRate] = useState(1);
     const [isMinimized, setIsMinimized] = useState(false);
     const [offlineSaved, setOfflineSaved] = useState(false);
-    const [downloadProgress, setDownloadProgress] = useState(0);
-    const [downloadError, setDownloadError] = useState("");
-    const [isDownloading, setIsDownloading] = useState(false);
+    const [, setDownloadMapTick] = useState(0);
     const [downloadModalOpen, setDownloadModalOpen] = useState(false);
-    const [downloadProgressData, setDownloadProgressData] = useState<SurahDownloadProgress | undefined>(undefined);
-    const downloadAbortRef = useRef<AbortController | null>(null);
+    const [downloadProgressDataMap, setDownloadProgressDataMap] = useState<Record<number, SurahDownloadProgress | undefined>>({});
+    const downloadAbortMapRef = useRef<Map<number, AbortController>>(new Map());
+    const surahNumberRef = useRef(surahNumber);
+    surahNumberRef.current = surahNumber;
+
+    // اشتراك بخريطة downloadingMap العامة — كل سورة تقرأ مفتاحها فقط
+    useEffect(() => {
+      return subscribeDownloadingMap(() => setDownloadMapTick((t) => t + 1));
+    }, []);
+
+    const currentDownloadState = getDownloadState(surahNumber);
+    const isDownloading = currentDownloadState?.status === "downloading";
+    const downloadProgress = isDownloading ? currentDownloadState.progress : currentDownloadState?.status === "completed" ? 100 : 0;
+    const downloadError = currentDownloadState?.status === "error" ? (currentDownloadState.error || "تعذّر حفظ الصوت دون اتصال") : "";
+    const downloadProgressData = downloadProgressDataMap[surahNumber];
 
     // Sleep Timer (مؤقت النوم)
     const [sleepTimerMinutes, setSleepTimerMinutes] = useState<number | null>(null);
@@ -117,18 +133,27 @@ const CustomPlayer = forwardRef<CustomPlayerHandle, Props>(
     const fallbackAttemptRef = useRef(0);
     const onPlayingChangeRef = useRef(onPlayingChange);
 
-    const verifyOfflineCopy = useCallback(async () => {
+    const verifyOfflineCopy = useCallback(async (targetSurah = surahNumber, targetSrc = audioSrc) => {
       if (isCustom) {
-        setOfflineSaved(false);
+        if (surahNumberRef.current === targetSurah) setOfflineSaved(false);
         return;
       }
-      const saved = await isAudioCachedOffline(surahNumber, audioSrc);
-      setOfflineSaved(saved);
+      const saved = await isAudioCachedOffline(targetSurah, targetSrc);
+      if (surahNumberRef.current === targetSurah) setOfflineSaved(saved);
     }, [audioSrc, isCustom, surahNumber]);
 
     useEffect(() => {
-      void verifyOfflineCopy();
-    }, [verifyOfflineCopy]);
+      setOfflineSaved(false);
+      let cancelled = false;
+      if (!isCustom) {
+        void isAudioCachedOffline(surahNumber, audioSrc).then((saved) => {
+          if (!cancelled && surahNumberRef.current === surahNumber) {
+            setOfflineSaved(saved);
+          }
+        });
+      }
+      return () => { cancelled = true; };
+    }, [audioSrc, isCustom, surahNumber]);
 
     useEffect(() => {
       setSurahRepeatCount(1);
@@ -137,92 +162,96 @@ const CustomPlayer = forwardRef<CustomPlayerHandle, Props>(
     useEffect(() => {
       if (!isTauri() || isCustom) return;
       return listenToDownloadProgress((payload) => {
-        if (payload.surah_number !== surahNumber) return;
+        const sn = payload.surah_number;
         const rounded = Math.round(payload.progress);
-        setDownloadProgress(rounded);
-        setDownloadProgressData({
-          progress: rounded,
-          status: payload.status,
-          receivedBytes: payload.downloaded_bytes,
-          totalBytes: payload.total_bytes,
-        });
-        if (payload.status === "completed") {
-          setIsDownloading(false);
+        setDownloadProgressDataMap((prev) => ({
+          ...prev,
+          [sn]: {
+            progress: rounded,
+            status: payload.status,
+            receivedBytes: payload.downloaded_bytes,
+            totalBytes: payload.total_bytes,
+          },
+        }));
+        if (payload.status === "completed" && sn === surahNumberRef.current) {
           setOfflineSaved(true);
-          setDownloadError("");
-        } else if (payload.status === "error") {
-          setIsDownloading(false);
-          setDownloadError("فشل التنزيل؛ حاول مرة أخرى");
         }
       });
-    }, [isCustom, surahNumber]);
+    }, [isCustom]);
 
     const handleOfflineDownload = useCallback(async () => {
+      const targetSurah = surahNumber;
+      const targetSrc = audioSrc;
       if (offlineSaved || isCustom) return;
-      if (isDownloading) {
+      if (getDownloadState(targetSurah)?.status === "downloading") {
         setDownloadModalOpen(true);
         return;
       }
-      const alreadySaved = await isAudioCachedOffline(surahNumber, audioSrc);
+      const alreadySaved = await isAudioCachedOffline(targetSurah, targetSrc);
       if (alreadySaved) {
-        setOfflineSaved(true);
-        setDownloadProgress(100);
-        setDownloadError("");
+        if (surahNumberRef.current === targetSurah) setOfflineSaved(true);
         return;
       }
 
       setDownloadModalOpen(true);
-      setIsDownloading(true);
-      setDownloadProgress(0);
-      setDownloadError("");
-      setDownloadProgressData({ progress: 0, status: "downloading" });
-      downloadAbortRef.current = new AbortController();
-      const { signal } = downloadAbortRef.current;
+      setDownloadProgressDataMap((prev) => ({ ...prev, [targetSurah]: { progress: 0, status: "downloading" } }));
+      const controller = new AbortController();
+      downloadAbortMapRef.current.set(targetSurah, controller);
+      const { signal } = controller;
 
       try {
         await downloadSurahOffline(
-          surahNumber,
-          audioSrc,
+          targetSurah,
+          targetSrc,
           (progressInfo) => {
             if (signal.aborted) return;
-            setDownloadProgress(progressInfo.progress);
-            setDownloadProgressData(progressInfo);
+            setDownloadProgressDataMap((prev) => ({ ...prev, [targetSurah]: progressInfo }));
             if (progressInfo.status === "completed") {
-              setOfflineSaved(true);
-              setIsDownloading(false);
-              // التحويل الفوري لتشغيل الملف المحلي المحمّل بسلاسة فائقة
-              void resolvePlayableAudioUrl(surahNumber, audioSrc).then((localUrl) => {
-                const a = audioRef.current;
-                if (a && localUrl && localUrl !== a.src && localUrl.startsWith("blob:")) {
-                  const savedTime = a.currentTime;
-                  const wasPlaying = !a.paused;
-                  currentLoadedSrcRef.current = localUrl;
-                  a.src = localUrl;
-                  a.currentTime = savedTime;
-                  if (wasPlaying) a.play().catch(() => {});
-                }
-              });
+              if (surahNumberRef.current === targetSurah) {
+                setOfflineSaved(true);
+                // التحويل الفوري لتشغيل الملف المحلي المحمّل بسلاسة فائقة
+                void resolvePlayableAudioUrl(targetSurah, targetSrc).then((localUrl) => {
+                  if (surahNumberRef.current !== targetSurah) return;
+                  const a = audioRef.current;
+                  if (a && localUrl && localUrl !== a.src && localUrl.startsWith("blob:")) {
+                    const savedTime = a.currentTime;
+                    const wasPlaying = !a.paused;
+                    currentLoadedSrcRef.current = localUrl;
+                    a.src = localUrl;
+                    a.currentTime = savedTime;
+                    if (wasPlaying) a.play().catch(() => {});
+                  }
+                });
+              }
             }
           },
           signal
         );
         if (!signal.aborted) {
-          await verifyOfflineCopy();
+          await verifyOfflineCopy(targetSurah, targetSrc);
         }
       } catch (error) {
         if (signal.aborted || (error instanceof DOMException && error.name === "AbortError")) {
-          setDownloadProgress(0);
-          setDownloadError(null);
-          setDownloadModalOpen(false);
+          clearSurahDownloadState(targetSurah);
+          setDownloadProgressDataMap((prev) => {
+            const next = { ...prev };
+            delete next[targetSurah];
+            return next;
+          });
+          if (surahNumberRef.current === targetSurah) setDownloadModalOpen(false);
           return;
         }
         const msg = error instanceof Error ? error.message : "تعذّر حفظ الصوت دون اتصال";
-        setDownloadError(msg);
-        setDownloadProgressData({ progress: 0, status: "error", error: msg });
+        setDownloadProgressDataMap((prev) => ({
+          ...prev,
+          [targetSurah]: { progress: 0, status: "error", error: msg },
+        }));
       } finally {
-        setIsDownloading(false);
+        if (downloadAbortMapRef.current.get(targetSurah) === controller) {
+          downloadAbortMapRef.current.delete(targetSurah);
+        }
       }
-    }, [audioSrc, isCustom, isDownloading, offlineSaved, surahNumber, verifyOfflineCopy]);
+    }, [audioSrc, isCustom, offlineSaved, surahNumber, verifyOfflineCopy, audioRef]);
 
     useEffect(() => {
       onPlayingChangeRef.current = onPlayingChange;
@@ -293,6 +322,20 @@ const CustomPlayer = forwardRef<CustomPlayerHandle, Props>(
         }
 
         if (!active || !isAudioRouteEpochCurrent(capturedEpoch)) return;
+
+        const isLocalResolved =
+          targetUrl.startsWith("blob:") ||
+          targetUrl.startsWith("data:") ||
+          targetUrl.startsWith("asset:") ||
+          targetUrl.startsWith("http://asset.") ||
+          targetUrl.startsWith("tauri:") ||
+          targetUrl.startsWith("/local-disk-audio/") ||
+          targetUrl.startsWith("/__local_audio__/");
+        if (!isLocalResolved && typeof navigator !== "undefined" && navigator.onLine === false) {
+          setLoading(false);
+          setError(true);
+          return;
+        }
 
         if (a.src !== targetUrl) {
           a.src = targetUrl;
@@ -1179,10 +1222,17 @@ const CustomPlayer = forwardRef<CustomPlayerHandle, Props>(
           surahName={surahName}
           progressData={downloadProgressData}
           onCancel={() => {
-            downloadAbortRef.current?.abort();
-            setIsDownloading(false);
-            setDownloadProgress(0);
-            setDownloadError(null);
+            const ctrl = downloadAbortMapRef.current.get(surahNumber);
+            if (ctrl) {
+              ctrl.abort();
+              downloadAbortMapRef.current.delete(surahNumber);
+            }
+            clearSurahDownloadState(surahNumber);
+            setDownloadProgressDataMap((prev) => {
+              const next = { ...prev };
+              delete next[surahNumber];
+              return next;
+            });
             setDownloadModalOpen(false);
           }}
           onRetry={() => {

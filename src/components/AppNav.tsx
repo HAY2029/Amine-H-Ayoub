@@ -208,20 +208,20 @@ export default function AppNav({
         data-color-target={getTargetTag(p)}
         onClick={onClick}
         title={PAGE_TITLES[p]}
-        className={`group nav-pill relative flex items-center justify-center gap-1 sm:gap-1.5 md:gap-2 px-2 sm:px-2.5 md:px-3 lg:px-4 py-1.5 sm:py-2 rounded-full text-xs md:text-sm font-bold transition-all duration-300 active:scale-95 ${
+        className={`group nav-pill relative flex items-center justify-center gap-1 md:gap-1.5 lg:gap-2 px-2 md:px-2.5 lg:px-4 py-1.5 sm:py-2 min-h-[40px] rounded-full text-xs md:text-[13px] lg:text-sm font-bold transition-all duration-300 active:scale-95 shrink-0 ${
           active
             ? "text-white font-black shadow-md shadow-amber-500/25"
             : "text-stone-700 dark:text-stone-200 hover:text-amber-800 dark:hover:text-amber-300"
         }`}
       >
         <div
-          className={`w-5 h-5 sm:w-6 sm:h-6 md:w-7 md:h-7 rounded-full flex items-center justify-center transition-all duration-300 shrink-0 ${
+          className={`w-5 h-5 sm:w-6 sm:h-6 md:w-6 md:h-6 lg:w-7 lg:h-7 rounded-full flex items-center justify-center transition-all duration-300 shrink-0 ${
             active
               ? "bg-white/20 text-white shadow-inner scale-105"
               : "bg-amber-500/10 dark:bg-amber-400/15 text-amber-700 dark:text-amber-400 group-hover:bg-amber-500/20 group-hover:scale-110"
           }`}
         >
-          <Icon className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4 shrink-0" />
+          <Icon className="w-3 h-3 sm:w-3.5 sm:h-3.5 lg:w-4 lg:h-4 shrink-0" />
         </div>
         <span className="leading-none whitespace-nowrap">{label}</span>
         {extra}
@@ -290,10 +290,10 @@ export default function AppNav({
     <>
       {/* ═══════════ FLOATING CIRCULAR NAV DOCK (شريط التنقل الدائري العائم الفاخر) ═══════════ */}
       {!isMobile && <div className={`w-full ${transparentBg ? "bg-transparent pointer-events-none" : "py-1 sm:py-2"} ${className}`}>
-        <nav dir="rtl" aria-label="شريط التنقل الذكي الدائري" className="relative w-full max-w-3xl mx-auto px-1 sm:px-3 pointer-events-auto">
+        <nav dir="rtl" aria-label="شريط التنقل الذكي الدائري" className="relative w-full max-w-4xl mx-auto px-1 sm:px-3 pointer-events-auto">
           <div
             ref={navRef}
-            className="nav-container relative flex items-center justify-between gap-1 sm:gap-2 p-1 sm:p-1.5 md:p-2 rounded-full overflow-hidden bg-white/95 dark:bg-stone-900/95 backdrop-blur-2xl border-2 border-amber-400/50 dark:border-amber-500/40 shadow-[0_10px_35px_rgba(217,119,6,0.18),0_2px_8px_rgba(0,0,0,0.06)] ring-4 ring-amber-400/15 dark:ring-amber-500/10"
+            className="nav-container relative flex items-center justify-between gap-1 sm:gap-2 p-1 sm:p-1.5 md:p-2 rounded-full overflow-x-auto no-scrollbar overflow-y-hidden bg-white/95 dark:bg-stone-900/95 backdrop-blur-2xl border-2 border-amber-400/50 dark:border-amber-500/40 shadow-[0_10px_35px_rgba(217,119,6,0.18),0_2px_8px_rgba(0,0,0,0.06)] ring-4 ring-amber-400/15 dark:ring-amber-500/10"
           >
             {/* مؤشر التنقل الدائري الانسيابي الذهبي */}
             {indicatorStyle && (
@@ -323,7 +323,7 @@ export default function AppNav({
                   title="تبديل حساب الطفل أو الانتقال لحساب ولي الأمر"
                 >
                   <User className="w-3.5 h-3.5 shrink-0" />
-                  <span className="hidden sm:inline">تبديل الحساب</span>
+                  <span className="hidden lg:inline">تبديل الحساب</span>
                 </button>
                 <button
                   onClick={handleUnlockClick}
@@ -331,7 +331,7 @@ export default function AppNav({
                   title="انقر لفك قفل وضع الأطفال أو عرض تفاصيل الوقت"
                 >
                   <Lock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
-                  <span className="hidden sm:inline">{isGamesLocked() ? getCountdownText() : "مفتوح"}</span>
+                  <span className="hidden lg:inline">{isGamesLocked() ? getCountdownText() : "مفتوح"}</span>
                 </button>
               </div>
             )}
@@ -342,23 +342,23 @@ export default function AppNav({
       {/* ═══════════ MOBILE BOTTOM NAVIGATION ═══════════ */}
       {isMobile && !isNavCollapsed && createPortal((
         <div className={`mobile-bottom-nav ${hideBottomNav ? "player-open" : ""}`} dir="rtl">
-          <div className="flex items-center relative">
+          <div className="flex items-center relative gap-0.5">
             {getMobileNavItems().map((item) => {
               const Icon = item.icon;
               const active = isActive(item.path);
               return (
-                <button key={item.path} onClick={item.onClick} title={item.label} data-tour={`nav-${item.path.replace(/\//g, "")}`} className={`mobile-bottom-nav-item ${active ? "active" : ""}`} aria-label={item.label}>
-                  <div className="relative">
+                <button key={item.path} onClick={item.onClick} title={item.label} data-tour={`nav-${item.path.replace(/\//g, "")}`} className={`mobile-bottom-nav-item overflow-hidden ${active ? "active" : ""}`} aria-label={item.label}>
+                  <div className="relative z-10">
                     <Icon className={`w-5 h-5 transition-all duration-300 ${active ? "scale-110" : ""}`} />
                     {(item as any).locked && <Lock className="absolute -top-1 -right-1 w-2.5 h-2.5 text-amber-500 animate-pulse" />}
                   </div>
-                  <span className={`transition-all duration-300 ${active ? "font-extrabold" : ""}`}>{item.label}</span>
+                  <span className={`relative z-10 max-w-full truncate whitespace-nowrap leading-tight transition-all duration-300 ${active ? "font-extrabold" : ""}`}>{item.label}</span>
                 </button>
               );
             })}
             <button
               onClick={() => setIsNavCollapsed(true)}
-              className="px-1 text-stone-400 hover:text-amber-600 active:scale-95 transition-all shrink-0"
+              className="w-8 min-h-[44px] flex items-center justify-center rounded-full text-stone-400 hover:text-amber-600 hover:bg-amber-500/10 active:scale-95 transition-all shrink-0"
               title="إخفاء الشريط مؤقتاً لمشاهدة كامل اللوحة"
               aria-label="إخفاء الشريط"
             >

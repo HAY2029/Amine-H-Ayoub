@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, Moon, Sun, Baby, ChevronLeft, X, BarChart3, Wrench, Pencil, User, GraduationCap, BookOpen, Lock, Settings as SettingsIcon, MessageSquare, Delete, Headphones, Power, Check, Clock, Star, Gift, Palette, Eye, EyeOff, RotateCcw, Sparkles, Mic, ShieldCheck, Undo2, Cloud, LogOut, RefreshCw, Loader2, Link2, Timer, Scissors, PlayCircle, LayoutGrid, Smartphone, Bell } from "lucide-react";
+import { ArrowRight, Moon, Sun, Baby, ChevronLeft, X, BarChart3, Wrench, Pencil, User, GraduationCap, BookOpen, Lock, Settings as SettingsIcon, MessageSquare, Delete, Headphones, Power, Check, Clock, Star, Gift, Palette, Eye, EyeOff, RotateCcw, Sparkles, Mic, ShieldCheck, Undo2, Cloud, LogOut, RefreshCw, Loader2, Link2, Timer, Scissors, PlayCircle, LayoutGrid, Smartphone, Bell, Download, Trash2 } from "lucide-react";
 import { isMushafDevEnabled, setMushafDev, closeTauriApp, isTauri } from "../utils/tauriUtils";
 import { requestNotificationPermission, isPhoneOrTablet, scheduleMobileReminders } from "../utils/notifications";
 import { getAppMode, setAppMode, getProfiles, addProfile, kidsHidden, setKidsHidden, setPureMode, isPureMode, isPureModePermanent, getCoins, addCoins, type AppMode } from "../data/kidsProfile";
@@ -33,6 +33,8 @@ import { applyTheme, getTheme, THEME_KEY } from "../utils/theme";
 import { getLiteMode, getPerformanceMode, setPerformanceMode, subscribeLiteMode, type PerformanceMode } from "../utils/gameFeel";
 import { getSoundPrefs, saveSoundPrefs, subscribeSoundPrefs } from "../utils/gameAudio";
 import { stopGameVoice } from "../utils/gameVoice";
+import { getReaderPrefs, saveReaderPrefs } from "../data/readerPrefs";
+import { APP_VERSION_LABEL } from "../data/appVersion";
 import { summarizeCurrentBackup, undoRestore, downloadKidsBackup, type KidsBackupSummary } from "../data/kidsBackup";
 import {
   cloudAvailable,
@@ -54,13 +56,13 @@ import Intro3DCarousel from "../components/Intro3DCarousel";
 
 /** روابط شريط التنقّل السريع — قفزة واحدة لأي قسم. */
 const QUICK_LINKS: { id: string; label: string; Icon: React.ComponentType<{ className?: string }> }[] = [
-  { id: "sec-appearance", label: "المظهر", Icon: Moon },
+  { id: "sec-protect", label: "الأمان والطفل", Icon: Lock },
   { id: "sec-mode", label: "الوضع", Icon: BookOpen },
-  { id: "sec-audio", label: "الصوت", Icon: Headphones },
-  { id: "sec-shading", label: "التظليل", Icon: Palette },
-  { id: "sec-protect", label: "الحماية", Icon: Lock },
+  { id: "sec-audio", label: "التلاوة والصوت", Icon: Headphones },
+  { id: "sec-appearance", label: "الأداء والمظهر", Icon: Moon },
+  { id: "sec-backup", label: "الحساب والبيانات", Icon: ShieldCheck },
   { id: "sec-stars", label: "النجوم", Icon: Star },
-  { id: "sec-backup", label: "النسخة", Icon: ShieldCheck },
+  { id: "sec-shading", label: "التظليل", Icon: Palette },
   { id: "sec-app", label: "التطبيق", Icon: BarChart3 },
   { id: "sec-teacher", label: "أدوات المعلّم", Icon: Wrench },
 ];
@@ -102,8 +104,38 @@ export default function SettingsPage() {
   const [perfMode, setPerfMode] = useState<PerformanceMode>(() => getPerformanceMode());
   const [liteActive, setLiteActive] = useState<boolean>(() => getLiteMode());
   const [gameSoundMuted, setGameSoundMuted] = useState<boolean>(() => getSoundPrefs().muted);
+  const [preferOffline, setPreferOffline] = useState<boolean>(() => getReaderPrefs().preferOfflineAudio);
+  const [clearingCache, setClearingCache] = useState(false);
   const [showIntroPreview, setShowIntroPreview] = useState(false);
   const [appMode, setMode] = useState<AppMode>(getAppMode);
+
+  const handleClearTempCache = async () => {
+    if (clearingCache) return;
+    setClearingCache(true);
+    try {
+      // مسح الكاش المؤقت فقط دون لمس تقدّم الطفل أو رمز ولي الأمر أو الحساب
+      try { localStorage.removeItem("mushaf:hf-surahs-cache-v5"); } catch { /* ignore */ }
+      if (typeof caches !== "undefined") {
+        const names = await caches.keys();
+        for (const name of names) {
+          if (name === "quran-audio-cache-v1") continue; // نُبقي الصوتيات المحمّلة محلياً
+          await caches.delete(name).catch(() => false);
+        }
+      }
+      toast({
+        title: "تم مسح الكاش المؤقت بنجاح",
+        description: "تم الحفاظ على تقدّم الطفل والصوتيات المحمّلة محلياً.",
+      });
+    } catch {
+      toast({
+        title: "تعذّر مسح الكاش المؤقت",
+        description: "حاول مرة أخرى لاحقاً.",
+        variant: "destructive",
+      });
+    } finally {
+      setClearingCache(false);
+    }
+  };
 
   useEffect(() => {
     const handleThemeChange = (e: Event) => {
@@ -521,7 +553,7 @@ export default function SettingsPage() {
           </p>
         </Section>
 
-        <Section id="sec-protect" label="حماية وركن الأطفال" className="order-6" icon={<Lock className="w-4 h-4" />}>
+        <Section id="sec-protect" label="الأمان والطفل" className="order-1" icon={<Lock className="w-4 h-4" />}>
           <Item
             icon={<Baby className="w-5 h-5 text-accent" />}
             title={hideKids ? "إظهار ركن الأطفال والألعاب" : "إخفاء ركن الأطفال والألعاب"}
@@ -531,8 +563,8 @@ export default function SettingsPage() {
           />
           <Item
             icon={<Lock className="w-5 h-5 text-accent" />}
-            title={hasPin ? "تغيير رمز وليّ الأمر" : "تعيين رمز وليّ الأمر"}
-            desc={hasPin ? "غير رمز الوصول إلى إعدادات ولي الأمر." : "عيّن رمزاً لحماية الإعدادات والانتقال إلى وضع الأطفال."}
+            title={hasPin ? "تغيير رمز وليّ الأمر (PIN)" : "تعيين رمز وليّ الأمر (PIN)"}
+            desc={hasPin ? "تغيير رمز الحماية للوصول إلى إعدادات ولي الأمر." : "عيّن رمزاً لحماية الإعدادات والانتقال إلى وضع الأطفال."}
             onClick={changePin}
           />
           {hasPin && (
@@ -544,14 +576,20 @@ export default function SettingsPage() {
             />
           )}
           <Item
-            icon={<User className="w-5 h-5 text-accent" />}
+            icon={<User className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />}
+            title="إدارة ملف الطفل"
+            desc="اختيار أو إضافة وتعديل ملفات الأطفال وصورهم."
+            onClick={() => navigate("/profiles")}
+          />
+          <Item
+            icon={<ShieldCheck className="w-5 h-5 text-accent" />}
             title="لوحة ولي الأمر"
-            desc="اطّلع على تقدّم الأطفال وإعداداتهم." 
+            desc="اطّلع على تقدّم الأطفال وإحصائياتهم وشهاداتهم." 
             onClick={() => navigate("/parent")}
           />
         </Section>
 
-        <Section id="sec-stars" label="النجوم والمكافآت" className="order-7" icon={<Star className="w-4 h-4" />}>
+        <Section id="sec-stars" label="النجوم والمكافآت" className="order-6" icon={<Star className="w-4 h-4" />}>
           <div className="p-3 space-y-3">
             <div className="surface-lux flex items-center justify-between rounded-xl bg-accent/10 p-3">
               <span className="flex items-center gap-2 text-sm font-extrabold"><Star className="w-5 h-5 fill-current text-amber-500" /> رصيد الملف النشط</span>
@@ -579,8 +617,8 @@ export default function SettingsPage() {
           </div>
         </Section>
 
-        {/* ===== النسخ الاحتياطي لبيانات الطفل ===== */}
-        <Section id="sec-backup" label="النسخة الاحتياطية لتقدّم الأطفال" className="order-8 lg:col-span-2" icon={<ShieldCheck className="w-4 h-4" />}>
+        {/* ===== الحساب والبيانات (تسجيل الدخول، المزامنة، النسخ الاحتياطي، الكاش، الإصدار) ===== */}
+        <Section id="sec-backup" label="الحساب والبيانات" className="order-5 lg:col-span-2" icon={<ShieldCheck className="w-4 h-4" />}>
           <div className="p-3 space-y-3">
             <p className="text-[11px] leading-relaxed text-muted-foreground">
               نسخة واحدة تجمع <b>كل</b> تقدّم الطفل المحفوظ على هذا الجهاز: النجوم، الآيات المسموعة،
@@ -693,22 +731,37 @@ export default function SettingsPage() {
               </button>
             )}
 
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border/50">
+              <button
+                type="button"
+                onClick={() => void handleClearTempCache()}
+                disabled={clearingCache}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-[11px] font-bold text-destructive hover:bg-destructive/15 active:scale-95 transition-all disabled:opacity-50"
+              >
+                {clearingCache ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+                <span>مسح الكاش المؤقت</span>
+              </button>
+              <span className="rounded-full bg-secondary px-3 py-1.5 text-[11px] font-extrabold text-muted-foreground">
+                {APP_VERSION_LABEL}
+              </span>
+            </div>
+
             <p className="flex items-start gap-1.5 text-[10px] leading-relaxed text-muted-foreground">
               <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
-              لا تتضمّن النسخة رمز ولي الأمر ولا الأسرار ولا ملفّات الصوت المخزّنة، بل بيانات التقدّم فقط.
+              لا تتضمّن النسخة رمز ولي الأمر ولا الأسرار ولا ملفّات الصوت المخزّنة، ومسح الكاش المؤقت لا يمسّ تقدّم الطفل.
             </p>
           </div>
         </Section>
 
-        {/* ===== المظهر ===== */}
-        <Section id="sec-appearance" label="المظهر" className="order-1" icon={<Moon className="w-4 h-4" />}>
+        {/* ===== الأداء والمظهر ===== */}
+        <Section id="sec-appearance" label="الأداء والمظهر" className="order-4" icon={<Moon className="w-4 h-4" />}>
           <div className="flex items-center justify-between gap-3 p-3 sm:p-3.5">
             <div className="flex items-center gap-3 min-w-0">
               <span className="w-10 h-10 rounded-xl bg-secondary text-accent flex items-center justify-center shrink-0">
                 {theme === "dark" ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
               </span>
               <div className="min-w-0">
-                <span className="block font-bold text-foreground">المظهر</span>
+                <span className="block font-bold text-foreground">الثيم</span>
                 <span className="block text-[11px] text-muted-foreground">ليل / نهار</span>
               </div>
             </div>
@@ -750,7 +803,7 @@ export default function SettingsPage() {
         </Section>
 
         {/* ===== مظهر تظليل الآيات (المعلّم والطفل) ===== */}
-        <Section id="sec-shading" label="مظهر تظليل الآيات (المعلّم والطفل)" className="order-4 lg:col-span-3" icon={<Palette className="w-4 h-4" />}>
+        <Section id="sec-shading" label="مظهر تظليل الآيات (المعلّم والطفل)" className="order-7 lg:col-span-3" icon={<Palette className="w-4 h-4" />}>
           <Item
             icon={<Palette className="w-5 h-5 text-accent" />}
             title="إعدادات المظهر والتظليل"
@@ -1125,14 +1178,45 @@ export default function SettingsPage() {
           )}
         </Section>
 
-        {/* ===== الصوت والتلاوة ===== */}
-        <Section id="sec-audio" label="الصوت والتلاوة" className="order-3" icon={<Headphones className="w-4 h-4" />}>
-          <div className="flex items-center justify-between p-3">
-            <div className="flex items-center gap-3">
-              <span className="w-10 h-10 rounded-xl bg-secondary text-accent flex items-center justify-center">
+        {/* ===== التلاوة والصوت والتحميل ===== */}
+        <Section id="sec-audio" label="التلاوة والصوت والتحميل" className="order-3 lg:col-span-2" icon={<Headphones className="w-4 h-4" />}>
+          <div className="flex items-center justify-between gap-3 p-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="w-10 h-10 rounded-xl bg-secondary text-accent flex items-center justify-center shrink-0">
+                <Download className="w-5 h-5" />
+              </span>
+              <div className="min-w-0">
+                <span className="block font-bold">استخدام الصوت المحمّل تلقائياً</span>
+                <span className="block text-[11px] text-muted-foreground">تشغيل الملف المحفوظ على الجهاز فوراً قبل أي جلب من الإنترنت</span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                const next = !preferOffline;
+                setPreferOffline(next);
+                saveReaderPrefs({ preferOfflineAudio: next });
+                toast({ title: next ? "تم تفعيل أولوية الصوت المحمّل محلياً" : "تم إيقاف أولوية الصوت المحمّل" });
+              }}
+              className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-extrabold transition-all active:scale-95 ${
+                preferOffline ? "bg-accent text-accent-foreground shadow-soft" : "bg-secondary text-muted-foreground"
+              }`}
+            >
+              {preferOffline ? "مفعّل" : "معطّل"}
+            </button>
+          </div>
+          <Item
+            icon={<BookOpen className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />}
+            title="إدارة الصوتيات المحمّلة"
+            desc="تحميل السور للاستماع أوفلاين من المصحف أو قائمة السور"
+            onClick={() => navigate("/mushaf")}
+          />
+          <div className="flex items-center justify-between gap-3 p-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="w-10 h-10 rounded-xl bg-secondary text-accent flex items-center justify-center shrink-0">
                 <Headphones className="w-5 h-5" />
               </span>
-              <div>
+              <div className="min-w-0">
                 <span className="block font-bold">تشغيل في الخلفية</span>
                 <span className="block text-[11px] text-muted-foreground">مواصلة التلاوة عند قفل الشاشة أو الخروج من التطبيق</span>
               </div>
@@ -1144,19 +1228,19 @@ export default function SettingsPage() {
                 setBackgroundAudioEnabled(next);
                 toast({ title: next ? "تم تفعيل التشغيل في الخلفية" : "تم تعطيل التشغيل في الخلفية" });
               }}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold transition-all active:scale-95 ${
+              className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-extrabold transition-all active:scale-95 ${
                 bgAudio ? "bg-accent text-accent-foreground shadow-soft" : "bg-secondary text-muted-foreground"
               }`}
             >
               {bgAudio ? "مفعّل" : "معطّل"}
             </button>
           </div>
-          <div className="flex items-center justify-between p-3">
-            <div className="flex items-center gap-3">
-              <span className="w-10 h-10 rounded-xl bg-secondary text-accent flex items-center justify-center">
+          <div className="flex items-center justify-between gap-3 p-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="w-10 h-10 rounded-xl bg-secondary text-accent flex items-center justify-center shrink-0">
                 <Sparkles className="w-5 h-5" />
               </span>
-              <div>
+              <div className="min-w-0">
                 <span className="block font-bold">أصوات الألعاب</span>
                 <span className="block text-[11px] text-muted-foreground">كتم أو تشغيل كل المؤثرات وأصوات التشجيع في الألعاب</span>
               </div>
@@ -1170,7 +1254,7 @@ export default function SettingsPage() {
                 setGameSoundMuted(nextMuted);
                 toast({ title: nextMuted ? "تم كتم أصوات الألعاب" : "تم تشغيل أصوات الألعاب" });
               }}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold transition-all active:scale-95 ${
+              className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-extrabold transition-all active:scale-95 ${
                 !gameSoundMuted ? "bg-accent text-accent-foreground shadow-soft" : "bg-secondary text-muted-foreground"
               }`}
             >
@@ -1181,7 +1265,7 @@ export default function SettingsPage() {
 
         {/* ===== الودجت (الهاتف فقط) ===== */}
         {isMobileDevice && (
-        <Section id="sec-widget" label="الودجت" className="order-9 lg:col-span-2" icon={<LayoutGrid className="w-4 h-4" />}>
+        <Section id="sec-widget" label="الودجت" className="order-9 lg:col-span-1" icon={<LayoutGrid className="w-4 h-4" />}>
           <div className="space-y-3 p-3 sm:p-4">
             <p className="text-[11px] leading-relaxed text-muted-foreground">
               ودجت الهاتف: <span className="font-extrabold text-foreground">آية اليوم</span>، <span className="font-extrabold text-foreground">ذكر اليوم</span>، <span className="font-extrabold text-foreground">نجومي ووردي</span>، و<span className="font-extrabold text-foreground">ورد اليوم</span> — بستة أشكال جميلة وستة أحجام: 3×3، 4×3، 3×4، 4×4، 4×2، 5×3.
@@ -1213,7 +1297,7 @@ export default function SettingsPage() {
         <WidgetPrompt isOpen={widgetPromptOpen} onClose={() => setWidgetPromptOpen(false)} />
 
         {/* ===== التطبيق ===== */}
-        <Section id="sec-app" label="التطبيق" className="order-9" icon={<BarChart3 className="w-4 h-4" />}>
+        <Section id="sec-app" label="التطبيق والدعم" className={`order-8 ${isMobileDevice ? "lg:col-span-2" : "lg:col-span-3"}`} icon={<BarChart3 className="w-4 h-4" />}>
           <div className="flex items-center justify-between p-3">
             <div className="flex items-center gap-3">
               <span className="w-10 h-10 rounded-xl bg-secondary text-accent flex items-center justify-center">
@@ -1286,7 +1370,7 @@ export default function SettingsPage() {
         <Section
           id="sec-teacher"
           label="أدوات المعلّم"
-          className="order-5 lg:col-span-3"
+          className="order-10 lg:col-span-3"
           icon={<GraduationCap className="w-4 h-4" />}
         >
           <div className="relative space-y-3.5 overflow-hidden bg-gradient-to-bl from-amber-500/10 via-card to-violet-500/10 p-3.5 sm:p-5">
@@ -1467,7 +1551,7 @@ export default function SettingsPage() {
 
         {/* ===== أدوات المالك (تظهر فقط في وضع المالك) ===== */}
         {owner && (
-          <Section id="sec-owner" label="أدوات المالك (قيد التطوير)" className="order-10" icon={<Wrench className="w-4 h-4" />}>
+          <Section id="sec-owner" label="أدوات المالك (قيد التطوير)" className="order-11 lg:col-span-3" icon={<Wrench className="w-4 h-4" />}>
             <Item icon={<Wrench className="w-5 h-5" />} title="أدمن الألعاب" desc="إدارة ألعاب السيرفر: الرابط، الإخفاء، والتحميل للأجهزة" onClick={() => setShowAdmin(true)} />
             <Item icon={<Lock className="w-5 h-5" />} title="إيقاف وضع المالك" desc="إظهار رسالة التطوير للمستخدمين" onClick={disableOwner} />
           </Section>

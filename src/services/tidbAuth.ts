@@ -92,9 +92,49 @@ async function readJsonResponse(res: Response): Promise<ParsedResponse> {
   }
 }
 
-export async function signUp(email: string, password: string): Promise<{ ok: true; user: TiDBUser } | { ok: false; error: string }> {
+const AUTH_TIMEOUT_MS = 10000;
+
+function isOfflineNow(): boolean {
+  return typeof navigator !== "undefined" && navigator.onLine === false;
+}
+
+async function fetchWithTimeout(input: string, init?: RequestInit, timeoutMs = AUTH_TIMEOUT_MS): Promise<Response> {
+  if (typeof AbortController === "undefined") {
+    return fetch(input, init);
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => {
+    try { controller.abort(); } catch { /* ignore */ }
+  }, timeoutMs);
   try {
-    const res = await fetch("/api/auth/signup", {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function formatNetworkError(e: unknown): string {
+  if (isOfflineNow()) {
+    return "لا يوجد اتصال بالإنترنت حالياً — يمكنك مواصلة استخدام المصحف والألعاب أوفلاين.";
+  }
+  if (e instanceof DOMException && e.name === "AbortError") {
+    return "انتهت مهلة الاتصال بالخادم — تحقق من جودة الشبكة وأعد المحاولة.";
+  }
+  if (e instanceof Error && /abort/i.test(e.message)) {
+    return "انتهت مهلة الاتصال بالخادم — تحقق من جودة الشبكة وأعد المحاولة.";
+  }
+  if (e instanceof Error && /failed to fetch|network|load failed/i.test(e.message)) {
+    return "تعذّر الوصول إلى الخادم — تحقق من الاتصال بالإنترنت.";
+  }
+  return e instanceof Error ? `تعذّر الاتصال بالخادم: ${e.message}` : "تعذّر الاتصال بالخادم.";
+}
+
+export async function signUp(email: string, password: string): Promise<{ ok: true; user: TiDBUser } | { ok: false; error: string }> {
+  if (isOfflineNow()) {
+    return { ok: false, error: "لا يوجد اتصال بالإنترنت حالياً — لا يمكن إنشاء حساب الآن، لكن المصحف والألعاب متاحة أوفلاين." };
+  }
+  try {
+    const res = await fetchWithTimeout("/api/auth/signup", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password }),
@@ -108,13 +148,16 @@ export async function signUp(email: string, password: string): Promise<{ ok: tru
     setSession(String(data.token), user);
     return { ok: true, user };
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? `تعذّر الاتصال بالخادم: ${e.message}` : "تعذّر الاتصال بالخادم." };
+    return { ok: false, error: formatNetworkError(e) };
   }
 }
 
 export async function signIn(email: string, password: string): Promise<{ ok: true; user: TiDBUser } | { ok: false; error: string }> {
+  if (isOfflineNow()) {
+    return { ok: false, error: "لا يوجد اتصال بالإنترنت حالياً — يمكنك متابعة استخدام المصحف والألعاب أوفلاين." };
+  }
   try {
-    const res = await fetch("/api/auth/login", {
+    const res = await fetchWithTimeout("/api/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password }),
@@ -128,35 +171,39 @@ export async function signIn(email: string, password: string): Promise<{ ok: tru
     setSession(String(data.token), user);
     return { ok: true, user };
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? `تعذّر الاتصال بالخادم: ${e.message}` : "تعذّر الاتصال بالخادم." };
+    return { ok: false, error: formatNetworkError(e) };
   }
 }
 
 export async function signOut(): Promise<void> {
   const token = getToken();
   try {
-    if (token) {
-      await fetch("/api/auth/logout", {
+    if (token && !isOfflineNow()) {
+      await fetchWithTimeout("/api/auth/logout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token }),
-      });
+      }, 4000);
     }
-  } catch { /* ignore */ }
+  } catch { /* ignore — clear local session anyway */ }
   clearSession();
 }
 
 export async function getCurrentUser(): Promise<TiDBUser | null> {
   const token = getToken();
   if (!token) return null;
+  if (isOfflineNow()) return getUser();
   try {
-    const res = await fetch(`/api/auth/me?token=${encodeURIComponent(token)}`);
+    const res = await fetchWithTimeout(`/api/auth/me?token=${encodeURIComponent(token)}`, undefined, 6000);
     const parsed = await readJsonResponse(res);
     if ("error" in parsed) return getUser();
     const data = parsed.data;
     if (!res.ok || !data?.ok) {
-      clearSession();
-      return null;
+      if (res.status === 401 || res.status === 403 || data?.error === "Invalid session" || data?.error === "No token") {
+        clearSession();
+        return null;
+      }
+      return getUser();
     }
     const user = normalizeUser(data?.user);
     if (!user) {

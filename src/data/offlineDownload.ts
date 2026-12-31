@@ -7,6 +7,11 @@ import { getAllSurahs } from "./quranData";
 import { fetchAudioWithRetry, fetchSurahAudio, getSurahAudioCandidates, reportHuggingFaceFailure } from "./audioUrls";
 import { noteHfBytes } from "./hfQuota";
 import { isAudioCachedOffline, saveAudioToCache } from "./offlineAudioCache";
+import {
+  clearSurahDownloadState,
+  setSurahDownloadState,
+  updateSurahDownloadProgress,
+} from "./downloadState";
 import { downloadSurah as downloadTauriSurah, isTauri, listenToDownloadProgress } from "@/utils/tauriUtils";
 
 const DONE_KEY = "mushaf:offlineDownloaded";
@@ -36,9 +41,13 @@ export async function downloadSurahOffline(
 ): Promise<void> {
   const candidateUrl = preferredUrl || getSurahAudioCandidates(surahNumber)[0];
   if (await isAudioCachedOffline(surahNumber, candidateUrl)) {
+    setSurahDownloadState(surahNumber, { status: "completed", progress: 100 });
     onProgress?.({ progress: 100, status: "completed" });
     return;
   }
+
+  // عزل مؤشر التحميل لهذه السورة وحدها في الخريطة العامة downloadingMap[surahNumber]
+  updateSurahDownloadProgress(surahNumber, 0);
 
   const candidates = getSurahAudioCandidates(surahNumber);
   const customAudio = preferredUrl && !preferredUrl.includes("huggingface.co/datasets/hammoualiyoucef20/quran-audio")
@@ -47,7 +56,10 @@ export async function downloadSurahOffline(
   let lastError: unknown;
 
   for (const url of urls) {
-    if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+    if (signal?.aborted) {
+      clearSurahDownloadState(surahNumber);
+      throw new DOMException("Aborted", "AbortError");
+    }
     // اسم المصدر لا يُعرض للمستخدم: أسماء السيرفرات تظهر فقط في السجلّات الداخلية
     const serverName = url.includes("huggingface.co")
       ? "تنزيل فائق السرعة"
@@ -58,8 +70,16 @@ export async function downloadSurahOffline(
         const unsub = listenToDownloadProgress((p) => {
           if (signal?.aborted) return;
           if (p.surah_number === surahNumber) {
+            const rounded = Math.round(p.progress);
+            if (p.status === "completed") {
+              setSurahDownloadState(surahNumber, { status: "completed", progress: 100 });
+            } else if (p.status === "error") {
+              setSurahDownloadState(surahNumber, { status: "error", progress: 0, error: "تعذّر تنزيل الصوت" });
+            } else {
+              updateSurahDownloadProgress(surahNumber, rounded);
+            }
             onProgress?.({
-              progress: Math.round(p.progress),
+              progress: rounded,
               status: p.status,
               receivedBytes: p.downloaded_bytes,
               totalBytes: p.total_bytes,
@@ -68,10 +88,17 @@ export async function downloadSurahOffline(
           }
         });
         try {
-          if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+          if (signal?.aborted) {
+            clearSurahDownloadState(surahNumber);
+            throw new DOMException("Aborted", "AbortError");
+          }
           const path = await downloadTauriSurah(url, surahNumber);
-          if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+          if (signal?.aborted) {
+            clearSurahDownloadState(surahNumber);
+            throw new DOMException("Aborted", "AbortError");
+          }
           if (path) {
+            setSurahDownloadState(surahNumber, { status: "completed", progress: 100 });
             onProgress?.({ progress: 100, status: "completed", serverName });
             return;
           }
@@ -82,7 +109,10 @@ export async function downloadSurahOffline(
         }
       }
 
-      if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+      if (signal?.aborted) {
+        clearSurahDownloadState(surahNumber);
+        throw new DOMException("Aborted", "AbortError");
+      }
       let resolvedUrl = url;
       let response: Response;
       if (url === candidates[0] && (url.includes("huggingface.co/datasets/hammoualiyoucef20/quran-audio") || url.includes("ia803201.us.archive.org"))) {
@@ -92,7 +122,10 @@ export async function downloadSurahOffline(
       } else {
         response = await fetchAudioWithRetry(url, signal, 2);
       }
-      if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+      if (signal?.aborted) {
+        clearSurahDownloadState(surahNumber);
+        throw new DOMException("Aborted", "AbortError");
+      }
       if (!response.ok) {
         if (response.status === 404 || response.status === 429 || response.status >= 500) {
           lastError = new Error(`Audio server returned HTTP ${response.status}`);
@@ -115,11 +148,13 @@ export async function downloadSurahOffline(
           while (true) {
             if (signal?.aborted) {
               await reader.cancel().catch(() => {});
+              clearSurahDownloadState(surahNumber);
               throw new DOMException("Aborted", "AbortError");
             }
             const { done, value } = await reader.read();
             if (signal?.aborted) {
               await reader.cancel().catch(() => {});
+              clearSurahDownloadState(surahNumber);
               throw new DOMException("Aborted", "AbortError");
             }
             if (done) break;
@@ -136,6 +171,7 @@ export async function downloadSurahOffline(
                   : Math.min(95, Math.round((received / (3.5 * 1024 * 1024)) * 100));
 
                 if (!signal?.aborted) {
+                  updateSurahDownloadProgress(surahNumber, progressVal);
                   onProgress?.({
                     progress: progressVal,
                     status: "downloading",
@@ -153,19 +189,32 @@ export async function downloadSurahOffline(
         }
       } else {
         const buf = await response.arrayBuffer();
-        if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+        if (signal?.aborted) {
+          clearSurahDownloadState(surahNumber);
+          throw new DOMException("Aborted", "AbortError");
+        }
         chunks.push(new Uint8Array(buf));
         received = buf.byteLength;
       }
-      if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+      if (signal?.aborted) {
+        clearSurahDownloadState(surahNumber);
+        throw new DOMException("Aborted", "AbortError");
+      }
       const blobParts = chunks.map(chunk => chunk.buffer.slice(chunk.byteOffset, chunk.byteOffset + chunk.byteLength) as ArrayBuffer);
       const blob = new Blob(blobParts, { type: "audio/mpeg" });
       if (!blob.size) throw new Error("Downloaded audio file is empty");
-      if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+      if (signal?.aborted) {
+        clearSurahDownloadState(surahNumber);
+        throw new DOMException("Aborted", "AbortError");
+      }
       await saveAudioToCache(resolvedUrl, surahNumber, blob);
       // نحسب بايتات Hugging Face فقط: هي التي تخصّ حصتها اليومية.
       if (resolvedUrl.includes("huggingface.co")) noteHfBytes(received);
-      if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+      if (signal?.aborted) {
+        clearSurahDownloadState(surahNumber);
+        throw new DOMException("Aborted", "AbortError");
+      }
+      setSurahDownloadState(surahNumber, { status: "completed", progress: 100 });
       onProgress?.({
         progress: 100,
         status: "completed",
@@ -175,12 +224,16 @@ export async function downloadSurahOffline(
       });
       return;
     } catch (error) {
-      if (signal?.aborted) throw error;
+      if (signal?.aborted) {
+        clearSurahDownloadState(surahNumber);
+        throw error;
+      }
       lastError = error;
     }
   }
 
   const errMessage = lastError instanceof Error ? lastError.message : "تعذر التحميل من جميع السيرفرات المتوفرة";
+  setSurahDownloadState(surahNumber, { status: "error", progress: 0, error: errMessage });
   onProgress?.({ progress: 0, status: "error", error: errMessage });
   throw lastError instanceof Error ? lastError : new Error(errMessage);
 }

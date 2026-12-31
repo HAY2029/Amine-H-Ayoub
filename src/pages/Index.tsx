@@ -814,12 +814,12 @@ const Index = () => {
 
             {/* أزرار تصنيف السور كبسولية دائرية سريعة */}
             {/* لوحة التصنيف والترتيب — مطويّة على الهاتف لتوسيع مساحة السور */}
-            <div className={`${filtersOpen ? "block" : "hidden"} sm:block pr-1 sm:pr-0 space-y-2 rounded-2xl sm:rounded-none border border-amber-400/25 sm:border-0 bg-amber-50/70 dark:bg-stone-800/40 sm:bg-transparent p-2 sm:p-0`}>
-            <div className="grid grid-cols-2 gap-1.5 sm:flex sm:items-center sm:gap-1.5 sm:overflow-x-auto no-scrollbar">
+            <div className={`${filtersOpen ? "block" : "hidden"} sm:block space-y-2 rounded-2xl sm:rounded-none border border-amber-400/25 sm:border-0 bg-amber-50/70 dark:bg-stone-800/40 sm:bg-transparent p-2 sm:p-0`}>
+            <div className="grid grid-cols-2 gap-1.5 sm:flex sm:items-center sm:gap-1.5 sm:flex-wrap no-scrollbar">
               <button
                 onClick={() => setFilterCategory("all")}
                 data-color-target="yellow-filter"
-                className={`inline-flex items-center justify-center gap-1 h-9 sm:h-8 px-2.5 sm:px-3 rounded-xl sm:rounded-full text-[11px] sm:text-xs font-bold transition-all duration-300 border text-center whitespace-nowrap ${
+                className={`inline-flex items-center justify-center gap-1 min-h-[40px] sm:min-h-0 sm:h-8 px-2.5 sm:px-3 rounded-xl sm:rounded-full text-[11px] sm:text-xs font-bold transition-all duration-300 border text-center whitespace-nowrap ${
                   filterCategory === "all"
                     ? "bg-gradient-to-b from-amber-400 to-amber-500 text-stone-950 border-amber-600 shadow-sm"
                     : "bg-white/90 dark:bg-stone-800/90 text-stone-700 dark:text-stone-300 border-amber-400/25 hover:border-amber-400"
@@ -830,7 +830,7 @@ const Index = () => {
               <button
                 onClick={() => setFilterCategory("juz_amma")}
                 data-color-target="gold-filter"
-                className={`inline-flex items-center justify-center gap-1 h-9 sm:h-8 px-2.5 sm:px-3 rounded-xl sm:rounded-full text-[11px] sm:text-xs font-bold transition-all duration-300 border text-center whitespace-nowrap ${
+                className={`inline-flex items-center justify-center gap-1 min-h-[40px] sm:min-h-0 sm:h-8 px-2.5 sm:px-3 rounded-xl sm:rounded-full text-[11px] sm:text-xs font-bold transition-all duration-300 border text-center whitespace-nowrap ${
                   filterCategory === "juz_amma"
                     ? "bg-gradient-to-b from-amber-400 to-amber-500 text-stone-950 border-amber-600 shadow-sm"
                     : "bg-white/90 dark:bg-stone-800/90 text-stone-700 dark:text-stone-300 border-amber-400/25 hover:border-amber-400"
@@ -842,29 +842,29 @@ const Index = () => {
               <button
                 onClick={() => setFilterCategory("meccan")}
                 data-color-target="green-meccan"
-                className={`inline-flex items-center justify-center gap-1 h-9 sm:h-8 px-2.5 sm:px-3 rounded-xl sm:rounded-full text-[11px] sm:text-xs font-bold transition-all duration-300 border text-center whitespace-nowrap ${
+                className={`inline-flex items-center justify-center gap-1 min-h-[40px] sm:min-h-0 sm:h-8 px-2.5 sm:px-3 rounded-xl sm:rounded-full text-[11px] sm:text-xs font-bold transition-all duration-300 border text-center whitespace-nowrap ${
                   filterCategory === "meccan"
                     ? "bg-gradient-to-b from-amber-400 to-amber-500 text-stone-950 border-amber-600 shadow-sm"
                     : "bg-white/90 dark:bg-stone-800/90 text-stone-700 dark:text-stone-300 border-amber-400/25 hover:border-amber-400"
                 }`}
               >
-                <Building2 className="w-3 h-3" /> مكية
+                <Building2 className="w-3 h-3 shrink-0" /> مكية
               </button>
               <button
                 onClick={() => setFilterCategory("medinan")}
                 data-color-target="blue-medinan"
-                className={`inline-flex items-center justify-center gap-1 h-9 sm:h-8 px-2.5 sm:px-3 rounded-xl sm:rounded-full text-[11px] sm:text-xs font-bold transition-all duration-300 border text-center whitespace-nowrap ${
+                className={`inline-flex items-center justify-center gap-1 min-h-[40px] sm:min-h-0 sm:h-8 px-2.5 sm:px-3 rounded-xl sm:rounded-full text-[11px] sm:text-xs font-bold transition-all duration-300 border text-center whitespace-nowrap ${
                   filterCategory === "medinan"
                     ? "bg-gradient-to-b from-amber-400 to-amber-500 text-stone-950 border-amber-600 shadow-sm"
                     : "bg-white/90 dark:bg-stone-800/90 text-stone-700 dark:text-stone-300 border-amber-400/25 hover:border-amber-400"
                 }`}
               >
-                <Landmark className="w-3 h-3" /> مدنية
+                <Landmark className="w-3 h-3 shrink-0" /> مدنية
               </button>
             </div>
 
             {/* ترتيب قائمة السور ومسار التشغيل المتسلسل */}
-            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+            <div className="flex flex-wrap items-center gap-1">
               <span className="shrink-0 inline-flex items-center gap-1 px-1 text-[10px] font-black text-amber-950/70 dark:text-amber-200/70">
                 <ListOrdered className="w-3 h-3" /> الترتيب:
               </span>
@@ -877,7 +877,7 @@ const Index = () => {
                   key={item.id}
                   onClick={() => changeSortMode(item.id)}
                   title={item.title}
-                  className={`inline-flex items-center justify-center gap-1 shrink-0 h-7 px-2 rounded-full text-[10px] font-bold transition-all duration-300 border whitespace-nowrap ${
+                  className={`inline-flex items-center justify-center gap-1 shrink-0 min-h-[34px] sm:min-h-0 sm:h-7 px-2.5 rounded-full text-[10px] font-bold transition-all duration-300 border whitespace-nowrap ${
                     sortMode === item.id
                       ? "bg-gradient-to-b from-amber-400 to-amber-500 text-stone-950 border-amber-600 shadow-sm"
                       : "bg-white/90 dark:bg-stone-800/90 text-stone-700 dark:text-stone-300 border-amber-400/25 hover:border-amber-400"
@@ -1283,9 +1283,9 @@ const Index = () => {
             )}
 
             {/* شريط معلومات عدد السور والحالة في كبسولات دائرية ناعمة */}
-            <div className="flex items-center justify-between text-[11px] sm:text-xs text-amber-950/80 dark:text-amber-200/80 px-1 font-semibold">
+            <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px] sm:text-xs text-amber-950/80 dark:text-amber-200/80 px-1 font-semibold">
               <span className="surface-lux inline-flex items-center gap-1.5 px-3 py-1 rounded-full">
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse shrink-0" />
                 {displaySurahs.length === 114
                   ? "جميع سور القرآن الكريم (114 سورة)"
                   : `السور المطابقة: ${displaySurahs.length}`}
@@ -1293,11 +1293,11 @@ const Index = () => {
               {isShuffled && (
                 <div className="flex items-center gap-1.5">
                   <span className="surface-lux flex items-center gap-1 text-amber-800 dark:text-amber-300 px-3 py-1 rounded-full">
-                    <Shuffle className="w-3 h-3" /> الترتيب العشوائي
+                    <Shuffle className="w-3 h-3 shrink-0" /> الترتيب العشوائي
                   </span>
                   <button
                     onClick={handleShuffle}
-                    className="text-[10px] text-amber-800 underline hover:text-amber-950 font-bold px-1"
+                    className="text-[10px] text-amber-800 underline hover:text-amber-950 font-bold px-1.5 py-1"
                   >
                     إلغاء
                   </button>
@@ -1314,7 +1314,7 @@ const Index = () => {
           </div>
 
           {/* محتوى قائمة السور قابل للتمرير بسلاسة داخل الإطار الأبيض الشفاف */}
-          <div className={`flex-1 min-h-0 overflow-y-auto quran-kids-scroll p-2 sm:p-2.5 ${currentTrack ? 'pb-[230px]' : ''}`} data-tour="home-list">
+          <div className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden quran-kids-scroll p-2 sm:p-2.5 ${currentTrack ? 'pb-[230px]' : 'pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] md:pb-3'}`} data-tour="home-list">
             {loading && null}
 
             {error && (
@@ -1334,7 +1334,7 @@ const Index = () => {
               <SurahList
                 surahs={displaySurahs}
                 currentPlaying={currentTrack?.surahNumber ?? null}
-                onSelect={(s) => handleSelect(s)}
+                onSelect={handleSelect}
                 customQueueOrder={playPlanMode === "custom" ? customQueueIds : undefined}
                 onAddToCustomQueue={
                   playPlanMode === "custom" && plannerOpen

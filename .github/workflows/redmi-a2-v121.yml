@@ -1,4 +1,4 @@
-name: Build Redmi A2 APK v1.2.2
+name: Build Redmi A2 APK v1.2.3
 
 on:
   workflow_dispatch:
@@ -99,7 +99,7 @@ jobs:
           VITE_ANDROID_COMPAT: "1"
         run: npx tauri android build --apk --target aarch64 armv7
 
-      - name: Sign APK as LearnQuranKids-1.2.2-RedmiA2.apk
+      - name: Sign APK as LearnQuranKids-1.2.3-RedmiA2.apk
         run: |
           VERSION=$(node -p "require('./package.json').version")
           BUILD_TOOLS_DIR="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools/" | sort -V | tail -1)"
@@ -126,15 +126,15 @@ jobs:
           echo "=== Verify APK ==="
           ls -lh dist-mobile/
 
-      - name: Upload APK to release v1.2.2
+      - name: Upload APK to release v1.2.3
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if ! gh release view "v1.2.2" >/dev/null 2>&1; then
-            gh release create "v1.2.2" \
-              --title "v1.2.2 — Redmi A2 WebView Fix" \
+          if ! gh release view "v1.2.3" >/dev/null 2>&1; then
+            gh release create "v1.2.3" \
+              --title "v1.2.3 — Redmi A2 WebView Fix" \
               --notes "إصلاح جذري للشاشة الخضراء على Redmi A2 (WebView القديم): إضافة polyfills لـ globalThis وObject.fromEntries وPromise.allSettled وqueueMicrotask وAbortController وArray.flat/flatMap، ومعالجات أخطاء مبكرة، واستيراد مباشر للشاشة الرئيسية، وتوافق CSS مع Chrome 61." \
               --latest
           fi
-          gh release upload "v1.2.2" "dist-mobile/LearnQuranKids-1.2.2-RedmiA2.apk" --clobber
-          gh release view "v1.2.2" --json assets -q '.assets[].name'
+          gh release upload "v1.2.3" "dist-mobile/LearnQuranKids-1.2.3-RedmiA2.apk" --clobber
+          gh release view "v1.2.3" --json assets -q '.assets[].name'

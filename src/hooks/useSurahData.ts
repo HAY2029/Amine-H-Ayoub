@@ -127,11 +127,21 @@ export function useSurahData() {
       } catch { /* ignore */ }
 
       if (!usedCache) {
+        if (typeof navigator !== "undefined" && navigator.onLine === false) {
+          throw new Error("offline");
+        }
         // جلب قائمة الملفات من Archive.org في الخلفية مع مهلة سريعة (4 ثوانٍ)
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 4000);
-        const response = await fetch("https://archive.org/metadata/quran-audio-files-for-kids", { signal: controller.signal });
-        clearTimeout(timeout);
+        const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const timeout = controller ? setTimeout(() => { try { controller.abort(); } catch { /* ignore */ } }, 4000) : null;
+        let response: Response;
+        try {
+          response = await fetch(
+            "https://archive.org/metadata/quran-audio-files-for-kids",
+            controller ? { signal: controller.signal } : undefined
+          );
+        } finally {
+          if (timeout) clearTimeout(timeout);
+        }
         if (!response.ok) throw new Error("فشل الاتصال بـ Archive.org");
 
         const data = await response.json();

@@ -494,6 +494,22 @@ export async function downloadStreakCertificate({
   minutes?: number;
   coins?: number;
 }): Promise<void> {
+  await downloadUnifiedCertificate(
+    {
+      kind: "enthusiasm",
+      studentName,
+      avatarName,
+      frameName,
+      stats: [
+        { label: "أيام الحماس", value: `${currentStreak || 0} يوم` },
+        { label: "أطول سلسلة", value: `${longestStreak || 0} يوم` },
+        { label: "دقائق التلاوة", value: `${minutes || 0} د` },
+        { label: "النجوم", value: `${coins.toLocaleString("en-US")}` },
+      ],
+    },
+    "شهادة-حماس"
+  );
+  return;
   if (typeof document !== "undefined" && document.fonts?.ready) {
     try { await document.fonts.ready; } catch { /* ignore */ }
   }
@@ -823,6 +839,38 @@ function drawStatIcon(
 }
 
 export async function buildLegendaryCertificate({
+  studentName,
+  avatarName,
+  frameName,
+  totalAyahs = 0,
+  surahsCompleted = 0,
+  coins = 0,
+  streakDays = 0,
+}: {
+  studentName: string;
+  avatarName?: string;
+  frameName?: string;
+  totalAyahs?: number;
+  surahsCompleted?: number;
+  coins?: number;
+  streakDays?: number;
+}): Promise<string> {
+  const unified = await buildUnifiedCertificateCanvas({
+    kind: "legendary",
+    studentName,
+    avatarName,
+    frameName,
+    stats: [
+      { label: "الآيات المنجزة", value: `${totalAyahs}` },
+      { label: "السور المتقنة", value: `${surahsCompleted}` },
+      { label: "النجوم", value: `${coins.toLocaleString("en-US")}` },
+      { label: "أيام الالتزام", value: `${streakDays} يوم` },
+    ],
+  });
+  return unified ? unified.toDataURL("image/png") : "";
+}
+
+async function _unusedLegacyLegendaryCertificate({
   studentName,
   avatarName,
   frameName,
@@ -1307,6 +1355,34 @@ export async function downloadLegendaryCertificate(params: {
  * تُولَّد كصورة عالية الدقة PNG فائقة الفخامة
  */
 export async function downloadLevelCertificate({
+  studentName,
+  level,
+  title,
+  surahsCount,
+  headerText = "شهادة الارتقاء القرآني",
+}: {
+  studentName: string;
+  level: number;
+  title: string;
+  surahsCount: number;
+  headerText?: string;
+}): Promise<void> {
+  await downloadUnifiedCertificate(
+    {
+      kind: "level",
+      studentName,
+      title: headerText,
+      subtitle: `المستوى ${level} — ${title}`,
+      stats: [
+        { label: "المستوى", value: `${level}` },
+        { label: "السور المنجزة", value: `${surahsCount}` },
+      ],
+    },
+    `شهادة-ارتقاء-مستوى${level}`
+  );
+}
+
+async function _unusedLegacyLevelCertificate({
   studentName,
   level,
   title,
@@ -1855,33 +1931,318 @@ function weeklyFileName(displayName: string): string {
   return `بطاقة-الأسبوع-المثالي-${safeName}-${new Date().toISOString().split("T")[0]}.png`;
 }
 
-/** ينزّل بطاقة تهنئة الأسبوع المثالي كصورة عالية الجودة. */
+/* ==========================================================================
+ *  القالب الموحّد الأنيق والصغير لجميع الشهادات (800×520)
+ * ========================================================================== */
+
+export type UnifiedCertificateKind = "enthusiasm" | "diligence" | "legendary" | "level" | "weekly";
+
+export interface UnifiedCertificateOptions {
+  kind: UnifiedCertificateKind;
+  studentName: string;
+  avatarName?: string;
+  frameName?: string;
+  title?: string;
+  subtitle?: string;
+  message?: string;
+  stats?: { label: string; value: string }[];
+  dateText?: string;
+}
+
+const UNIFIED_PRESETS: Record<
+  UnifiedCertificateKind,
+  {
+    badge: string;
+    title: string;
+    message: string;
+    primary: string;
+    secondary: string;
+    bgTop: string;
+    bgBottom: string;
+  }
+> = {
+  enthusiasm: {
+    badge: "الحماس",
+    title: "شهادة الحماس والمثابرة",
+    message: "تُمنح تقديراً للمواظبة اليومية والهمة العالية في تعلم كتاب الله.",
+    primary: "#D97706",
+    secondary: "#EA580C",
+    bgTop: "#FFFBEB",
+    bgBottom: "#FFF7ED",
+  },
+  diligence: {
+    badge: "الاجتهاد",
+    title: "شهادة الاجتهاد والتميّز",
+    message: "تُمنح تقديراً لحسن الاستماع والاجتهاد المستمر في حفظ وتلاوة القرآن الكريم.",
+    primary: "#059669",
+    secondary: "#0F766E",
+    bgTop: "#ECFDF5",
+    bgBottom: "#F0FDFA",
+  },
+  legendary: {
+    badge: "الإتقان",
+    title: "شهادة الإتقان والتفوّق",
+    message: "تُمنح اعترافاً بإتمام الورد القرآني والتفوّق المبارك في التلاوة والحفظ.",
+    primary: "#B45309",
+    secondary: "#047857",
+    bgTop: "#FFFBEB",
+    bgBottom: "#ECFDF5",
+  },
+  level: {
+    badge: "الارتقاء",
+    title: "شهادة الارتقاء القرآني",
+    message: "تُمنح احتفاءً بالارتقاء إلى مستوى قرآني جديد بفضل الجد والمثابرة.",
+    primary: "#0D9488",
+    secondary: "#047857",
+    bgTop: "#F0FDFA",
+    bgBottom: "#ECFDF5",
+  },
+  weekly: {
+    badge: "الأسبوعية",
+    title: "شهادة الإنجاز الأسبوعي",
+    message: "تُمنح تقديراً للالتزام المثمر طوال الأسبوع في الاستماع والمراجعة.",
+    primary: "#B45309",
+    secondary: "#92400E",
+    bgTop: "#FAFAF9",
+    bgBottom: "#FFFBEB",
+  },
+};
+
+function drawRoundRectCompat(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number
+) {
+  if (typeof (ctx as any).roundRect === "function") {
+    ctx.beginPath();
+    (ctx as any).roundRect(x, y, w, h, r);
+    return;
+  }
+  const rad = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.lineTo(x + w - rad, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+  ctx.lineTo(x + w, y + h - rad);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+  ctx.lineTo(x + rad, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+  ctx.lineTo(x, y + rad);
+  ctx.quadraticCurveTo(x, y, x + rad, y);
+  ctx.closePath();
+}
+
+export async function buildUnifiedCertificateCanvas(
+  opts: UnifiedCertificateOptions
+): Promise<HTMLCanvasElement | null> {
+  if (typeof document !== "undefined" && document.fonts?.ready) {
+    try { await document.fonts.ready; } catch { /* ignore */ }
+  }
+  const canvas = document.createElement("canvas");
+  const W = 800;
+  const H = 520;
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+
+  const preset = UNIFIED_PRESETS[opts.kind];
+  const displayName = sanitizeChildName(opts.studentName);
+  const dateLabel =
+    opts.dateText ||
+    new Date().toLocaleDateString("ar-DZ", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
+
+  // خلفية متناسقة ناعمة
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, preset.bgTop);
+  bg.addColorStop(1, preset.bgBottom);
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // إطار مزدوج موحّد
+  ctx.strokeStyle = preset.primary;
+  ctx.lineWidth = 4;
+  drawRoundRectCompat(ctx, 18, 18, W - 36, H - 36, 22);
+  ctx.stroke();
+
+  ctx.strokeStyle = `${preset.primary}66`;
+  ctx.lineWidth = 1.5;
+  drawRoundRectCompat(ctx, 28, 28, W - 56, H - 56, 16);
+  ctx.stroke();
+
+  // رأس الشهادة: بسملة + شارة النوع
+  ctx.textAlign = "center";
+  ctx.fillStyle = preset.secondary;
+  ctx.font = "bold 20px 'Amiri', 'Traditional Arabic', 'Cairo', serif";
+  ctx.fillText("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ", W / 2, 68);
+
+  // شارة النوع
+  ctx.fillStyle = preset.primary;
+  drawRoundRectCompat(ctx, W / 2 - 58, 82, 116, 28, 14);
+  ctx.fill();
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = "bold 14px 'Cairo', 'Tahoma', Arial, sans-serif";
+  ctx.fillText(preset.badge, W / 2, 101);
+
+  // العنوان الرئيسي
+  ctx.fillStyle = "#1C1917";
+  ctx.font = "bold 28px 'Amiri', 'Traditional Arabic', 'Cairo', serif";
+  ctx.fillText(opts.title || preset.title, W / 2, 148);
+
+  // صورة الطفل إن توفرت (دائرة صغيرة أنيقة)
+  let nameY = 232;
+  if (opts.avatarName) {
+    try {
+      const img =
+        (await loadCanvasImage(`/avatars/${opts.avatarName}.jpg`)) ||
+        (await loadCanvasImage(`/avatars/${opts.avatarName}.png`));
+      if (img) {
+        drawAvatarWithStarFrame(ctx, W / 2, 198, 34, img, opts.frameName, "#FFFFFF");
+        nameY = 274;
+      }
+    } catch { /* ignore */ }
+  }
+
+  // عبارة المنح واسم الطفل
+  ctx.fillStyle = "#78716C";
+  ctx.font = "bold 14px 'Cairo', 'Tahoma', Arial, sans-serif";
+  ctx.fillText("تُمنح بكل فخر وتقدير إلى", W / 2, nameY - 30);
+
+  let nameFontSize = 36;
+  ctx.font = `bold ${nameFontSize}px 'Amiri', 'Traditional Arabic', 'Cairo', serif`;
+  while (ctx.measureText(displayName).width > W - 140 && nameFontSize > 22) {
+    nameFontSize -= 2;
+    ctx.font = `bold ${nameFontSize}px 'Amiri', 'Traditional Arabic', 'Cairo', serif`;
+  }
+  ctx.fillStyle = preset.secondary;
+  ctx.fillText(displayName, W / 2, nameY + 4);
+
+  if (opts.subtitle) {
+    ctx.fillStyle = preset.primary;
+    ctx.font = "bold 14px 'Cairo', 'Tahoma', Arial, sans-serif";
+    ctx.fillText(opts.subtitle, W / 2, nameY + 28);
+  }
+
+  // نص التهنئة
+  ctx.fillStyle = "#44403C";
+  ctx.font = "bold 14px 'Cairo', 'Tahoma', Arial, sans-serif";
+  ctx.fillText(opts.message || preset.message, W / 2, nameY + (opts.subtitle ? 56 : 38));
+
+  // بطاقات الإحصائيات المختصرة (سطر واحد أنيق حتى 4 عناصر)
+  const items = (opts.stats || []).slice(0, 4);
+  if (items.length > 0) {
+    const gap = 12;
+    const totalW = W - 120;
+    const cardW = (totalW - gap * (items.length - 1)) / items.length;
+    const cardY = 352;
+    const cardH = 66;
+    items.forEach((st, idx) => {
+      const x = W - 60 - cardW - idx * (cardW + gap);
+      ctx.fillStyle = "#FFFFFF";
+      drawRoundRectCompat(ctx, x, cardY, cardW, cardH, 12);
+      ctx.fill();
+      ctx.strokeStyle = `${preset.primary}44`;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#78716C";
+      ctx.font = "bold 12px 'Cairo', 'Tahoma', Arial, sans-serif";
+      ctx.fillText(st.label, x + cardW / 2, cardY + 24);
+      ctx.fillStyle = "#1C1917";
+      ctx.font = "bold 17px 'Cairo', 'Tahoma', Arial, sans-serif";
+      ctx.fillText(st.value, x + cardW / 2, cardY + 50);
+    });
+  }
+
+  // خط فاصل وتذييل موحّد
+  ctx.strokeStyle = `${preset.primary}44`;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(60, 444);
+  ctx.lineTo(W - 60, 444);
+  ctx.stroke();
+
+  ctx.textAlign = "right";
+  ctx.fillStyle = "#57534E";
+  ctx.font = "bold 13px 'Cairo', 'Tahoma', Arial, sans-serif";
+  ctx.fillText(`التاريخ: ${dateLabel}`, W - 62, 472);
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#78716C";
+  ctx.font = "bold 12px 'Cairo', 'Tahoma', Arial, sans-serif";
+  ctx.fillText("تطبيق تعليم القرآن للأطفال", W / 2, 472);
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = preset.secondary;
+  ctx.font = "bold 13px 'Cairo', 'Tahoma', Arial, sans-serif";
+  ctx.fillText("معتمدة ✓", 62, 472);
+
+  return canvas;
+}
+
+export async function downloadUnifiedCertificate(
+  opts: UnifiedCertificateOptions,
+  filenamePrefix?: string
+): Promise<boolean> {
+  const canvas = await buildUnifiedCertificateCanvas(opts);
+  if (!canvas) return false;
+  const safeName = sanitizeChildName(opts.studentName).replace(/\s+/g, "-");
+  const prefix = filenamePrefix || `شهادة-${UNIFIED_PRESETS[opts.kind].badge}`;
+  const filename = `${prefix}-${safeName}-${new Date().toISOString().split("T")[0]}.png`;
+  return Boolean(await saveImageDataUrl(canvas.toDataURL("image/png"), filename));
+}
+
+/** ينزّل بطاقة تهنئة الأسبوع المثالي باستخدام القالب الموحّد. */
 export async function downloadWeeklyCertificate(data: WeeklyCertificateData): Promise<void> {
-  const canvas = await buildWeeklyCertificate(data);
-  if (!canvas) return;
-  const displayName =
-    !data.studentName || data.studentName === "طفلي" || data.studentName === "الطفل 1"
-      ? "بطل القرآن الكريم"
-      : data.studentName;
-  await saveImageDataUrl(canvas.toDataURL("image/png"), weeklyFileName(displayName));
+  await downloadUnifiedCertificate(
+    {
+      kind: "weekly",
+      studentName: data.studentName || "بطل القرآن الكريم",
+      avatarName: data.avatarName,
+      frameName: data.frameName,
+      stats: [
+        { label: "أيام الالتزام", value: `${data.activeDays}/7` },
+        { label: "دقائق التلاوة", value: `${Math.round(data.minutes)} د` },
+        { label: "آيات", value: `${data.ayahs}` },
+        { label: "نجوم", value: `${data.coins}` },
+      ],
+    },
+    "شهادة-الأسبوع"
+  );
 }
 
 /**
- * يشارك بطاقة الأسبوع المثالي عبر مشاركة النظام (واتساب/تطبيقات أخرى)،
+ * يشارك بطاقة الأسبوع المثالي الموحّدة عبر مشاركة النظام،
  * ويحفظها على الجهاز تلقائياً إن لم تتوفر المشاركة.
  */
 export async function shareWeeklyCertificate(
   data: WeeklyCertificateData,
 ): Promise<"shared" | "downloaded"> {
-  const canvas = await buildWeeklyCertificate(data);
+  const canvas = await buildUnifiedCertificateCanvas({
+    kind: "weekly",
+    studentName: data.studentName || "بطل القرآن الكريم",
+    avatarName: data.avatarName,
+    frameName: data.frameName,
+    stats: [
+      { label: "أيام الالتزام", value: `${data.activeDays}/7` },
+      { label: "دقائق التلاوة", value: `${Math.round(data.minutes)} د` },
+      { label: "آيات", value: `${data.ayahs}` },
+      { label: "نجوم", value: `${data.coins}` },
+    ],
+  });
   if (!canvas) throw new Error("تعذّر إنشاء البطاقة");
 
-  const displayName =
-    !data.studentName || data.studentName === "طفلي" || data.studentName === "الطفل 1"
-      ? "بطل القرآن الكريم"
-      : data.studentName;
+  const displayName = sanitizeChildName(data.studentName);
   const filename = weeklyFileName(displayName);
-  const shareText = `أتمّ ${displayName} أسبوعاً كاملاً من الورد القرآني دون انقطاع  — ${data.activeDays}/7 أيام، ${Math.round(data.minutes)} دقيقة تلاوة. بارك الله في همته!`;
+  const shareText = `أتمّ ${displayName} أسبوعاً كاملاً من الورد القرآني دون انقطاع — ${data.activeDays}/7 أيام، ${Math.round(data.minutes)} دقيقة تلاوة. بارك الله في همته!`;
 
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
 
@@ -1889,10 +2250,9 @@ export async function shareWeeklyCertificate(
     const file = new File([blob], filename, { type: "image/png" });
     if (navigator.canShare({ files: [file] })) {
       try {
-        await navigator.share({ title: "بطاقة الأسبوع المثالي", text: shareText, files: [file] });
+        await navigator.share({ title: "شهادة الإنجاز الأسبوعي", text: shareText, files: [file] });
         return "shared";
       } catch (err) {
-        // إلغاء المستخدم للمشاركة ليس خطأً يُوجب التحميل
         if (err instanceof DOMException && err.name === "AbortError") return "shared";
       }
     }

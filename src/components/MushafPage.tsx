@@ -201,14 +201,16 @@ const MushafPage = ({ onBack }: Props) => {
     window.addEventListener("resize", r); return () => window.removeEventListener("resize", r);
   }, []);
 
-  // مزامنة إعدادات التظليل من السيرفر عند التحميل والتركيز وبعد كل مزامنة مكتملة
+  // مزامنة إعدادات التظليل من السيرفر عند التحميل والتركيز وبعد كل مزامنة مكتملة (مع تجاوز فوري عند انقطاع الشبكة)
   useEffect(() => {
+    let active = true;
     const syncShading = async () => {
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return;
       try {
         const synced = typeof window !== "undefined"
           ? await (await import("@/services/shadingSyncService")).syncShadingFromServer()
           : undefined;
-        if (synced) {
+        if (active && synced) {
           setShadingSettings(synced);
           setHideShading(synced.hidden);
           setShadingOpacity(synced.opacity);
@@ -218,11 +220,13 @@ const MushafPage = ({ onBack }: Props) => {
         console.debug("Shading server sync skipped:", e);
       }
     };
-    syncShading();
-    const handler = () => syncShading();
+    void syncShading();
+    const handler = () => void syncShading();
     window.addEventListener("mushaf:sync_complete", handler);
     window.addEventListener("focus", handler);
     return () => {
+      active = false;
+      if (requestRef.current) cancelAnimationFrame(requestRef.current);
       window.removeEventListener("mushaf:sync_complete", handler);
       window.removeEventListener("focus", handler);
     };

@@ -116,6 +116,7 @@ import {
   type GameDef,
 } from "../data/gameCatalog";
 import Avatar from "../components/Avatar";
+import UnifiedCertificateCard from "../components/UnifiedCertificateCard";
 import BadgesModal from "../components/BadgesModal";
 import ParentalGateModal from "../components/ParentalGateModal";
 import WhatsAppIcon from "../components/WhatsAppIcon";
@@ -1377,81 +1378,20 @@ export default function ParentDashboard() {
 
           {(rewardsSubTab === "all" || rewardsSubTab === "certificate") && (
             <div className="space-y-5">
-          {/* الشهادة التقديرية الفاخرة بطابع إسلامي ملكي */}
-          <div className="relative rounded-3xl border-4 border-double border-amber-500/60 bg-gradient-to-b from-amber-50/95 via-white to-amber-50/90 dark:from-stone-900 dark:via-stone-900/90 dark:to-stone-950 p-6 sm:p-10 shadow-2xl text-center space-y-6 overflow-hidden">
-            {/* زخارف أركان إسلامية دائرية */}
-            <div className="absolute -top-10 -right-10 w-28 h-28 rounded-full bg-amber-500/10 pointer-events-none blur-xl" />
-            <div className="absolute -bottom-10 -left-10 w-28 h-28 rounded-full bg-emerald-500/10 pointer-events-none blur-xl" />
-
-            {/* رأس البسملة والتاج */}
-            <div className="space-y-2">
-              <Crown className="w-9 h-9 text-amber-500 drop-shadow mx-auto" />
-              <p className="font-amiri text-lg text-amber-800 dark:text-amber-200 font-bold">
-                بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
-              </p>
-              <div className="inline-block px-5 py-1.5 rounded-full bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 text-stone-950 font-black text-sm sm:text-base tracking-wide shadow-md">
-                شَهَادَةُ فَخْرٍ وَإِتْقَانٍ قُرْآنِيّ
-              </div>
-            </div>
-
-            {/* متن الشهادة */}
-            <div className="space-y-3 max-w-xl mx-auto">
-              <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-300">
-                تَشْهَدُ إِدَارَةُ رِعَايَةِ القُرْآنِ الكَرِيمِ لِلطِّفْلِ بِأَنَّ البَطَلَ المُبَارَكَ:
-              </p>
-
-              <div className="py-2">
-                <h2 className="text-2xl sm:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-l from-emerald-600 to-amber-600 font-amiri underline decoration-amber-400 decoration-wavy underline-offset-8">
-                  {profile.name && /[ء-يa-zA-Z]/.test(profile.name) ? profile.name : "حافظ القرآن الصغير"}
-                </h2>
-                <p className="text-xs font-bold text-amber-700 dark:text-amber-300 mt-2 flex items-center justify-center gap-1.5">
-                  <childRank.icon className="w-4 h-4 text-amber-600 dark:text-amber-400" /> حاصل على رتبة: {childRank.title}
-                </p>
-              </div>
-
-              <p className="text-xs sm:text-sm text-stone-700 dark:text-stone-300 leading-relaxed">
-                قَدْ تَمَيَّزَ بِحُسْنِ الاسْتِمَاعِ وَالمُوَاظَبَةِ عَلَى تِلَاوَةِ كِتَابِ اللَّهِ عَزَّ وَجَلَّ، وَأَنْجَزَ وِرْدَهُ اليَوْمِيَّ بِجِدٍّ وَنَشَاطٍ، فَنَالَ هَذِهِ الشَّهَادَةَ تَكْرِيمَاً لَهُ وَتَشْجِيعَاً لِمَزِيدٍ مِنَ التَّفَوُّقِ.
-              </p>
-            </div>
-
-            {/* أرقام الإنجاز المطبوعة في الشهادة */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-lg mx-auto pt-2">
-              <div className="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30">
-                <p className="text-[10px] text-stone-500 font-bold">الآيات المنجزة</p>
-                <p className="text-base sm:text-lg font-black text-amber-700 dark:text-amber-300">{quranDetails.totalAyahs} آية</p>
-              </div>
-              <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30">
-                <p className="text-[10px] text-stone-500 font-bold">السور المتقنة</p>
-                <p className="text-base sm:text-lg font-black text-emerald-700 dark:text-emerald-300">{quranDetails.surahsCompleted} سورة</p>
-              </div>
-              <div className="p-3 rounded-2xl bg-purple-500/10 border border-purple-500/30">
-                <p className="text-[10px] text-stone-500 font-bold">النجوم المكتسبة</p>
-                <p className="text-base sm:text-lg font-black text-purple-700 dark:text-purple-300 flex items-center justify-center gap-1">
-                  <span>{formatCoins(profile.coins || 0)}</span>
-                  <Star className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400 fill-purple-600 dark:fill-purple-400 inline" />
-                </p>
-              </div>
-              <div className="p-3 rounded-2xl bg-orange-500/10 border border-orange-500/30">
-                <p className="text-[10px] text-stone-500 font-bold">الالتزام المتواصل</p>
-                <p className="text-base sm:text-lg font-black text-orange-700 dark:text-orange-300">{stats.consecutiveDays} أيام</p>
-              </div>
-            </div>
-
-            {/* توقيع وتاريخ */}
-            <div className="flex items-center justify-between max-w-md mx-auto pt-6 text-xs border-t border-amber-400/30">
-              <div className="text-right">
-                <p className="text-stone-500 text-[10px]">تاريخ المنح والتكريم:</p>
-                <p className="font-bold text-stone-800 dark:text-stone-200">{new Date().toLocaleDateString("ar-EG", { year: "numeric", month: "long", day: "numeric" })}</p>
-              </div>
-              <div className="text-left">
-                <p className="text-stone-500 text-[10px]">اعتماد وليّ الأمر:</p>
-                <p className="font-bold font-amiri text-amber-700 dark:text-amber-300 text-sm flex items-center justify-end gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                  معتمد وموثق
-                </p>
-              </div>
-            </div>
-          </div>
+          {/* الشهادة الموحّدة الأنيقة */}
+          <UnifiedCertificateCard
+            kind="diligence"
+            childName={profile.name && /[ء-يa-zA-Z]/.test(profile.name) ? profile.name : "حافظ القرآن الصغير"}
+            avatar={profile.avatar}
+            frame={profile.frame}
+            subtitle={`رتبة: ${childRank.title}`}
+            stats={[
+              { label: "الآيات المنجزة", value: `${quranDetails.totalAyahs}` },
+              { label: "السور المتقنة", value: `${quranDetails.surahsCompleted}` },
+              { label: "النجوم", value: formatCoins(profile.coins || 0) },
+              { label: "الالتزام", value: `${stats.consecutiveDays} يوم` },
+            ]}
+          />
 
           {/* أزرار الإجراءات للشهادة */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

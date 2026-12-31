@@ -3,6 +3,7 @@ import { getSurahAudioUrl, getSurahAudioCandidates, getAudioPath, getCustomAudio
 import { getSavedTimings } from "./ayahTimings";
 import { getSurahLink, isSurahAudioBlocked } from "./surahLink";
 import { hfQuotaExhausted } from "./hfQuota";
+import { getReaderPrefs } from "./readerPrefs";
 
 let localDiskSurahsPromise: Promise<Set<number>> | null = null;
 async function getLocalDiskSurahs(): Promise<Set<number>> {
@@ -192,6 +193,11 @@ export async function deleteAudioFromCache(surahNumber: number, extraUrls: strin
  * التحقق مما إذا كانت السورة محملة وجاهزة للتشغيل دون اتصال
  */
 export async function isAudioCachedOffline(surahNumber: number, url?: string): Promise<boolean> {
+  // 0. فحص فوري في الذاكرة الحية (0ms) لتجنب استعلام IndexedDB المتكرر
+  if (activeObjectUrls.has(surahNumber) || activeObjectUrls.has(surahNumber * 10 + 1)) {
+    return true;
+  }
+
   // 1. التحقق من تطبيق توري المكتبي
   if (isTauri()) {
     try {
@@ -246,6 +252,11 @@ export async function isAudioCachedOffline(surahNumber: number, url?: string): P
  * يُعطي الأولوية القصوى للملف المحمّل محلياً لضمان سرعة تشغيل 0ms وثبات تام
  */
 export async function resolvePlayableAudioUrl(surahNumber: number, remoteUrl: string, speaker?: "teacher" | "kids"): Promise<string> {
+  const isOffline = typeof navigator !== "undefined" && navigator.onLine === false;
+  if (!isOffline && !getReaderPrefs().preferOfflineAudio && remoteUrl) {
+    return remoteUrl;
+  }
+
   // 0. وضع التطوير فقط: القرص المحلي H:\Amine_Audio يتقدم على الكاش والسحابة
   //    يعمل فقط عند تعيين VITE_LOCAL_AUDIO_DIR، ويُتجاهَل في بناء الإنتاج.
   if (import.meta.env.DEV) {

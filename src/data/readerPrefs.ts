@@ -16,6 +16,7 @@ export interface ReaderPrefs {
   autoPlay: boolean;
   speed: number;
   range: ReaderRange | null;
+  preferOfflineAudio: boolean;
 }
 
 const KEY = "mushaf:readerPrefs:v1";
@@ -25,6 +26,7 @@ export const DEFAULT_READER_PREFS: ReaderPrefs = {
   autoPlay: true,
   speed: 1,
   range: null,
+  preferOfflineAudio: true, // الأولوية دائماً للصوت المحمّل محلياً بدون انتظار الشبكة
 };
 
 const clampSpeed = (v: number): number => {
@@ -52,6 +54,10 @@ export function getReaderPrefs(): ReaderPrefs {
       autoPlay: typeof p.autoPlay === "boolean" ? p.autoPlay : DEFAULT_READER_PREFS.autoPlay,
       speed: clampSpeed(typeof p.speed === "number" ? p.speed : 1),
       range,
+      preferOfflineAudio:
+        typeof p.preferOfflineAudio === "boolean"
+          ? p.preferOfflineAudio
+          : DEFAULT_READER_PREFS.preferOfflineAudio,
     };
   } catch {
     return DEFAULT_READER_PREFS;
