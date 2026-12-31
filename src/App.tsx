@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { HashRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { setupTauriCloseHandler, closeTauriApp } from "./utils/tauriUtils";
-import { isOnboarded, hasSeenAppGuide, hasSeenWidgetPrompt, isAppGuideActive } from "./utils/onboarding";
+import { hasSeenAppGuide, hasSeenWidgetPrompt, isAppGuideActive } from "./utils/onboarding";
 import { isPhoneOrTablet } from "./utils/notifications";
 import WidgetPrompt from "./components/WidgetPrompt";
 import { isKidsMode, setKidsLocked, isParentSessionUnlocked, unlockParentSession } from "./data/kidsLock";
@@ -25,8 +25,6 @@ const CustomAudioManager = lazy(() => import("./pages/CustomAudioManager.tsx"));
 const AudioUploadPage = lazy(() => import("./pages/AudioUploadPage.tsx"));
 const UploadDeskPage = lazy(() => import("./pages/UploadDeskPage.tsx"));
 const WidgetPage = lazy(() => import("./pages/WidgetPage.tsx"));
-const WelcomeOverlay = lazy(() => import("./components/WelcomeOverlay.tsx"));
-
 const ErrorPage = lazy(() => import("./pages/ErrorPage.tsx"));
 const AdminReleasesPanel = lazy(() => import("./pages/AdminReleasesPanel.tsx"));
 const LegendaryDownloadHub = lazy(() => import("./components/LegendaryDownloadHub.tsx"));
@@ -361,8 +359,6 @@ const App = () => {
   }, []);
   // الدخول مباشرة إلى التطبيق: بلا شاشات ترحيب أو تعريف أو اختيار ملف.
   const [cloudPrompt, setCloudPrompt] = useState<CloudPromptKind | null>(null);
-  // شاشة الترحيب في أول تشغيل (تهيئة) — تُعرض مرّة واحدة ثم تُخفى
-  const [showWelcome, setShowWelcome] = useState(() => !isOnboarded());
   // طلب تفعيل الودجت على الهاتف — أول مرة فقط
   const [showWidgetPrompt, setShowWidgetPrompt] = useState(false);
 
@@ -549,20 +545,6 @@ const App = () => {
       <AudioContextProvider>
       {isWidgetWindow ? (
         <WidgetPage />
-      ) : showWelcome ? (
-        <Suspense fallback={null}>
-          <WelcomeOverlay
-            onDone={() => {
-              setShowWelcome(false);
-              if (!hasSeenAppGuide()) {
-                // عرض الشرح العام أولاً، ثم يُطلب تفعيل الودجت عند إغلاقه
-                window.setTimeout(() => window.dispatchEvent(new Event("mushaf:open_app_guide")), 700);
-              } else if (isPhoneOrTablet() && !hasSeenWidgetPrompt()) {
-                window.setTimeout(() => setShowWidgetPrompt(true), 700);
-              }
-            }}
-          />
-        </Suspense>
       ) : (
       <>
       <QueryClientProvider client={queryClient}>
