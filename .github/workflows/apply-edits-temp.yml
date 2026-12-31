@@ -1,7 +1,5 @@
 name: Apply temp source edits (one-off)
 
-# One-off workflow: hide companions + onboarding and bump version to 1.2.1.
-# Safe to delete after use.
 on:
   workflow_dispatch:
 
@@ -21,7 +19,6 @@ jobs:
           import re
           from pathlib import Path
 
-          # 1) CompanionHost.tsx: disable companions entirely (keep all code)
           p = Path("src/components/companions/CompanionHost.tsx")
           s = p.read_text(encoding="utf-8")
           needle = "export default function CompanionHost() {"
@@ -31,7 +28,6 @@ jobs:
           s = s.replace(needle, guard, 1)
           p.write_text(s, encoding="utf-8")
 
-          # 2) OnboardingFlow.tsx: hasCompletedOnboarding always true
           p = Path("src/components/OnboardingFlow.tsx")
           s = p.read_text(encoding="utf-8")
           pattern = re.compile(r"export function hasCompletedOnboarding\(\): boolean \{.*?\n\}", re.S)
@@ -40,28 +36,24 @@ jobs:
           assert s2 != s, "OnboardingFlow patch failed"
           p.write_text(s2, encoding="utf-8")
 
-          # 3) package.json version 1.2 -> 1.2.1
           p = Path("package.json")
           s = p.read_text(encoding="utf-8")
           assert '"version": "1.2"' in s, "package.json version not found"
           s = s.replace('"version": "1.2"', '"version": "1.2.1"', 1)
           p.write_text(s, encoding="utf-8")
 
-          # 4) tauri.conf.json version 1.2.0 -> 1.2.1
           p = Path("src-tauri/tauri.conf.json")
           s = p.read_text(encoding="utf-8")
           assert '"version": "1.2.0"' in s, "tauri version not found"
           s = s.replace('"version": "1.2.0"', '"version": "1.2.1"', 1)
           p.write_text(s, encoding="utf-8")
 
-          # 5) appVersion.ts
           p = Path("src/data/appVersion.ts")
           s = p.read_text(encoding="utf-8")
           assert 'APP_VERSION = "1.2"' in s, "appVersion not found"
           s = s.replace('APP_VERSION = "1.2"', 'APP_VERSION = "1.2.1"', 1)
           p.write_text(s, encoding="utf-8")
 
-          # 6) redmi-a2-temp.yml: target release v1.2 -> v1.2.1
           p = Path(".github/workflows/redmi-a2-temp.yml")
           s = p.read_text(encoding="utf-8")
           s = s.replace('"v1.2"', '"v1.2.1"', 2)
@@ -81,4 +73,4 @@ jobs:
             exit 0
           fi
           git commit -m "chore: hide companions/onboarding + bump to 1.2.1 [skip ci]"
-          git push
+          git push origin HEAD:main
