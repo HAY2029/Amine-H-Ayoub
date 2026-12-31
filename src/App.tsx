@@ -12,7 +12,7 @@ import { TooltipProvider } from "./components/ui/tooltip";
 import { useEffect, useState, useCallback, lazy, Suspense, startTransition, type ReactNode } from "react";
 const SiteLinksOverlay = lazy(() => import("./components/SiteLinksOverlay"));
 import { AudioContextProvider, bumpAudioRouteEpoch } from "./contexts/audioContext";
-const Index = lazy(() => import("./pages/Index.tsx"));
+import Index from "./pages/Index.tsx";
 const NotFound = lazy(() => import("./pages/NotFound.tsx"));
 const QuranReader = lazy(() => import("./pages/QuranReader.tsx"));
 const KidsGames = lazy(() => import("./pages/KidsGames.tsx"));

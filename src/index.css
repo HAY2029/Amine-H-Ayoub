@@ -281,6 +281,7 @@
   body,
   #root {
     min-height: 100%;
+    background-color: #ebe1d1;
     background-color: hsl(var(--background));
   }
 
@@ -1075,6 +1076,10 @@ input[type="range"].h-2::-webkit-slider-thumb {
    ============================================================ */
 .quran-kids-page {
   position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   inset: 0;
   width: 100vw;
   width: 100dvw;
@@ -1089,6 +1094,10 @@ input[type="range"].h-2::-webkit-slider-thumb {
 
 .quran-kids-frame {
   position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   inset: 0;
   width: 100%;
   height: 100%;
@@ -1097,6 +1106,10 @@ input[type="range"].h-2::-webkit-slider-thumb {
 
 .quran-kids-frame-bg {
   position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   inset: 0;
   width: 100%;
   height: 100%;
@@ -1110,6 +1123,10 @@ input[type="range"].h-2::-webkit-slider-thumb {
 /* طبقة بيضاء شفافة ناعمة فوق الخلفية مباشرة */
 .quran-kids-overlay {
   position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   inset: 0;
   background: rgba(255, 255, 255, 0.25);
   backdrop-filter: blur(2px);
@@ -1124,8 +1141,12 @@ input[type="range"].h-2::-webkit-slider-thumb {
   --frame-pad-x: 17.2%;
   --frame-pad-t: 16.5%;
   --frame-pad-b: 22%;
+  top: 16.5%;
+  bottom: 22%;
   top: var(--frame-pad-t);
   bottom: var(--frame-pad-b);
+  left: 17.2%;
+  right: 17.2%;
   left: clamp(14%, var(--frame-pad-x), 33%);
   right: clamp(14%, var(--frame-pad-x), 33%);
   z-index: 10;
@@ -1179,6 +1200,10 @@ input[type="range"].h-2::-webkit-slider-thumb {
 @media (max-width: 768px), (max-aspect-ratio: 1.15/1) {
   .quran-kids-page {
     position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
     inset: 0;
     width: 100vw;
     width: 100dvw;
@@ -1192,6 +1217,10 @@ input[type="range"].h-2::-webkit-slider-thumb {
   }
   .quran-kids-frame {
     position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
     inset: 0;
     width: 100%;
     height: 100%;
@@ -1206,6 +1235,10 @@ input[type="range"].h-2::-webkit-slider-thumb {
   }
   .quran-kids-frame-bg {
     position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
     inset: 0;
     width: 100%;
     height: 100%;

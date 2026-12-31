@@ -3,6 +3,8 @@
  * والاهتزاز الخفيف الاختياري عند دعم الجهاز.
  */
 
+declare const __REDMI_A2_COMPAT__: boolean | undefined;
+
 const LITE_KEY = "mushaf:gameLite:v1";
 const LITE_EVENT = "mushaf:gamelite";
 
@@ -36,6 +38,7 @@ function applyLiteAttribute(on: boolean): void {
 }
 
 export function getLiteMode(): boolean {
+  if (typeof __REDMI_A2_COMPAT__ !== "undefined" && __REDMI_A2_COMPAT__) return true;
   try {
     const raw = localStorage.getItem(LITE_KEY);
     if (raw === "1") return true;

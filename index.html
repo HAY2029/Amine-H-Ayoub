@@ -8,6 +8,170 @@
     <link rel="apple-touch-icon" href="/my-photo.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#D2B48C" />
+    <script>
+      (function () {
+        function showBootError(kind, err) {
+          try {
+            var root = document.getElementById("root");
+            var msg = "";
+            if (err && typeof err === "object") {
+              msg = (err.name ? err.name + ": " : "") + (err.message || String(err));
+              if (err.stack) msg += "\n" + String(err.stack).slice(0, 600);
+            } else {
+              msg = String(err || "Unknown error");
+            }
+            // Only display full overlay if app has not mounted yet, or on fatal JS error
+            var mounted = root && root.children && root.children.length > 0;
+            if (kind === "unhandledrejection" && mounted) {
+              if (window.console && console.error) console.error("[unhandledrejection]", msg);
+              return;
+            }
+            if (mounted && /failed to fetch|networkerror|load failed|abort/i.test(msg)) return;
+            var el = document.getElementById("__boot_error_overlay");
+            if (!el) {
+              el = document.createElement("div");
+              el.id = "__boot_error_overlay";
+              el.setAttribute("dir", "ltr");
+              el.style.cssText =
+                "position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147483647;" +
+                "background:#fff7ed;color:#7c2d12;padding:16px;overflow:auto;" +
+                "font-family:monospace;font-size:12px;line-height:1.5;text-align:left;";
+              (document.body || document.documentElement).appendChild(el);
+            }
+            var box = document.createElement("div");
+            box.style.cssText =
+              "background:#ffffff;border:2px solid #ea580c;border-radius:12px;" +
+              "padding:12px;margin-bottom:10px;white-space:pre-wrap;word-break:break-word;";
+            box.textContent = "[" + kind + "]\n" + msg;
+            el.appendChild(box);
+            if (!document.getElementById("__boot_error_reload")) {
+              var btn = document.createElement("button");
+              btn.id = "__boot_error_reload";
+              btn.type = "button";
+              btn.textContent = "Reload App / إعادة المحاولة";
+              btn.style.cssText =
+                "background:#059669;color:#fff;border:0;border-radius:10px;" +
+                "padding:10px 16px;font-weight:bold;font-size:13px;";
+              btn.onclick = function () { window.location.reload(); };
+              el.appendChild(btn);
+            }
+          } catch (e) { /* ignore */ }
+        }
+        window.__showBootError = showBootError;
+
+        // Safe globalThis polyfill for WebView < Chrome 71
+        if (typeof globalThis === "undefined") {
+          try {
+            Object.defineProperty(window, "globalThis", {
+              configurable: true,
+              writable: true,
+              value: window
+            });
+          } catch (e) {
+            window.globalThis = window;
+          }
+        }
+        // Safe Object.fromEntries polyfill for WebView < Chrome 73
+        if (typeof Object.fromEntries !== "function") {
+          Object.fromEntries = function (entries) {
+            var out = {};
+            if (!entries) return out;
+            var arr = Array.prototype.slice.call(entries);
+            for (var i = 0; i < arr.length; i++) {
+              var pair = arr[i];
+              if (pair != null && pair.length >= 2) out[pair[0]] = pair[1];
+            }
+            return out;
+          };
+        }
+        // Safe Object.hasOwn polyfill for WebView < Chrome 93
+        if (typeof Object.hasOwn !== "function") {
+          Object.hasOwn = function (obj, prop) {
+            return Object.prototype.hasOwnProperty.call(obj, prop);
+          };
+        }
+        // Safe Promise.allSettled polyfill for WebView < Chrome 76
+        if (typeof Promise !== "undefined" && typeof Promise.allSettled !== "function") {
+          Promise.allSettled = function (promises) {
+            var list = Array.prototype.slice.call(promises || []);
+            return Promise.all(list.map(function (p) {
+              return Promise.resolve(p).then(
+                function (value) { return { status: "fulfilled", value: value }; },
+                function (reason) { return { status: "rejected", reason: reason }; }
+              );
+            }));
+          };
+        }
+        // Safe queueMicrotask polyfill for WebView < Chrome 71
+        if (typeof window.queueMicrotask !== "function") {
+          window.queueMicrotask = function (cb) {
+            if (typeof Promise !== "undefined") {
+              Promise.resolve().then(cb).catch(function (e) {
+                setTimeout(function () { throw e; }, 0);
+              });
+            } else {
+              setTimeout(cb, 0);
+            }
+          };
+        }
+        // Safe Array.prototype.flat / flatMap polyfills for WebView < Chrome 69
+        if (typeof Array.prototype.flat !== "function") {
+          Array.prototype.flat = function (depth) {
+            var d = depth === undefined ? 1 : Number(depth);
+            var res = [];
+            (function flatten(arr, lvl) {
+              for (var i = 0; i < arr.length; i++) {
+                if (Array.isArray(arr[i]) && lvl > 0) flatten(arr[i], lvl - 1);
+                else res.push(arr[i]);
+              }
+            })(this, d);
+            return res;
+          };
+        }
+        if (typeof Array.prototype.flatMap !== "function") {
+          Array.prototype.flatMap = function (cb, thisArg) {
+            return this.map(cb, thisArg).flat(1);
+          };
+        }
+        // Safe AbortController polyfill for WebView < Chrome 66
+        if (typeof window.AbortController !== "function") {
+          window.AbortController = function AbortController() {
+            var listeners = [];
+            var signal = {
+              aborted: false,
+              addEventListener: function (type, fn) {
+                if (type === "abort" && typeof fn === "function") listeners.push(fn);
+              },
+              removeEventListener: function (type, fn) {
+                if (type !== "abort") return;
+                listeners = listeners.filter(function (item) { return item !== fn; });
+              },
+              dispatchEvent: function () { return true; }
+            };
+            this.signal = signal;
+            this.abort = function () {
+              if (signal.aborted) return;
+              signal.aborted = true;
+              var copy = listeners.slice();
+              listeners = [];
+              for (var i = 0; i < copy.length; i++) {
+                try { copy[i]({ type: "abort" }); } catch (e) { /* ignore */ }
+              }
+            };
+          };
+        }
+
+        // Early global error handlers (before module scripts execute)
+        window.onerror = function (message, source, lineno, colno, error) {
+          var detail = error || (String(message) + " (" + source + ":" + lineno + ":" + colno + ")");
+          showBootError("window.onerror", detail);
+          return false;
+        };
+        window.onunhandledrejection = function (event) {
+          showBootError("unhandledrejection", event && event.reason ? event.reason : event);
+        };
+      })();
+    </script>
     <meta name="description" content="تطبيق تعليمي لحفظ القرآن الكريم بالتكرار">
     <meta name="google-site-verification" content="grroxjCHbNJugXyRMu0iDMvrqGiE0CT3yxanJPlZTg8" />
     <meta name="author" content="حاج أيوب أمين" />

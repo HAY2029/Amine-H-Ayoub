@@ -79,9 +79,14 @@ interface CardState {
  * مضيف الشخصيات الثلاث: بطاقة مساعدة هادئة قابلة للإغلاق أو أيقونة صغيرة في الزاوية.
  * لا يظهر أبداً فوق المصحف أثناء التلاوة (يبقى أيقونة صغيرة فقط).
  */
+export const COMPANIONS_ENABLED = false;
+
 export default function CompanionHost() {
-  const COMPANIONS_ENABLED = false;
   if (!COMPANIONS_ENABLED) return null;
+  return <CompanionHostInner />;
+}
+
+function CompanionHostInner() {
   const [online, setOnline] = useState<boolean>(() => (typeof navigator !== "undefined" ? navigator.onLine !== false : true));
   const [card, setCard] = useState<CardState | null>(null);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>(() => getSyncStatus());
