@@ -1,0 +1,69 @@
+name: Create v1.2.1 redmi workflow (one-off)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  create:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate patched workflow
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          src = Path(".github/workflows/redmi-a2-temp.yml")
+          s = src.read_text(encoding="utf-8")
+          reps = [
+            ("(v1.2)", "(v1.2.1)"),
+            ('"v1.2"', '"v1.2.1"'),
+            ("LearnQuranKids-1.2-RedmiA2.apk", "LearnQuranKids-1.2.1-RedmiA2.apk"),
+            ("v1.2 only", "v1.2.1 only"),
+            ("v1.2-RedmiA2", "v1.2.1-RedmiA2"),
+            ("release v1.2", "release v1.2.1"),
+            ("Redmi A2 (v1.2", "Redmi A2 (v1.2.1"),
+          ]
+          total = 0
+          for a, b in reps:
+            n = s.count(a)
+            s = s.replace(a, b)
+            print(f"{a!r} -> {b!r}: {n}")
+            total += n
+          print("TOTAL:", total)
+          Path(".github/workflows/redmi-a2-v121.yml").write_text(s, encoding="utf-8")
+          print("WRITTEN")
+          PY
+
+      - name: Push new file via API
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import base64, json, os, urllib.request, urllib.error
+          token = os.environ["GITHUB_TOKEN"]
+          owner, repo = "HAY2029", "Amine-H-Ayoub"
+          path = ".github/workflows/redmi-a2-v121.yml"
+          base = f"https://api.github.com/repos/{owner}/{repo}/contents"
+          headers = {"Authorization": f"token {token}", "Accept": "application/vnd.github+json"}
+          with open(path, "rb") as f:
+              raw = f.read()
+          new_content = base64.b64encode(raw).decode()
+          # Create new file: no sha needed
+          payload = json.dumps({"message": "ci: add v1.2.1 redmi workflow [skip ci]", "content": new_content, "branch": "main"}).encode()
+          req = urllib.request.Request(f"{base}/{path}", data=payload, headers=headers, method="PUT")
+          try:
+            with urllib.request.urlopen(req) as resp:
+                r = json.load(resp)
+                print("Created", resp.status, "sha:", r["content"]["sha"])
+          except urllib.error.HTTPError as e:
+            print("HTTPError", e.code, e.reason)
+            try:
+                print(e.read().decode())
+            except Exception:
+                pass
+            raise
+          PY
