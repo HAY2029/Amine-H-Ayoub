@@ -1,10 +1,10 @@
 [package]
 name = "hajj_ayoub_amine"
-version = "1.1.128"
-description = "تطبيق تعليم القرآن الكريم برواية ورش - القارئ حاج أيوب أمين"
+version = "1.2.0"
+description = "تطبيق تعلم القرآن الكريم برواية ورش - القارئ حاج أيوب أمين"
 authors = ["Hajj Ayoub Amine <contact@hay2023.org>"]
 license = "MIT"
-repository = "https://github.com/HAY2023/Amine-H-Ayoub"
+repository = "https://github.com/HAY2029/Amine-H-Ayoub"
 edition = "2021"
 rust-version = "1.77.2"
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
