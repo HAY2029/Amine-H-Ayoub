@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Volume2, VolumeX, X, Sparkles, Star, PartyPopper } from "lucide-react";
+import { Volume2, VolumeX, X, Sparkles, Star, PartyPopper, Feather } from "lucide-react";
 import {
   GAME_SOUNDS,
   getSoundPrefs,
@@ -7,20 +7,30 @@ import {
   subscribeSoundPrefs,
   playVictoryFanfareSfx,
   playWhooshSfx,
+  playCompanionGreetingSfx,
   type GameSoundPrefs,
 } from "../utils/gameSfx";
 import { isGameVoiceMuted, setGameVoiceMuted, playGameVoice } from "../utils/gameVoice";
+import { getLiteMode, setLiteMode } from "../utils/gameFeel";
 
-/** لوحة صوت الألعاب: تشغيل/إيقاف، مستوى الصوت، صوت التشجيع، وتجربة كل المؤثرات. */
+const COMPANION_NAMES: Array<{ id: "siraj" | "wiam" | "hakim"; label: string }> = [
+  { id: "siraj", label: "سِراج" },
+  { id: "wiam", label: "وِئام" },
+  { id: "hakim", label: "حَكيم" },
+];
+
+/** لوحة صوت الألعاب: تشغيل/إيقاف، مستوى الصوت، صوت التشجيع، الوضع الخفيف، وتجربة كل المؤثرات. */
 export default function GameSoundPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [prefs, setPrefs] = useState<GameSoundPrefs>(() => getSoundPrefs());
   const [voiceOn, setVoiceOn] = useState(() => !isGameVoiceMuted());
+  const [lite, setLite] = useState<boolean>(() => getLiteMode());
   const [lastPlayed, setLastPlayed] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
     setPrefs(getSoundPrefs());
     setVoiceOn(!isGameVoiceMuted());
+    setLite(getLiteMode());
     return subscribeSoundPrefs(setPrefs);
   }, [open]);
 
@@ -31,6 +41,11 @@ export default function GameSoundPanel({ open, onClose }: { open: boolean; onClo
     const next = !voiceOn;
     setGameVoiceMuted(!next);
     setVoiceOn(next);
+  };
+  const toggleLite = () => {
+    const next = !lite;
+    setLiteMode(next);
+    setLite(next);
   };
   const trySound = (id: string, play: () => void) => {
     setLastPlayed(id);
@@ -115,6 +130,41 @@ export default function GameSoundPanel({ open, onClose }: { open: boolean; onClo
               aria-label="مستوى صوت الألعاب"
               className="w-full h-2 rounded-full accent-indigo-600 cursor-pointer"
             />
+          </div>
+
+          <div className="rounded-2xl border border-border bg-secondary/30 p-3 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-right">
+                <p className="text-xs font-black text-foreground flex items-center gap-1">
+                  <Feather className="w-3.5 h-3.5 text-emerald-600" /> الوضع الخفيف (للأجهزة القديمة)
+                </p>
+                <p className="text-[10px] font-bold text-muted-foreground">يوقف الجسيمات الزائدة ويقلل الحركات الثقيلة</p>
+              </div>
+              <button
+                onClick={toggleLite}
+                className={`rounded-full px-3 py-1 text-[10px] font-black transition-all active:scale-95 ${lite ? "bg-emerald-500 text-white" : "bg-secondary text-muted-foreground"}`}
+              >
+                {lite ? "مفعّل" : "متوقف"}
+              </button>
+            </div>
+            <p className="text-[10px] font-bold text-muted-foreground leading-relaxed">
+              المؤثرات تُولَّد فوراً على الجهاز (Web Audio) وتعمل بدون إنترنت، وتُكتم تلقائياً أثناء تلاوة القرآن.
+            </p>
+          </div>
+
+          <div>
+            <p className="font-black text-xs text-foreground mb-2">نغمات الشخصيات الثلاث</p>
+            <div className="grid grid-cols-3 gap-2">
+              {COMPANION_NAMES.map((c) => (
+                <button
+                  key={c.id}
+                  onClick={() => trySound(`voice-${c.id}`, () => playCompanionGreetingSfx(c.id))}
+                  className={`rounded-xl border px-2 py-2 text-xs font-black transition-all active:scale-95 ${lastPlayed === `voice-${c.id}` ? "border-indigo-400 bg-indigo-500/10" : "border-border bg-card hover:border-indigo-400/50 hover:bg-secondary/50"}`}
+                >
+                  {c.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div>
