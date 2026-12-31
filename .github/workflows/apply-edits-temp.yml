@@ -18,46 +18,77 @@ jobs:
           import re
           from pathlib import Path
 
+          # 1) CompanionHost.tsx: disable companions entirely (idempotent)
           p = Path("src/components/companions/CompanionHost.tsx")
           s = p.read_text(encoding="utf-8")
           needle = "export default function CompanionHost() {"
           guard = "export default function CompanionHost() {\n  const COMPANIONS_ENABLED = false;\n  if (!COMPANIONS_ENABLED) return null;"
-          assert needle in s, "CompanionHost needle not found"
-          assert "COMPANIONS_ENABLED" not in s, "CompanionHost already patched"
-          s = s.replace(needle, guard, 1)
-          p.write_text(s, encoding="utf-8")
+          if "COMPANIONS_ENABLED" not in s:
+              assert needle in s, "CompanionHost needle not found"
+              s = s.replace(needle, guard, 1)
+              p.write_text(s, encoding="utf-8")
+              print("CompanionHost: patched")
+          else:
+              print("CompanionHost: already patched")
 
+          # 2) OnboardingFlow.tsx: hasCompletedOnboarding always true (idempotent)
           p = Path("src/components/OnboardingFlow.tsx")
           s = p.read_text(encoding="utf-8")
           pattern = re.compile(r"export function hasCompletedOnboarding\(\): boolean \{.*?\n\}", re.S)
           new_fn = "export function hasCompletedOnboarding(): boolean {\n  // Temporarily treated as completed (onboarding hidden).\n  return true;\n}"
-          s2 = pattern.sub(new_fn, s, count=1)
-          assert s2 != s, "OnboardingFlow patch failed"
-          p.write_text(s2, encoding="utf-8")
+          if "Temporarily treated as completed" not in s:
+              s2 = pattern.sub(new_fn, s, count=1)
+              assert s2 != s, "OnboardingFlow patch failed"
+              p.write_text(s2, encoding="utf-8")
+              print("OnboardingFlow: patched")
+          else:
+              print("OnboardingFlow: already patched")
 
+          # 3) package.json version bump (idempotent)
           p = Path("package.json")
           s = p.read_text(encoding="utf-8")
-          assert '"version": "1.2"' in s
-          s = s.replace('"version": "1.2"', '"version": "1.2.1"', 1)
-          p.write_text(s, encoding="utf-8")
+          if '"version": "1.2"' in s:
+              s = s.replace('"version": "1.2"', '"version": "1.2.1"', 1)
+              p.write_text(s, encoding="utf-8")
+              print("package.json: patched")
+          else:
+              print("package.json: already patched or other version")
 
+          # 4) tauri.conf.json version bump (idempotent)
           p = Path("src-tauri/tauri.conf.json")
           s = p.read_text(encoding="utf-8")
-          assert '"version": "1.2.0"' in s
-          s = s.replace('"version": "1.2.0"', '"version": "1.2.1"', 1)
-          p.write_text(s, encoding="utf-8")
+          if '"version": "1.2.0"' in s:
+              s = s.replace('"version": "1.2.0"', '"version": "1.2.1"', 1)
+              p.write_text(s, encoding="utf-8")
+              print("tauri.conf.json: patched")
+          else:
+              print("tauri.conf.json: already patched or other version")
 
+          # 5) appVersion.ts (idempotent)
           p = Path("src/data/appVersion.ts")
           s = p.read_text(encoding="utf-8")
-          assert 'APP_VERSION = "1.2"' in s
-          s = s.replace('APP_VERSION = "1.2"', 'APP_VERSION = "1.2.1"', 1)
-          p.write_text(s, encoding="utf-8")
+          if 'APP_VERSION = "1.2"' in s:
+              s = s.replace('APP_VERSION = "1.2"', 'APP_VERSION = "1.2.1"', 1)
+              p.write_text(s, encoding="utf-8")
+              print("appVersion.ts: patched")
+          else:
+              print("appVersion.ts: already patched or other version")
 
+          # 6) redmi-a2-temp.yml (idempotent)
           p = Path(".github/workflows/redmi-a2-temp.yml")
           s = p.read_text(encoding="utf-8")
-          s = s.replace('"v1.2"', '"v1.2.1"', 2)
-          s = s.replace("Temporary Redmi A2 APK (v1.2)", "Temporary Redmi A2 APK (v1.2.1)")
-          p.write_text(s, encoding="utf-8")
+          changed = False
+          if '"v1.2"' in s:
+              s = s.replace('"v1.2"', '"v1.2.1"', 2)
+              changed = True
+          if "Temporary Redmi A2 APK (v1.2)" in s:
+              s = s.replace("Temporary Redmi A2 APK (v1.2)", "Temporary Redmi A2 APK (v1.2.1)")
+              changed = True
+          if changed:
+              p.write_text(s, encoding="utf-8")
+              print("redmi-a2-temp.yml: patched")
+          else:
+              print("redmi-a2-temp.yml: already patched")
 
           print("All edits applied")
           PY
@@ -89,6 +120,10 @@ jobs:
               sha = data["sha"]
               with open(path, "rb") as f:
                   new_content = base64.b64encode(f.read()).decode()
+              # skip if content identical
+              if data.get("content", "").replace("\n", "") == new_content:
+                  print(f"{path}: no changes")
+                  continue
               put_url = f"{base}/{path}"
               payload = json.dumps({
                   "message": "chore: hide companions/onboarding + bump to 1.2.1 [skip ci]",
