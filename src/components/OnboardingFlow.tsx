@@ -1,5 +1,6 @@
 import { useCallback, useState, type ComponentType } from "react";
 import { BookOpen, Download, Ear, Sparkles, Star } from "lucide-react";
+import { APP_VERSION_LABEL } from "../data/appVersion";
 
 export type OnboardingChoice = "accepted" | "skipped";
 
@@ -183,6 +184,8 @@ export default function OnboardingFlow({ onFinish }: OnboardingFlowProps) {
             لاحقاً
           </button>
         </div>
+
+        <p className="mt-3 text-center text-[10px] font-bold text-muted-foreground">{APP_VERSION_LABEL}</p>
       </div>
     </div>
   );
