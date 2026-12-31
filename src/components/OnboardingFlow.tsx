@@ -14,14 +14,8 @@ export const ONBOARDING_STORAGE_KEY = "learnqurankids:onboarding:v1";
 
 /** يعيد true إذا أنهى المستخدم شاشة الترحيب سابقاً (قبول أو تخطي). */
 export function hasCompletedOnboarding(): boolean {
-  try {
-    const raw = localStorage.getItem(ONBOARDING_STORAGE_KEY);
-    if (!raw) return false;
-    const parsed = JSON.parse(raw) as Partial<OnboardingRecord> | null;
-    return parsed?.choice === "accepted" || parsed?.choice === "skipped";
-  } catch {
-    return false;
-  }
+  // Temporarily treated as completed (onboarding hidden).
+  return true;
 }
 
 /** يحفظ القرار حتى لا تتكرر شاشة الترحيب داخل التطبيق. */
