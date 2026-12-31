@@ -80,6 +80,8 @@ interface CardState {
  * لا يظهر أبداً فوق المصحف أثناء التلاوة (يبقى أيقونة صغيرة فقط).
  */
 export default function CompanionHost() {
+  const COMPANIONS_ENABLED = false;
+  if (!COMPANIONS_ENABLED) return null;
   const [online, setOnline] = useState<boolean>(() => (typeof navigator !== "undefined" ? navigator.onLine !== false : true));
   const [card, setCard] = useState<CardState | null>(null);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>(() => getSyncStatus());
