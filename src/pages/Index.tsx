@@ -435,7 +435,7 @@ const Index = () => {
     } catch { /* ignore */ }
   }, []);
 
-  const handleSelect = (surah: SurahItem, forceRestart = false) => {
+  const handleSelect = useCallback((surah: SurahItem, forceRestart = false) => {
     // احفظ موضع السورة التي كانت تعمل قبل تبديل السورة — هذا ما كان يفقده التطبيق
     if (currentTrack) {
       persistPosition(currentTrack.surahNumber, globalAudioRef?.current ?? null);
@@ -459,7 +459,7 @@ const Index = () => {
       initialTime,
       source: "audio-list"
     });
-    localStorage.setItem(LAST_SURAH_KEY, String(surah.number));
+    try { localStorage.setItem(LAST_SURAH_KEY, String(surah.number)); } catch { /* ignore */ }
     recordAyah(surah.number, 1);
 
     // قلب الرحلة: بدء الاستماع إلى سورة (يُبنى عليه مسار التحويل والاحتفاظ)
@@ -468,7 +468,7 @@ const Index = () => {
       surah_name: surah.name,
       surah_source: surah.revelationType === "custom" ? "custom" : "recitation",
     });
-  };
+  }, [currentTrack, persistPosition, globalAudioRef, setCurrentTrack, recordAyah]);
 
   useEffect(() => {
     if (currentTrack === null) {

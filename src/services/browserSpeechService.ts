@@ -33,18 +33,26 @@ export const isSpeechSupported = (): boolean =>
 function loadVoices(): SpeechSynthesisVoice[] {
   if (cachedVoices) return cachedVoices;
   if (!isSpeechSupported()) return [];
-  const list = window.speechSynthesis.getVoices();
-  if (list.length > 0) cachedVoices = list;
-  return list ?? [];
+  try {
+    const list = window.speechSynthesis.getVoices();
+    if (list && list.length > 0) cachedVoices = list;
+    return list ?? [];
+  } catch {
+    return [];
+  }
 }
 
 // بعض المتصفحات تُحمّل الأصوات بشكل كسول بعد أول استدعاء.
 if (typeof window !== "undefined" && isSpeechSupported()) {
-  window.speechSynthesis.onvoiceschanged = () => {
-    cachedVoices = null;
+  try {
+    window.speechSynthesis.onvoiceschanged = () => {
+      cachedVoices = null;
+      loadVoices();
+    };
     loadVoices();
-  };
-  loadVoices();
+  } catch {
+    /* ignore */
+  }
 }
 
 /** يختار أنسب صوت عربي له جنس ونبرة محدَّدة. */
@@ -93,7 +101,7 @@ let currentUtterance: SpeechSynthesisUtterance | null = null;
  * ينطق جملة عربية بنبرة الشخصية.
  * يعيد true إن بدأ النطق، false إن كان المتصفح لا يدعمه (بلا أي رمي استثناء).
  */
-export function speakWithBrowserVoice(text: string, opts: { pitch: number; rate: number }): boolean {
+export function speakWithBrowserVoice(text: string, opts: { pitch: number; rate: number; volume?: number }): boolean {
   if (!isSpeechSupported() || !text) return false;
   try {
     // إيقاف أي نطق سابق حتى لا تتراكم الجُمل
@@ -103,7 +111,7 @@ export function speakWithBrowserVoice(text: string, opts: { pitch: number; rate:
     u.lang = "ar-SA";
     u.pitch = opts.pitch;
     u.rate = opts.rate;
-    u.volume = 1;
+    u.volume = typeof opts.volume === "number" ? Math.max(0, Math.min(1, opts.volume)) : 1;
 
     const voice = pickVoice(opts.pitch >= 1.35 ? "boy" : "girl");
     if (voice) u.voice = voice;

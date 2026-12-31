@@ -36,7 +36,7 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: armv7-linux-androideabi
+          targets: armv7-linux-androideabi, aarch64-linux-android
 
       - uses: swatinem/rust-cache@v2
         with:
@@ -79,7 +79,7 @@ jobs:
 
       - name: Build frontend
         env:
-          VITE_REDMI_A2_COMPAT: "1"
+          VITE_ANDROID_COMPAT: "1"
         run: npm run build
 
       - name: Initialize Android project
@@ -94,10 +94,10 @@ jobs:
       - name: Inject Android home-screen widget
         run: node scripts/inject-android-widget.mjs || true
 
-      - name: Build armv7 APK
+      - name: Build unified APK (arm64-v8a + armeabi-v7a)
         env:
-          VITE_REDMI_A2_COMPAT: "1"
-        run: npx tauri android build --apk --target armv7
+          VITE_ANDROID_COMPAT: "1"
+        run: npx tauri android build --apk --target aarch64 armv7
 
       - name: Sign APK as LearnQuranKids-1.2.2-RedmiA2.apk
         run: |
@@ -109,7 +109,10 @@ jobs:
             -keyalg RSA -keysize 2048 -validity 10000 \
             -storepass "quran2026" -keypass "quran2026" \
             -dname "CN=QuranKids, OU=App, O=QuranKids, L=Algiers, ST=Algiers, C=DZ"
-          RAW_APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*release*.apk" -type f 2>/dev/null | head -1)
+          RAW_APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*universal*release*.apk" -type f 2>/dev/null | head -1)
+          if [ -z "$RAW_APK" ]; then
+            RAW_APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*release*.apk" -type f 2>/dev/null | head -1)
+          fi
           if [ -z "$RAW_APK" ]; then
             RAW_APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*.apk" -type f 2>/dev/null | head -1)
           fi

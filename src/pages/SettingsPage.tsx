@@ -30,6 +30,9 @@ import AppNav from "../components/AppNav";
 import { isBackgroundAudioEnabled, setBackgroundAudioEnabled } from "../utils/backgroundAudio";
 import { hasAnalyticsConsent, setAnalyticsConsent } from "../utils/posthog";
 import { applyTheme, getTheme, THEME_KEY } from "../utils/theme";
+import { getLiteMode, getPerformanceMode, setPerformanceMode, subscribeLiteMode, type PerformanceMode } from "../utils/gameFeel";
+import { getSoundPrefs, saveSoundPrefs, subscribeSoundPrefs } from "../utils/gameAudio";
+import { stopGameVoice } from "../utils/gameVoice";
 import { summarizeCurrentBackup, undoRestore, downloadKidsBackup, type KidsBackupSummary } from "../data/kidsBackup";
 import {
   cloudAvailable,
@@ -96,6 +99,9 @@ export default function SettingsPage() {
   const isMobileDevice = isPhoneOrTablet();
   const [widgetPromptOpen, setWidgetPromptOpen] = useState(false);
   const [theme, setTheme] = useState<"dark" | "light">(getTheme);
+  const [perfMode, setPerfMode] = useState<PerformanceMode>(() => getPerformanceMode());
+  const [liteActive, setLiteActive] = useState<boolean>(() => getLiteMode());
+  const [gameSoundMuted, setGameSoundMuted] = useState<boolean>(() => getSoundPrefs().muted);
   const [showIntroPreview, setShowIntroPreview] = useState(false);
   const [appMode, setMode] = useState<AppMode>(getAppMode);
 
@@ -105,7 +111,16 @@ export default function SettingsPage() {
       setTheme(custom.detail || getTheme());
     };
     window.addEventListener("mushaf:theme", handleThemeChange);
-    return () => window.removeEventListener("mushaf:theme", handleThemeChange);
+    const unsubLite = subscribeLiteMode((on) => {
+      setLiteActive(on);
+      setPerfMode(getPerformanceMode());
+    });
+    const unsubSound = subscribeSoundPrefs((p) => setGameSoundMuted(p.muted));
+    return () => {
+      window.removeEventListener("mushaf:theme", handleThemeChange);
+      unsubLite();
+      unsubSound();
+    };
   }, []);
 
   // ── النسخ الاحتياطي لتقدّم الأطفال ──
@@ -701,6 +716,37 @@ export default function SettingsPage() {
               <DayNightSwitch size={20} id="settings-single-day-night-switch" />
             </div>
           </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 p-3 sm:p-3.5">
+            <div className="min-w-0">
+              <span className="block font-bold text-foreground">وضع الأداء</span>
+              <span className="block text-[11px] text-muted-foreground">
+                الحالي: {liteActive ? "سريع وخفيف (توفير البطارية والمعالج)" : "كامل بالمؤثرات البصرية"}
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {([
+                { id: "auto", label: "تلقائي" },
+                { id: "lite", label: "سريع وخفيف" },
+                { id: "full", label: "كامل" },
+              ] as const).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => {
+                    setPerformanceMode(opt.id);
+                    setPerfMode(opt.id);
+                    setLiteActive(getLiteMode());
+                    toast({ title: `تم ضبط وضع الأداء: ${opt.label}` });
+                  }}
+                  className={`px-3 py-1.5 rounded-full text-[11px] font-extrabold transition-all active:scale-95 ${
+                    perfMode === opt.id ? "bg-accent text-accent-foreground shadow-soft" : "bg-secondary text-muted-foreground"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
         </Section>
 
         {/* ===== مظهر تظليل الآيات (المعلّم والطفل) ===== */}
@@ -1103,6 +1149,32 @@ export default function SettingsPage() {
               }`}
             >
               {bgAudio ? "مفعّل" : "معطّل"}
+            </button>
+          </div>
+          <div className="flex items-center justify-between p-3">
+            <div className="flex items-center gap-3">
+              <span className="w-10 h-10 rounded-xl bg-secondary text-accent flex items-center justify-center">
+                <Sparkles className="w-5 h-5" />
+              </span>
+              <div>
+                <span className="block font-bold">أصوات الألعاب</span>
+                <span className="block text-[11px] text-muted-foreground">كتم أو تشغيل كل المؤثرات وأصوات التشجيع في الألعاب</span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                const nextMuted = !gameSoundMuted;
+                if (nextMuted) stopGameVoice();
+                saveSoundPrefs({ muted: nextMuted });
+                setGameSoundMuted(nextMuted);
+                toast({ title: nextMuted ? "تم كتم أصوات الألعاب" : "تم تشغيل أصوات الألعاب" });
+              }}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold transition-all active:scale-95 ${
+                !gameSoundMuted ? "bg-accent text-accent-foreground shadow-soft" : "bg-secondary text-muted-foreground"
+              }`}
+            >
+              {!gameSoundMuted ? "مفعّلة" : "مكتومة"}
             </button>
           </div>
         </Section>

@@ -4,6 +4,7 @@ import type { GameDef } from "../data/gameCatalog";
 import { addCoins } from "../data/kidsProfile";
 import { ensureCorpus, type SurahText } from "../data/quranText";
 import { getFallbackAudioUrl, getSurahAudioUrl, hasCloudAudio } from "../data/audioUrls";
+import { playGameSfx } from "../utils/gameAudio";
 import { GameCelebrationBurst } from "../components/GameAnimations";
 
 interface Question {
@@ -147,11 +148,16 @@ export default function QuranValuesGame({ def, minSurah }: { def: GameDef; minSu
     setSelected(choice);
     if (choice === question.answer) {
       setScore((value) => value + 1);
-      setStreak((s) => s + 1);
+      setStreak((s) => {
+        const nextStreak = s + 1;
+        playGameSfx("correct", { combo: nextStreak });
+        return nextStreak;
+      });
       setBurstKey((k) => k + 1);
       addCoins(2);
     } else {
       setStreak(0);
+      playGameSfx("gentleWrong");
     }
   };
 

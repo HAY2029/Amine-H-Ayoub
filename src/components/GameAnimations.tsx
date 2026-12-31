@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import { Sparkles, Star, Trophy, CheckCircle2, Flame } from "lucide-react";
 import { getLiteMode, lightVibrate, prefersReducedMotion, subscribeLiteMode } from "../utils/gameFeel";
 import "./game-feel.css";
@@ -37,7 +37,7 @@ function useLiteMode(): boolean {
 }
 
 /** احتفال حركي خفيف عند الإجابة الصحيحة (transform/opacity فقط، ويتقلّص في الوضع الخفيف). */
-export function GameCelebrationBurst({
+export const GameCelebrationBurst = memo(function GameCelebrationBurst({
   triggerKey,
   streak = 0,
   message = "إجابة صحيحة!",
@@ -102,19 +102,21 @@ export function GameCelebrationBurst({
       </div>
     </div>
   );
-}
+});
+
+const VICTORY_DROPS = Array.from({ length: 16 }, (_, i) => ({
+  left: `${(i * 6.1 + 3) % 96}%`,
+  delay: `${(i % 6) * 0.14}s`,
+  dur: `${1.5 + (i % 4) * 0.3}s`,
+  dx: `${(i % 2 === 0 ? 1 : -1) * (12 + (i % 3) * 10)}px`,
+  color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+}));
 
 /** مطر احتفال خفيف لشاشة الفوز (يتوقف تماماً في الوضع الخفيف). */
-export function VictoryConfettiRain() {
+export const VictoryConfettiRain = memo(function VictoryConfettiRain() {
   const lite = useLiteMode();
   if (lite || prefersReducedMotion()) return null;
-  const drops = Array.from({ length: 16 }, (_, i) => ({
-    left: `${(i * 6.1 + 3) % 96}%`,
-    delay: `${(i % 6) * 0.14}s`,
-    dur: `${1.5 + (i % 4) * 0.3}s`,
-    dx: `${(i % 2 === 0 ? 1 : -1) * (12 + (i % 3) * 10)}px`,
-    color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
-  }));
+  const drops = VICTORY_DROPS;
   return (
     <div aria-hidden="true" className="pointer-events-none relative w-full h-16 overflow-hidden -mb-12">
       {drops.map((d, idx) => (
@@ -136,7 +138,7 @@ export function VictoryConfettiRain() {
       ))}
     </div>
   );
-}
+});
 
 export function VictoryTrophyBadge() {
   return (

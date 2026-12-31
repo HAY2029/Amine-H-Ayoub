@@ -49,6 +49,7 @@ export default defineConfig(({ mode }) => {
   } else if (process.env.DATABASE_URL) {
     process.env.DATABASE_URL = pickDbUrl(process.env.DATABASE_URL);
   }
+  const isAndroidCompat = process.env.VITE_REDMI_A2_COMPAT === "1" || process.env.VITE_ANDROID_COMPAT === "1";
   return ({
   define: {
     __REDMI_A2_COMPAT__: JSON.stringify(process.env.VITE_REDMI_A2_COMPAT === "1"),
@@ -67,8 +68,8 @@ export default defineConfig(({ mode }) => {
     },
   },
   build: {
-    target: process.env.VITE_REDMI_A2_COMPAT === "1" ? ["chrome61", "es2017"] : undefined,
-    cssTarget: process.env.VITE_REDMI_A2_COMPAT === "1" ? "chrome61" : undefined,
+    target: isAndroidCompat ? ["chrome61", "es2017"] : undefined,
+    cssTarget: isAndroidCompat ? "chrome61" : undefined,
     // publicDir الافتراضي هو "public" — تُنسخ كل محتوياته إلى dist.
     // ملاحظة: مجلد النسخ الأصلية public/avatars/_originals مستثنى عبر .gitignore ولا يجب رفعه؛
     // ومن أراد تقليل حجم dist أكثر يحذفه قبل البناء (يُحتسب ~50MB).

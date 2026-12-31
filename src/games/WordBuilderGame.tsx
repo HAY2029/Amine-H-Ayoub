@@ -3,6 +3,7 @@ import { Lightbulb, CheckCircle2, Star, ArrowLeft, Trophy, RefreshCw } from "luc
 import { addCoins, spendCoins, getCoins, formatCoins } from "../data/kidsProfile";
 import { GameDef } from "../data/gameCatalog";
 import { toast } from "../hooks/use-toast";
+import { playGameSfx } from "../utils/gameAudio";
 import { GameCelebrationBurst, VictoryConfettiRain, VictoryTrophyBadge } from "../components/GameAnimations";
 
 interface WordBuilderGameProps {
@@ -75,51 +76,9 @@ const QURAN_WORDS: QuranWord[] = RAW_WORDS.map((item) => {
 });
 
 function playSound(type: "correct" | "wrong" | "win", step = 0) {
-  try {
-    const ctx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
-    if (type === "correct") {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "sine";
-      
-      const baseFreq = 587.33 + (step * 45); // زيادة النغمة مع كل حرف
-      osc.frequency.setValueAtTime(baseFreq, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.5, ctx.currentTime + 0.12);
-      
-      gain.gain.setValueAtTime(0.2, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.12);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.13);
-    } else if (type === "wrong") {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(220, ctx.currentTime);
-      gain.gain.setValueAtTime(0.25, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.18);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.19);
-    } else if (type === "win") {
-      [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.08);
-        gain.gain.setValueAtTime(0.25, ctx.currentTime + idx * 0.08);
-        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + idx * 0.08 + 0.25);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(ctx.currentTime + idx * 0.08);
-        osc.stop(ctx.currentTime + idx * 0.08 + 0.26);
-      });
-    }
-  } catch {
-    /* AudioContext not available */
-  }
+  if (type === "correct") playGameSfx("correct", { combo: Math.max(1, step + 1) });
+  else if (type === "wrong") playGameSfx("gentleWrong");
+  else if (type === "win") playGameSfx("victory");
 }
 
 function shuffleArray<T>(array: T[]): T[] {

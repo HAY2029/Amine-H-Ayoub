@@ -5,7 +5,10 @@
 
 declare const __REDMI_A2_COMPAT__: boolean | undefined;
 
+export type PerformanceMode = "auto" | "lite" | "full";
+
 const LITE_KEY = "mushaf:gameLite:v1";
+const PERF_KEY = "mushaf:perfMode:v1";
 const LITE_EVENT = "mushaf:gamelite";
 
 export function prefersReducedMotion(): boolean {
@@ -18,41 +21,81 @@ export function prefersReducedMotion(): boolean {
   }
 }
 
-function isLowEndDevice(): boolean {
+/** يكشف تلقائياً الأجهزة الضعيفة أو القديمة دون التأثير على الأجهزة القوية. */
+export function isLowEndDevice(): boolean {
+  if (typeof __REDMI_A2_COMPAT__ !== "undefined" && __REDMI_A2_COMPAT__) return true;
   try {
-    const nav = navigator as Navigator & { deviceMemory?: number };
+    if (typeof navigator === "undefined") return false;
+    const nav = navigator as Navigator & {
+      deviceMemory?: number;
+      connection?: { saveData?: boolean; effectiveType?: string };
+    };
     const mem = nav.deviceMemory;
     const cores = nav.hardwareConcurrency;
-    if (typeof mem === "number" && mem > 0 && mem <= 2) return true;
-    if (typeof cores === "number" && cores > 0 && cores <= 2) return true;
+    if (typeof mem === "number" && mem > 0 && mem <= 3) return true;
+    if (typeof cores === "number" && cores > 0 && cores <= 4) return true;
+    if (nav.connection?.saveData) return true;
+    const net = nav.connection?.effectiveType;
+    if (net === "slow-2g" || net === "2g") return true;
+    if (typeof window !== "undefined" && typeof (window as unknown as { ResizeObserver?: unknown }).ResizeObserver !== "function") {
+      return true;
+    }
   } catch { /* ignore */ }
   return false;
 }
 
-function applyLiteAttribute(on: boolean): void {
+export function getPerformanceMode(): PerformanceMode {
+  try {
+    const saved = localStorage.getItem(PERF_KEY);
+    if (saved === "auto" || saved === "lite" || saved === "full") return saved;
+    // توافق مع المفتاح السابق gameLite:v1
+    const legacy = localStorage.getItem(LITE_KEY);
+    if (legacy === "1") return "lite";
+    if (legacy === "0") return "full";
+  } catch { /* ignore */ }
+  return "auto";
+}
+
+function resolveLiteForMode(mode: PerformanceMode): boolean {
+  if (mode === "lite") return true;
+  if (mode === "full") return false;
+  return isLowEndDevice() || prefersReducedMotion();
+}
+
+function applyLiteAttribute(on: boolean, mode: PerformanceMode = getPerformanceMode()): void {
   try {
     if (typeof document !== "undefined") {
       document.documentElement.dataset.gameLite = on ? "true" : "false";
+      document.documentElement.dataset.perfMode = mode;
     }
   } catch { /* ignore */ }
 }
 
+function notifyPerfChange(lite: boolean, mode: PerformanceMode): void {
+  applyLiteAttribute(lite, mode);
+  if (typeof window !== "undefined") {
+    try {
+      window.dispatchEvent(new CustomEvent(LITE_EVENT, { detail: { lite, mode } }));
+    } catch { /* ignore */ }
+  }
+}
+
 export function getLiteMode(): boolean {
-  if (typeof __REDMI_A2_COMPAT__ !== "undefined" && __REDMI_A2_COMPAT__) return true;
+  return resolveLiteForMode(getPerformanceMode());
+}
+
+export function setPerformanceMode(mode: PerformanceMode): PerformanceMode {
   try {
-    const raw = localStorage.getItem(LITE_KEY);
-    if (raw === "1") return true;
-    if (raw === "0") return false;
+    localStorage.setItem(PERF_KEY, mode);
+    if (mode === "auto") localStorage.removeItem(LITE_KEY);
+    else localStorage.setItem(LITE_KEY, mode === "lite" ? "1" : "0");
   } catch { /* ignore */ }
-  return isLowEndDevice() || prefersReducedMotion();
+  notifyPerfChange(resolveLiteForMode(mode), mode);
+  return mode;
 }
 
 export function setLiteMode(on: boolean): boolean {
-  try { localStorage.setItem(LITE_KEY, on ? "1" : "0"); } catch { /* ignore */ }
-  applyLiteAttribute(on);
-  if (typeof window !== "undefined") {
-    try { window.dispatchEvent(new CustomEvent(LITE_EVENT, { detail: on })); } catch { /* ignore */ }
-  }
+  setPerformanceMode(on ? "lite" : "full");
   return on;
 }
 
@@ -88,5 +131,5 @@ export function lightVibrate(pattern: number | number[] = 12): void {
   } catch { /* ignore */ }
 }
 
-// اضبط خاصية Lite Mode على المستند عند التحميل.
-applyLiteAttribute(getLiteMode());
+// اضبط خاصية الأداء التكيّفي على المستند عند التحميل.
+applyLiteAttribute(getLiteMode(), getPerformanceMode());

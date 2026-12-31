@@ -2,8 +2,9 @@
  * أصوات التشجيع في الألعاب — ملفات MP3 حقيقية بصوت بشري دافئ.
  * الملفات موجودة في public/audio/praise (نسخة من مجلد «ملجد اصوت»).
  */
-import { speakWithBrowserVoice } from "../services/browserSpeechService";
+import { speakWithBrowserVoice, stopBrowserVoice } from "../services/browserSpeechService";
 import { getSoundPrefs } from "./gameSfx";
+import { isRecitationAudioPlaying } from "./gameAudio";
 
 const BASE = "/audio/praise";
 
@@ -167,19 +168,39 @@ const normalize = (text: string): string =>
 const buffer = new Map<string, HTMLAudioElement>();
 let current: HTMLAudioElement | null = null;
 const MUTED_KEY = "mushaf:gameVoiceMuted:v1";
+const VOICE_EVENT = "mushaf:gamevoice";
 const readMuted = (): boolean => {
   try { return localStorage.getItem(MUTED_KEY) === "1"; } catch { return false; }
 };
 let muted = readMuted();
+let lastVoiceKey = "";
+let lastVoiceAt = 0;
 
-/** يكتم/يُشغّل كل أصوات التشجيع (تُضبط من إعدادات وليّ الأمر) */
+/** يكتم/يُشغّل كل أصوات التشجيع (تُضبط من إعدادات وليّ الأمر أو لوحة صوت الألعاب) */
 export const setGameVoiceMuted = (on: boolean) => {
   muted = on;
   try { localStorage.setItem(MUTED_KEY, on ? "1" : "0"); } catch { /* ignore */ }
   if (on) stopGameVoice();
+  if (typeof window !== "undefined") {
+    try { window.dispatchEvent(new CustomEvent(VOICE_EVENT, { detail: on })); } catch { /* ignore */ }
+  }
 };
 
 export const isGameVoiceMuted = (): boolean => muted;
+
+export const subscribeGameVoiceMuted = (cb: (muted: boolean) => void): (() => void) => {
+  if (typeof window === "undefined") return () => {};
+  const handler = () => {
+    muted = readMuted();
+    cb(muted);
+  };
+  window.addEventListener(VOICE_EVENT, handler);
+  window.addEventListener("storage", handler);
+  return () => {
+    window.removeEventListener(VOICE_EVENT, handler);
+    window.removeEventListener("storage", handler);
+  };
+};
 
 /** يوقف الصوت الحالي فوراً (يُستدعى عند الخروج من اللعبة أو تغيير السؤال) */
 export const stopGameVoice = () => {
@@ -187,6 +208,7 @@ export const stopGameVoice = () => {
     try { current.pause(); current.currentTime = 0; } catch { /* ignore */ }
     current = null;
   }
+  try { stopBrowserVoice(); } catch { /* ignore */ }
 };
 
 //  تعريض دالة الإيقاف على window ليتّمكّن حارس التنقّل العام من إسكات الأصوات
@@ -298,12 +320,22 @@ export const listMissingVoices = (): string[] =>
  * التشغيل التلقائي قبل أول تفاعل من المستخدم، وهذا طبيعي ولا يعطّل اللعبة).
  */
 export const playGameVoice = (text: string): boolean => {
-  if (muted || !getSoundPrefs().enabled || typeof window === "undefined") return false;
+  if (typeof window === "undefined") return false;
+  const prefs = getSoundPrefs();
+  if (muted || prefs.muted || isRecitationAudioPlaying()) return false;
+  const clean = normalize(text);
+  if (!clean) return false;
+  const now = Date.now();
+  if (clean === lastVoiceKey && now - lastVoiceAt < 180) return false;
+  lastVoiceKey = clean;
+  lastVoiceAt = now;
+  const vol = Math.max(0, Math.min(1, prefs.volume));
+  if (vol <= 0) return false;
   const file = resolveFile(text);
   if (!file) {
     // احتياطي صوتي فوري بالنطق المحلي (Web Speech API) بصوت تشجيعي لطيف
     try {
-      return speakWithBrowserVoice(normalize(text), { pitch: 1.25, rate: 0.95 });
+      return speakWithBrowserVoice(clean, { pitch: 1.25, rate: 0.95, volume: vol });
     } catch {
       return false;
     }
@@ -314,11 +346,16 @@ export const playGameVoice = (text: string): boolean => {
     if (!el) {
       el = new Audio(`${BASE}/${file}`);
       el.preload = "auto";
+      el.onerror = () => { /* ignore */ };
       buffer.set(file, el);
     }
-    el.currentTime = 0;
+    try { el.volume = vol; } catch { /* ignore */ }
+    try { el.currentTime = 0; } catch { /* ignore */ }
     current = el;
-    void el.play().catch(() => { /* المتصفح منع التشغيل التلقائي — نتجاهل بهدوء */ });
+    const p = el.play();
+    if (p && typeof p.catch === "function") {
+      p.catch(() => { /* المتصفح منع التشغيل التلقائي — نتجاهل بهدوء */ });
+    }
     return true;
   } catch {
     return false;

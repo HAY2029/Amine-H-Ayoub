@@ -3320,3 +3320,47 @@ html.dark .arena-v2 {
     -webkit-backdrop-filter: blur(4px) !important;
   }
 }
+
+/* الوضع الخفيف التكيّفي (الأجهزة الضعيفة/القديمة أو اختيار المستخدم «سريع وخفيف»):
+   يزيل الفلاتر والظلال والحركات المستمرة الثقيلة على GPU دون المساس بالأجهزة القوية. */
+html[data-game-lite="true"] [class*="backdrop-blur"],
+html[data-game-lite="true"] .glass-nour,
+html[data-game-lite="true"] .quran-kids-overlay,
+html[data-game-lite="true"] .quran-kids-white-area,
+html[data-game-lite="true"] .mobile-bottom-nav,
+html[data-game-lite="true"] .player-bottom-bar,
+html[data-game-lite="true"] .arena-v2-shell {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html[data-game-lite="true"] .arena-aurora,
+html[data-game-lite="true"] .arena-twinkle,
+html[data-game-lite="true"] .arena-badge-glow,
+html[data-game-lite="true"] .arena-title-glow,
+html[data-game-lite="true"] .arena-crown-bob,
+html[data-game-lite="true"] .arena-coin-pop,
+html[data-game-lite="true"] .arena-hype-pulse,
+html[data-game-lite="true"] .streak-halo,
+html[data-game-lite="true"] .streak-ember,
+html[data-game-lite="true"] .streak-flame,
+html[data-game-lite="true"] .streak-glow,
+html[data-game-lite="true"] .streak-today,
+html[data-game-lite="true"] .streak-bar-shine,
+html[data-game-lite="true"] .animate-breathe,
+html[data-game-lite="true"] .animate-float,
+html[data-game-lite="true"] .animate-kids-float,
+html[data-game-lite="true"] .shimmer-gold,
+html[data-game-lite="true"] .player-main-btn,
+html[data-game-lite="true"] .volcano-lava-glow,
+html[data-game-lite="true"] .volcano-ember {
+  animation: none !important;
+}
+html[data-game-lite="true"] .card-nour,
+html[data-game-lite="true"] .card-lux,
+html[data-game-lite="true"] .surface-lux,
+html[data-game-lite="true"] .dash-card {
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08) !important;
+}
+html[data-game-lite="true"] .page-nour::before {
+  opacity: 0.16;
+}

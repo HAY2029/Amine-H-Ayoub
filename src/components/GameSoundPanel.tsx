@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Volume2, VolumeX, X, Sparkles, Star, PartyPopper, Feather } from "lucide-react";
 import {
   GAME_SOUNDS,
@@ -10,8 +10,20 @@ import {
   playCompanionGreetingSfx,
   type GameSoundPrefs,
 } from "../utils/gameSfx";
-import { isGameVoiceMuted, setGameVoiceMuted, playGameVoice } from "../utils/gameVoice";
-import { getLiteMode, setLiteMode } from "../utils/gameFeel";
+import {
+  isGameVoiceMuted,
+  setGameVoiceMuted,
+  subscribeGameVoiceMuted,
+  playGameVoice,
+  stopGameVoice,
+} from "../utils/gameVoice";
+import {
+  getLiteMode,
+  getPerformanceMode,
+  setPerformanceMode,
+  subscribeLiteMode,
+  type PerformanceMode,
+} from "../utils/gameFeel";
 
 const COMPANION_NAMES: Array<{ id: "siraj" | "wiam" | "hakim"; label: string }> = [
   { id: "siraj", label: "سِراج" },
@@ -19,43 +31,66 @@ const COMPANION_NAMES: Array<{ id: "siraj" | "wiam" | "hakim"; label: string }> 
   { id: "hakim", label: "حَكيم" },
 ];
 
-/** لوحة صوت الألعاب: تشغيل/إيقاف، مستوى الصوت، صوت التشجيع، الوضع الخفيف، وتجربة كل المؤثرات. */
+/** لوحة صوت الألعاب: كتم عام، المؤثرات الصوتية، صوت التشجيع، مستوى الصوت، وضع الأداء، وتجربة كل المؤثرات. */
 export default function GameSoundPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [prefs, setPrefs] = useState<GameSoundPrefs>(() => getSoundPrefs());
   const [voiceOn, setVoiceOn] = useState(() => !isGameVoiceMuted());
+  const [perfMode, setPerfMode] = useState<PerformanceMode>(() => getPerformanceMode());
   const [lite, setLite] = useState<boolean>(() => getLiteMode());
   const [lastPlayed, setLastPlayed] = useState<string | null>(null);
+  const timersRef = useRef<number[]>([]);
 
   useEffect(() => {
     if (!open) return;
     setPrefs(getSoundPrefs());
     setVoiceOn(!isGameVoiceMuted());
+    setPerfMode(getPerformanceMode());
     setLite(getLiteMode());
-    return subscribeSoundPrefs(setPrefs);
+    const unsubPrefs = subscribeSoundPrefs(setPrefs);
+    const unsubVoice = subscribeGameVoiceMuted((m) => setVoiceOn(!m));
+    const unsubLite = subscribeLiteMode((isLite) => {
+      setLite(isLite);
+      setPerfMode(getPerformanceMode());
+    });
+    return () => {
+      unsubPrefs();
+      unsubVoice();
+      unsubLite();
+      timersRef.current.forEach((id) => window.clearTimeout(id));
+      timersRef.current = [];
+    };
   }, [open]);
 
   if (!open) return null;
 
   const update = (patch: Partial<GameSoundPrefs>) => setPrefs(saveSoundPrefs(patch));
+  const toggleMasterMute = () => {
+    const nextMuted = !prefs.muted;
+    if (nextMuted) stopGameVoice();
+    update({ muted: nextMuted });
+  };
   const toggleVoice = () => {
     const next = !voiceOn;
     setGameVoiceMuted(!next);
     setVoiceOn(next);
   };
-  const toggleLite = () => {
-    const next = !lite;
-    setLiteMode(next);
-    setLite(next);
+  const choosePerf = (mode: PerformanceMode) => {
+    setPerformanceMode(mode);
+    setPerfMode(mode);
+    setLite(getLiteMode());
   };
   const trySound = (id: string, play: () => void) => {
     setLastPlayed(id);
     play();
   };
   const tryHype = () => {
+    timersRef.current.forEach((id) => window.clearTimeout(id));
+    timersRef.current = [];
     playWhooshSfx();
-    setTimeout(() => playVictoryFanfareSfx(), 160);
-    setTimeout(() => playGameVoice("أنت أسطورة القرآن!"), 420);
+    timersRef.current.push(window.setTimeout(() => playVictoryFanfareSfx(), 160));
+    timersRef.current.push(window.setTimeout(() => playGameVoice("أنت أسطورة القرآن!"), 420));
   };
+  const effectiveOn = !prefs.muted && (prefs.enabled || voiceOn);
 
   return (
     <div
@@ -73,8 +108,8 @@ export default function GameSoundPanel({ open, onClose }: { open: boolean; onClo
           <span aria-hidden className="pointer-events-none absolute -top-10 -left-8 h-28 w-28 rounded-full bg-amber-300/25 blur-2xl" />
           <div className="relative flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className={`w-10 h-10 rounded-2xl flex items-center justify-center border border-white/30 shadow-md ${prefs.enabled ? "bg-emerald-400/25 arena-hype-pulse" : "bg-white/15"}`}>
-                {prefs.enabled ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
+              <span className={`w-10 h-10 rounded-2xl flex items-center justify-center border border-white/30 shadow-md ${effectiveOn ? "bg-emerald-400/25 arena-hype-pulse" : "bg-rose-500/40"}`}>
+                {effectiveOn ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
               </span>
               <div>
                 <h2 className="font-black text-base sm:text-lg leading-tight">صوت الألعاب الحماسي</h2>
@@ -88,28 +123,49 @@ export default function GameSoundPanel({ open, onClose }: { open: boolean; onClo
         </div>
 
         <div className="p-4 space-y-4 overflow-y-auto max-h-[calc(88vh-74px)]">
-          <div className="grid grid-cols-2 gap-2.5">
+          {/* كتم/تشغيل عام لأصوات الألعاب */}
+          <button
+            type="button"
+            onClick={toggleMasterMute}
+            className={`w-full rounded-2xl border-2 px-3.5 py-2.5 flex items-center justify-between transition-all active:scale-[0.99] ${
+              !prefs.muted
+                ? "border-emerald-400/60 bg-emerald-500/10"
+                : "border-rose-400/60 bg-rose-500/10"
+            }`}
+          >
+            <span className="flex items-center gap-2 font-black text-sm text-foreground">
+              {!prefs.muted ? <Volume2 className="w-4 h-4 text-emerald-600" /> : <VolumeX className="w-4 h-4 text-rose-600" />}
+              {!prefs.muted ? "أصوات الألعاب مفعّلة" : "كتم عام لأصوات الألعاب"}
+            </span>
+            <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-black text-white ${!prefs.muted ? "bg-emerald-500" : "bg-rose-500"}`}>
+              {!prefs.muted ? "إيقاف الكل" : "تشغيل الكل"}
+            </span>
+          </button>
+
+          <div className={`grid grid-cols-2 gap-2.5 ${prefs.muted ? "opacity-60" : ""}`}>
             <button
+              type="button"
               onClick={() => update({ enabled: !prefs.enabled })}
-              className={`rounded-2xl border-2 p-3 text-right transition-all active:scale-95 ${prefs.enabled ? "border-emerald-400/60 bg-emerald-500/10" : "border-border bg-secondary/40 opacity-70"}`}
+              className={`rounded-2xl border-2 p-3 text-right transition-all active:scale-95 ${prefs.enabled && !prefs.muted ? "border-emerald-400/60 bg-emerald-500/10" : "border-border bg-secondary/40 opacity-75"}`}
             >
               <span className="flex items-center gap-1.5 font-black text-sm text-foreground">
                 {prefs.enabled ? <Volume2 className="w-4 h-4 text-emerald-600" /> : <VolumeX className="w-4 h-4 text-muted-foreground" />}
                 المؤثرات الصوتية
               </span>
-              <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-black ${prefs.enabled ? "bg-emerald-500 text-white" : "bg-secondary text-muted-foreground"}`}>
+              <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-black ${prefs.enabled && !prefs.muted ? "bg-emerald-500 text-white" : "bg-secondary text-muted-foreground"}`}>
                 {prefs.enabled ? "مفعّلة" : "مكتومة"}
               </span>
             </button>
             <button
+              type="button"
               onClick={toggleVoice}
-              className={`rounded-2xl border-2 p-3 text-right transition-all active:scale-95 ${voiceOn ? "border-amber-400/60 bg-amber-500/10" : "border-border bg-secondary/40 opacity-70"}`}
+              className={`rounded-2xl border-2 p-3 text-right transition-all active:scale-95 ${voiceOn && !prefs.muted ? "border-amber-400/60 bg-amber-500/10" : "border-border bg-secondary/40 opacity-75"}`}
             >
               <span className="flex items-center gap-1.5 font-black text-sm text-foreground">
                 <Star className={`w-4 h-4 ${voiceOn ? "text-amber-500 fill-amber-400" : "text-muted-foreground"}`} />
                 صوت التشجيع
               </span>
-              <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-black ${voiceOn ? "bg-amber-500 text-white" : "bg-secondary text-muted-foreground"}`}>
+              <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-black ${voiceOn && !prefs.muted ? "bg-amber-500 text-white" : "bg-secondary text-muted-foreground"}`}>
                 {voiceOn ? "مفعّل" : "مكتوم"}
               </span>
             </button>
@@ -132,20 +188,34 @@ export default function GameSoundPanel({ open, onClose }: { open: boolean; onClo
             />
           </div>
 
-          <div className="rounded-2xl border border-border bg-secondary/30 p-3 space-y-2">
+          <div className="rounded-2xl border border-border bg-secondary/30 p-3 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <div className="text-right">
                 <p className="text-xs font-black text-foreground flex items-center gap-1">
-                  <Feather className="w-3.5 h-3.5 text-emerald-600" /> الوضع الخفيف (للأجهزة القديمة)
+                  <Feather className="w-3.5 h-3.5 text-emerald-600" /> وضع الأداء
                 </p>
-                <p className="text-[10px] font-bold text-muted-foreground">يوقف الجسيمات الزائدة ويقلل الحركات الثقيلة</p>
+                <p className="text-[10px] font-bold text-muted-foreground">
+                  الحالي: {lite ? "سريع وخفيف" : "كامل بالمؤثرات"}
+                </p>
               </div>
-              <button
-                onClick={toggleLite}
-                className={`rounded-full px-3 py-1 text-[10px] font-black transition-all active:scale-95 ${lite ? "bg-emerald-500 text-white" : "bg-secondary text-muted-foreground"}`}
-              >
-                {lite ? "مفعّل" : "متوقف"}
-              </button>
+              <div className="flex items-center gap-1">
+                {([
+                  { id: "auto", label: "تلقائي" },
+                  { id: "lite", label: "خفيف" },
+                  { id: "full", label: "كامل" },
+                ] as const).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => choosePerf(opt.id)}
+                    className={`rounded-full px-2.5 py-1 text-[10px] font-black transition-all active:scale-95 ${
+                      perfMode === opt.id ? "bg-emerald-500 text-white" : "bg-secondary text-muted-foreground"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
             </div>
             <p className="text-[10px] font-bold text-muted-foreground leading-relaxed">
               المؤثرات تُولَّد فوراً على الجهاز (Web Audio) وتعمل بدون إنترنت، وتُكتم تلقائياً أثناء تلاوة القرآن.

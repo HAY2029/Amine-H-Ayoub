@@ -6,14 +6,17 @@
 import {
   playGameSfx,
   playCompanionVoice,
+  stopAllGameAudio,
+  unlockGameAudio,
+  resetGameAudio,
   type CompanionVoiceId,
 } from "./gameAudio";
 
-export { getSoundPrefs, saveSoundPrefs, subscribeSoundPrefs } from "./gameAudio";
+export { getSoundPrefs, saveSoundPrefs, subscribeSoundPrefs, stopAllGameAudio, unlockGameAudio, resetGameAudio } from "./gameAudio";
 export type { GameSoundPrefs } from "./gameAudio";
 
 /** لا حاجة لتحميل ملفات مسبقاً: المؤثرات تُولَّد فوراً. */
-export function preloadGameSfx(): void { /* no-op */ }
+export function preloadGameSfx(): void { unlockGameAudio(); }
 
 // سلسلة الإجابات الصحيحة: ترتفع نغمة الصحيح قليلاً مع كل إجابة متتالية (نافذة 2.5 ثانية).
 let successStreak = 0;
@@ -67,6 +70,9 @@ export function playGameStartSfx(): void {
   playGameSfx("levelUp", { volume: 0.6 });
 }
 export function playBubbleSfx(): void { playGameSfx("bubble"); }
+export function playHintSfx(): void { playGameSfx("hint"); }
+export function playTickSfx(): void { playGameSfx("tick"); }
+export function playTimeoutSfx(): void { playGameSfx("timeout"); }
 
 /** نغمة ترحيب مميزة لكل شخصية من الشخصيات الثلاث. */
 export function playCompanionGreetingSfx(id: CompanionVoiceId): void { playCompanionVoice(id); }

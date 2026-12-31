@@ -12,7 +12,7 @@ import { syncQuestionsFromServer, getLocalQuizPool, markQuestionAsAnswered, type
 import { isKidsMode, setKidsLocked, hasKidsPin } from "../data/kidsLock";
 import { saveImageDataUrl, shouldHideMushaf, isTauri } from "../utils/tauriUtils";
 import { drawAvatarWithStarFrame } from "../utils/certificateGenerator";
-import DailyRewardWheelModal from "../components/DailyRewardWheelModal";
+const DailyRewardWheelModal = lazy(() => import("../components/DailyRewardWheelModal"));
 import { hasSpunWheelToday, hasSeenWheelToday, canSpinWheelNow } from "../data/dailyWheel";
 import ParentalGateModal from "../components/ParentalGateModal";
 import AdBanner from "../components/AdBanner";
@@ -35,17 +35,17 @@ const KindHeartGame = lazy(() => import("../games/KindHeartGame"));
 import RemoteGameFrame from "../components/RemoteGameFrame";
 import Avatar, { getAvatarSrc } from "../components/Avatar";
 import { drawQRCodeOnCanvas } from "../utils/qrCode";
-import BadgesModal from "../components/BadgesModal";
+const BadgesModal = lazy(() => import("../components/BadgesModal"));
 import QuranLockGateModal from "../components/QuranLockGateModal";
 import ExternalHtmlBlock from "../components/ExternalHtmlBlock";
 import { toast } from "../hooks/use-toast";
 import { isTimeAllowed } from "../data/kidsSchedule";
 import { calculateStreak, recordTodayActivity } from "../data/kidsBadges";
 import { showLocalNotification } from "../utils/notifications";
-import { playGameVoice, stopGameVoice, precacheGameVoice } from "../utils/gameVoice";
-import { playCardFlipSfx, playMatchSuccessSfx, playMismatchSfx, playVictoryFanfareSfx, playStarCollectSfx, playGameStartSfx, preloadGameSfx, getSoundPrefs, subscribeSoundPrefs } from "../utils/gameSfx";
-import GameSoundPanel from "../components/GameSoundPanel";
-import GamesGuideModal from "../components/GamesGuideModal";
+import { playGameVoice, stopGameVoice, precacheGameVoice, isGameVoiceMuted, subscribeGameVoiceMuted } from "../utils/gameVoice";
+import { playCardFlipSfx, playMatchSuccessSfx, playMismatchSfx, playVictoryFanfareSfx, playStarCollectSfx, playGameStartSfx, preloadGameSfx, getSoundPrefs, subscribeSoundPrefs, stopAllGameAudio } from "../utils/gameSfx";
+const GameSoundPanel = lazy(() => import("../components/GameSoundPanel"));
+const GamesGuideModal = lazy(() => import("../components/GamesGuideModal"));
 import { focusFirst } from "../utils/controllerNavigation";
 import { GameCelebrationBurst, VictoryConfettiRain, VictoryTrophyBadge } from "../components/GameAnimations";
 
@@ -2186,9 +2186,25 @@ export default function KidsGames() {
   const [showCertificate, setShowCertificate] = useState(false);
   const [showSoundPanel, setShowSoundPanel] = useState(false);
   const [showGamesGuide, setShowGamesGuide] = useState(false);
-  const [soundOn, setSoundOn] = useState(() => getSoundPrefs().enabled);
+  const [soundOn, setSoundOn] = useState(() => {
+    const p = getSoundPrefs();
+    return !p.muted && (p.enabled || !isGameVoiceMuted());
+  });
 
-  useEffect(() => subscribeSoundPrefs((p) => setSoundOn(p.enabled)), []);
+  useEffect(() => {
+    const sync = () => {
+      const p = getSoundPrefs();
+      setSoundOn(!p.muted && (p.enabled || !isGameVoiceMuted()));
+    };
+    const unsubSound = subscribeSoundPrefs(sync);
+    const unsubVoice = subscribeGameVoiceMuted(sync);
+    return () => {
+      unsubSound();
+      unsubVoice();
+      stopGameVoice();
+      stopAllGameAudio();
+    };
+  }, []);
   const [certificatePreview, setCertificatePreview] = useState<string | null>(null);
   const [certificateReady, setCertificateReady] = useState(false);
   const [streakDays, setStreakDays] = useState(calculateStreak().currentStreak);
@@ -3436,6 +3452,16 @@ export default function KidsGames() {
               <Star className="arena-coin-pop w-4 h-4 shrink-0 fill-amber-300 text-amber-300" /> <span>{formatCoins(coins)} نجمة</span>
             </span>
 
+            <button
+              onClick={() => setShowSoundPanel(true)}
+              aria-label="صوت الألعاب"
+              title="صوت الألعاب الحماسي"
+              data-tour="games-sound"
+              className={`relative w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-2xl flex items-center justify-center active:scale-95 border shadow-md transition-all ${soundOn ? "bg-white/15 text-white hover:bg-white/25 border-white/25" : "bg-rose-500/30 text-white hover:bg-rose-500/45 border-white/40 arena-hype-pulse"}`}
+            >
+              {soundOn ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
+            </button>
+
             {!active && (
               <>
                 <button
@@ -3446,15 +3472,6 @@ export default function KidsGames() {
                   className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-2xl bg-amber-300/25 text-amber-100 hover:bg-amber-300/40 flex items-center justify-center active:scale-95 border border-amber-200/50 shadow-md arena-hype-pulse"
                 >
                   <HelpCircle className="w-5 h-5" />
-                </button>
-                <button
-                  onClick={() => setShowSoundPanel(true)}
-                  aria-label="صوت الألعاب"
-                  title="صوت الألعاب الحماسي"
-                  data-tour="games-sound"
-                  className={`relative w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-2xl flex items-center justify-center active:scale-95 border shadow-md transition-all ${soundOn ? "bg-white/15 text-white hover:bg-white/25 border-white/25" : "bg-rose-500/30 text-white hover:bg-rose-500/45 border-white/40 arena-hype-pulse"}`}
-                >
-                  {soundOn ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
                 </button>
                 <button
                   onClick={() => setShowWheelModal(true)}
@@ -3918,7 +3935,11 @@ export default function KidsGames() {
         />
       )}
 
-      {showBadges && <BadgesModal onClose={() => setShowBadges(false)} />}
+      {showBadges && (
+        <Suspense fallback={null}>
+          <BadgesModal onClose={() => setShowBadges(false)} />
+        </Suspense>
+      )}
 
       {/* رسالة التشجيع بعد إنجاز وقت الدراسة (عند الدخول للألعاب) */}
       {showEncourage && !tilesLocked && !active && (
@@ -4205,17 +4226,29 @@ export default function KidsGames() {
       />
 
       {/* لوحة صوت الألعاب */}
-      <GameSoundPanel open={showSoundPanel} onClose={() => setShowSoundPanel(false)} />
+      {showSoundPanel && (
+        <Suspense fallback={null}>
+          <GameSoundPanel open={showSoundPanel} onClose={() => setShowSoundPanel(false)} />
+        </Suspense>
+      )}
 
       {/* دليل الألعاب الشامل */}
-      <GamesGuideModal open={showGamesGuide} onClose={() => setShowGamesGuide(false)} />
+      {showGamesGuide && (
+        <Suspense fallback={null}>
+          <GamesGuideModal open={showGamesGuide} onClose={() => setShowGamesGuide(false)} />
+        </Suspense>
+      )}
 
       {/* عجلة البركة اليومية */}
-      <DailyRewardWheelModal
-        isOpen={showWheelModal}
-        onClose={() => setShowWheelModal(false)}
-        onNavigateToAudio={() => navigate("/audio")}
-      />
+      {showWheelModal && (
+        <Suspense fallback={null}>
+          <DailyRewardWheelModal
+            isOpen={showWheelModal}
+            onClose={() => setShowWheelModal(false)}
+            onNavigateToAudio={() => navigate("/audio")}
+          />
+        </Suspense>
+      )}
 
       {/* كود HTML خارجي أسفل قسم الألعاب (يُدار من admin.html) */}
       <ExternalHtmlBlock />
