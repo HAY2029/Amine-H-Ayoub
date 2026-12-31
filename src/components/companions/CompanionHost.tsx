@@ -152,7 +152,7 @@ export default function CompanionHost() {
     };
   }, []);
 
-  // 2) أحداث أحداث الشبكة: سِراج عند الانقطاع، وِئام عند العودة
+  // 2) أحداث الشبكة: سِراج عند الانقطاع، وِئام عند العودة
   useEffect(() => {
     const handleOffline = () => {
       setOnline(false);
@@ -576,7 +576,7 @@ export default function CompanionHost() {
                 </button>
                 {showTech && (
                   <pre dir="ltr" className="max-h-24 overflow-auto rounded-lg bg-secondary/50 p-2 text-left text-[10px] text-muted-foreground">
-                    {card.failure.technical || "(بدون تفاصيل)}
+                    {card.failure.technical || "(بدون تفاصيل)"}
                   </pre>
                 )}
               </>
