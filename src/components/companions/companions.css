@@ -1,0 +1,126 @@
+/* الشخصيات الثلاث: حركات transform و opacity فقط، خفيفة على الهواتف القديمة */
+
+.cp-avatar {
+  display: block;
+  overflow: visible;
+  flex-shrink: 0;
+}
+
+.cp-bob {
+  animation: cp-bob 2.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.cp-orbit {
+  animation: cp-orbit 7s linear infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+  will-change: transform;
+}
+
+.cp-soft-glow {
+  animation: cp-glow 2.2s ease-in-out infinite;
+  will-change: opacity;
+}
+
+.cp-sparkle {
+  animation: cp-sparkle 900ms ease-out both;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.cp-state-thinking .cp-bob {
+  animation-duration: 1.6s;
+}
+
+.cp-state-happy .cp-bob {
+  animation: cp-jump 520ms cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+
+.cp-state-warning .cp-bob {
+  animation: cp-shake 420ms ease-in-out 2;
+}
+
+.cp-state-helping .cp-orbit {
+  animation-duration: 3.5s;
+}
+
+@keyframes cp-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2.5px); }
+}
+
+@keyframes cp-jump {
+  0% { transform: translateY(0) scale(1); }
+  45% { transform: translateY(-6px) scale(1.06); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes cp-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-3px); }
+  75% { transform: translateX(3px); }
+}
+
+@keyframes cp-orbit {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes cp-glow {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.85; }
+}
+
+@keyframes cp-sparkle {
+  0% { transform: scale(0.4) rotate(0deg); opacity: 0; }
+  40% { transform: scale(1.1) rotate(20deg); opacity: 1; }
+  100% { transform: scale(1) rotate(40deg); opacity: 0; }
+}
+
+.cp-card {
+  animation: cp-card-in 240ms cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+  will-change: transform, opacity;
+}
+
+.cp-icon-btn {
+  animation: cp-icon-in 220ms ease-out both;
+  transition: transform 140ms ease;
+  will-change: transform, opacity;
+}
+
+.cp-icon-btn:active,
+.cp-press:active {
+  transform: scale(0.94);
+}
+
+.cp-press {
+  transition: transform 140ms ease;
+}
+
+@keyframes cp-card-in {
+  0% { transform: translateY(10px) scale(0.96); opacity: 0; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+@keyframes cp-icon-in {
+  0% { transform: scale(0.7); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cp-bob,
+  .cp-orbit,
+  .cp-soft-glow,
+  .cp-sparkle,
+  .cp-card,
+  .cp-icon-btn {
+    animation: none !important;
+  }
+}
+
+html[data-game-lite="true"] .cp-orbit,
+html[data-game-lite="true"] .cp-sparkle,
+html[data-game-lite="true"] .cp-soft-glow {
+  animation: none !important;
+}
