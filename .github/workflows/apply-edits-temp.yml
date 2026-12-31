@@ -21,7 +21,7 @@ jobs:
           p = Path("src/components/companions/CompanionHost.tsx")
           s = p.read_text(encoding="utf-8")
           needle = "export default function CompanionHost() {"
-          guard = "export default function CompanionHost() {\\n  const COMPANIONS_ENABLED = false;\\n  if (!COMPANIONS_ENABLED) return null;"
+          guard = "export default function CompanionHost() {\n  const COMPANIONS_ENABLED = false;\n  if (!COMPANIONS_ENABLED) return null;"
           assert needle in s, "CompanionHost needle not found"
           assert "COMPANIONS_ENABLED" not in s, "CompanionHost already patched"
           s = s.replace(needle, guard, 1)
@@ -29,8 +29,8 @@ jobs:
 
           p = Path("src/components/OnboardingFlow.tsx")
           s = p.read_text(encoding="utf-8")
-          pattern = re.compile(r"export function hasCompletedOnboarding\(\): boolean \{.*?\\n\}", re.S)
-          new_fn = "export function hasCompletedOnboarding(): boolean {\\n  // Temporarily treated as completed (onboarding hidden).\\n  return true;\\n}"
+          pattern = re.compile(r"export function hasCompletedOnboarding\(\): boolean \{.*?\n\}", re.S)
+          new_fn = "export function hasCompletedOnboarding(): boolean {\n  // Temporarily treated as completed (onboarding hidden).\n  return true;\n}"
           s2 = pattern.sub(new_fn, s, count=1)
           assert s2 != s, "OnboardingFlow patch failed"
           p.write_text(s2, encoding="utf-8")
