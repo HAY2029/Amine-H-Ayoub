@@ -15,18 +15,44 @@ export type { GameSoundPrefs } from "./gameAudio";
 /** لا حاجة لتحميل ملفات مسبقاً: المؤثرات تُولَّد فوراً. */
 export function preloadGameSfx(): void { /* no-op */ }
 
+// سلسلة الإجابات الصحيحة: ترتفع نغمة الصحيح قليلاً مع كل إجابة متتالية (نافذة 2.5 ثانية).
+let successStreak = 0;
+let lastSuccessAt = 0;
+
+/** نقرة/تقليب بطاقة. */
 export function playCardFlipSfx(): void { playGameSfx("flip"); }
-export function playMatchSuccessSfx(): void { playGameSfx("correct", { combo: 1 }); }
-/** إجابة صحيحة ترتفع نغمتها قليلاً مع سلسلة الإجابات الصحيحة. */
-export function playComboMatchSuccessSfx(streak: number): void { playGameSfx("correct", { combo: Math.max(1, streak) }); }
-export function playMismatchSfx(): void { playGameSfx("gentleWrong"); }
+
+/** إجابة صحيحة: يرتفع تردّدها تلقائياً مع سلسلة الإجابات الصحيحة. */
+export function playMatchSuccessSfx(): void {
+  const now = Date.now();
+  successStreak = now - lastSuccessAt <= 2500 ? Math.min(12, successStreak + 1) : 1;
+  lastSuccessAt = now;
+  playGameSfx("correct", { combo: successStreak });
+}
+
+/** إجابة صحيحة بنغمة سلسلة محددة (اختياري). */
+export function playComboMatchSuccessSfx(streak: number): void {
+  successStreak = Math.max(1, Math.min(12, Math.floor(streak)));
+  lastSuccessAt = Date.now();
+  playGameSfx("correct", { combo: successStreak });
+}
+
+/** لطيف ومشجّع عند الخطأ (يصفّر السلسلة). */
+export function playMismatchSfx(): void {
+  successStreak = 0;
+  lastSuccessAt = 0;
+  playGameSfx("gentleWrong");
+}
+
 export function playStarCollectSfx(): void { playGameSfx("starCollect"); }
 export function playVictoryFanfareSfx(): void { playGameSfx("victory"); }
 export function playWheelSpinSfx(): { stop: () => void } {
   playGameSfx("wheelSpin");
   return { stop: () => { /* قصيرة جداً */ } };
 }
-export function playComboStreakSfx(streak: number): void { playGameSfx("correct", { combo: Math.max(1, streak) }); }
+export function playComboStreakSfx(streak: number): void {
+  playGameSfx("correct", { combo: Math.max(1, Math.floor(streak)) });
+}
 export function playWaterSplashSfx(): void { playGameSfx("waterSplash"); }
 export function playTapSfx(): void { playGameSfx("tap"); }
 export function playPopSfx(): void { playGameSfx("pop"); }
