@@ -1,71 +1,164 @@
 /** مزامنة Offline-First مع TiDB Cloud عبر طبقة /api (بدون أسرار في الواجهة). */
+
+import {
+  enqueueOfflineMutation,
+  mergeProgressKeepHigher,
+  parseJsonSafe,
+  syncPendingMutations,
+} from "./offlineSyncQueue";
+
 const localKey = (scope: string, key: string) => `tidb:${scope}:${key}`;
 
-async function postJson(path: string, body: any) {
+function readLocal(scope: string, key: string): any {
   try {
-    await fetch(path, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
+    const raw = localStorage.getItem(localKey(scope, key));
+    if (!raw) return null;
+    return parseJsonSafe(raw);
   } catch {
-    /* يُعاد لاحقاً */
+    return null;
   }
 }
 
+function writeLocal(scope: string, key: string, payload: any): void {
+  try {
+    localStorage.setItem(localKey(scope, key), JSON.stringify(payload));
+  } catch { /* ignore */ }
+}
+
+async function readJsonSafe(res: Response): Promise<any> {
+  try {
+    const text = await res.text();
+    return parseJsonSafe(text);
+  } catch {
+    return null;
+  }
+}
+
+async function fetchRemote(path: string): Promise<any> {
+  try {
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return null;
+    const res = await fetch(path, { cache: "no-store" });
+    if (!res.ok) return null;
+    const json = await readJsonSafe(res);
+    if (json && json.ok && json.data) return json.data;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function postBestEffort(path: string, body: any): void {
+  try {
+    void fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }).then((res) => readJsonSafe(res)).catch(() => { /* يُترك للطابور/المحاولة القادمة */ });
+  } catch { /* ignore */ }
+}
+
 export function saveProgressLocal(key: string, payload: any) {
-  try { localStorage.setItem(localKey("progress", key), JSON.stringify(payload)); } catch { /* ignore */ }
-  void postJson("/api/progress", { key, payload });
+  const prev = readLocal("progress", key);
+  const merged = prev ? mergeProgressKeepHigher(payload, prev) : payload;
+  writeLocal("progress", key, merged);
+  const queued = enqueueOfflineMutation("progress", key, merged, "تقدّم الطفل");
+  if (!queued) postBestEffort("/api/progress", { key, payload: merged });
 }
 
 export async function loadProgress(key: string) {
-  let local: any = null;
-  try { const raw = localStorage.getItem(localKey("progress", key)); if (raw) local = JSON.parse(raw); } catch { /* ignore */ }
-  try {
-    const res = await fetch(`/api/progress?key=${encodeURIComponent(key)}`);
-    const json = await res.json();
-    if (json?.ok && json.data) {
-      try { localStorage.setItem(localKey("progress", key), JSON.stringify(json.data)); } catch { /* ignore */ }
-      return json.data;
+  const local = readLocal("progress", key);
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return local;
+  const remote = await fetchRemote(`/api/progress?key=${encodeURIComponent(key)}`);
+  if (remote) {
+    if (!local) {
+      writeLocal("progress", key, remote);
+      return remote;
     }
-  } catch { /* ignore */ }
+    // ندمج ونحافظ على التقدّم الأعلى: لا يُمحى أي إنجاز محلي
+    const merged = mergeProgressKeepHigher(local, remote);
+    writeLocal("progress", key, merged);
+    if (JSON.stringify(merged) !== JSON.stringify(remote)) {
+      enqueueOfflineMutation("progress", key, merged, "رفع التقدّم الأعلى");
+    }
+    return merged;
+  }
   return local;
 }
 
 export function saveCertificateLocal(key: string, payload: any) {
-  try { localStorage.setItem(localKey("certificates", key), JSON.stringify(payload)); } catch { /* ignore */ }
-  void postJson("/api/certificates", { key, payload });
+  const prev = readLocal("certificates", key);
+  const merged = prev ? mergeProgressKeepHigher(payload, prev) : payload;
+  writeLocal("certificates", key, merged);
+  const queued = enqueueOfflineMutation("certificates", key, merged, "شهادة");
+  if (!queued) postBestEffort("/api/certificates", { key, payload: merged });
 }
 
 export async function loadCertificates(key: string) {
-  let local: any = null;
-  try { const raw = localStorage.getItem(localKey("certificates", key)); if (raw) local = JSON.parse(raw); } catch { /* ignore */ }
-  try {
-    const res = await fetch(`/api/certificates?key=${encodeURIComponent(key)}`);
-    const json = await res.json();
-    if (json?.ok && json.data) {
-      try { localStorage.setItem(localKey("certificates", key), JSON.stringify(json.data)); } catch { /* ignore */ }
-      return json.data;
+  const local = readLocal("certificates", key);
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return local;
+  const remote = await fetchRemote(`/api/certificates?key=${encodeURIComponent(key)}`);
+  if (remote) {
+    if (!local) {
+      writeLocal("certificates", key, remote);
+      return remote;
     }
-  } catch { /* ignore */ }
+    const merged = mergeProgressKeepHigher(local, remote);
+    writeLocal("certificates", key, merged);
+    if (JSON.stringify(merged) !== JSON.stringify(remote)) {
+      enqueueOfflineMutation("certificates", key, merged, "رفع الشهادات الأعلى");
+    }
+    return merged;
+  }
+  return local;
+}
+
+/** حفظ شراء من المتجر محلياً ومزامنته عند توفر الإنترنت (لا يضيع أي مشترى). */
+export function saveShopPurchaseLocal(key: string, payload: any) {
+  const prev = readLocal("shop", key);
+  const merged = prev ? mergeProgressKeepHigher(payload, prev) : payload;
+  writeLocal("shop", key, merged);
+  const queued = enqueueOfflineMutation("shop", key, merged, "مشتريات المتجر");
+  if (!queued) postBestEffort("/api/progress", { key: `shop:${key}`, payload: merged });
+  return merged;
+}
+
+export async function loadShopPurchases(key: string) {
+  const local = readLocal("shop", key);
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return local;
+  const remote = await fetchRemote(`/api/progress?key=${encodeURIComponent(`shop:${key}`)}`);
+  if (remote) {
+    if (!local) {
+      writeLocal("shop", key, remote);
+      return remote;
+    }
+    const merged = mergeProgressKeepHigher(local, remote);
+    writeLocal("shop", key, merged);
+    if (JSON.stringify(merged) !== JSON.stringify(remote)) {
+      enqueueOfflineMutation("shop", key, merged, "مشتريات المتجر");
+    }
+    return merged;
+  }
   return local;
 }
 
 export function savePartsLocal(key: string, payload: any) {
-  try { localStorage.setItem(localKey("parts", key), JSON.stringify(payload)); } catch { /* ignore */ }
-  void postJson("/api/sync-parts", { key, payload });
+  writeLocal("parts", key, payload);
+  // أجزاء التظليل قد تكون كبيرة: إرسال مباشر آمن دون تحميل الطابور
+  postBestEffort("/api/sync-parts", { key, payload });
 }
 
 export async function loadParts(key: string) {
-  let local: any = null;
-  try { const raw = localStorage.getItem(localKey("parts", key)); if (raw) local = JSON.parse(raw); } catch { /* ignore */ }
-  try {
-    const res = await fetch(`/api/sync-parts?key=${encodeURIComponent(key)}`);
-    const json = await res.json();
-    if (json?.ok && json.data) {
-      try { localStorage.setItem(localKey("parts", key), JSON.stringify(json.data)); } catch { /* ignore */ }
-      return json.data;
-    }
-  } catch { /* ignore */ }
+  const local = readLocal("parts", key);
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return local;
+  const remote = await fetchRemote(`/api/sync-parts?key=${encodeURIComponent(key)}`);
+  if (remote) {
+    writeLocal("parts", key, remote);
+    return remote;
+  }
   return local;
+}
+
+/** مزامنة فورية لكل ما هو معلّق (يستدعيها «وِئام» أو زر المزامنة). */
+export async function flushPendingSync() {
+  return syncPendingMutations({ manual: true });
 }

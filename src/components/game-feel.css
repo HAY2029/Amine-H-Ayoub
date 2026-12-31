@@ -1,0 +1,115 @@
+/* إحساس اللعب: transform و opacity فقط — بلا blur وبلا تحريك للأبعاد */
+
+.gf-pop-in {
+  animation: gf-pop-in 280ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  will-change: transform, opacity;
+}
+
+.gf-ring {
+  animation: gf-ring 520ms ease-out both;
+  will-change: transform, opacity;
+}
+
+.gf-confetti-piece {
+  position: absolute;
+  display: block;
+  border-radius: 2px;
+  animation: gf-confetti-fly 760ms ease-out both;
+  will-change: transform, opacity;
+}
+
+.gf-rain-piece {
+  position: absolute;
+  top: 0;
+  display: block;
+  border-radius: 2px;
+  animation: gf-rain-fall var(--gf-dur, 1.8s) ease-in both;
+  animation-delay: var(--gf-delay, 0s);
+  will-change: transform, opacity;
+}
+
+.gf-trophy-pop {
+  animation: gf-trophy-pop 520ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+  will-change: transform, opacity;
+}
+
+.gf-soft-pulse {
+  animation: gf-soft-pulse 1.8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.gf-combo-pulse {
+  animation: gf-combo-pulse 380ms ease-out both;
+  will-change: transform;
+}
+
+.gf-float-up {
+  animation: gf-float-up 900ms ease-out both;
+  will-change: transform, opacity;
+}
+
+@keyframes gf-pop-in {
+  0% { transform: scale(0.55); opacity: 0; }
+  65% { transform: scale(1.06); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes gf-ring {
+  0% { transform: scale(0.4); opacity: 0.7; }
+  100% { transform: scale(1.55); opacity: 0; }
+}
+
+@keyframes gf-confetti-fly {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 1; }
+  100% { transform: translate3d(var(--gf-tx, 0px), var(--gf-ty, 0px), 0) rotate(var(--gf-rot, 180deg)); opacity: 0; }
+}
+
+@keyframes gf-rain-fall {
+  0% { transform: translate3d(0, -14vh, 0) rotate(0deg); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translate3d(var(--gf-dx, 0px), 92vh, 0) rotate(320deg); opacity: 0; }
+}
+
+@keyframes gf-trophy-pop {
+  0% { transform: scale(0.6) rotate(-6deg); opacity: 0; }
+  60% { transform: scale(1.08) rotate(3deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+@keyframes gf-soft-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.32; }
+  50% { transform: scale(1.16); opacity: 0.12; }
+}
+
+@keyframes gf-combo-pulse {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.22); }
+  100% { transform: scale(1); }
+}
+
+@keyframes gf-float-up {
+  0% { transform: translate3d(0, 6px, 0) scale(0.85); opacity: 0; }
+  25% { opacity: 1; transform: translate3d(0, 0, 0) scale(1.06); }
+  100% { transform: translate3d(0, -26px, 0) scale(1); opacity: 0; }
+}
+
+/* الوضع الخفيف: أوقف الجسيمات واحتفظ باللون والرسالة */
+html[data-game-lite="true"] .gf-confetti-piece,
+html[data-game-lite="true"] .gf-rain-piece,
+html[data-game-lite="true"] .gf-ring {
+  display: none;
+}
+
+/* احترام تفضيل تقليل الحركة */
+@media (prefers-reduced-motion: reduce) {
+  .gf-pop-in,
+  .gf-ring,
+  .gf-confetti-piece,
+  .gf-rain-piece,
+  .gf-trophy-pop,
+  .gf-soft-pulse,
+  .gf-combo-pulse,
+  .gf-float-up {
+    animation: none !important;
+  }
+}
