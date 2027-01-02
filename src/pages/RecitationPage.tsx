@@ -28,6 +28,7 @@ import {
   isAudioFile,
 } from "../services/hfAsrService";
 import { toast } from "../hooks/use-toast";
+import { openExternalLink } from "../utils/tauriUtils";
 
 /** أنواع التعرف الصوتي في المتصفح */
 interface SpeechRecognitionLike {
@@ -505,7 +506,7 @@ export default function RecitationPage() {
                 <p className="font-bold text-lg mb-1">فعّل الرفع غير المحدود مجاناً!</p>
                 <p className="leading-relaxed">
                   لرفع سور كاملة بلا حدود للوقت وبسرعة خيالية، نستخدم خدمة <strong>Groq</strong> المجانية.
-                  احصل على مفتاح API مجاني من <a href="https://console.groq.com/keys" target="_blank" rel="noreferrer" className="underline text-emerald-600 font-bold hover:text-emerald-800">console.groq.com</a> والصقه هنا:
+                  احصل على مفتاح API مجاني من <a href="https://console.groq.com/keys" target="_blank" rel="noreferrer" onClick={(e) => { e.preventDefault(); void openExternalLink("https://console.groq.com/keys"); }} className="underline text-emerald-600 font-bold hover:text-emerald-800">console.groq.com</a> والصقه هنا:
                 </p>
                 <div className="mt-3 flex gap-2 max-w-sm">
                   <input

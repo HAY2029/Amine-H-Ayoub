@@ -142,6 +142,15 @@ export async function saveAudioToCache(url: string, surahNumber: number, blob: B
  * لا يمسّ التوقيتات ولا التظليل — يحذف ملفات الصوت وحدها.
  */
 export async function deleteAudioFromCache(surahNumber: number, extraUrls: string[] = []): Promise<void> {
+  // إلغاء أي تحميل جارٍ للسورة نفسها أولاً حتى لا يعيد كتابة الملف بعد حذفه
+  cancelActiveSurahDownload(surahNumber);
+  if (isTauri()) {
+    try {
+      await deleteTauriOfflineAudio(surahNumber);
+    } catch (e) {
+      console.warn("[offlineAudioCache] Tauri delete failed:", e);
+    }
+  }
   const keys = [`surah_${surahNumber}`, `surah_${surahNumber}_teacher`, `surah_${surahNumber}_kids`];
   try {
     const db = await getAudioIDB();
@@ -198,9 +207,10 @@ export async function isAudioCachedOffline(surahNumber: number, url?: string): P
     return true;
   }
 
-  // 1. التحقق من تطبيق توري المكتبي
+  // 1. التحقق من تطبيق توري المكتبي (المسار الجديد AppLocalData/offline-audio ثم المسار القديم)
   if (isTauri()) {
     try {
+      if (await isTauriOfflineAvailable(surahNumber)) return true;
       const tauriOk = await checkTauriOffline(surahNumber);
       if (tauriOk) return true;
     } catch {
@@ -264,9 +274,11 @@ export async function resolvePlayableAudioUrl(surahNumber: number, remoteUrl: st
     if (localDiskUrl && (await getLocalDiskSurahs()).has(surahNumber)) return localDiskUrl;
   }
 
-  // 1. ملف محلي في نظام توري (Tauri Native)
+  // 1. ملف محلي في نظام توري (Tauri Native): المسار الجديد أولاً ثم القديم
   if (isTauri()) {
     try {
+      const newTauriUrl = await getTauriOfflineAudioUrl(surahNumber);
+      if (newTauriUrl) return newTauriUrl;
       const tauriUrl = await getTauriOfflineUrl(surahNumber);
       if (tauriUrl) return tauriUrl;
     } catch (e) {
@@ -473,4 +485,470 @@ export async function cacheAudioInBackground(surahNumber: number, url: string): 
   } catch (e) {
     console.debug(`[offlineAudioCache] Background caching skipped for Surah ${surahNumber}`, e);
   }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// التخزين الأوفلاين الحقيقي في Tauri (AppLocalData/offline-audio/...)
+// المسار: AppLocalData/offline-audio/{reciterKey}/{surahPadded}/{fileName}.mp3
+// الكتابة ذرّية عبر ملف .part ثم rename، والفهرس offline-manifest.json
+// مع نسخة في localStorage، والكتابة عليه متسلسلة بطابور واحد.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export const OFFLINE_AUDIO_ROOT = "offline-audio";
+export const OFFLINE_MANIFEST_FILE = "offline-manifest.json";
+export const OFFLINE_MANIFEST_STORAGE_KEY = "mushaf:offlineManifest:v1";
+export const OFFLINE_RECITER_KEY = "hajj-ayoub-amine";
+export const MIN_VALID_AUDIO_BYTES = 1024;
+
+export interface OfflineManifestEntry {
+  key: string;
+  surah: number;
+  reciterKey: string;
+  /** مسار نسبي داخل AppLocalData */
+  path: string;
+  size: number;
+  url?: string;
+  updatedAt: number;
+}
+
+export interface OfflineManifest {
+  version: 1;
+  entries: Record<string, OfflineManifestEntry>;
+}
+
+export function offlineSurahPadded(surahNumber: number): string {
+  return String(surahNumber).padStart(3, "0");
+}
+
+/** المسار النسبي لملف صوت سورة داخل AppLocalData. */
+export function offlineRelativePath(
+  surahNumber: number,
+  reciterKey: string = OFFLINE_RECITER_KEY,
+  fileName?: string,
+): string {
+  const padded = offlineSurahPadded(surahNumber);
+  const name = fileName || padded;
+  return `${OFFLINE_AUDIO_ROOT}/${reciterKey}/${padded}/${name}.mp3`;
+}
+
+export function offlineEntryKey(surahNumber: number, reciterKey: string = OFFLINE_RECITER_KEY): string {
+  return `${offlineSurahPadded(surahNumber)}`;
+}
+
+/** طابور واحد لكتابة الفهرس حتى لا يدهس تحميلان بعضهما. */
+let manifestQueue: Promise<unknown> = Promise.resolve();
+let manifestCache: OfflineManifest | null = null;
+
+/** منع تكرار الجلب: يُسجّل محرك التحميل دالة الإلغاء لكل سورة جارية. */
+const surahCancelers = new Map<number, Set<() => void>>();
+
+export function registerSurahCanceler(surahNumber: number, canceler: () => void): () => void {
+  let set = surahCancelers.get(surahNumber);
+  if (!set) {
+    set = new Set();
+    surahCancelers.set(surahNumber, set);
+  }
+  set.add(canceler);
+  return () => {
+    const current = surahCancelers.get(surahNumber);
+    if (!current) return;
+    current.delete(canceler);
+    if (current.size === 0) surahCancelers.delete(surahNumber);
+  };
+}
+
+export function cancelActiveSurahDownload(surahNumber: number): void {
+  const set = surahCancelers.get(surahNumber);
+  if (!set) return;
+  for (const cancel of Array.from(set)) {
+    try {
+      cancel();
+    } catch {
+      /* ignore */
+    }
+  }
+  surahCancelers.delete(surahNumber);
+}
+
+type TauriFs = typeof import("@tauri-apps/plugin-fs");
+let fsModulePromise: Promise<TauriFs> | null = null;
+async function getTauriFs(): Promise<TauriFs> {
+  if (!fsModulePromise) fsModulePromise = import("@tauri-apps/plugin-fs");
+  return fsModulePromise;
+}
+
+async function tauriAppLocalDataDir(): Promise<string> {
+  const path = await import("@tauri-apps/api/path");
+  return path.appLocalDataDir();
+}
+
+async function tauriJoin(...parts: string[]): Promise<string> {
+  const path = await import("@tauri-apps/api/path");
+  return path.join(...parts);
+}
+
+function emptyManifest(): OfflineManifest {
+  return { version: 1, entries: {} };
+}
+
+function mirrorManifestToLocalStorage(manifest: OfflineManifest): void {
+  try {
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem(OFFLINE_MANIFEST_STORAGE_KEY, JSON.stringify(manifest));
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
+function readManifestFromLocalStorage(): OfflineManifest | null {
+  try {
+    if (typeof localStorage === "undefined") return null;
+    const raw = localStorage.getItem(OFFLINE_MANIFEST_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as OfflineManifest;
+    if (parsed && parsed.version === 1 && parsed.entries && typeof parsed.entries === "object") {
+      return parsed;
+    }
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
+
+/** إعادة بناء الفهرس من القرص (القرص هو المرجع). */
+async function rebuildManifestFromDisk(): Promise<OfflineManifest> {
+  const manifest = emptyManifest();
+  try {
+    const fs = await getTauriFs();
+    const root = await tauriAppLocalDataDir();
+    const reciterDir = await tauriJoin(root, OFFLINE_AUDIO_ROOT, OFFLINE_RECITER_KEY);
+    if (!(await fs.exists(reciterDir))) return manifest;
+    const surahDirs = await fs.readDir(reciterDir);
+    for (const dir of surahDirs) {
+      if (!dir.isDirectory) continue;
+      const padded = dir.name;
+      const surahNumber = parseInt(padded, 10);
+      if (!Number.isFinite(surahNumber)) continue;
+      const surahDir = await tauriJoin(reciterDir, padded);
+      let files: Array<{ name: string; isFile?: boolean; isDirectory?: boolean }> = [];
+      try {
+        files = await fs.readDir(surahDir);
+      } catch {
+        continue;
+      }
+      for (const file of files) {
+        if (!file.name.toLowerCase().endsWith(".mp3")) continue;
+        if (file.name.toLowerCase().endsWith(".part")) continue;
+        const abs = await tauriJoin(surahDir, file.name);
+        let size = 0;
+        try {
+          const info = await fs.stat(abs);
+          size = info.size;
+        } catch {
+          continue;
+        }
+        if (size <= MIN_VALID_AUDIO_BYTES) continue;
+        const rel = `${OFFLINE_AUDIO_ROOT}/${OFFLINE_RECITER_KEY}/${padded}/${file.name}`;
+        const key = offlineEntryKey(surahNumber);
+        manifest.entries[key] = {
+          key,
+          surah: surahNumber,
+          reciterKey: OFFLINE_RECITER_KEY,
+          path: rel,
+          size,
+          updatedAt: Date.now(),
+        };
+      }
+    }
+  } catch (e) {
+    console.warn("[offlineAudioCache] rebuild manifest from disk failed:", e);
+  }
+  return manifest;
+}
+
+async function writeManifestToDisk(manifest: OfflineManifest): Promise<void> {
+  const fs = await getTauriFs();
+  const root = await tauriAppLocalDataDir();
+  const manifestPath = await tauriJoin(root, OFFLINE_MANIFEST_FILE);
+  const serialized = JSON.stringify(manifest);
+  const partPath = `${manifestPath}.part`;
+  await fs.writeTextFile(partPath, serialized);
+  try {
+    await fs.rename(partPath, manifestPath);
+  } catch {
+    try {
+      await fs.remove(manifestPath);
+    } catch {
+      /* ignore */
+    }
+    await fs.rename(partPath, manifestPath);
+  }
+  mirrorManifestToLocalStorage(manifest);
+}
+
+async function loadManifest(): Promise<OfflineManifest> {
+  if (manifestCache) return manifestCache;
+  const fs = await getTauriFs();
+  const root = await tauriAppLocalDataDir();
+  const manifestPath = await tauriJoin(root, OFFLINE_MANIFEST_FILE);
+  try {
+    if (await fs.exists(manifestPath)) {
+      const raw = await fs.readTextFile(manifestPath);
+      const parsed = JSON.parse(raw) as OfflineManifest;
+      if (parsed && parsed.version === 1 && parsed.entries && typeof parsed.entries === "object") {
+        manifestCache = parsed;
+        mirrorManifestToLocalStorage(parsed);
+        return parsed;
+      }
+    }
+  } catch {
+    /* الفهرس تلف: نعيد بناءه من القرص */
+  }
+  const rebuilt = await rebuildManifestFromDisk();
+  manifestCache = rebuilt;
+  try {
+    await writeManifestToDisk(rebuilt);
+  } catch {
+    /* لا نمنع التشغيل إن تعذّرت كتابة الفهرس */
+  }
+  return rebuilt;
+}
+
+/** قراءة الفهرس (Tauri). في الويب يعيد فارغاً. */
+export async function getOfflineManifest(): Promise<OfflineManifest> {
+  if (!isTauri()) {
+    return readManifestFromLocalStorage() || emptyManifest();
+  }
+  return loadManifest();
+}
+
+/** تنفيذ تعديل على الفهرس بشكل متسلسل. */
+function withManifestLock<T>(task: (manifest: OfflineManifest) => Promise<T>): Promise<T> {
+  const run = manifestQueue.then(async () => {
+    const manifest = await loadManifest();
+    return task(manifest);
+  });
+  manifestQueue = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  return run;
+}
+
+
+/** التحقق من نوع المحتوى: يجب ألا يكون HTML أو JSON. */
+export function isAudioContentTypeValid(contentType: string | null | undefined): boolean {
+  if (!contentType) return true;
+  const ct = String(contentType).toLowerCase();
+  if (ct.includes("text/html") || ct.includes("application/xhtml") || ct.includes("text/plain") || ct.includes("application/json")) {
+    return false;
+  }
+  return ct.startsWith("audio/") || ct.includes("mpeg") || ct.includes("octet-stream") || ct.includes("binary");
+}
+
+/** التحقق من صحة بايتات الصوت: الحجم > 1024 وليس HTML ومطابقة Content-Length إن وُجد. */
+export function validateAudioPayload(bytes: Uint8Array, contentLengthHeader?: string | null): boolean {
+  if (!bytes || bytes.byteLength <= MIN_VALID_AUDIO_BYTES) return false;
+  const expected = contentLengthHeader ? Number(contentLengthHeader) : 0;
+  if (Number.isFinite(expected) && expected > 0 && bytes.byteLength !== expected) return false;
+  const sample = bytes.subarray(0, Math.min(256, bytes.byteLength));
+  let head = "";
+  for (let i = 0; i < sample.length; i++) {
+    const code = sample[i];
+    if (code === 0) break;
+    head += String.fromCharCode(code);
+  }
+  const trimmed = head.trim().toLowerCase();
+  if (trimmed.startsWith("<!doctype") || trimmed.startsWith("<html") || trimmed.startsWith("<?xml")) return false;
+  return true;
+}
+
+/** هل ملف السورة موجود وصالح على قرص الجهاز (Tauri)؟ ملف .part لا يُعدّ محمّلاً. */
+export async function isTauriOfflineAvailable(
+  surahNumber: number,
+  reciterKey: string = OFFLINE_RECITER_KEY,
+): Promise<boolean> {
+  if (!isTauri()) return false;
+  try {
+    const fs = await getTauriFs();
+    const root = await tauriAppLocalDataDir();
+    const abs = await tauriJoin(root, offlineRelativePath(surahNumber, reciterKey));
+    if (!(await fs.exists(abs))) return false;
+    const info = await fs.stat(abs);
+    return info.size > MIN_VALID_AUDIO_BYTES;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * حفظ ملف صوت في Tauri بشكل ذرّي: كتابة .part ثم rename، ثم تحديث الفهرس المتسلسل.
+ * يعيد المسار النسبي المحفوظ.
+ */
+export async function saveAudioToTauriStorage(
+  url: string,
+  surahNumber: number,
+  bytes: Uint8Array,
+  reciterKey: string = OFFLINE_RECITER_KEY,
+): Promise<string> {
+  const fs = await getTauriFs();
+  const root = await tauriAppLocalDataDir();
+  const padded = offlineSurahPadded(surahNumber);
+  const rel = offlineRelativePath(surahNumber, reciterKey);
+  const abs = await tauriJoin(root, rel);
+  const dir = await tauriJoin(root, OFFLINE_AUDIO_ROOT, reciterKey, padded);
+  const partAbs = `${abs}.part`;
+
+  await fs.mkdir(dir, { recursive: true });
+  await fs.writeFile(partAbs, bytes);
+  try {
+    await fs.rename(partAbs, abs);
+  } catch (e) {
+    try {
+      await fs.remove(abs);
+    } catch {
+      /* ignore */
+    }
+    try {
+      await fs.rename(partAbs, abs);
+    } catch {
+      try {
+        await fs.remove(partAbs);
+      } catch {
+        /* ignore */
+      }
+      throw e;
+    }
+  }
+
+  await withManifestLock(async (manifest) => {
+    const key = offlineEntryKey(surahNumber, reciterKey);
+    manifest.entries[key] = {
+      key,
+      surah: surahNumber,
+      reciterKey,
+      path: rel,
+      size: bytes.byteLength,
+      url,
+      updatedAt: Date.now(),
+    };
+    try {
+      await writeManifestToDisk(manifest);
+    } catch (e) {
+      console.warn("[offlineAudioCache] manifest write failed:", e);
+    }
+  });
+
+  return rel;
+}
+
+/** رابط asset: لتشغيل الملف المحفوظ (بعد التحقق من وجوده). */
+export async function getTauriOfflineAudioUrl(
+  surahNumber: number,
+  reciterKey: string = OFFLINE_RECITER_KEY,
+): Promise<string | null> {
+  if (!isTauri()) return null;
+  try {
+    if (!(await isTauriOfflineAvailable(surahNumber, reciterKey))) return null;
+    const root = await tauriAppLocalDataDir();
+    const abs = await tauriJoin(root, offlineRelativePath(surahNumber, reciterKey));
+    const { convertFileSrc } = await import("@tauri-apps/api/core");
+    return convertFileSrc(abs);
+  } catch (e) {
+    console.warn("[offlineAudioCache] getTauriOfflineAudioUrl failed:", e);
+    return null;
+  }
+}
+
+const tauriBlobUrls = new Map<string, string>();
+
+/**
+ * بديل تشغيل الملف المحلي عند فشل <audio>: قراءة الملف كامل وBlob audio/mpeg،
+ * مع تحرير رابط Blob السابق بـ URL.revokeObjectURL (بلا حلقات لا نهائية).
+ */
+export async function getTauriOfflineObjectUrl(
+  surahNumber: number,
+  reciterKey: string = OFFLINE_RECITER_KEY,
+): Promise<string | null> {
+  if (!isTauri()) return null;
+  const key = `${reciterKey}:${surahNumber}`;
+  try {
+    const fs = await getTauriFs();
+    const root = await tauriAppLocalDataDir();
+    const abs = await tauriJoin(root, offlineRelativePath(surahNumber, reciterKey));
+    if (!(await fs.exists(abs))) return null;
+    const bytes = await fs.readFile(abs);
+    if (!bytes || bytes.byteLength <= MIN_VALID_AUDIO_BYTES) return null;
+    const previous = tauriBlobUrls.get(key);
+    if (previous) {
+      try {
+        URL.revokeObjectURL(previous);
+      } catch {
+        /* ignore */
+      }
+      tauriBlobUrls.delete(key);
+    }
+    const blob = new Blob([bytes as unknown as BlobPart], { type: "audio/mpeg" });
+    const objectUrl = URL.createObjectURL(blob);
+    tauriBlobUrls.set(key, objectUrl);
+    return objectUrl;
+  } catch (e) {
+    console.warn("[offlineAudioCache] getTauriOfflineObjectUrl failed:", e);
+    return null;
+  }
+}
+
+/** حذف ملفات صوت السورة من قرص Tauri وتحديث الفهرس فوراً. */
+export async function deleteTauriOfflineAudio(
+  surahNumber: number,
+  reciterKey: string = OFFLINE_RECITER_KEY,
+): Promise<void> {
+  if (!isTauri()) return;
+  try {
+    const fs = await getTauriFs();
+    const root = await tauriAppLocalDataDir();
+    const rel = offlineRelativePath(surahNumber, reciterKey);
+    const abs = await tauriJoin(root, rel);
+    const partAbs = `${abs}.part`;
+    try {
+      if (await fs.exists(partAbs)) await fs.remove(partAbs);
+    } catch {
+      /* ignore */
+    }
+    try {
+      if (await fs.exists(abs)) await fs.remove(abs);
+    } catch {
+      /* ignore */
+    }
+    const key = `${reciterKey}:${surahNumber}`;
+    const prevBlob = tauriBlobUrls.get(key);
+    if (prevBlob) {
+      try {
+        URL.revokeObjectURL(prevBlob);
+      } catch {
+        /* ignore */
+      }
+      tauriBlobUrls.delete(key);
+    }
+  } catch (e) {
+    console.warn("[offlineAudioCache] deleteTauriOfflineAudio failed:", e);
+  }
+
+  await withManifestLock(async (manifest) => {
+    const key = offlineEntryKey(surahNumber, reciterKey);
+    if (manifest.entries[key]) {
+      delete manifest.entries[key];
+    }
+    try {
+      await writeManifestToDisk(manifest);
+    } catch (e) {
+      console.warn("[offlineAudioCache] manifest write after delete failed:", e);
+    }
+  });
+}
+
+/** إجمالي حجم ملفات الأوفلاين (بحسب الفهرس). */
+export function getOfflineManifestTotalBytes(manifest: OfflineManifest): number {
+  return Object.values(manifest.entries).reduce((sum, entry) => sum + (entry.size || 0), 0);
 }

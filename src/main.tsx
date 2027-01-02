@@ -12,6 +12,10 @@ import { initCloudAudioAvailability } from "./data/audioUrls";
 import { warmUpGameVoices } from "./utils/gameVoice";
 import { initAnalytics } from "./utils/posthog";
 import { startReminderScheduler } from "./utils/notifications";
+import { initPerformanceMode } from "./utils/gameFeel";
+
+// الوضع الخفي/الاقتصادي: يُفعَّل ويُحفظ تلقائياً على الأجهزة الضعيفة قبل أول رسم.
+try { initPerformanceMode(); } catch { /* ignore */ }
 
 // Early error reporting (delegates to index.html overlay when available)
 function reportBootError(kind: string, err: unknown) {
@@ -43,9 +47,9 @@ if (typeof window !== "undefined") {
     reportBootError("window.onerror", error || `${String(message)} (${source}:${lineno}:${colno})`);
     return false;
   };
-  window.onunhandledrejection = (event) => {
-    reportBootError("unhandledrejection", event?.reason ?? event);
-  };
+  window.addEventListener("unhandledrejection", (event) => {
+    reportBootError("unhandledrejection", event.reason ?? event);
+  });
 }
 
 // PWA: Guard against iframe/preview/Tauri contexts

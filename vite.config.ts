@@ -52,7 +52,7 @@ export default defineConfig(({ mode }) => {
   const isAndroidCompat = process.env.VITE_REDMI_A2_COMPAT === "1" || process.env.VITE_ANDROID_COMPAT === "1";
   return ({
   define: {
-    __REDMI_A2_COMPAT__: JSON.stringify(process.env.VITE_REDMI_A2_COMPAT === "1"),
+    __REDMI_A2_COMPAT__: JSON.stringify(isAndroidCompat),
   },
   base: mode === "development" ? "/" : process.env.VITE_BASE_URL || "/",
   server: {

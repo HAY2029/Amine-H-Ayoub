@@ -23,6 +23,53 @@
     "core:event:allow-emit",
     "notification:default",
     "opener:default",
-    "opener:allow-open-url"
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        { "url": "https://*" },
+        { "url": "http://*" },
+        { "url": "whatsapp://*" },
+        { "url": "mailto:*" },
+        { "url": "tel:*" }
+      ]
+    },
+    "fs:default",
+    {
+      "identifier": "fs:scope",
+      "allow": [
+        { "path": "$APPLOCALDATA/**" }
+      ]
+    },
+    "fs:allow-read-file",
+    "fs:allow-write-file",
+    "fs:allow-mkdir",
+    "fs:allow-exists",
+    "fs:allow-remove",
+    "fs:allow-rename",
+    "fs:allow-stat",
+    "fs:allow-read-text-file",
+    "fs:allow-write-text-file",
+    "fs:allow-read-dir",
+    {
+      "identifier": "http:default",
+      "allow": [
+        { "url": "https://huggingface.co/*" },
+        { "url": "https://*.huggingface.co/*" },
+        { "url": "https://*.hf.co/*" },
+        { "url": "https://*.xethub.hf.co/*" },
+        { "url": "https://*.hf.space/*" },
+        { "url": "https://archive.org/*" },
+        { "url": "https://*.archive.org/*" },
+        { "url": "https://*.supabase.co/*" },
+        { "url": "https://*.supabase.in/*" },
+        { "url": "https://formsubmit.co/*" },
+        { "url": "https://api.groq.com/*" },
+        { "url": "https://api.alquran.cloud/*" },
+        { "url": "https://api.github.com/*" },
+        { "url": "https://raw.githubusercontent.com/*" },
+        { "url": "https://us.i.posthog.com/*" },
+        { "url": "https://amine-h-ayoub.vercel.app/*" }
+      ]
+    }
   ]
 }

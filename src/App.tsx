@@ -25,6 +25,7 @@ const CustomAudioManager = lazy(() => import("./pages/CustomAudioManager.tsx"));
 const AudioUploadPage = lazy(() => import("./pages/AudioUploadPage.tsx"));
 const UploadDeskPage = lazy(() => import("./pages/UploadDeskPage.tsx"));
 const WidgetPage = lazy(() => import("./pages/WidgetPage.tsx"));
+const TrayWidgetView = lazy(() => import("./components/TrayWidgetView"));
 const ErrorPage = lazy(() => import("./pages/ErrorPage.tsx"));
 const AdminReleasesPanel = lazy(() => import("./pages/AdminReleasesPanel.tsx"));
 const LegendaryDownloadHub = lazy(() => import("./components/LegendaryDownloadHub.tsx"));
@@ -345,12 +346,16 @@ const App = () => {
   }, []);
   //  نافذة الودجت: نعرض صفحة الودجت مباشرة حتى لو لم يُطبَّق المسار من عنوان النافذة
   const [isWidgetWindow, setIsWidgetWindow] = useState(false);
+  const [isTrayWidgetWindow, setIsTrayWidgetWindow] = useState(false);
   useEffect(() => {
     if (typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) return;
     let alive = true;
     void import("@tauri-apps/api/window")
       .then(({ getCurrentWindow }) => {
-        if (alive && getCurrentWindow().label === "widget") setIsWidgetWindow(true);
+        if (!alive) return;
+        const label = getCurrentWindow().label;
+        if (label === "widget") setIsWidgetWindow(true);
+        if (label === "tray-widget") setIsTrayWidgetWindow(true);
       })
       .catch(() => {});
     return () => {
@@ -543,7 +548,9 @@ const App = () => {
 
   return (
       <AudioContextProvider>
-      {isWidgetWindow ? (
+      {isTrayWidgetWindow ? (
+        <TrayWidgetView />
+      ) : isWidgetWindow ? (
         <WidgetPage />
       ) : (
       <>
@@ -556,7 +563,7 @@ const App = () => {
           <HashRouter basename={import.meta.env.BASE_URL} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
             <NavigationAudioGuard />
             <KidsModeGuard>
-              <Suspense fallback={null}>
+              <Suspense fallback={<div dir="rtl" className="min-h-screen flex items-center justify-center text-sm font-bold text-amber-700 dark:text-amber-300">جارٍ التحميل…</div>}>
                 <Routes>
                   {/* صفحة الصفحة/الانتقال: كل تغيير مسار يشغّل حركة دخول موحدة */}
                   <Route path="/" element={<PageTransition><HomeRoute /></PageTransition>} />
@@ -573,6 +580,7 @@ const App = () => {
                   <Route path="/upload-desk" element={<PageTransition><UploadDeskPage /></PageTransition>} />
 
                   <Route path="/widget" element={<PageTransition><WidgetPage /></PageTransition>} />
+                  <Route path="/tray-widget" element={<TrayWidgetView />} />
                   <Route path="/download" element={<PageTransition><LegendaryDownloadHub /></PageTransition>} />
                   <Route path="/releases" element={<PageTransition><LegendaryDownloadHub /></PageTransition>} />
                   <Route path="/error" element={<PageTransition><ErrorPage /></PageTransition>} />

@@ -37,7 +37,7 @@ import {
   type ShadingSettings
 } from "@/services/shadingSyncService";
 import { isTauri, checkOfflineStatus, getOfflineAudioUrl, downloadSurah, listenToDownloadProgress } from "../utils/tauriUtils";
-import { isAudioCachedOffline, resolvePlayableAudioUrl, resolveMushafAudioUrl } from "@/data/offlineAudioCache";
+import { getTauriOfflineObjectUrl, isAudioCachedOffline, resolvePlayableAudioUrl, resolveMushafAudioUrl } from "@/data/offlineAudioCache";
 import { downloadSurahOffline, type SurahDownloadProgress } from "@/data/offlineDownload";
 import {
   clearSurahDownloadState,
@@ -1378,12 +1378,14 @@ function QuranReader() {
   }, []);
 
   const isSurahCurrentlyDownloading = useCallback((surahNum: number) => {
-    return getDownloadState(surahNum)?.status === "downloading";
+    const status = getDownloadState(surahNum)?.status;
+    return status === "downloading" || status === "queued";
   }, []);
 
   const getSurahDownloadProgressPct = useCallback((surahNum: number) => {
     const st = getDownloadState(surahNum);
-    return st?.status === "downloading" ? st.progress : st?.status === "completed" ? 100 : 0;
+    if (st?.status === "done") return 100;
+    return st?.status === "downloading" || st?.status === "queued" ? st.progress : 0;
   }, []);
 
   const getSurahDownloadError = useCallback((surahNum: number) => {
@@ -1439,7 +1441,8 @@ function QuranReader() {
       setActiveDownloadProgressMap((prev) => ({ ...prev, [targetNum]: { progress: 100, status: "completed" } }));
       return;
     }
-    if (getDownloadState(targetNum)?.status === "downloading") return;
+    const targetStatus = getDownloadState(targetNum)?.status;
+    if (targetStatus === "downloading" || targetStatus === "queued") return;
 
     setActiveDownloadProgressMap((prev) => ({ ...prev, [targetNum]: { progress: 0, status: "downloading" } }));
     const controller = new AbortController();
@@ -3744,31 +3747,60 @@ function QuranReader() {
           if (!s || !audio) return;
           const failedUrl = audio.currentSrc || audio.src;
           if (failedUrl.includes("huggingface.co")) reportHuggingFaceFailure();
-          const tried = new Set((audio.dataset.failedChain || "").split("|").filter(Boolean));
-          tried.add(failedUrl);
-          audio.dataset.failedChain = Array.from(tried).join("|");
-          const candidates = [
-            getSurahAudioUrl(s.number),
-            getFallbackAudioUrl(s.number),
-            getArchiveGatewayAudioUrl(s.number),
-          ];
-          const next = candidates.find((u) => u && !tried.has(u));
-          if (!next) {
-            setIsPlaying(false);
-            toast({
-              title: "تعذّر تشغيل صوت السورة",
-              description: `تأكد من توفر ملف الصوت لسورة ${s.name} أو تحميلها أوفلاين.`,
-              variant: "destructive",
-            });
+
+          const applyFallbackCandidates = () => {
+            const el = audioRef.current;
+            if (!el) return;
+            const tried = new Set((el.dataset.failedChain || "").split("|").filter(Boolean));
+            tried.add(failedUrl);
+            el.dataset.failedChain = Array.from(tried).join("|");
+            const candidates = [
+              getSurahAudioUrl(s.number),
+              getFallbackAudioUrl(s.number),
+              getArchiveGatewayAudioUrl(s.number),
+            ];
+            const next = candidates.find((u) => u && !tried.has(u));
+            if (!next) {
+              setIsPlaying(false);
+              toast({
+                title: "تعذّر تشغيل صوت السورة",
+                description: `تأكد من توفر ملف الصوت لسورة ${s.name} أو تحميلها أوفلاين.`,
+                variant: "destructive",
+              });
+              return;
+            }
+            el.src = next;
+            el.load();
+            if (pendingPlaybackRef.current) {
+              el.addEventListener("loadedmetadata", () => pendingPlaybackRef.current?.(), { once: true });
+            } else {
+              el.play().catch(() => setIsPlaying(false));
+            }
+          };
+
+          // Tauri: محاولة بديلة واحدة عبر Blob للملف المحلي (أعلام dataset تمنع الحلقة)
+          if (isTauri() && !audio.dataset.tauriBlobTried) {
+            audio.dataset.tauriBlobTried = "1";
+            void getTauriOfflineObjectUrl(s.number)
+              .then((blobUrl) => {
+                const el = audioRef.current;
+                if (!el) return;
+                if (blobUrl && blobUrl !== (el.currentSrc || el.src)) {
+                  el.src = blobUrl;
+                  el.load();
+                  if (pendingPlaybackRef.current) {
+                    el.addEventListener("loadedmetadata", () => pendingPlaybackRef.current?.(), { once: true });
+                  } else {
+                    el.play().catch(() => setIsPlaying(false));
+                  }
+                  return;
+                }
+                applyFallbackCandidates();
+              })
+              .catch(() => applyFallbackCandidates());
             return;
           }
-          audio.src = next;
-          audio.load();
-          if (pendingPlaybackRef.current) {
-            audio.addEventListener("loadedmetadata", () => pendingPlaybackRef.current?.(), { once: true });
-          } else {
-            audio.play().catch(() => setIsPlaying(false));
-          }
+          applyFallbackCandidates();
         }}
       />
       {/* Second audio for simultaneous teacher+kids playback */}

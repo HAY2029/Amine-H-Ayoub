@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Upload, Trash2, FileText, Image, Play, Video, File, CheckCircle2 } from "lucide-react";
+import { openExternalLink } from "@/utils/tauriUtils";
 
 const STORAGE_KEY = "upload-desk:items:v1";
 const FILE_DB_NAME = "mushaf-upload-desk";
@@ -394,7 +395,7 @@ export default function UploadDeskPage() {
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       {url && (kind === "image" || kind === "audio" || kind === "video") && (
-                        <a href={url} target="_blank" rel="noreferrer" className="rounded-full bg-accent px-4 py-2 text-xs font-bold text-black transition hover:bg-accent/90">فتح</a>
+                        <a href={url} target="_blank" rel="noreferrer" onClick={(e) => { e.preventDefault(); void openExternalLink(url); }} className="rounded-full bg-accent px-4 py-2 text-xs font-bold text-black transition hover:bg-accent/90">فتح</a>
                       )}
                       <button onClick={() => handleRemove(item.id)} className="rounded-full border border-destructive px-4 py-2 text-xs font-bold text-destructive transition hover:bg-destructive/10">حذف</button>
                     </div>

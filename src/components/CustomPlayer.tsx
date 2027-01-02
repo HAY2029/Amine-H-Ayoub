@@ -4,14 +4,14 @@ import {
   RotateCcw, RotateCw, Gauge, Loader2, ChevronDown, ChevronUp, Moon, Sparkles,
   Download, Check, AlertCircle, Mic
 } from "lucide-react";
-import { isAudioCachedOffline, resolvePlayableAudioUrl } from "@/data/offlineAudioCache";
+import { getTauriOfflineObjectUrl, isAudioCachedOffline, resolvePlayableAudioUrl } from "@/data/offlineAudioCache";
 import { downloadSurahOffline, type SurahDownloadProgress } from "@/data/offlineDownload";
 import {
   clearSurahDownloadState,
   getDownloadState,
   subscribeDownloadingMap,
 } from "@/data/downloadState";
-import { isTauri, listenToDownloadProgress } from "@/utils/tauriUtils";
+import { isTauri, isTauriRuntime, listenToDownloadProgress } from "@/utils/tauriUtils";
 import { useAudioContext, getAudioRouteEpoch, isAudioRouteEpochCurrent } from "@/contexts/audioContext";
 import { updateMediaSession, setMediaPlaybackState } from "@/utils/backgroundAudio";
 import { getSurahByNumber } from "@/data/quranData";
@@ -112,8 +112,8 @@ const CustomPlayer = forwardRef<CustomPlayerHandle, Props>(
     }, []);
 
     const currentDownloadState = getDownloadState(surahNumber);
-    const isDownloading = currentDownloadState?.status === "downloading";
-    const downloadProgress = isDownloading ? currentDownloadState.progress : currentDownloadState?.status === "completed" ? 100 : 0;
+    const isDownloading = currentDownloadState?.status === "downloading" || currentDownloadState?.status === "queued";
+    const downloadProgress = isDownloading ? currentDownloadState.progress : currentDownloadState?.status === "done" ? 100 : 0;
     const downloadError = currentDownloadState?.status === "error" ? (currentDownloadState.error || "تعذّر حفظ الصوت دون اتصال") : "";
     const downloadProgressData = downloadProgressDataMap[surahNumber];
 
@@ -131,6 +131,10 @@ const CustomPlayer = forwardRef<CustomPlayerHandle, Props>(
     const pendingResumeRef = useRef(initialTime > 0 ? initialTime : 0);
     const currentLoadedSrcRef = useRef<string>("");
     const fallbackAttemptRef = useRef(0);
+    const tauriBlobTriedRef = useRef(false);
+    useEffect(() => {
+      tauriBlobTriedRef.current = false;
+    }, [surahNumber, audioSrc]);
     const onPlayingChangeRef = useRef(onPlayingChange);
 
     const verifyOfflineCopy = useCallback(async (targetSurah = surahNumber, targetSrc = audioSrc) => {
@@ -179,11 +183,26 @@ const CustomPlayer = forwardRef<CustomPlayerHandle, Props>(
       });
     }, [isCustom]);
 
+    // إعلام ويدجت الشريط بحالة التشغيل عند تغيّر الحالة فقط (ليس عند كل timeupdate)
+    useEffect(() => {
+      if (!isTauriRuntime()) return;
+      void import("@tauri-apps/api/event")
+        .then(({ emit }) =>
+          emit("player:state-changed", {
+            playing: isPlaying,
+            surah: surahNumber,
+            surahName,
+            title: isCustom ? surahName : `سورة ${surahName}`,
+          }),
+        )
+        .catch(() => {});
+    }, [isPlaying, surahNumber, surahName, isCustom]);
+
     const handleOfflineDownload = useCallback(async () => {
       const targetSurah = surahNumber;
       const targetSrc = audioSrc;
       if (offlineSaved || isCustom) return;
-      if (getDownloadState(targetSurah)?.status === "downloading") {
+      if (getDownloadState(targetSurah)?.status === "downloading" || getDownloadState(targetSurah)?.status === "queued") {
         setDownloadModalOpen(true);
         return;
       }
@@ -479,13 +498,9 @@ const CustomPlayer = forwardRef<CustomPlayerHandle, Props>(
       }
     }, []);
 
-    const handleAudioError = useCallback(() => {
+    const tryProviderFallback = useCallback((failedUrl: string) => {
       const audio = audioRef.current;
       if (!audio) return;
-
-      // HTMLMediaElement hides HTTP status; use the bounded provider fallback path.
-      const failedUrl = audio.currentSrc || audio.src;
-      if (failedUrl.includes("huggingface.co")) reportHuggingFaceFailure();
       const fallbacks = [getFallbackAudioUrl(surahNumber), getArchiveGatewayAudioUrl(surahNumber)];
       if (failedUrl.includes("archive.org") || failedUrl.includes("ia803201.us.archive.org")) {
         fallbackAttemptRef.current = 1;
@@ -510,6 +525,38 @@ const CustomPlayer = forwardRef<CustomPlayerHandle, Props>(
       setLoading(false);
       setIsPlaying(false);
     }, [surahNumber, audioRef]);
+
+    const handleAudioError = useCallback(() => {
+      const audio = audioRef.current;
+      if (!audio) return;
+
+      // HTMLMediaElement hides HTTP status; use the bounded provider fallback path.
+      const failedUrl = audio.currentSrc || audio.src;
+      if (failedUrl.includes("huggingface.co")) reportHuggingFaceFailure();
+
+      // Tauri: محاولة بديلة واحدة عبر Blob للملف المحلي قبل السيرفرات
+      if (isTauri() && !isCustom && !tauriBlobTriedRef.current) {
+        tauriBlobTriedRef.current = true;
+        void getTauriOfflineObjectUrl(surahNumber)
+          .then((blobUrl) => {
+            const el = audioRef.current;
+            if (!el) return;
+            if (blobUrl && blobUrl !== (el.currentSrc || el.src)) {
+              currentLoadedSrcRef.current = blobUrl;
+              setLoading(true);
+              setError(false);
+              el.src = blobUrl;
+              el.load();
+              el.play().catch(() => tryProviderFallback(failedUrl));
+              return;
+            }
+            tryProviderFallback(failedUrl);
+          })
+          .catch(() => tryProviderFallback(failedUrl));
+        return;
+      }
+      tryProviderFallback(failedUrl);
+    }, [surahNumber, audioRef, isCustom, tryProviderFallback]);
 
     // Playback control actions
     const retry = () => {

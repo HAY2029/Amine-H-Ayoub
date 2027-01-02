@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { downloadShadedMushafZip } from "@/utils/shadingHtmlExport";
+import { openExternalLink } from "@/utils/tauriUtils";
 import {
   applyShadingBackup,
   buildShadingBackup,
@@ -413,7 +414,7 @@ export default function ShadingToolsPage() {
                 {githubMsg.url && (
                   <>
                     {" "}
-                    <a href={githubMsg.url} target="_blank" rel="noreferrer" className="underline">عرض الحفظ</a>
+                    <a href={githubMsg.url} target="_blank" rel="noreferrer" onClick={(e) => { e.preventDefault(); void openExternalLink(githubMsg.url); }} className="underline">عرض الحفظ</a>
                   </>
                 )}
               </span>

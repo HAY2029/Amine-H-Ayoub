@@ -2,6 +2,11 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 
 const saveAudioToCacheMock = vi.fn();
 const isAudioCachedOfflineMock = vi.fn();
+const isTauriOfflineAvailableMock = vi.fn(async () => false);
+const saveAudioToTauriStorageMock = vi.fn();
+const validateAudioPayloadMock = vi.fn(() => true);
+const isAudioContentTypeValidMock = vi.fn(() => true);
+const registerSurahCancelerMock = vi.fn(() => () => {});
 const fetchAudioWithRetryMock = vi.fn();
 const fetchSurahAudioMock = vi.fn();
 const getSurahAudioCandidatesMock = vi.fn(() => ["https://example.com/audio/1.mp3"]);
@@ -10,6 +15,11 @@ const reportHuggingFaceFailureMock = vi.fn();
 vi.mock("./offlineAudioCache", () => ({
   saveAudioToCache: saveAudioToCacheMock,
   isAudioCachedOffline: isAudioCachedOfflineMock,
+  isTauriOfflineAvailable: isTauriOfflineAvailableMock,
+  saveAudioToTauriStorage: saveAudioToTauriStorageMock,
+  validateAudioPayload: validateAudioPayloadMock,
+  isAudioContentTypeValid: isAudioContentTypeValidMock,
+  registerSurahCanceler: registerSurahCancelerMock,
 }));
 
 vi.mock("./audioUrls", () => ({
@@ -22,6 +32,7 @@ vi.mock("./audioUrls", () => ({
 vi.mock("@/utils/tauriUtils", () => ({
   downloadSurah: vi.fn(),
   isTauri: () => false,
+  isTauriRuntime: () => false,
   listenToDownloadProgress: vi.fn(() => () => {}),
 }));
 

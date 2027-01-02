@@ -7,6 +7,7 @@ import SearchBar from "@/components/SearchBar";
 import CustomPlayer, { CustomPlayerHandle } from "@/components/CustomPlayer";
 import ParentalGateModal from "@/components/ParentalGateModal";
 import AppNav from "@/components/AppNav";
+import { isTauriRuntime } from "@/utils/tauriUtils";
 import { useSurahData, SurahItem } from "@/hooks/useSurahData";
 import { useProgress } from "@/hooks/useProgress";
 import { useTVNavigation } from "@/hooks/useTVNavigation";
@@ -676,6 +677,35 @@ const Index = () => {
     if (audio.paused) audio.play().catch(() => {});
     else audio.pause();
   }, [globalAudioRef]);
+
+  // سطح المكتب: استقبال أوامر شريط النظام وويدجت الشريط (تشغيل/التالي/تنقل)
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+    let disposed = false;
+    const unsubs: Array<() => void> = [];
+    void (async () => {
+      try {
+        const { listen } = await import("@tauri-apps/api/event");
+        const un1 = await listen("tray:toggle-playback", () => toggleGlobalPlayPause());
+        const un2 = await listen("tray:next-track", () => handlePlayNext());
+        const un3 = await listen<string>("tray:navigate", (event) => {
+          if (event.payload === "mushaf") navigate("/mushaf");
+          else if (event.payload === "games") navigate("/games");
+        });
+        if (disposed) {
+          un1(); un2(); un3();
+        } else {
+          unsubs.push(un1, un2, un3);
+        }
+      } catch {
+        /* الأحداث غير متاحة خارج Tauri */
+      }
+    })();
+    return () => {
+      disposed = true;
+      unsubs.forEach((un) => { try { un(); } catch { /* ignore */ } });
+    };
+  }, [toggleGlobalPlayPause, handlePlayNext, navigate]);
 
   const closeCurrentTrack = useCallback(() => {
     const audio = globalAudioRef?.current;

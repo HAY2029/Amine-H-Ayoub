@@ -84,6 +84,27 @@ export function getLiteMode(): boolean {
   return resolveLiteForMode(getPerformanceMode());
 }
 
+/**
+ * تهيئة وضع الأداء عند الإقلاع: إن لم تكن هناك قيمة محفوظة والجهاز ضعيف،
+ * يُفعَّل الوضع الخفيف ويُحفظ في mushaf:perfMode:v1 حتى تبقى نفس النتيجة لاحقاً.
+ */
+export function initPerformanceMode(): PerformanceMode {
+  let hasSaved = false;
+  try {
+    const saved = localStorage.getItem(PERF_KEY);
+    if (saved === "auto" || saved === "lite" || saved === "full") hasSaved = true;
+    else {
+      const legacy = localStorage.getItem(LITE_KEY);
+      if (legacy === "1" || legacy === "0") hasSaved = true;
+    }
+  } catch { /* ignore */ }
+
+  if (!hasSaved && isLowEndDevice()) {
+    return setPerformanceMode("lite");
+  }
+  return getPerformanceMode();
+}
+
 export function setPerformanceMode(mode: PerformanceMode): PerformanceMode {
   try {
     localStorage.setItem(PERF_KEY, mode);

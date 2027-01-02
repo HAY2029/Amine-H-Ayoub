@@ -6,6 +6,7 @@ import { getSurahAudioUrl, hasCloudAudio, getFallbackAudioUrl } from "../data/au
 import { getProfile, getProgress, getProfiles, getCoins, addCoins, kidsRouteBlocked, setCurrentSurah, addPlayMinutes, setAppMode, ownItem, unlockItem, getActiveId, getAppMode, isPureMode, formatCoins, profileAge, gamesAgeAllowed, fifthBirthdayCountdown, MIN_GAMES_AGE, isGamesLocked, getRemainingStudyMinutes } from "../data/kidsProfile";
 import { getGameCatalog, type GameDef, type GameEngine } from "../data/gameCatalog";
 import { fetchRemoteGames, precacheRemoteGames } from "../data/remoteGames";
+import { unlockSharedAudioContext } from "../utils/sharedAudioContext";
 
 import { ensureCorpus, type SurahText } from "../data/quranText";
 import { syncQuestionsFromServer, getLocalQuizPool, markQuestionAsAnswered, type ServerQuestion } from "../services/quizServer";
@@ -2147,6 +2148,21 @@ const categoryLabel = (key: Exclude<GameCategoryKey, "all">): string =>
 /* ───────────────── ركن الأطفال ───────────────── */
 export default function KidsGames() {
   const navigate = useNavigate();
+
+  // سياق صوتي واحد مشترك: يُنشأ/يُستأنف عند أول تفاعل من المستخدم
+  useEffect(() => {
+    const onFirstGesture = () => {
+      void unlockSharedAudioContext();
+      window.removeEventListener("pointerdown", onFirstGesture);
+      window.removeEventListener("keydown", onFirstGesture);
+    };
+    window.addEventListener("pointerdown", onFirstGesture, { passive: true });
+    window.addEventListener("keydown", onFirstGesture);
+    return () => {
+      window.removeEventListener("pointerdown", onFirstGesture);
+      window.removeEventListener("keydown", onFirstGesture);
+    };
+  }, []);
   const [active, setActive] = useState<string | null>(null);
   // انفجار احتفالي عند فتح لعبة (جزيئات transform/opacity فقط — خفيفة)
   const [burst, setBurst] = useState<{ id: number; bits: Array<{ i: number; bx: number; by: number; br: number; emoji: string; dur: number }> } | null>(null);

@@ -2,7 +2,7 @@
 // (هذا الملف يُستورد مع حاجز الأخطاء في الشاشة الأولى، فلا يجوز أن يجرّها معه).
 import { hasValidSupabaseKey } from "@/lib/supabaseEnv";
 import { getDeviceId } from "@/utils/deviceInfo";
-import { openExternalUrl } from "@/utils/tauriUtils";
+import { openExternalLink, normalizeWhatsAppUrl } from "@/utils/tauriUtils";
 
 export interface SupportReportData {
   id?: string;
@@ -62,7 +62,7 @@ export function createWhatsAppSupportLink(report?: Partial<SupportReportData> | 
   const encodedMessage = encodeURIComponent(message);
   // استخدم https://wa.me/ دائماً: يعمل على الهاتف (يفتح التطبيق إن كان مثبتاً) وسطح المكتب،
   // ولا يطلق خطأ "scheme does not have a registered handler" عندما لا يكون واتساب مثبتاً.
-  return `https://wa.me/${SUPPORT_WHATSAPP_NUMBER}?text=${encodedMessage}`;
+  return normalizeWhatsAppUrl(`https://wa.me/${SUPPORT_WHATSAPP_NUMBER}?text=${encodedMessage}`);
 }
 
 async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs = 2500): Promise<Response> {
@@ -78,7 +78,7 @@ async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs = 2500
 /** فتح محادثة واتساب المباشرة مع الدعم الفني على رقم 0658188644 في المتصفح أو التطبيق */
 export async function openWhatsAppSupport(report?: Partial<SupportReportData> | string): Promise<void> {
   const url = createWhatsAppSupportLink(report);
-  await openExternalUrl(url);
+  await openExternalLink(url);
 }
 
 /** حفظ الرسالة في صندوق وارد الإدارة المحلي على الجهاز */

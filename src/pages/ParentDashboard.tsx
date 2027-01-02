@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { openExternalLink } from "@/utils/tauriUtils";
 import {
   ArrowRight,
   BookOpen,
@@ -541,7 +542,7 @@ export default function ParentDashboard() {
     const childName = profile.name && /[ء-يa-zA-Z]/.test(profile.name) ? profile.name : "حافظ القرآن الصغير";
     const currentSurahObj = SURAHS.find(s => s.number === (profile.currentSurah || 38));
     const text = `*شهادة فخر وتفوق قرآني*\n\nنبارك للبطل القرآني المبارك: *${childName}*\nبمناسبة تميزه واجتهاده في تطبيق *مصحف التبيان*!\n\n• *الرتبة القرآنية:* ${childRank.title}\n• *الآيات الكريمة المنجزة:* ${quranDetails.totalAyahs} آية\n• *السور المتقنة:* ${quranDetails.surahsCompleted} سورة (منها ${quranDetails.juzAmmaCompleted} من جزء عمّ)\n• *سورة الحفظ الحالية:* سورة ${currentSurahObj?.name || "الشمس"}\n• *رصيد النجوم الكلي:* ${formatCoins(profile.coins || 0)} نجمة\n• *أيام الالتزام المتواصلة:* ${stats.consecutiveDays} أيام\n\nاللهم بارك فيه واجعله من أهل القرآن وخاصته ومن حفظة كتابك العظيم!`;
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
+    void openExternalLink(`https://wa.me/?text=${encodeURIComponent(text)}`);
   };
 
   // طباعة الشهادة

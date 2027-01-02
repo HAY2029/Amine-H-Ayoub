@@ -27,7 +27,7 @@ interface CardProps {
 }
 
 const SurahCard = memo(({ surah, isActive, queueIndex, downloadState, hasCustomQueueHandler, onSelect, onAddToCustomQueue }: CardProps) => {
-  const isDownloadingThis = downloadState?.status === "downloading";
+  const isDownloadingThis = downloadState?.status === "downloading" || downloadState?.status === "queued";
 
   return (
     <button

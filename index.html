@@ -133,6 +133,46 @@
             return this.map(cb, thisArg).flat(1);
           };
         }
+        // Safe Array.prototype.at polyfill for WebView < Chrome 92
+        if (typeof Array.prototype.at !== "function") {
+          Array.prototype.at = function (index) {
+            var len = this.length;
+            var k = Math.trunc(Number(index)) || 0;
+            if (k < 0) k += len;
+            if (k < 0 || k >= len) return undefined;
+            return this[k];
+          };
+        }
+        // Safe structuredClone polyfill for WebView < Chrome 98 (for plain JSON-like data)
+        if (typeof window.structuredClone !== "function") {
+          window.structuredClone = function (value) {
+            if (value === undefined) return undefined;
+            return JSON.parse(JSON.stringify(value));
+          };
+        }
+        // Safe crypto.randomUUID polyfill for WebView < Chrome 92
+        try {
+          var cryptoObj = window.crypto || {};
+          if (typeof cryptoObj.randomUUID !== "function") {
+            cryptoObj.randomUUID = function () {
+              var bytes = new Uint8Array(16);
+              if (typeof cryptoObj.getRandomValues === "function") cryptoObj.getRandomValues(bytes);
+              else for (var bi = 0; bi < 16; bi++) bytes[bi] = Math.floor(Math.random() * 256);
+              bytes[6] = (bytes[6] & 0x0f) | 0x40;
+              bytes[8] = (bytes[8] & 0x3f) | 0x80;
+              var out = "";
+              for (var hi = 0; hi < 16; hi++) {
+                out += (bytes[hi] + 0x100).toString(16).slice(1);
+                if (hi === 3 || hi === 5 || hi === 7 || hi === 9) out += "-";
+              }
+              return out;
+            };
+            if (window.crypto !== cryptoObj) {
+              try { window.crypto = cryptoObj; } catch (e) { /* ignore */ }
+            }
+          }
+        } catch (e) { /* ignore */ }
+
         // Safe AbortController polyfill for WebView < Chrome 66
         if (typeof window.AbortController !== "function") {
           window.AbortController = function AbortController() {
@@ -167,9 +207,15 @@
           showBootError("window.onerror", detail);
           return false;
         };
-        window.onunhandledrejection = function (event) {
-          showBootError("unhandledrejection", event && event.reason ? event.reason : event);
-        };
+        if (typeof window.addEventListener === "function") {
+          window.addEventListener("unhandledrejection", function (event) {
+            showBootError("unhandledrejection", event && event.reason ? event.reason : event);
+          });
+        } else {
+          window.onunhandledrejection = function (event) {
+            showBootError("unhandledrejection", event && event.reason ? event.reason : event);
+          };
+        }
       })();
     </script>
     <meta name="description" content="تطبيق تعليمي لحفظ القرآن الكريم بالتكرار">

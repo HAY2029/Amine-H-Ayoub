@@ -2,11 +2,15 @@
  * حالة تحميل السور لكل سورة على حدة.
  * لا تُستخدم حالة عامة واحدة حتى لا يظهر مؤشر تحميل سورة على سورة أخرى.
  */
-export type SurahDownloadStatus = "downloading" | "completed" | "error";
+export type SurahDownloadStatus = "queued" | "downloading" | "done" | "error";
 
 export interface SurahDownloadState {
   status: SurahDownloadStatus;
   progress: number;
+  /** عدد الملفات المكتملة داخل مهمة السورة */
+  completed?: number;
+  /** إجمالي الملفات داخل مهمة السورة */
+  total?: number;
   error?: string;
 }
 
@@ -40,7 +44,8 @@ export function getDownloadState(surahNumber: number): SurahDownloadState | unde
 }
 
 export function isSurahDownloading(surahNumber: number): boolean {
-  return downloadingMap[surahNumber]?.status === "downloading";
+  const status = downloadingMap[surahNumber]?.status;
+  return status === "downloading" || status === "queued";
 }
 
 export function setSurahDownloadState(surahNumber: number, state: SurahDownloadState): void {
@@ -48,9 +53,17 @@ export function setSurahDownloadState(surahNumber: number, state: SurahDownloadS
   emit();
 }
 
-export function updateSurahDownloadProgress(surahNumber: number, progress: number): void {
+export function updateSurahDownloadProgress(
+  surahNumber: number,
+  progress: number,
+  extra?: Pick<SurahDownloadState, "completed" | "total">,
+): void {
   const clamped = Math.min(100, Math.max(0, Math.round(progress)));
-  downloadingMap[surahNumber] = { status: "downloading", progress: clamped };
+  downloadingMap[surahNumber] = {
+    status: "downloading",
+    progress: clamped,
+    ...(extra || {}),
+  };
   emit();
 }
 

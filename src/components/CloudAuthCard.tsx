@@ -52,8 +52,13 @@ export default function CloudAuthCard({
     setPassword("");
     setShowPassword(false);
     setError(null);
-    const user = await getCloudUser();
-    const email = user?.email ?? usedEmail;
+    let email = usedEmail;
+    try {
+      const user = await getCloudUser();
+      email = user?.email ?? usedEmail;
+    } catch {
+      /* استخدم البريد المُدخل إن تعذّرت قراءة بيانات المستخدم */
+    }
     setDoneEmail(email);
     toast({
       title: m === "in" ? "تم تسجيل الدخول" : "أُنشئ الحساب",
@@ -67,38 +72,41 @@ export default function CloudAuthCard({
     setBusy(m);
     setError(null);
 
-    if (m === "in") {
-      const result = await signInCloud(mail, password);
-      setBusy(null);
+    try {
+      if (m === "in") {
+        const result = await signInCloud(mail, password);
+        if (!result.ok) {
+          setError(errorOf(result));
+          return;
+        }
+        await finish("in", mail);
+        return;
+      }
+
+      const result = await signUpCloud(mail, password);
       if (!result.ok) {
         setError(errorOf(result));
         return;
       }
-      await finish("in", mail);
-      return;
-    }
 
-    const result = await signUpCloud(mail, password);
-    if (!result.ok) {
-      setBusy(null);
-      setError(errorOf(result));
-      return;
-    }
-
-    if (result.value.needsConfirm) {
-      // الخادم يطلب تأكيد البريد؛ نحاول الدخول فوراً (ينجح إن كان التأكيد معطّلاً فعلياً).
-      const retry = await signInCloud(mail, password);
-      setBusy(null);
-      if (retry.ok) {
-        await finish("up", mail);
+      if (result.value.needsConfirm) {
+        // الخادم يطلب تأكيد البريد؛ نحاول الدخول فوراً (ينجح إن كان التأكيد معطّلاً فعلياً).
+        const retry = await signInCloud(mail, password);
+        if (retry.ok) {
+          await finish("up", mail);
+          return;
+        }
+        setError("أُنشئ الحساب. افتح رسالة التأكيد في بريدك ثم اضغط «تسجيل الدخول».");
         return;
       }
-      setError("أُنشئ الحساب. افتح رسالة التأكيد في بريدك ثم اضغط «تسجيل الدخول».");
-      return;
-    }
 
-    setBusy(null);
-    await finish("up", mail);
+      await finish("up", mail);
+    } catch {
+      // أي خطأ غير متوقع (شبكة/خادم) يظهر برسالة عربية ولا يُبقي الزر معلّقاً
+      setError("تعذّر الاتصال بالخادم — تحقق من الإنترنت وأعد المحاولة.");
+    } finally {
+      setBusy(null);
+    }
   };
 
   const submit = (m: Mode) => {

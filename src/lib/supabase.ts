@@ -1,11 +1,11 @@
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
 import { getDeviceId } from "@/utils/deviceInfo";
-import { supabaseUrl, supabaseAnonKey, hasValidSupabaseKey } from "./supabaseEnv";
+import { supabaseUrl, supabaseAnonKey, hasValidSupabaseKey, supabaseConfigError, CLOUD_CONNECTION_ERROR } from "./supabaseEnv";
 import { CLOUD_STORAGE_SHADING_ONLY, isShadingCloudKey } from "@/data/cloudScope";
 
 // يُعاد تصديره هنا للتوافق مع من كان يستورده من هذا الملف؛
 // أما من يحتاج الفحص فقط فيستورد من supabaseEnv كي لا يجذب حزمة Supabase كاملة.
-export { hasValidSupabaseKey, supabaseUrl, supabaseAnonKey };
+export { hasValidSupabaseKey, supabaseUrl, supabaseAnonKey, supabaseConfigError, CLOUD_CONNECTION_ERROR };
 
 /**
  * No-op query builder: every chained method returns itself, and
@@ -128,13 +128,25 @@ function createSupabaseFetch(supabaseKey: string): typeof fetch {
     // مهلة أمان ذكية (4 ثوانٍ) لمنع تعليق التطبيق أو ظهور أخطاء ERR_TIMED_OUT في الكونسول
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 4000);
-    const signal = init?.signal
-      ? (init.signal as AbortSignal)
-      : controller.signal;
+    // نربط إشارة الطلب الأصلية (إن وُجدت) بالمهلة كي لا يتجاوز الطلب 4 ثوانٍ أبداً
+    const externalSignal = init?.signal;
+    let detachExternal: (() => void) | null = null;
+    if (externalSignal && typeof externalSignal.addEventListener === "function") {
+      if (externalSignal.aborted) controller.abort();
+      else {
+        const onAbort = () => controller.abort();
+        externalSignal.addEventListener("abort", onAbort, { once: true } as AddEventListenerOptions);
+        detachExternal = () => {
+          try { externalSignal.removeEventListener("abort", onAbort); } catch { /* ignore */ }
+        };
+      }
+    }
+    const signal = controller.signal;
 
     try {
       const response = await fetch(input, { ...init, headers, signal });
       clearTimeout(timeoutId);
+      detachExternal?.();
       // عطل خادم/مشروع معلّق: نفعّل الهدنة كي لا تتكرر الطلبات الفاشلة
       if (response.status >= 500) {
         cloudDownUntil = Date.now() + CLOUD_COOLDOWN_MS;
@@ -142,6 +154,7 @@ function createSupabaseFetch(supabaseKey: string): typeof fetch {
       return response;
     } catch {
       clearTimeout(timeoutId);
+      detachExternal?.();
       // فشل الشبكة أو بطء الاتصال أو حجب CORS: يكمل التطبيق عمله محلياً دون تعليق أو إزعاج
       cloudDownUntil = Date.now() + CLOUD_COOLDOWN_MS;
       return mockSupabaseResponse(init);
@@ -173,7 +186,7 @@ function createSafeClient(): SupabaseClient {
 
   // When no key is available, return a proxy that silently no-ops every call.
   // This prevents ALL 401 errors across the entire app without touching each file.
-  console.debug("[supabase] No valid API key — running in offline mode (no network requests).");
+  console.warn("[supabase] " + (supabaseConfigError() || "خدمة السحابة غير مهيّأة") + " — العمل محلياً بدون مزامنة.");
   return new Proxy({} as SupabaseClient, {
     get(_target, prop) {
       // .from(), .functions.invoke(), .auth, .storage, etc. → return noopBuilder
