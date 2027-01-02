@@ -111,6 +111,17 @@ const CustomPlayer = forwardRef<CustomPlayerHandle, Props>(
       return subscribeDownloadingMap(() => setDownloadMapTick((t) => t + 1));
     }, []);
 
+    // عند إغلاق المشغل: إلغاء أي تحميل جارٍ بدأه ونظافة الكائنات لتفادي تحديث حالة مكوّن مُزال
+    useEffect(() => {
+      const abortMap = downloadAbortMapRef.current;
+      return () => {
+        for (const controller of abortMap.values()) {
+          try { controller.abort(); } catch { /* ignore */ }
+        }
+        abortMap.clear();
+      };
+    }, []);
+
     const currentDownloadState = getDownloadState(surahNumber);
     const isDownloading = currentDownloadState?.status === "downloading" || currentDownloadState?.status === "queued";
     const downloadProgress = isDownloading ? currentDownloadState.progress : currentDownloadState?.status === "done" ? 100 : 0;

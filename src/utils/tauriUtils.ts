@@ -260,16 +260,28 @@ export function listenToDownloadProgress(
 ): () => void {
   if (!isTauri()) return () => {};
 
-  let unsubscribe: () => void = () => {};
+  let unsubscribe: (() => void) | null = null;
+  let disposed = false;
 
   listen<DownloadProgressPayload>("download-progress", (event) => {
     onProgress(event.payload);
-  }).then((unsub) => {
-    unsubscribe = unsub;
-  });
+  })
+    .then((unsub) => {
+      // إن طُلب الإلغاء قبل اكتمال التسجيل نُزيل المستمع فوراً بدل تسريبه
+      if (disposed) {
+        try { unsub(); } catch { /* ignore */ }
+      } else {
+        unsubscribe = unsub;
+      }
+    })
+    .catch((e) => {
+      console.warn("listen download-progress failed:", e);
+    });
 
   return () => {
-    unsubscribe();
+    disposed = true;
+    try { unsubscribe?.(); } catch { /* ignore */ }
+    unsubscribe = null;
   };
 }
 

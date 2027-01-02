@@ -148,6 +148,8 @@ async function getFetchImpl(): Promise<FetchLike> {
       tauriFetchPromise = import("@tauri-apps/plugin-http").then(
         (mod) => mod.fetch as unknown as FetchLike,
       );
+      // فشل الاستيراد لا يجب أن يُخزَّن للأبد وإلا فشلت كل التحميلات التالية
+      tauriFetchPromise.catch(() => { tauriFetchPromise = null; });
     }
     return tauriFetchPromise;
   }

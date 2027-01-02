@@ -67,15 +67,29 @@ const QUICK_LINKS: { id: string; label: string; Icon: React.ComponentType<{ clas
   { id: "sec-teacher", label: "أدوات المعلّم", Icon: Wrench },
 ];
 
+/**
+ * شرح موحّد يظهر أسفل عنوان الخيار مباشرةً.
+ * سطر عربي قصير: ماذا يفعل الخيار؟ ومتى يُنصح بتشغيله أو إيقافه؟
+ * تصميم واحد لكل الصفحة حتى تبقى القراءة مريحة على الجوال والحاسوب.
+ */
+const Hint = ({ children, className = "" }: { children: React.ReactNode; className?: string }) => (
+  <span className={`mt-1 block text-[11px] leading-relaxed text-muted-foreground ${className}`}>
+    {children}
+  </span>
+);
+
 /** عنوان قسم صغير فوق مجموعة مرتّبة — لون واحد موحّد للكل. */
-const Section = ({ id, label, children, className = "", icon = <SettingsIcon className="w-4 h-4" /> }: { id?: string; label: string; children: React.ReactNode; className?: string; icon?: React.ReactNode }) => (
+const Section = ({ id, label, children, className = "", icon = <SettingsIcon className="w-4 h-4" />, hint }: { id?: string; label: string; children: React.ReactNode; className?: string; icon?: React.ReactNode; hint?: string }) => (
     <section id={id} className={`min-w-0 scroll-mt-28 ${className}`}>
     <div className="relative overflow-hidden rounded-[1.6rem] border border-border/70 bg-card/90 backdrop-blur-sm shadow-[0_10px_30px_-22px_rgba(0,0,0,0.45)] transition-all duration-300 hover:border-accent/40 hover:shadow-[0_16px_40px_-24px_rgba(0,0,0,0.5)]">
       {/* شريط لوني جانبي يميّز كل بطاقة بلا عناوين عائمة */}
       <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-[3px] bg-gradient-to-b from-accent via-accent/40 to-transparent" />
-      <div className="flex items-center gap-2.5 border-b border-border/50 bg-gradient-to-l from-accent/[0.10] via-transparent to-transparent px-3.5 py-2.5">
+      <div className="flex items-start gap-2.5 border-b border-border/50 bg-gradient-to-l from-accent/[0.10] via-transparent to-transparent px-3.5 py-2.5">
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-accent/25 to-accent/5 text-accent ring-1 ring-accent/25">{icon}</span>
-        <h2 className="min-w-0 truncate text-[13px] font-extrabold tracking-wide text-foreground">{label}</h2>
+        <div className="min-w-0 flex-1">
+          <h2 className="break-words text-[13px] font-extrabold leading-snug tracking-wide text-foreground">{label}</h2>
+          {hint && <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">{hint}</p>}
+        </div>
       </div>
       <div className="divide-y divide-border/40">{children}</div>
     </div>
@@ -87,10 +101,10 @@ const Item = ({ icon, title, desc, onClick, right }: { icon: React.ReactNode; ti
   <button onClick={onClick} className="w-full flex items-center gap-3 p-3 text-right hover:bg-muted/60 active:scale-[0.99] transition-all">
     <span className="w-11 h-11 rounded-xl bg-secondary text-accent flex items-center justify-center shrink-0">{icon}</span>
     <span className="flex-1 min-w-0">
-      <span className="block font-bold text-foreground">{title}</span>
-      {desc && <span className="block text-[11px] text-muted-foreground leading-relaxed">{desc}</span>}
+      <span className="block break-words font-bold text-foreground">{title}</span>
+      {desc && <Hint>{desc}</Hint>}
     </span>
-    {right ?? <ChevronLeft className="w-5 h-5 text-muted-foreground" />}
+    {right ?? <ChevronLeft className="w-5 h-5 shrink-0 text-muted-foreground" />}
   </button>
 );
 
@@ -472,7 +486,12 @@ export default function SettingsPage() {
             ))}
           </div>
         </nav>
-        <Section id="sec-mode" label="وضع استخدام التطبيق" className="order-2 lg:col-span-2">
+        <Section
+          id="sec-mode"
+          label="وضع استخدام التطبيق"
+          hint="اختر من يستخدم الجهاز الآن: العائلة مع الألعاب، أو استماع هادئ للكبار، أو ركن آمن للطفل."
+          className="order-2 lg:col-span-2"
+        >
           {purePermanent && (
             <div className="mx-3 mt-3 flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] font-bold leading-relaxed text-amber-800 dark:text-amber-300">
               <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -485,7 +504,7 @@ export default function SettingsPage() {
                 key: "flex",
                 title: "الوضع الشامل",
                 subtitle: "تلاوات + ألعاب",
-                description: "الواجهة المتكاملة المناسبة لجميع أفراد الأسرة؛ تلاوات القرآن الكريم مع بقاء ركن الألعاب متاحاً.",
+                description: "تلاوات القرآن مع ركن الألعاب متاحاً — مناسب للعائلة عندما يستخدم الجهازَ أطفالٌ وكبار معاً.",
                 Icon: BookOpen,
                 isActive: () => !isPureMode() && appMode === "parent" && !hideKids,
                 onClick: () => changeMode("parent", "flexible"),
@@ -494,7 +513,7 @@ export default function SettingsPage() {
                 key: "pure",
                 title: "الوضع الهادئ",
                 subtitle: "تلاوات فقط",
-                description: "واجهة استماع وقراءة خاشعة وهادئة للكبار، مع إخفاء ركن الأطفال والألعاب بالكامل.",
+                description: "استماع وقراءة هادئة للكبار، ويُخفى ركن الأطفال والألعاب بالكامل — مناسبة للاستخدام الشخصي.",
                 Icon: Headphones,
                 isActive: () => (isPureMode() || hideKids) && appMode === "parent",
                 onClick: () => changeMode("parent", "pure"),
@@ -503,7 +522,7 @@ export default function SettingsPage() {
                 key: "kids",
                 title: "ركن الأطفال",
                 subtitle: "مقفل برمز PIN",
-                description: "بيئة تعليمية وترفيهية مخصصة للأطفال، مقفلة برمز حماية لمنع خروج الطفل إلى باقي أقسام التطبيق.",
+                description: "بيئة تعليمية مخصّصة للطفل ومقفلة برمز حماية — فعّلها عند إعطاء الجهاز للطفل وحده.",
                 Icon: Baby,
                 isActive: () => appMode === "kids",
                 onClick: () => changeMode("kids"),
@@ -553,43 +572,43 @@ export default function SettingsPage() {
           </p>
         </Section>
 
-        <Section id="sec-protect" label="الأمان والطفل" className="order-1" icon={<Lock className="w-4 h-4" />}>
+        <Section id="sec-protect" label="الأمان والطفل" className="order-1" icon={<Lock className="w-4 h-4" />} hint="أدوات حماية الطفل وإدارة ملفّه — يُنصح بضبطها قبل إعطاء الجهاز لطفلك.">
           <Item
             icon={<Baby className="w-5 h-5 text-accent" />}
             title={hideKids ? "إظهار ركن الأطفال والألعاب" : "إخفاء ركن الأطفال والألعاب"}
-            desc={hideKids ? "ركن الأطفال مخفيّ حالياً عن الواجهة — اضغط لإظهاره" : "تفعيل/إخفاء ركن الأطفال والألعاب من جميع الواجهات"}
+            desc={hideKids ? "الركن مخفيّ حالياً وتظهر التلاوات فقط. اضغط لإظهار الألعاب من جديد." : "يُخفي ركن الأطفال والألعاب من كل الواجهات ويبقى الاستماع فقط — فعّله إن أردت جهازاً للكبار."}
             onClick={toggleHideKids}
             right={<span className={`text-[11px] font-extrabold px-2 py-0.5 rounded-full ${hideKids ? "bg-destructive/15 text-destructive" : "bg-success/15 text-success"}`}>{hideKids ? "مخفيّ" : "ظاهر"}</span>}
           />
           <Item
             icon={<Lock className="w-5 h-5 text-accent" />}
             title={hasPin ? "تغيير رمز وليّ الأمر (PIN)" : "تعيين رمز وليّ الأمر (PIN)"}
-            desc={hasPin ? "تغيير رمز الحماية للوصول إلى إعدادات ولي الأمر." : "عيّن رمزاً لحماية الإعدادات والانتقال إلى وضع الأطفال."}
+            desc={hasPin ? "رمز الحماية الحالي يمنع الطفل من فتح الإعدادات أو الخروج من ركنه. اضغط لتغييره." : "عيّن رمزاً من ٤ أرقام يحمي الإعدادات ويمنع الطفل من الخروج — يُنصح بتعيينه قبل تشغيل وضع الأطفال."}
             onClick={changePin}
           />
           {hasPin && (
             <Item
               icon={<Delete className="w-5 h-5 text-destructive" />}
               title="إزالة رمز وليّ الأمر"
-              desc="لن يُطلب الرمز بعد ذلك للوصول إلى الإعدادات." 
+              desc="يحذف رمز الحماية نهائياً، وستُفتح الإعدادات بلا رمز — استخدمه فقط إذا نسيت الرمز أو لم تعد تحتاجه." 
               onClick={removePin}
             />
           )}
           <Item
             icon={<User className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />}
             title="إدارة ملف الطفل"
-            desc="اختيار أو إضافة وتعديل ملفات الأطفال وصورهم."
+            desc="أضف ملفاً لكل طفل واختر صورته واسمه — كل طفل يحتفظ بنجومه وتقدّمه الخاص."
             onClick={() => navigate("/profiles")}
           />
           <Item
             icon={<ShieldCheck className="w-5 h-5 text-accent" />}
             title="لوحة ولي الأمر"
-            desc="اطّلع على تقدّم الأطفال وإحصائياتهم وشهاداتهم." 
+            desc="شاشة متابعة تعرض تقدّم الطفل والآيات المسموعة والشهادات — مناسبة للمراجعة الأسبوعية." 
             onClick={() => navigate("/parent")}
           />
         </Section>
 
-        <Section id="sec-stars" label="النجوم والمكافآت" className="order-6" icon={<Star className="w-4 h-4" />}>
+        <Section id="sec-stars" label="النجوم والمكافآت" className="order-6" icon={<Star className="w-4 h-4" />} hint="النجوم تُكسب من التلاوة والاستماع، وتُضاف هنا فقط بأكواد المكافآت الرسمية.">
           <div className="p-3 space-y-3">
             <div className="surface-lux flex items-center justify-between rounded-xl bg-accent/10 p-3">
               <span className="flex items-center gap-2 text-sm font-extrabold"><Star className="w-5 h-5 fill-current text-amber-500" /> رصيد الملف النشط</span>
@@ -618,7 +637,7 @@ export default function SettingsPage() {
         </Section>
 
         {/* ===== الحساب والبيانات (تسجيل الدخول، المزامنة، النسخ الاحتياطي، الكاش، الإصدار) ===== */}
-        <Section id="sec-backup" label="الحساب والبيانات" className="order-5 lg:col-span-2" icon={<ShieldCheck className="w-4 h-4" />}>
+        <Section id="sec-backup" label="الحساب والبيانات" className="order-5 lg:col-span-2" icon={<ShieldCheck className="w-4 h-4" />} hint="احفظ تقدّم أطفالك في حساب، أو نزّل نسخة احتياطية — حتى لا يضيع التقدّم عند مسح الكاش أو تغيير الجهاز.">
           <div className="p-3 space-y-3">
             <p className="text-[11px] leading-relaxed text-muted-foreground">
               نسخة واحدة تجمع <b>كل</b> تقدّم الطفل المحفوظ على هذا الجهاز: النجوم، الآيات المسموعة،
@@ -672,7 +691,7 @@ export default function SettingsPage() {
                     </button>
                   </div>
                   <p className="text-[10px] leading-relaxed text-muted-foreground">
-                    يُرفع التقدّم تلقائياً بعد كل تغيير، ويُنزّل من حسابك عند وجود نسخة أحدث — بلا حفظ أو استعادة يدوية.
+                    يُرفع التقدّم تلقائياً بعد كل تغيير، ويُنزّل من حسابك عند وجود نسخة أحدث — بلا حفظ أو استعادة يدوية. استخدم «مزامنة الآن» فقط إذا أردت التحديث فوراً.
                   </p>
                 </>
               ) : (
@@ -706,6 +725,9 @@ export default function SettingsPage() {
               حجم النسخة ≈ {backupSummary.sizeKb} كيلوبايت • {backupSummary.keyCount} عنصر محفوظ
             </p>
 
+            <Hint className="text-center">
+              زر التصدير ينزّل ملف JSON واحداً فيه كل التقدّم — أنشئه دورياً واحفظه في مكان آمن لاستعادته لاحقاً.
+            </Hint>
             <button
               type="button"
               onClick={() => {
@@ -745,6 +767,9 @@ export default function SettingsPage() {
                 {APP_VERSION_LABEL}
               </span>
             </div>
+            <Hint>
+              امسح الكاش المؤقت إذا توقّف التطبيق عن تحديث المحتوى أو ظهرت مشاكل في العرض. التقدّم والصوتيات المحمّلة لا تُمسّ.
+            </Hint>
 
             <p className="flex items-start gap-1.5 text-[10px] leading-relaxed text-muted-foreground">
               <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
@@ -754,7 +779,7 @@ export default function SettingsPage() {
         </Section>
 
         {/* ===== الأداء والمظهر ===== */}
-        <Section id="sec-appearance" label="الأداء والمظهر" className="order-4" icon={<Moon className="w-4 h-4" />}>
+        <Section id="sec-appearance" label="الأداء والمظهر" className="order-4" icon={<Moon className="w-4 h-4" />} hint="اختر لون الواجهة وسرعة الأداء المناسبة لجهازك.">
           <div className="flex items-center justify-between gap-3 p-3 sm:p-3.5">
             <div className="flex items-center gap-3 min-w-0">
               <span className="w-10 h-10 rounded-xl bg-secondary text-accent flex items-center justify-center shrink-0">
@@ -762,7 +787,9 @@ export default function SettingsPage() {
               </span>
               <div className="min-w-0">
                 <span className="block font-bold text-foreground">الثيم</span>
-                <span className="block text-[11px] text-muted-foreground">ليل / نهار</span>
+                <Hint>
+                  يغيّر ألوان التطبيق بين الوضع النهاري والليلي. اختر الليلي للقراءة الليلية لتقليل إجهاد العين.
+                </Hint>
               </div>
             </div>
             <div className="shrink-0">
@@ -770,11 +797,14 @@ export default function SettingsPage() {
             </div>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 p-3 sm:p-3.5">
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1 basis-52">
               <span className="block font-bold text-foreground">وضع الأداء</span>
-              <span className="block text-[11px] text-muted-foreground">
+              <Hint>
+                يتحكم في الحركات والمؤثرات. «تلقائي» يختار الأنسب لجهازك — اختر «سريع وخفيف» لأجهزة مثل Redmi A2، و«كامل» لجهاز قوي.
+              </Hint>
+              <Hint className="font-bold text-accent">
                 الحالي: {liteActive ? "سريع وخفيف (توفير البطارية والمعالج)" : "كامل بالمؤثرات البصرية"}
-              </span>
+              </Hint>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
               {([
@@ -803,11 +833,11 @@ export default function SettingsPage() {
         </Section>
 
         {/* ===== مظهر تظليل الآيات (المعلّم والطفل) ===== */}
-        <Section id="sec-shading" label="مظهر تظليل الآيات (المعلّم والطفل)" className="order-7 lg:col-span-3" icon={<Palette className="w-4 h-4" />}>
+        <Section id="sec-shading" label="مظهر تظليل الآيات (المعلّم والطفل)" className="order-7 lg:col-span-3" icon={<Palette className="w-4 h-4" />} hint="اختر شكل ولون التظليل الذي يتبع الصوت أثناء التلاوة في المصحف.">
           <Item
             icon={<Palette className="w-5 h-5 text-accent" />}
             title="إعدادات المظهر والتظليل"
-            desc="تخصيص ألوان التظليل، الشفافية، إظهار وإخفاء"
+            desc="اضغط لفتح تخصيص ألوان التظليل وشفافيته وإظهاره أو إخفائه — تُطبَّق التغييرات فوراً على المصحف."
             onClick={() => setShowShadingSettings(prev => !prev)}
             right={<ChevronLeft className={`w-5 h-5 text-muted-foreground transition-transform ${showShadingSettings ? "-rotate-90" : ""}`} />}
           />
@@ -819,11 +849,11 @@ export default function SettingsPage() {
               <span className="w-10 h-10 rounded-xl bg-secondary text-accent flex items-center justify-center">
                 <Palette className="w-5 h-5" />
               </span>
-              <div>
+              <div className="min-w-0">
                 <span className="block font-bold text-foreground">تظليل الآيات أثناء التلاوة</span>
-                <span className="block text-[11px] text-muted-foreground">
-                  تظليل متحرك يتبع صوت المعلم وترديد الطفل على الآيات
-                </span>
+                <Hint>
+                  يُظهر تظليلاً متحركاً يتتبّع الصوت على الآية. أوقفه إذا أردت قراءة صافية بلا ألوان.
+                </Hint>
               </div>
             </div>
             <button
@@ -919,7 +949,7 @@ export default function SettingsPage() {
                 </span>
                 <div>
                   <h3 className="font-bold text-sm text-foreground">لون تظليل المعلّم</h3>
-                  <p className="text-[11px] text-muted-foreground">يظهر على الآية عند قراءة أو شرح المعلّم</p>
+                  <Hint>اللون الذي يظهر على الآية أثناء صوت المعلّم. اختر لوناً واضحاً ومختلفاً عن لون الطفل.</Hint>
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -990,7 +1020,7 @@ export default function SettingsPage() {
                 </label>
                 <div className="min-w-0">
                   <span className="block font-bold text-xs text-foreground">تعيين يدوي للون المعلّم</span>
-                  <span className="block text-[10px] text-muted-foreground">اختر أي درجة لون مخصصة بدقة</span>
+                  <Hint>استخدمه لاختيار درجة لون غير موجودة في القائمة.</Hint>
                 </div>
               </div>
               <div className="flex items-center gap-1">
@@ -1023,7 +1053,7 @@ export default function SettingsPage() {
                 </span>
                 <div>
                   <h3 className="font-bold text-sm text-foreground">لون تظليل الطفل</h3>
-                  <p className="text-[11px] text-muted-foreground">يظهر على الآية عند ترديد الطفل أو دوره في القراءة</p>
+                  <Hint>اللون الذي يظهر على الآية أثناء ترديد الطفل. يُنصح بلون مختلف عن لون المعلّم ليسهل التمييز.</Hint>
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -1094,7 +1124,7 @@ export default function SettingsPage() {
                 </label>
                 <div className="min-w-0">
                   <span className="block font-bold text-xs text-foreground">تعيين يدوي للون الطفل</span>
-                  <span className="block text-[10px] text-muted-foreground">اختر أي درجة لون مخصصة بدقة</span>
+                  <Hint>استخدمه لاختيار درجة لون غير موجودة في القائمة.</Hint>
                 </div>
               </div>
               <div className="flex items-center gap-1">
@@ -1121,9 +1151,9 @@ export default function SettingsPage() {
           {/* قوة وشفافية التظليل */}
           <div className="p-3.5 space-y-2">
             <div className="flex items-center justify-between">
-              <div>
+              <div className="min-w-0">
                 <span className="block font-bold text-sm text-foreground">قوة وشفافية التظليل</span>
-                <span className="block text-[11px] text-muted-foreground">التحكم في وضوح وبروز التظليل فوق الكلمات القرآنية</span>
+                <Hint>تزيد وضوح اللون فوق الكلمات. ارفعها لوضوح أكبر، أو اخفضها لقراءة أهدأ وأقرب لورق المصحف.</Hint>
               </div>
               <span className="text-sm font-extrabold text-accent bg-accent/10 px-2.5 py-1 rounded-full tabular-nums">
                 {Math.round(shadingSettings.opacity * 100)}%
@@ -1179,7 +1209,7 @@ export default function SettingsPage() {
         </Section>
 
         {/* ===== التلاوة والصوت والتحميل ===== */}
-        <Section id="sec-audio" label="التلاوة والصوت والتحميل" className="order-3 lg:col-span-2" icon={<Headphones className="w-4 h-4" />}>
+        <Section id="sec-audio" label="التلاوة والصوت والتحميل" className="order-3 lg:col-span-2" icon={<Headphones className="w-4 h-4" />} hint="تحكم في مصدر التلاوة وتشغيلها في الخلفية وأصوات الألعاب والتحميل للاستخدام دون إنترنت.">
           <div className="flex items-center justify-between gap-3 p-3">
             <div className="flex items-center gap-3 min-w-0">
               <span className="w-10 h-10 rounded-xl bg-secondary text-accent flex items-center justify-center shrink-0">
@@ -1187,7 +1217,9 @@ export default function SettingsPage() {
               </span>
               <div className="min-w-0">
                 <span className="block font-bold">استخدام الصوت المحمّل تلقائياً</span>
-                <span className="block text-[11px] text-muted-foreground">تشغيل الملف المحفوظ على الجهاز فوراً قبل أي جلب من الإنترنت</span>
+                <Hint>
+                  يشغّل السورة المحفوظة على الجهاز بدل الجلب من الإنترنت — فعّله لتوفير البيانات وسرعة التشغيل، وأوقفه لتجربة أحدث نسخة من السيرفر.
+                </Hint>
               </div>
             </div>
             <button
@@ -1208,7 +1240,7 @@ export default function SettingsPage() {
           <Item
             icon={<BookOpen className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />}
             title="إدارة الصوتيات المحمّلة"
-            desc="تحميل السور للاستماع أوفلاين من المصحف أو قائمة السور"
+            desc="افتح المصحف أو قائمة السور لتنزيل السور وحذفها. نزّل السور مسبقاً قبل السفر أو عند ضعف الإنترنت للاستماع دون اتصال."
             onClick={() => navigate("/mushaf")}
           />
           <div className="flex items-center justify-between gap-3 p-3">
@@ -1218,7 +1250,9 @@ export default function SettingsPage() {
               </span>
               <div className="min-w-0">
                 <span className="block font-bold">تشغيل في الخلفية</span>
-                <span className="block text-[11px] text-muted-foreground">مواصلة التلاوة عند قفل الشاشة أو الخروج من التطبيق</span>
+                <Hint>
+                  يستمر في التلاوة عند قفل الشاشة أو تصغير التطبيق. فعّله للاستماع الطويل، وأوقفه لتوفير البطارية.
+                </Hint>
               </div>
             </div>
             <button
@@ -1242,7 +1276,9 @@ export default function SettingsPage() {
               </span>
               <div className="min-w-0">
                 <span className="block font-bold">أصوات الألعاب</span>
-                <span className="block text-[11px] text-muted-foreground">كتم أو تشغيل كل المؤثرات وأصوات التشجيع في الألعاب</span>
+                <Hint>
+                  يشغّل أو يكتم المؤثرات وأصوات التشجيع في الألعاب. اكتمها في الأماكن الهادئة أو ليلاً.
+                </Hint>
               </div>
             </div>
             <button
@@ -1265,7 +1301,7 @@ export default function SettingsPage() {
 
         {/* ===== الودجت (الهاتف فقط) ===== */}
         {isMobileDevice && (
-        <Section id="sec-widget" label="الودجت" className="order-9 lg:col-span-1" icon={<LayoutGrid className="w-4 h-4" />}>
+        <Section id="sec-widget" label="الودجت" className="order-9 lg:col-span-1" icon={<LayoutGrid className="w-4 h-4" />} hint="أضف آية اليوم وذكر اليوم ونجومك إلى شاشة هاتفك الرئيسية.">
           <div className="space-y-3 p-3 sm:p-4">
             <p className="text-[11px] leading-relaxed text-muted-foreground">
               ودجت الهاتف: <span className="font-extrabold text-foreground">آية اليوم</span>، <span className="font-extrabold text-foreground">ذكر اليوم</span>، <span className="font-extrabold text-foreground">نجومي ووردي</span>، و<span className="font-extrabold text-foreground">ورد اليوم</span> — بستة أشكال جميلة وستة أحجام: 3×3، 4×3، 3×4، 4×4، 4×2، 5×3.
@@ -1297,15 +1333,17 @@ export default function SettingsPage() {
         <WidgetPrompt isOpen={widgetPromptOpen} onClose={() => setWidgetPromptOpen(false)} />
 
         {/* ===== التطبيق ===== */}
-        <Section id="sec-app" label="التطبيق والدعم" className={`order-8 ${isMobileDevice ? "lg:col-span-2" : "lg:col-span-3"}`} icon={<BarChart3 className="w-4 h-4" />}>
-          <div className="flex items-center justify-between p-3">
-            <div className="flex items-center gap-3">
-              <span className="w-10 h-10 rounded-xl bg-secondary text-accent flex items-center justify-center">
+        <Section id="sec-app" label="التطبيق والدعم" className={`order-8 ${isMobileDevice ? "lg:col-span-2" : "lg:col-span-3"}`} icon={<BarChart3 className="w-4 h-4" />} hint="الخصوصية والإشعارات والدعم والإبلاغ عن المشاكل.">
+          <div className="flex items-center justify-between gap-3 p-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="w-10 h-10 rounded-xl bg-secondary text-accent flex items-center justify-center shrink-0">
                 <BarChart3 className="w-5 h-5" />
               </span>
-              <div>
-                <span className="block font-bold">تحليلات الاستخدام (PostHog)</span>
-                <span className="block text-[11px] text-muted-foreground">أحداث مجهولة الهوية وتسجيلات جلسات بإخفاء كامل للحقول — لتطوير الرحلة</span>
+              <div className="min-w-0">
+                <span className="block break-words font-bold">تحليلات الاستخدام (PostHog)</span>
+                <Hint>
+                  يرسل أحداث استخدام مجهولة الهوية وإخفاء كامل للحقول لمساعدتنا على تحسين التطبيق. أوقفه إن أردت منع الإرسال.
+                </Hint>
               </div>
             </div>
             <button
@@ -1325,7 +1363,7 @@ export default function SettingsPage() {
           <Item
             icon={<Bell className="w-5 h-5 text-amber-500" />}
             title="الإشعارات والتذكيرات"
-            desc="تذكير الورد اليومي والأذكار — يعمل على الحاسوب والهاتف (آيفون وأندرويد)"
+            desc="تذكيرك بالورد اليومي والأذكار في موعدها — فعّلها إن أردت تذكيراً تلقائياً. اضغط لمنح الإذن."
             onClick={() => {
               void (async () => {
                 const granted = await requestNotificationPermission();
@@ -1348,7 +1386,7 @@ export default function SettingsPage() {
           <Item
             icon={<WhatsAppIcon className="w-5 h-5 text-[#25D366]" />}
             title={`تواصل مع الدعم الفني عبر واتساب (${SUPPORT_WHATSAPP_DISPLAY})`}
-            desc="مراسلة مباشرة فورية أو الإبلاغ عن مشكلة واقتراح"
+            desc="راسلنا مباشرة عبر واتساب للإبلاغ عن مشكلة أو اقتراح تحسين."
             onClick={() => {
               void openWhatsAppSupport();
               toast({
@@ -1360,10 +1398,10 @@ export default function SettingsPage() {
           <Item
             icon={<ShieldCheck className="w-5 h-5 text-emerald-500" />}
             title="بنود الموافقة وسياسة الخصوصية والاستخدام"
-            desc="لا مشاركة مع جهات ثالثة • صور الأطفال لا تُرفع للسيرفر لحماية الطفل"
+            desc="اقرأ الشروط وسياسة الخصوصية. لا تُشارك بياناتك مع جهات خارجية، وصور الأطفال لا تُرفع للسيرفر."
             onClick={() => setShowTerms(true)}
           />
-          <Item icon={<Power className="w-5 h-5 text-destructive" />} title="إغلاق التطبيق والخروج" desc="إغلاق نافذة التطبيق بالكامل وحفظ الجلسة" onClick={() => closeTauriApp()} />
+          <Item icon={<Power className="w-5 h-5 text-destructive" />} title="إغلاق التطبيق والخروج" desc="يغلق النافذة بالكامل مع حفظ الجلسة وتقدّمك — استخدمه لإنهاء الاستخدام لا لتصغير النافذة." onClick={() => closeTauriApp()} />
         </Section>
 
         {/* ===== أدوات المعلّم — ظاهرة دائماً للجوال والحاسوب ===== */}
@@ -1372,6 +1410,7 @@ export default function SettingsPage() {
           label="أدوات المعلّم"
           className="order-10 lg:col-span-3"
           icon={<GraduationCap className="w-4 h-4" />}
+          hint="أدوات متقدّمة للمعلّم وإعداد المحتوى — ليست مطلوبة للاستخدام اليومي."
         >
           <div className="relative space-y-3.5 overflow-hidden bg-gradient-to-bl from-amber-500/10 via-card to-violet-500/10 p-3.5 sm:p-5">
             <span aria-hidden className="pointer-events-none absolute -top-16 -left-12 h-44 w-44 rounded-full bg-amber-400/15 blur-3xl" />

@@ -478,7 +478,7 @@ const App = () => {
     window.addEventListener("mushaf:activeprofile", identifyActiveProfile);
 
     // المكافآت اليومية — تحميل من السيرفر في الخلفية ومطالبتها مرة واحدة يومياً
-    setTimeout(() => {
+    const rewardsTimer = setTimeout(() => {
       claimDailyRewards().then((res) => {
         if (res.success && res.reward) {
           incrementStreak();
@@ -512,6 +512,7 @@ const App = () => {
 
     return () => {
       clearTimeout(syncTimer);
+      clearTimeout(rewardsTimer);
       cleanupRemote();
       window.removeEventListener("mushaf:activeprofile", identifyActiveProfile);
       document.removeEventListener("visibilitychange", syncVisibilityAttr);
